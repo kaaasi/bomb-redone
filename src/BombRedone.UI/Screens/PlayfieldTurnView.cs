@@ -162,6 +162,19 @@ public sealed class PlayfieldTurnView : ITurnView
 
     public void CloseMirv() => Restore();
 
+    /// <summary>
+    /// The pixel of this screen outside the field area (header with the name and the fields, weapon bar) and while a
+    /// window covers the field; inside the field Core's buffer is what <see cref="Refresh"/> shows (null).
+    /// </summary>
+    public byte? ShownPixel(int x, int y)
+    {
+        if (x < 0 || y < 0 || x >= Target.Width || y >= Target.Height)
+            return null;
+        var inField = x is >= PlayfieldScreen.FieldLeft and <= PlayfieldScreen.FieldRight
+            && y is >= PlayfieldScreen.FieldTop and <= PlayfieldScreen.FieldBottom;
+        return WindowOpen || !inField ? Target[x, y] : null;
+    }
+
     private void Save() => _saved = (byte[])Target.Pixels.Clone();
 
     private void Restore()

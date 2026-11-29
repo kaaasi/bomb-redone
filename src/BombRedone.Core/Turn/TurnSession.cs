@@ -45,6 +45,14 @@ public sealed class TurnSession
 
     private VgaPalette Palette => _field.Palette;
 
+    /// <summary>
+    /// [ORIGINAL] O7:0EF7 mouse branch (docs/analyse/runde.md section 6.3 Z5) and target selection O9:092E (I2) test the
+    /// colour on the screen at the mouse, so the name of the player in the header (drawn by the view in colour 19 + n)
+    /// counts as well: probe zug.py, click at (130, 0) → poll "info mouse" (Gesamtreview runde 3, R3-G2). The view
+    /// answers where it shows more than Core's buffer.
+    /// </summary>
+    private byte ShownPixel(int x, int y) => _view.ShownPixel(x, y) ?? _field.Screen[x, y];
+
     private int PlayerCount => _players.Count;
 
     private TurnPlayer Player(int number) => _players[number - 1];
@@ -451,7 +459,7 @@ public sealed class TurnSession
 
             var x = k.MouseX;
             var y = k.MouseY;
-            var color = _field.Screen[x, y];
+            var color = ShownPixel(x, y);
             if (color is >= 20 and <= 29)
             {
                 foreach (var w in TankInfo(color - 19, control))
@@ -698,7 +706,7 @@ public sealed class TurnSession
                 yield return TurnWait.Poll(TurnPollSite.TargetMouse);
                 if (Input.Button(1) || Input.Button(2))
                 {
-                    var color = _field.Screen[Input.MouseX, Input.MouseY];
+                    var color = ShownPixel(Input.MouseX, Input.MouseY);
                     if (color >= 20 && color <= 19 + n && Player(color - 19).Tank.Active)
                     {
                         shooter.Tank.GuidanceTarget = color - 19;
