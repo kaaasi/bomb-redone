@@ -171,12 +171,12 @@ Palette und Rundenbeginn (`Core/Playfield`, `Core/Graphics`, Menü/Spielfeld-Bil
 Empfehlung: **B**.
 
 **R3-D4 – Palettenrotation mit Einstellung `PV` (#39) – entschieden: A (Nutzer 29.11.2026).** Problem: Unter DOSBox 0.74-3 steht die Palette mit `PV` („Video Retrace
-Interrupt“, IRQ2, Voreinstellung) still, mit `BOMB PT` (Timer) läuft sie (`s4_05`–`s4_12`). DOSBox 0.74-3 löst IRQ2 beim Retrace
-offenbar nicht aus; auf einer VGA mit IRQ2 lief sie (Absicht des Programms).
+Interrupt“, IRQ2, Voreinstellung) laut Beobachtung des Nutzers still, mit `BOMB PT` (Timer) läuft sie (`s4_05` Einstellung, `s4_08`–`s4_12` für `PT`; `s4_06`/`s4_07` sind
+kein Beleg). DOSBox 0.74-3 löst IRQ2 beim Retrace offenbar nicht aus (`re-grundlagen.md` §8 Nr. 2 offen); auf einer VGA mit IRQ2 lief sie (Absicht des Programms).
 
 | Option | Vorteil | Nachteil |
 |---|---|---|
-| A: Remake rotiert bei `PV` und `PT`; Takt und Schritt je Weg aus der Disassembly (`[ORIGINAL]`), `PV` ohne Bildbeleg | Verhalten des Programms auf passender Hardware; Einstellung bleibt wirksam | `PV`-Takt nur aus dem Code belegt |
+| A: Remake rotiert bei `PV` und `PT`; Handler, Schritt und Richtung aus der Disassembly (`[ORIGINAL]`), Frequenz bei `PT` 18,2 Hz (INT 1Ch), bei `PV` Rücklauffrequenz der Hardware (Modus 13h) `[APPROX]`, ohne Bildbeleg | Verhalten des Programms auf passender Hardware; Einstellung bleibt wirksam | `PV`-Frequenz nicht aus dem Programm belegt (setzt keinen Takt) |
 | B: wie DOSBox: bei `PV` steht die Palette still | pixelgleich zur Referenz-DOSBox (E4) | bildet eine Emulatorlücke nach; Voreinstellung zeigt keine Rotation |
 | C: beide Einstellungen wie `PT` (Timer) | ein Weg, voll durch Bilder belegt | `PV`-Takt (Bildwechsel) nicht originalgetreu |
 | D: Einstellung wählbar „wie DOSBox“/„wie Hardware“, Vorgabe A | beide Lesarten prüfbar | zusätzliche Option, die das Original nicht hat |
@@ -193,7 +193,7 @@ Empfehlung: **A** (R1-D1/E4 bleiben Maßstab für Bilder; Nachweis der Rotation 
   nachtragen.
 - **Teile:** 1. Probe/Abgleich Palette und Rotation (`PV`, `PT`); 2. Rotation umsetzen; 3. Hintergründe; 4. Rundenbeginn.
 - **Dateien:** `src/BombRedone.Core/{Playfield,Graphics}/*` (außer `RoundSequence.cs`), `src/BombRedone.UI/Screens/{Menu*,Options*,Playfield*}`
-  (außer `PlayfieldShot*`, `PlayfieldTurn*`), `src/BombRedone.Desktop/*`, zugehörige Tests, `tools/reverse-engineering/{feld*,hintergrund*}`,
+  (außer `PlayfieldShot*`, `PlayfieldTurn*`), `src/BombRedone.Desktop/*`, zugehörige Tests, `tools/reverse-engineering/{feld*,hintergrund*}` (außer `feld_schuss*`),
   `docs/analyse/{feld,re-grundlagen}.md`, `docs/analyse/runde.md` (nur §2, §7 Nr. 1–3).
 - **Abnahme:** je Bild pixelgleich oder Abweichung mit Beleg erklärt (z. B. Startwert unbekannt → Lage/Form/Statistik, `[APPROX]`);
   Rotation per Probe bitgleich (DAC je Takt) und gegen die `PT`-Bildpaare; `tools/pruefen.sh --schnell` mit Originaldaten.
@@ -201,7 +201,7 @@ Empfehlung: **A** (R1-D1/E4 bleiben Maßstab für Bilder; Nachweis der Rotation 
 
 #### Spur `bilder-s4-zug` – Wände, Kopfzeile, Panzerinfo, Rückstoß (Sitzung 4 Punkte 4–5)
 
-- **Inhalt:** Bilder `s4_32`–`s4_55`: je Wandart STICKY, ELASTIC, ACCEL, WARP, NO die Spur des Lead Ball pixelgleich (Winkel, Kraft,
+- **Inhalt:** Bilder `s4_32`–`s4_55` vollständig (auch Zielen und Spur `s4_52`–`s4_54`): je Wandart STICKY, ELASTIC, ACCEL, WARP, NO die Spur des Lead Ball pixelgleich (Winkel, Kraft,
   Wind aus der Kopfzeile ablesen; Startwert per `SeedSearch` oder Rückfall D); Beobachtungen des Nutzers belegen oder widerlegen
   (STICKY prallt ab, ACCEL zerplatzt erst beim Aufprall, NO bricht außerhalb mit Explosionston ab – `runde.md` §5.3/§5.4); Kopfzeile
   beim Zielen über 90° (`s4_49`, `s4_50`, Richtungswechsel); Panzerinfo vor/nach drei Schüssen (`s4_51`, `s4_55`, Bestand 30 → 27,
@@ -255,7 +255,10 @@ Empfehlung: **A** (R1-D1/E4 bleiben Maßstab für Bilder; Nachweis der Rotation 
 - `Core/Economy/*`, `Core/Setup/*`, `RoundSequence.cs`, Score-/Shop-Bildschirme: Welle 1 nur `spielfolge`.
 - Folgespuren Sitzung 4: `src/BombRedone.Desktop/*`, `Core/Playfield/*`, `Core/Graphics/*`, `tools/reverse-engineering/feld*` (außer
   `feld_schuss*`), `docs/analyse/feld.md` nur `bilder-s4-feld`; `Core/Shot/*`, `Core/Turn/*`, `PlayfieldShot*`, `PlayfieldTurn*`,
-  `feld_schuss*`, `docs/analyse/zug.md` nur `bilder-s4-zug`. Integrationsfolge: `bilder-s4-feld` → `bilder-s4-zug`.
+  `feld_schuss*`, `docs/analyse/zug.md` nur `bilder-s4-zug`. `feld_cpu.py`, `feld_machine.py` (Probe-Maschine), `PlayfieldScreen.cs`
+  (Kopfzeile, Wandbeschriftung), `Core/Playfield/PlayfieldTank.cs` (Bestand) und der Testhelfer
+  `tests/BombRedone.UI.Tests/Screens/PlayfieldSession*` gehören `bilder-s4-feld`; `bilder-s4-zug` liest sie nur, legt eigene Helfer an
+  und ändert sie höchstens minimal mit Begründung im PR (`AGENTS.md` §2.5). Integrationsfolge: `bilder-s4-feld` → `bilder-s4-zug`.
 - `src/BombRedone.Tools/Program.cs`: je Spur höchstens eine Registrierungszeile.
 - **Aufrufer in fremden Dateien** (Review #145 P2-2): Ändert eine Spur eine Signatur, zieht sie die Aufrufer in fremden Dateien
   minimal mit (`AGENTS.md` §2.5, Begründung im PR) – bekannt: `RenderCommand.cs` (Score-/Shop-/Status-Bildschirme, `PlayfieldScreen`),
