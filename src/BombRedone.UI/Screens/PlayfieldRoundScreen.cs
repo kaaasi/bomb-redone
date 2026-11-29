@@ -71,6 +71,8 @@ public sealed class PlayfieldRoundScreen : IScreen
 
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)
     {
+        // [ORIGINAL] The rotation is an interrupt: it goes on during turns and between them (docs/analyse/feld.md §10).
+        _playfield.RunPaletteRotation(elapsed);
         if (PlayingBack)
         {
             _shown += elapsed;
@@ -113,10 +115,12 @@ public sealed class PlayfieldRoundScreen : IScreen
             return;
         }
 
-        var (pixels, dac, _) = _frames[_frame];
+        var (pixels, recorded, _) = _frames[_frame];
         if (surface.Width != Surface.OriginalWidth || surface.Pixels.Length != pixels.Length)
             throw new ArgumentException("The playfield draws into a 320 x 200 surface only.", nameof(surface));
         pixels.CopyTo(surface.Pixels, 0);
+        var dac = (byte[])recorded.Clone();
+        _playfield.OverlayRotation(dac);
         MenuGraphics.ApplyDac(dac, surface);
     }
 

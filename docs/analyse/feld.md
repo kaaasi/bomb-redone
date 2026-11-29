@@ -615,3 +615,13 @@ Richtung und Frequenz folgen aus den Bildern nicht.
 programmiert Kanal 0 nicht um (re-grundlagen §5). `PV` = Rücklauf von Modus 13h (≈ 70 Hz); unter DOSBox 0.74-3 steht die Rotation
 mit `PV` still (Beobachtung Sitzung 4), weil DOSBox IRQ2 beim Rücklauf nicht auslöst (re-grundlagen §8 Nr. 2). Das Remake rotiert
 nach R3-D4 = A mit beiden Einstellungen.
+
+**Remake (Teil 2):** `Core/Graphics/PaletteRotation` bildet die Einheit `0C79` nach (Einbau, Satz, Umkehr, Handler, Takt) und
+lebt einen Programmlauf lang (Desktop); `Backgrounds.Rotation`/`Playfield.Rotation` liefern den Satz `DS:A0DE` je Hintergrund,
+`Playfield.TurnsRotation` den Aufruf von `0428`. `MenuScreen` und `PlayfieldScreen` treiben sie je Bild (`RunPaletteRotation`),
+`PlayfieldRoundScreen` auch beim Abspielen der Schussbilder (die Rotation besitzt ihre Einträge, `RefreshField` überschreibt sie
+nicht). Nach der Runde „aus“ (`O3:787B`), zurück im Hauptmenü wieder über dessen Einträge ab Stellung 0 (`[APPROX]` ohne neues
+Zeichnen des Menüs). Prüfung: `PaletteRotationProbeTests` (12 Spielfeldfälle) und `MenuScreenRotationProbeTests` (3 Menüfälle)
+bitgleich je Takt; der DOSBox-Fall „`PV` ohne Rücklauf“ ist nach R3-D4 = A nicht nachgebildet. `[APPROX]` Ohne „Palette“
+(`0244` nie gerufen) hängt `0428` im Original den Handler trotzdem ein und ruft den nie gesicherten Vektor `DS:E8E0`; das Remake
+lässt die Rotation dann aus.

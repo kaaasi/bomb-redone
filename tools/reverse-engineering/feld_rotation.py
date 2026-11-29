@@ -126,6 +126,14 @@ def fmt_state(s):
                                                     "forward_flag", "retrace", "handler"))
 
 
+def clip(state, rows):
+    """Only the entries the rotor writes (first..first + span; Stars 30..49), all 30 when it is off."""
+    if state["enabled"] != 1:
+        return rows
+    n = 3 * (state["span"] + 1)
+    return [r[:n] for r in rows]
+
+
 def window(rows_first, row):
     """Offset of row in the 30 entries of the first DAC (rotation step), or None."""
     triples = [row[3 * i:3 * i + 3] for i in range(30)]
@@ -161,7 +169,7 @@ def cmd_run(args, font):
     for t, row in enumerate(rows, 1):
         print("Takt %3d Schritt %s %s" % (t, window(dac0, row), row[:12].hex()))
     print("nachher", fmt_state(after))
-    print("dac0", sha(dac0), "takte", sha(b"".join(rows)))
+    print("dac0", sha(clip(before, [dac0])[0]), "takte", sha(b"".join(clip(before, rows))))
     return 0
 
 
@@ -199,11 +207,12 @@ def cmd_hashes(args, font):
         case = {"menu": menu, "seed": seed, "background": bg, "players": n, "ticks": ticks, "retrace_flag": flag}
         before, after, rows, dac0, extra = run(p, case)
         steps = ",".join("-" if window(dac0, r) is None else str(window(dac0, r)) for r in rows)
+        dac0_c, rows_c = clip(before, [dac0] + rows)[0], clip(before, rows)
         row = "%s\t%d\t%08X\t%d\t%d\t%d\t%d\t%d\t%d\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%s\t%s\t%s\t%d\t%d\t%s" % (
             name, menu, seed, bg, n, retrace, flag, speed, ticks,
             ",".join(map(str, extra.get("background_drawn", []))), before["first"], before["span"], before["enabled"],
             before["position"], before["speed"], before["counter"], before["forward_flag"], before["handler"],
-            sha(dac0), sha(b"".join(rows)), after["position"], after["counter"], steps)
+            sha(dac0_c), sha(b"".join(rows_c)), after["position"], after["counter"], steps)
         rows_out.append(row)
         print(row, flush=True)
     out = os.path.join(args.root_out, "rotation")
