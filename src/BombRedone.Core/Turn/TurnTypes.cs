@@ -199,6 +199,13 @@ public interface ITurnView
 
     /// <summary>O4:19C4 / 1AB9: the screen is restored.</summary>
     void CloseMirv();
+
+    /// <summary>
+    /// Colour the view shows at (<paramref name="x"/>, <paramref name="y"/>) where it differs from the screen buffer of
+    /// Core (header text such as the name of the player, open windows); null where the buffer of Core is what is shown.
+    /// Only reads, never draws.
+    /// </summary>
+    byte? ShownPixel(int x, int y);
 }
 
 /// <summary>A view that draws nothing (tests of Core, the computer).</summary>
@@ -229,4 +236,6 @@ public sealed class NullTurnView : ITurnView
     public void ShowMirvPage(int page) { }
 
     public void CloseMirv() { }
+
+    public byte? ShownPixel(int x, int y) => null;
 }

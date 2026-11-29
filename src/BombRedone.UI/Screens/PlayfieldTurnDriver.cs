@@ -11,6 +11,9 @@ namespace BombRedone.UI.Screens;
 /// </summary>
 internal sealed class PlayfieldTurnDriver
 {
+    /// <summary>[APPROX] Most time one frame adds to the budget (the original has no frames; Crt.Delay waits on).</summary>
+    private const double MaxFrameMs = 100;
+
     private readonly TurnSession _session;
     private readonly TurnInput _input;
     private readonly Func<bool[]> _heldKeys;
@@ -50,7 +53,10 @@ internal sealed class PlayfieldTurnDriver
     /// <summary>Runs the turn for one frame; true when it is over (the record has its angle, power and weapon).</summary>
     public bool Update(TimeSpan elapsed, ScreenInput input, bool[] held)
     {
-        _budgetMs = Math.Min(_budgetMs + elapsed.TotalMilliseconds, 100);
+        // A stalled frame (window moved, debugger) catches up at most MaxFrameMs; the budget saved over several frames
+        // stays, so a delay longer than one frame (TurretSpeed > 100, BOMB.CFG offset 31) still completes. The cap of
+        // the budget only keeps idle frames (at a poll or a release wait) from piling up more than one delay.
+        _budgetMs = Math.Min(_budgetMs + Math.Min(elapsed.TotalMilliseconds, MaxFrameMs), Math.Max(MaxFrameMs, _delayMs));
         _typed.AddRange(input.Keys);
         var polled = false;
         var delayed = false;

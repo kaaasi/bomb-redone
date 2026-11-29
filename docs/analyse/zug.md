@@ -93,6 +93,11 @@ nach Spieler N hoch, +5Eh und +70h zählen je Zug des Spielers.
    (0, 0, 44). Vor jeder Seite wartet der Dialog, bis beide Maustasten los sind.
 8. **Ton an** (Fall 39): Winkeländerung spielt `Sound` mit `Delay(10)`, Richtungswechsel vier Töne mit `Delay(5)`; ohne Ton keine
    weiteren Delays als `Delay(TS)` je Abfrage.
+9. **Klick auf den Spielernamen** (Gesamtreview Runde 3, R3-G2; `run --seed 12345678 --shooter 1 --control 2 --steps
+   'm:130,0,1;m:0,0,1;m:0,0,3' --polls`, nicht in `TURNS`): Der Mauszweig prüft die Farbe **auf dem Bildschirm**, also auch den in
+   der Kopfzeile gezeichneten Namen (Farbe 19 + n) → Abfrage `info mouse`. Im Remake liefert `ITurnView.ShownPixel` die von der
+   Ansicht gezeichneten Pixel außerhalb des Feldes und bei offenem Fenster, sonst gilt der Puffer von Core (Fall 40 in
+   `PlayfieldTurnViewOriginalTests`).
 
 ## 5. Ergebnis Teil 2 (`Core/Turn`)
 
@@ -128,7 +133,9 @@ Schließen wieder nach der Energie.
 `PlayfieldTurnScreen` (UI, ohne MonoGame testbar) ersetzt die Vorschau `RoundPreviewScreen`: Z1 und Zug aus Core mit Tastatur und
 Maus, MIRV-Dialog bei Waffe 7, dann der Schuss über `PlayfieldShotScreen`/`Core/Shot` und der nächste Spieler nach R5. Je Bild läuft
 die Koroutine bis zur nächsten Abfrage ohne vorherige Verzögerung; die Verzögerungen TS des Zugs werden von der Bildzeit abgezogen
-(gehaltener Pfeil ≈ 125 Schritte/s wie im Original bei TS = 8). An `ReleaseKeys`/`ReleaseButtons` bleibt die Koroutine stehen, bis
+(gehaltener Pfeil ≈ 125 Schritte/s wie im Original bei TS = 8). Ein Bild trägt höchstens 100 ms bei, das über mehrere Bilder
+angesparte Guthaben bleibt bis zur Länge der anstehenden Verzögerung erhalten; so läuft auch TS > 100 (Probe mit TS 101: zwei
+Delays 101, Status `ok`; Gesamtreview Runde 3, R3-G1). An `ReleaseKeys`/`ReleaseButtons` bleibt die Koroutine stehen, bis
 der Spieler die Tasten bzw. Knöpfe physisch losgelassen hat, und läuft dann mit der Eingabe dieses Augenblicks weiter: der Befehl
 wirkt wie im Original erst nach dem Loslassen (`O7:054E` → `0551`), währenddessen gedrückte Tasten liest die Routine danach aus der
 laufenden Tabelle, der Mausschuss startet erst bei losgelassenen Knöpfen (Review 2026-11-16 P2-1). Von Core ohne Warten gelöschte
