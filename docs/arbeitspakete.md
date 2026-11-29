@@ -7,7 +7,7 @@ Den Status pflegt jede Spur nur in ihrem eigenen Abschnitt. Abgeschlossene Runde
 **Koordination:** Die Leitstelle verteilt Pakete, prüft und mergt Pull Requests und pflegt Plan und Doku
 (Rollen: [prozess/zusammenarbeit.md](prozess/zusammenarbeit.md)). **Spuren starten erst nach dem Go des Nutzers.**
 
-## Aktuelle Runde: Runde 3 – spielbare Partie (Plan 15.11.2026, R3-D1/D2 entschieden 15.11.2026, Go Welle 1 15.11.2026; Welle 1 gemergt 16.11.2026; Folgespuren Sitzung 4 geplant 29.11.2026)
+## Aktuelle Runde: Runde 3 – spielbare Partie (Plan 15.11.2026, R3-D1/D2 entschieden 15.11.2026, Go Welle 1 15.11.2026; Welle 1 gemergt 16.11.2026; Folgespuren Sitzung 4 geplant 29.11.2026, R3-D3/D4 entschieden 29.11.2026)
 
 Runde 2 abgeschlossen: [archiv/runde-2.md](archiv/runde-2.md). Grundlagen: [analyse/runde.md](analyse/runde.md) (Spielfolge §1,
 Rundenbeginn §2, Waffen §5, Zug und Eingaben §6), [analyse/feld.md](analyse/feld.md) (Probe, Bildvergleich),
@@ -157,7 +157,7 @@ Punkte 6–13 holt der Nutzer später nach, die Spielstände Nr. 2–8 vor der S
   Nr. 3, graue Tasten wirkungslos). Kein Befund; Hinweis in `vorlagen/dosbox-aufnahme.md`. Punkte 6–11 nimmt der Nutzer mit Waffen
   aus dem normalen Einkauf auf.
 
-**R3-D3 – Zuschnitt der Punkte 1–5 (Vorlage Leitstelle 29.11.2026).** Problem: fünf Themen in zwei Dateibereichen – Hintergründe,
+**R3-D3 – Zuschnitt der Punkte 1–5 – entschieden: B (Nutzer 29.11.2026).** Problem: fünf Themen in zwei Dateibereichen – Hintergründe,
 Palette und Rundenbeginn (`Core/Playfield`, `Core/Graphics`, Menü/Spielfeld-Bildschirme) gegenüber Wänden, Kopfzeile und Panzerinfo
 (`Core/Shot`, `Core/Turn`, `TankInfoWindow`).
 
@@ -170,7 +170,7 @@ Palette und Rundenbeginn (`Core/Playfield`, `Core/Graphics`, Menü/Spielfeld-Bil
 
 Empfehlung: **B**.
 
-**R3-D4 – Palettenrotation mit Einstellung `PV` (#39).** Problem: Unter DOSBox 0.74-3 steht die Palette mit `PV` („Video Retrace
+**R3-D4 – Palettenrotation mit Einstellung `PV` (#39) – entschieden: A (Nutzer 29.11.2026).** Problem: Unter DOSBox 0.74-3 steht die Palette mit `PV` („Video Retrace
 Interrupt“, IRQ2, Voreinstellung) still, mit `BOMB PT` (Timer) läuft sie (`s4_05`–`s4_12`). DOSBox 0.74-3 löst IRQ2 beim Retrace
 offenbar nicht aus; auf einer VGA mit IRQ2 lief sie (Absicht des Programms).
 

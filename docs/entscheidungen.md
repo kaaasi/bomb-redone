@@ -52,6 +52,8 @@ und Nachteilen, Empfehlung); hier steht nur das Ergebnis mit der gewählten Opti
 |---|---|---|
 | R3-D1 | Umfang der Runde | **A:** Partie Mensch gegen Mensch vom Titel bis zum Endergebnis: Zug mit Tastatur und Maus, alle Waffen samt Laser, MIRV, Lenkung und Abwehr, Tod, Blitz, Rundenende, Spielfolge mit Wertung, Einkauf und #71. Computer, Speichern und Laden in Runde 4. |
 | R3-D2 | Abnahme, solange DOSBox-Sitzung 4 fehlt | **A:** Spuren nach Go sofort, Abnahme bitgleich gegen die Probe (8086-Emulator mit Graph und Treiber); Bildvergleich und Abgleich der Stände Nr. 2–8 als Folgespuren nach Sitzung 4. |
+| R3-D3 | Zuschnitt der Folgespuren aus Sitzung 4, Punkte 1–5 (29.11.2026) | **B:** zwei parallele Spuren `bilder-s4-feld` (Palette, Rotation, Hintergründe, Rundenbeginn; #39) und `bilder-s4-zug` (Wände, Kopfzeile, Panzerinfo) mit getrennten Dateien. Punkte 6–12 und Stände Nr. 2–8 nach Runde 4 (Stände vor der Speichern-Spur). |
+| R3-D4 | Palettenrotation mit Einstellung `PV` (29.11.2026) | **A:** Remake rotiert bei `PV` und `PT`; Takt und Schritt je Weg aus der Disassembly (`[ORIGINAL]`); `PV` ohne Bildbeleg, da DOSBox 0.74-3 IRQ2 beim Retrace nicht auslöst. |
 
 Arbeitsweise (Nutzer 11.11.2026): `main` nur über Branch und PR; Deutsch in Doku und Commits, Quelltext und Kommentare englisch;
 knappe Antworten; je Aufgabe ein Claude-Modell; ChatGPT nur für Reviews; Spuren erst nach Go; Entscheidungen gesammelt.
