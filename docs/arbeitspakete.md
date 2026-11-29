@@ -186,7 +186,7 @@ Empfehlung: **A** (R1-D1/E4 bleiben Maßstab für Bilder; Nachweis der Rotation 
 #### Spur `bilder-s4-feld` – Palette, Rotation, Hintergründe, Rundenbeginn (Sitzung 4 Punkte 1–3, `Fixes #39`)
 
 - **Inhalt:** Bilder `s4_04`–`s4_31` gegen das Remake: Game Options und Palettendialog (`s4_04`, `s4_05`); Palettenrotation nach R3-D4
-  im Menü und im Spiel (Handler `0C79:00E3`, Einbau `0C79:0428`; Schritt und Richtung `[ORIGINAL]`, Takt `[APPROX]` nach R3-D4; `MenuScreen` und `Playfield` statt `[APPROX]`), Nachweis mit den
+  im Menü und im Spiel (Handler `0C79:00E3`/`0195`, Einbau `0C79:0244`, Umkehr `0C79:0428`; Schritt und Richtung `[ORIGINAL]`, Takt `[APPROX]` nach R3-D4; `MenuScreen` und `Playfield` statt `[APPROX]`), Nachweis mit den
   `PT`-Bildpaaren `s4_08`–`s4_12`; je Hintergrund N, A–H Bild vor dem ersten Schuss, Palette 30..59 aus den Stützwerten `0431:000C`
   und Zeichnung (`runde.md` §7 Nr. 1–2), Startwert per `SeedSearch` wo möglich, sonst R2-D3 Rückfall D; Rundenbeginn mit 2 und 10
   Spielern (`s4_30`, `s4_31`, Randbreite 60 bzw. 4, §7 Nr. 3). `re-grundlagen.md` §8 Nr. 2 (IRQ2 unter DOSBox) mit dem Befund
