@@ -337,7 +337,7 @@ Empfehlung: **A** (R1-D1/E4 bleiben Maßstab für Bilder; Nachweis der Rotation 
 
 ### Status p3-runde-3b
 
-- –
+- 29.11.2026: begonnen (Claude Code, geplanter Lauf), Branch `paket/p3-runde-3b`, Base `5e40843`.
 
 ### Status p3-runde-3
 
