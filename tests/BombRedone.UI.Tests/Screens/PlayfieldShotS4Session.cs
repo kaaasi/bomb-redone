@@ -1,6 +1,5 @@
 using BombRedone.Core.Battle;
 using BombRedone.Core.Economy;
-using BombRedone.Core.Graphics;
 using BombRedone.Core.Numerics;
 using BombRedone.Core.Playfield;
 using BombRedone.Core.Round;
@@ -8,10 +7,12 @@ using BombRedone.Core.Setup;
 using BombRedone.Core.Shot;
 using BombRedone.Core.Turn;
 using BombRedone.Formats;
+using BombRedone.Tests.Support;
+using BombRedone.UI.Screens;
 
 namespace BombRedone.UI.Tests.Screens;
 
-/// <summary>A shot of a turn: record, angle 0..90, direction ±1, power, weapon (1 = Baby Missile).</summary>
+/// <summary>A shot of a turn: record, angle 0..90, direction ±1, power, weapon (1 = Incinerator, chosen in a new record).</summary>
 internal readonly record struct S4Shot(int Record, int Angle, int Direction, int Power, int Weapon = 1);
 
 /// <summary>
@@ -40,6 +41,7 @@ internal sealed class S4Session
     private readonly TurnSession _session;
     private readonly RoundPlay _play;
     private readonly IEnumerator<RoundPoint> _steps;
+    private IEnumerator<TurnWait>? _turn;
     private Action<ShotFrame>? _frame;
 
     public S4Session(S4Round round)
@@ -58,9 +60,17 @@ internal sealed class S4Session
         Assert.Equal(round.Names, _game.Players.Select(p => p.Name));
         Assert.Equal(0, _game.Field.BackgroundNumber);
 
+        // Header, weapon bar and windows as on the screen of the original (O8:0984, O4:44A7, O7:040C, O9).
+        var fontPath = BitmapFontSource.FindReference(BitmapFontSource.DefaultSearchDirectories())
+            ?? throw new InvalidOperationException(
+                "Reference font missing (tools/claude/fetch-reference.sh fetches schriften/ to ~/referenz).");
+        var fonts = MenuFonts.Load(TestGameData.Load(), BitmapFontSource.ReadReference(fontPath));
+        Screen = new PlayfieldScreen(fonts, _game.Field, _game.Wind, _game.Players.Select(p => p.Name).ToArray());
+        View = new PlayfieldTurnView(Screen, fonts, _game.Wind);
+
         var settings = new RoundSettings(config.ShotSpeed, _game.Wind.Value, config.CrumblePercent, config.TanksFall,
             config.SoundEffects, config.ShotTrail, f => _frame?.Invoke(f));
-        _session = new TurnSession(_game.Field, _game.Players, _input, new TurnSettings());
+        _session = new TurnSession(_game.Field, _game.Players, _input, new TurnSettings(), View);
         _play = new RoundPlay(_game.Field, _game.Players, _session, settings, _random, _game.Start);
         _steps = _play.Steps().GetEnumerator();
         NextTurnStart();
@@ -68,11 +78,14 @@ internal sealed class S4Session
 
     public Playfield Field => _game.Field;
 
+    /// <summary>The whole screen (header, weapon bar, field, windows).</summary>
+    public PlayfieldScreen Screen { get; }
+
+    public PlayfieldTurnView View { get; }
+
     public IReadOnlyList<TurnPlayer> Players => _game.Players;
 
     public int ToMove => _play.ToMove;
-
-    public TurboPascalRandom Random => _random;
 
     /// <summary>Settings of the weapon as <see cref="RoundPlay"/> passes them (ShotSettings of the round).</summary>
     public ShotSettings ShotSettings
@@ -85,11 +98,27 @@ internal sealed class S4Session
         }
     }
 
+    /// <summary>The whole screen now: field and DAC taken from Core unless a window covers the field.</summary>
+    public byte[] Picture()
+    {
+        View.Refresh();
+        return Screen.Screen.Pixels.ToArray();
+    }
+
     /// <summary>Plays the turn of <paramref name="shot"/> and the rest of the round loop up to the next turn start.</summary>
     /// <param name="frame">Called at every picture of the shot and after it (flight ticks, explosion, landslide, fall).</param>
     public void Fire(S4Shot shot, Action<ShotFrame>? frame = null)
     {
         Aim(shot);
+        _input[Scancode.Space] = true;
+        while (_turn!.MoveNext())
+        {
+            Assert.False(IsInputPoll(), "The turn did not fire.");
+            _input.ReleaseAll();
+        }
+
+        _turn.Dispose();
+        _turn = null;
         _play.NextTurn = new TurnOutcome();
         _frame = frame;
         NextTurnStart();
@@ -110,28 +139,94 @@ internal sealed class S4Session
 
     /// <summary>
     /// The turn of <paramref name="shot"/> without the last key: weapon, direction, angle and power are set as the player
-    /// did with the keys; the turn coroutine stays at the poll before the shot.
+    /// did with the keys; the turn coroutine stays at the poll of O7:0EF7 before the shot.
     /// </summary>
     public void Aim(S4Shot shot)
     {
         Assert.Equal(shot.Record, _play.ToMove);
         var tank = Players[shot.Record - 1].Tank;
-        var polls = 0;
-        foreach (var w in _session.Play(shot.Record, PlayerControl.Keyboard))
-        {
-            _input.ReleaseAll();
-            if (w.Kind != TurnWaitKind.Poll || w.Site != TurnPollSite.Input)
-                continue;
-            var key = NextKey(tank, shot);
-            if (key is null || ++polls > 3000)
-                break;
-            _input[key.Value] = true;
-        }
+        Start();
+        for (var polls = 0; polls < 3000 && NextKey(tank, shot) is { } key; polls++)
+            Step(key);
 
-        _input.ReleaseAll();
         Assert.Equal((shot.Weapon, shot.Direction, shot.Angle, shot.Power),
             (tank.Weapon, tank.Direction, tank.Angle, tank.Power));
     }
+
+    /// <summary>
+    /// Holds <paramref name="scancode"/> (← or →) step by step until the barrel stands at <paramref name="angle"/> in
+    /// <paramref name="direction"/>: over 90° the direction flips and the angle counts down (O7:07D9, runde.md 6.2).
+    /// </summary>
+    public void Turn(int scancode, int angle, int direction)
+    {
+        var tank = Players[_play.ToMove - 1].Tank;
+        Start();
+        for (var polls = 0; polls < 400 && (tank.Angle, tank.Direction) != (angle, direction); polls++)
+            Step(scancode);
+        Assert.Equal((angle, direction), (tank.Angle, tank.Direction));
+    }
+
+    /// <summary>Key 1..9, 0 in the turn: the tank info O9:0040 opens and waits for a key (the screen shows the window).</summary>
+    public void OpenTankInfo(int number)
+    {
+        Start();
+        _input[number == 10 ? Scancode.Digit0 : Scancode.Digit1 + number - 1] = true;
+        Assert.True(_turn!.MoveNext());
+        while (!(_turn.Current.Kind == TurnWaitKind.Poll && _turn.Current.Site == TurnPollSite.InfoKey))
+        {
+            _input.ReleaseAll();
+            Assert.True(_turn.MoveNext());
+        }
+
+        Assert.True(View.WindowOpen);
+    }
+
+    /// <summary>A key closes the tank info; the turn goes on to its next poll.</summary>
+    public void CloseTankInfo()
+    {
+        _input.TypeKey((byte)' ', Scancode.Space);
+        Assert.True(_turn!.MoveNext());
+        ToInputPoll();
+        Assert.False(View.WindowOpen);
+    }
+
+    /// <summary>
+    /// Starts the turn of the player to move (O7:040C: weapon bar, frame, the four fields) up to its first poll of O7:0EF7;
+    /// nothing if it runs.
+    /// </summary>
+    public void StartTurn() => Start();
+
+    /// <summary>Starts the turn coroutine if needed; it stands at a poll of O7:0EF7 with all keys up.</summary>
+    private void Start()
+    {
+        if (_turn is not null)
+            return;
+        _turn = _session.Play(_play.ToMove, PlayerControl.Keyboard).GetEnumerator();
+        Assert.True(_turn.MoveNext());
+        ToInputPoll();
+    }
+
+    /// <summary>One key at the poll: the turn reads it and runs on to its next poll of O7:0EF7.</summary>
+    private void Step(int scancode)
+    {
+        _input[scancode] = true;
+        Assert.True(_turn!.MoveNext());
+        ToInputPoll();
+    }
+
+    /// <summary>Runs to the next poll of O7:0EF7; every wait on the way passes with all keys up.</summary>
+    private void ToInputPoll()
+    {
+        while (!IsInputPoll())
+        {
+            _input.ReleaseAll();
+            Assert.True(_turn!.MoveNext());
+        }
+
+        _input.ReleaseAll();
+    }
+
+    private bool IsInputPoll() => _turn!.Current.Kind == TurnWaitKind.Poll && _turn.Current.Site == TurnPollSite.Input;
 
     /// <summary>
     /// The key toward the aim; null when the aim is reached. The arrow ← is command 1 (angle + direction, runde.md 6.3),
@@ -182,45 +277,6 @@ internal sealed class S4Session
         {
             if (pixels[i] != ours[i])
                 result.Add(i);
-        }
-
-        return result;
-    }
-
-    /// <summary>Number of differing pixels of frame and field, stopping at <paramref name="limit"/>.</summary>
-    public static int CountDifferences(byte[] pixels, ReadOnlySpan<byte> ours, int limit = int.MaxValue)
-    {
-        var n = 0;
-        for (var y = 28; y <= 192; y++)
-        {
-            var row = y * 320;
-            for (var x = 8; x <= 312; x++)
-            {
-                if (pixels[row + x] != ours[row + x] && ++n >= limit)
-                    return n;
-            }
-        }
-
-        return n;
-    }
-
-    /// <summary>
-    /// The colours of frame and field in the picture whose DAC entry differs from <paramref name="dac"/> (6 bit). Colours
-    /// the game never sets (terrain 2, frame 13: EGA colours of the VGA BIOS) are skipped, as in PlayfieldRoundSessionTests.
-    /// </summary>
-    public static List<int> DacDifferences(byte[] pixels, byte[] palette, ReadOnlySpan<byte> dac, VgaPalette defined)
-    {
-        var result = new List<int>();
-        foreach (var c in FieldIndices().Select(i => (int)pixels[i]).Distinct().Order())
-        {
-            if (!defined.IsDefined(c))
-            {
-                Assert.InRange(c, 0, 15);
-                continue;
-            }
-
-            if (!palette.AsSpan(3 * c, 3).SequenceEqual(PlayfieldSession.Rgb8(dac.Slice(3 * c, 3))))
-                result.Add(c);
         }
 
         return result;

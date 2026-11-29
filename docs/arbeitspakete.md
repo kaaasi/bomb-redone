@@ -310,7 +310,10 @@ Empfehlung: **A** (R1-D1/E4 bleiben Maßstab für Bilder; Nachweis der Rotation 
 
 ### Status bilder-s4-zug
 
-- –
+- 29.11.2026: begonnen (Claude Code, geplanter Lauf), Branch `paket/bilder-s4-zug`, Base `4c1fde0`, PR #191.
+- 29.11.2026: Teile 1–2 fertig (ein Lauf): Wände `s4_32`–`s4_48` und Kopfzeile/Panzerinfo `s4_49`–`s4_55` – ganzer Bildschirm und DAC
+  pixelgleich (Flugbilder `s4_38`/`s4_42` zeilenweise, DOSBox-Bildaufbau); Beobachtungen STICKY, ACCELERATE, NO, Winkel über 90°,
+  Rückstoß belegt (`analyse/zug.md` §8). Kein Befund, kein Fix. Spur fertig – Review.
 
 ### Status p3-runde-3
 

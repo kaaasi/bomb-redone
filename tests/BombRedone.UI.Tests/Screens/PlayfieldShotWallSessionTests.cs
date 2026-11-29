@@ -6,9 +6,10 @@ namespace BombRedone.UI.Tests.Screens;
 
 /// <summary>
 /// The walls of DOSBox session 4 (point 4, pictures s4_32..s4_48; spur bilder-s4-zug, docs/analyse/zug.md section 8)
-/// against the remake: one new program run per wall, start value per <c>bombtool seed</c>, shots of both players found
-/// against the trails in the pictures. Each picture is the field after a number of shots, or a moment inside a turn:
-/// the barrel turned to the next aim, the flight of a shot (between two steps of the loop), a picture of the explosion.
+/// against the remake, whole screen (header, weapon bar, field) and DAC: one new program run per wall, start value per
+/// <c>bombtool seed</c>, shots of both players found against the trails in the pictures. Each picture is the start of a
+/// turn after a number of shots, or a moment inside a turn: the barrel turned to the next aim, the flight of a shot, a
+/// picture of the explosion. The header shows the aim of the next shot, not the last one.
 /// </summary>
 public sealed class PlayfieldShotWallSessionTests
 {
@@ -46,29 +47,31 @@ public sealed class PlayfieldShotWallSessionTests
         { "s4_43_wand-warp-6.png", nameof(Warp), 3 },
         { "s4_44_wand-no-1.png", nameof(NoWall), 1 },
         { "s4_45_wand-no-2.png", nameof(NoWall), 2 },
-        { "s4_46_wand-no-3.png", nameof(NoWall), 3 },
-        { "s4_48_wand-no-5.png", nameof(NoWall), 4 },
     };
 
-    /// <summary>The field after the shots equals the picture pixel for pixel, the DAC of every colour of the field too.</summary>
+    /// <summary>
+    /// The screen after the shots, at the start of the next turn (header Z1 and the four fields of O7:040C with the values
+    /// of the player to move), equals the picture pixel for pixel, the DAC of every colour too. The power in the header is
+    /// at most 10 · energy (Z1): 990 in s4_33/s4_37, 590 in s4_41.
+    /// </summary>
     [GameDataTheory]
     [MemberData(nameof(AfterShots))]
-    public void Field_after_the_shots_matches_the_picture(string picture, string round, int shots)
+    public void Screen_after_the_shots_matches_the_picture(string picture, string round, int shots)
     {
         var (pixels, palette) = PlayfieldSession.ReadPicture(PlayfieldSession.PicturePath(picture));
         var (r, list) = Round(round);
         var session = new S4Session(r);
         foreach (var shot in list.Take(shots))
             session.Fire(shot);
+        session.StartTurn();
 
-        Assert.Empty(S4Session.FieldDifferences(pixels, session.Field.Screen.Pixels));
-        Assert.Empty(S4Session.DacDifferences(pixels, palette, session.Field.Palette.Rgb, session.Field.Palette));
+        AssertScreen(pixels, palette, session);
     }
 
     /// <summary>
     /// s4_40 and s4_47: the player to move has turned the barrel to the aim of his next shot (and flipped the direction)
     /// but not fired. The turn O7:040C erases the barrel from the background buffer at each step (runde.md 6.2): only the
-    /// barrel at the aim is left.
+    /// barrel at the aim is left; the fields show the aim.
     /// </summary>
     [GameDataTheory]
     [InlineData("s4_40_wand-warp-3.png", nameof(Warp), 1)]
@@ -80,63 +83,67 @@ public sealed class PlayfieldShotWallSessionTests
         var session = new S4Session(r);
         foreach (var shot in list.Take(shots))
             session.Fire(shot);
-        Assert.NotEmpty(S4Session.FieldDifferences(pixels, session.Field.Screen.Pixels));
+        session.StartTurn();
+        Assert.NotEqual(pixels, session.Picture());
 
         session.Aim(list[shots]);
 
-        Assert.Empty(S4Session.FieldDifferences(pixels, session.Field.Screen.Pixels));
-        Assert.Empty(S4Session.DacDifferences(pixels, palette, session.Field.Palette.Rgb, session.Field.Palette));
+        AssertScreen(pixels, palette, session);
     }
 
     /// <summary>
-    /// s4_38 and s4_42: a shot of the warp round in flight (header still the shooter); only the marks of the shot on the
-    /// frame change (x at y 29 and 191, colour 13, runde.md 5.3). The emulator builds its picture line by line while the
-    /// program runs on: the upper rows show an earlier step of the flight loop than the lower ones (s4_38: mark x 75 at
-    /// y 29, x 84 at y 191). Compared: rows 28..r at the head of one step equal the picture, rows r + 1..192 at the head of
-    /// the same or a later step; no step alone matches.
+    /// A shot in flight (the header still shows the shooter). s4_46 and s4_48 (NO): the shot flies outside the field, at
+    /// the head of a step of the flight loop the whole screen equals the picture. s4_38 and s4_42 (WARP, above the field):
+    /// only the marks of the shot on the frame change (x at y 29 and 191, colour 13, runde.md 5.3); the emulator builds its
+    /// picture line by line while the program runs on, so the upper rows show an earlier step than the lower ones (s4_38:
+    /// mark x 75 at y 29, x 84 at y 191). Compared: rows 0..r at the head of one step equal the picture, rows r + 1..199 at
+    /// the head of the same or a later step.
     /// </summary>
     [GameDataTheory]
-    [InlineData("s4_38_wand-warp-1.png", 0)]
-    [InlineData("s4_42_wand-warp-5.png", 2)]
-    public void Shot_in_flight_matches_the_picture_row_by_row(string picture, int shots)
+    [InlineData("s4_38_wand-warp-1.png", nameof(Warp), 0, false)]
+    [InlineData("s4_42_wand-warp-5.png", nameof(Warp), 2, false)]
+    [InlineData("s4_46_wand-no-3.png", nameof(NoWall), 2, true)]
+    [InlineData("s4_48_wand-no-5.png", nameof(NoWall), 3, true)]
+    public void Shot_in_flight_matches_the_picture_row_by_row(string picture, string round, int shots, bool whole)
     {
         var (pixels, palette) = PlayfieldSession.ReadPicture(PlayfieldSession.PicturePath(picture));
-        var session = new S4Session(Warp);
-        foreach (var shot in WarpShots.Take(shots))
+        var (r, list) = Round(round);
+        var session = new S4Session(r);
+        foreach (var shot in list.Take(shots))
             session.Fire(shot);
 
-        const int top = 28, bottom = 192;
-        var bestTop = top - 1;   // last row of the longest matching top part so far
+        const int bottom = 199;
+        var bestTop = -1;   // last row of the longest matching top part so far
         var found = false;
-        var whole = false;
+        var wholeStep = false;
         byte[]? dac = null;
-        session.FireWatched(WarpShots[shots], _ =>
+        session.FireWatched(list[shots], _ =>
         {
-            var screen = session.Field.Screen.Pixels;
-            bool Row(int y) => screen.AsSpan(y * 320 + 8, 305).SequenceEqual(pixels.AsSpan(y * 320 + 8, 305));
-            var prefix = top;
+            var screen = session.Picture();
+            bool Row(int y) => screen.AsSpan(y * 320, 320).SequenceEqual(pixels.AsSpan(y * 320, 320));
+            var prefix = 0;
             while (prefix <= bottom && Row(prefix))
                 prefix++;
             var suffix = bottom;
-            while (suffix >= top && Row(suffix))
+            while (suffix >= 0 && Row(suffix))
                 suffix--;
-            whole |= prefix > bottom;
+            wholeStep |= prefix > bottom;
             bestTop = Math.Max(bestTop, prefix - 1);
             if (!found && bestTop >= suffix)
             {
                 found = true;
-                dac = session.Field.Palette.Rgb.ToArray();
+                dac = session.Screen.Dac.ToArray();
             }
         });
 
         Assert.True(found);
-        Assert.False(whole);
-        Assert.Empty(S4Session.DacDifferences(pixels, palette, dac, session.Field.Palette));
+        Assert.Equal(whole, wholeStep);
+        Assert.Empty(DacDifferences(pixels, palette, dac));
     }
 
     /// <summary>
     /// s4_36: the explosion of shot 2 of the accelerate round (rings and palette of O6:035E) – one picture of the explosion
-    /// equals the screenshot, indices and DAC.
+    /// equals the screenshot, indices and DAC; the header shows the shooter.
     /// </summary>
     [GameDataFact]
     public void Explosion_of_the_accelerate_shot_matches_s4_36()
@@ -148,12 +155,33 @@ public sealed class PlayfieldShotWallSessionTests
         var matches = new List<(ShotFrame Kind, byte[] Dac)>();
         session.Fire(AccelerateShots[1], kind =>
         {
-            if (S4Session.CountDifferences(pixels, session.Field.Screen.Pixels, 1) == 0)
-                matches.Add((kind, session.Field.Palette.Rgb.ToArray()));
+            if (session.Picture().AsSpan().SequenceEqual(pixels))
+                matches.Add((kind, session.Screen.Dac.ToArray()));
         });
 
-        Assert.NotEmpty(matches);
-        Assert.Contains(matches, m => S4Session.DacDifferences(pixels, palette, m.Dac, session.Field.Palette).Count == 0);
+        Assert.True(matches.Any(m => DacDifferences(pixels, palette, m.Dac).Count == 0), string.Join("; ",
+            matches.Select(m => $"{m.Kind}: [{string.Join(",", DacDifferences(pixels, palette, m.Dac))}]")));
+    }
+
+    private static void AssertScreen(byte[] pixels, byte[] palette, S4Session session)
+    {
+        var ours = session.Picture();
+        var differences = Enumerable.Range(0, pixels.Length).Count(i => pixels[i] != ours[i]);
+        Assert.Equal(0, differences);
+        Assert.Empty(DacDifferences(pixels, palette, session.Screen.Dac));
+    }
+
+    /// <summary>The colours of the picture whose DAC entry (8 bit) differs from <paramref name="dac"/> (6 bit).</summary>
+    internal static List<int> DacDifferences(byte[] pixels, byte[] palette, ReadOnlySpan<byte> dac)
+    {
+        var result = new List<int>();
+        foreach (var c in pixels.Select(p => (int)p).Distinct().Order())
+        {
+            if (!palette.AsSpan(3 * c, 3).SequenceEqual(PlayfieldSession.Rgb8(dac.Slice(3 * c, 3))))
+                result.Add(c);
+        }
+
+        return result;
     }
 
     /// <summary>The shots are determined: one step in angle or power changes the field of the picture (NO: see above).</summary>
