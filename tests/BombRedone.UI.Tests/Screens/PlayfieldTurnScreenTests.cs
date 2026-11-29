@@ -91,6 +91,35 @@ public sealed class PlayfieldTurnScreenTests
     }
 
     [Fact]
+    public void A_turret_speed_above_100_ms_still_turns()
+    {
+        // Gesamtreview runde 3, R3-G1: the original waits Delay(101) per poll (zug.py run with TS 101: delays 101, 101).
+        var rig = new Rig(new TurnSettings(Delay: 101), PlayerControl.Keyboard, PlayerControl.Keyboard);
+        var start = rig.Players[0].Tank.Angle;
+        rig.Held[Scancode.Right] = true;
+        rig.Run(100);
+        var turned = start - rig.Players[0].Tank.Angle;
+
+        // 1600 ms at TS = 101 ms per poll: about 16 steps.
+        Assert.InRange(turned, 14, 17);
+    }
+
+    [Fact]
+    public void A_long_frame_does_not_catch_up_more_than_100_ms()
+    {
+        var rig = new Rig(PlayerControl.Keyboard, PlayerControl.Keyboard);
+        var start = rig.Players[0].Tank.Angle;
+        rig.Held[Scancode.Right] = true;
+        IScreen? current = rig.Screen;
+        current = current.Update(TimeSpan.FromSeconds(2), default);
+        var turned = start - rig.Players[0].Tank.Angle;
+
+        // A stalled frame of 2 s counts as 100 ms: at TS = 8 ms about 12 steps, not 250.
+        Assert.NotNull(current);
+        Assert.InRange(turned, 1, 14);
+    }
+
+    [Fact]
     public void With_Alt_an_arrow_turns_once_after_it_is_released()
     {
         // O7:1203: with Alt the routine waits until the arrow is up; O7:040C turns only after it returns.

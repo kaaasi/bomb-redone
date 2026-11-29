@@ -69,6 +69,9 @@ public sealed class PlayfieldTurnViewOriginalTests
         new(37, "9E3779B9", 4, 2, 2, 1, 3, 2, "herb=2", "m:280,20,1;m:0,0,3;m:5,5,1;m:209,164,1;m:150,100,0;m:121,142,1", "-", "776eae0f257b2e6368fafe74 776eae0f257b2e6368fafe74 0b4b843369687f6a5d682fd4 0b4b843369687f6a5d682fd4", "776eae0f257b2e6368fafe74"),
         new(38, "9E3779B9", 4, 2, 2, 1, 3, 2, "weapon=7 stock7=3", "m:0,0,3;m:5,90,0;m:5,100,0;m:5,130,1;m:5,100,0;m:5,92,2", "mirv", "776eae0f257b2e6368fafe74 c9454542d66e9d4a61c9c8a0 c9454542d66e9d4a61c9c8a0 c9454542d66e9d4a61c9c8a0 2e2a49a51d0f3b97a2a09d04 2e2a49a51d0f3b97a2a09d04", "2e2a49a51d0f3b97a2a09d04"),
         new(39, "12345678", 2, 0, 0, 2, 1, 1, "-", "Left;Alt+Right;I;Space", "sound", "a19715ff542c1d8dc5002d1b 6859b91ab26d4677b8f5efc6 a19715ff542c1d8dc5002d1b c78e583145de86c01ef2f7b7", "c78e583145de86c01ef2f7b7"),
+        // Gesamtreview runde 3, R3-G2: click on the name "Player 1" (drawn by the view) at (130, 0) opens the tank info
+        // (zug.py run --seed 12345678 --shooter 1 --control 2 --steps 'm:130,0,1;m:0,0,1;m:0,0,3' --polls: info mouse).
+        new(40, "12345678", 2, 0, 0, 2, 1, 2, "-", "m:130,0,1;m:0,0,1;m:0,0,3", "-", "a19715ff542c1d8dc5002d1b d82a1eccc9e9d3ef7c599815 a19715ff542c1d8dc5002d1b", "a19715ff542c1d8dc5002d1b"),
     ];
 
     public static TheoryData<TurnScreens> Cases
