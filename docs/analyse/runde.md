@@ -500,7 +500,9 @@ Sichtlinien von Wind Master mit Spiegelung (`0129:2300`–`2D00`), Begrenzung `1
 
 ## 7. Nicht entscheidbar ohne DOSBox (Stand Teil 1 und 2)
 
-1. Verlauf der Palette 30..59 aus den 9 Stützwerten von `0431:000C` und die genaue Zeichnung von Circles, Spread, Sky, Asterisk:
+1. ~~Verlauf der Palette 30..59 aus den 9 Stützwerten von `0431:000C` und die genaue Zeichnung von Circles, Spread, Sky, Asterisk~~ –
+   beantwortet mit Sitzung 4 ([feld.md](feld.md) §11: sechs Hintergründe samt Startwert pixelgleich, Stars bis auf 43 Punkte, Sky in
+   Form und Farbe). Ursprüngliche Frage:
    je Hintergrund ein Bild **vor dem ersten Schuss** mit notierter Uhrzeit (Sitzung 3); Static und Stars liefern zusätzlich den
    Zufallsstand.
 2. ~~Wirkung von `0C79:0428`~~ – beantwortet aus dem Code: kehrt die Richtung um (Probe `feld_rotation.py`, [feld.md](feld.md) §10);

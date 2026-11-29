@@ -64,6 +64,37 @@ public static class SeedSearch
         return swaps;
     }
 
+    /// <summary>
+    /// RandSeed values before U431:000C whose nine Random(64) calls give the support values <paramref name="points"/>
+    /// (P[i, c] at index 3 i + c, as <see cref="Backgrounds.GradientPalette(Graphics.VgaPalette, ReadOnlySpan{int})"/>).
+    /// Random(64) is bits 16..21 of the new RandSeed ([ORIGINAL] 12CE:1675: high word mod n), which depend only on the
+    /// low 22 bits; so the low 22 bits are searched and every high part is returned (1024 values per solution). The
+    /// picture of a background then picks the seed by the terrain and the tanks (spur bilder-s4-feld, feld.md section 11).
+    /// </summary>
+    public static IEnumerable<uint> GradientSeeds(IReadOnlyList<int> points)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        if (points.Count != 9 || points.Any(p => p is < 0 or > 63))
+            throw new ArgumentException("Nine support values 0..63.", nameof(points));
+        const uint low = (1u << 22) - 1;
+        for (uint start = 0; start <= low; start++)
+        {
+            var seed = start;
+            var i = 0;
+            for (; i < 9; i++)
+            {
+                seed = unchecked(seed * 0x08088405u + 1) & low;
+                if ((int)(seed >> 16) != points[i])
+                    break;
+            }
+
+            if (i < 9)
+                continue;
+            for (uint high = 0; high < 1024; high++)
+                yield return (high << 22) | start;
+        }
+    }
+
     /// <summary>All k in 0..<paramref name="maxSteps"/> whose playfield matches <paramref name="target"/>.</summary>
     public static IEnumerable<SeedCandidate> Search(uint seedAfterRandomize, int maxSteps, PlayfieldOptions options,
         PlayfieldTarget target)

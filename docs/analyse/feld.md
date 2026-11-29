@@ -625,3 +625,27 @@ Zeichnen des Menüs). Prüfung: `PaletteRotationProbeTests` (12 Spielfeldfälle)
 bitgleich je Takt; der DOSBox-Fall „`PV` ohne Rücklauf“ ist nach R3-D4 = A nicht nachgebildet. `[APPROX]` Ohne „Palette“
 (`0244` nie gerufen) hängt `0428` im Original den Handler trotzdem ein und ruft den nie gesicherten Vektor `DS:E8E0`; das Remake
 lässt die Rotation dann aus.
+
+## 11. Hintergründe der Sitzung 4 (Spur `bilder-s4-feld`, Stand 29.11.2026)
+
+Bilder `s4_14`–`s4_29` (Punkt 2, `BOMB PT`, 2 Spieler, Wände NO, je Hintergrund vor dem ersten Schuss): Die zwei Bilder eines
+Hintergrunds sind pixelgleich und unterscheiden sich nur im rotierten DAC 30..59 (§10). Tests: `PlayfieldBackgroundPictureTests`.
+
+- **Startwert aus der Palette** (`SeedSearch.GradientSeeds`): `0431:000C` zieht neun `Random(64)`; `Random(64)` sind die Bits
+  16..21 des neuen `RandSeed` (`12CE:1675`: oberes Wort mod n) und hängen nur von den unteren 22 Bits ab. Aus den Stützwerten im
+  Bild (Einträge k, k + 10, k + 20; das Bild legt die Stellung nur modulo 10 fest, also 30 Lesarten) folgen die unteren 22 Bits
+  eindeutig, von den 1024 möglichen oberen Teilen baut genau einer das Bild. Damit sind **Bars, Circles, Spread, Static,
+  Rectangle und Asterisk** (`s4_17`–`s4_22`, `s4_24`–`s4_29`) im ganzen Feld (8, 28)–(312, 192) **pixelgleich** mit
+  `Playfield.Build` – Hintergrund, Gelände und Panzer; der DAC beider Bilder ist ein Fenster des Puffers, mit dem die Runde den
+  Rotor startet. Startwerte (`RandSeed` vor dem Hintergrund): `457732DD`, `2EC6F59D`, `20BE15C0`, `3DB85447`, `9C663F32`,
+  `2081059B`. Damit ist [runde.md](runde.md) §7 Nr. 1 für diese Hintergründe beantwortet (Stars bis auf den Befund unten).
+- **Stars (A, `s4_15`/`s4_16`):** Startwert nur über alle 2^32 Werte (Stern 1–3 aus `Random(500)`, x, y, Farbe; einmal gesucht):
+  `5CB47997`. Gelände, Panzer und alle 578 Sterne des Remakes stehen im Bild, DAC 30..49 ist ein Fenster des 20er-Puffers;
+  **offen:** das Bild zeigt 43 weitere Sternpunkte (Farben 30..49), die das Remake nicht zeichnet. Eine frühere Stellung derselben
+  Zufallsfolge erklärt sie nicht (sonst müssten es `Random(500)` = 371 sein, die Folge ergibt 281). Ursache offen.
+- **Sky (E, `s4_23`):** kein Zufall im Hintergrund, Startwert unbekannt (R2-D3 Rückfall D): DAC 30..49 = (i, 0, 63 − i) ungedreht
+  (Rotor aus), jeder sichtbare Himmelspunkt liegt auf der Linienfarbe (y − 30) div 8 + 30 von `Backgrounds`; zwei Panzer auf
+  Gelände. Gelände `[APPROX]` nur in Lage und Statistik.
+- **Befund None (N, `s4_14`):** Das als „None“ aufgenommene Bild zeigt Sky (gleicher DAC, Himmelslinien) mit anderem Gelände.
+  `O8:0000(0)` zeichnet nichts (Probe `feld.py`, Fall Hintergrund 0); das Bild belegt None daher nicht. Ursache offen
+  (Einstellung bei der Aufnahme?); das Remake bleibt beim Code.

@@ -309,6 +309,7 @@ Empfehlung: **A** (R1-D1/E4 bleiben Maßstab für Bilder; Nachweis der Rotation 
 - 29.11.2026: begonnen (Claude Code, geplanter Lauf), Branch `paket/bilder-s4-feld`, Base `4c1fde0`, PR #190.
 - 29.11.2026: Teil 1 fertig: Probe `feld_rotation.py` (Einheit `0C79`, Menü und Spielfeld, `PT`/`PV`, 16 Fälle), Bilder `s4_08`–`s4_12` als Fenster der Puffer belegt ([analyse/feld.md](analyse/feld.md) §10); `re-grundlagen.md` §8 Nr. 2 (#39) nachgetragen.
 - 29.11.2026: Teil 2 fertig: `Core/Graphics/PaletteRotation` (Einheit `0C79`), Menü und Spielfeld rotieren mit `PT` und `PV` (R3-D4 = A), Richtung je Rundenbeginn umkehrbar, bitgleich zur Probe je Takt; Frequenz `[APPROX]` (#188, #189).
+- 29.11.2026: Teil 3 fertig: Hintergründe `s4_14`–`s4_29`: Startwert aus den Stützwerten der Palette (`SeedSearch.GradientSeeds`), Bars, Circles, Spread, Static, Rectangle, Asterisk samt Gelände und Panzer pixelgleich; Stars bis auf 43 Sternpunkte (offen), Sky in Form und Farbe (Rückfall D); Befund: Bild „N“ zeigt Sky ([analyse/feld.md](analyse/feld.md) §11).
 
 ### Status bilder-s4-zug
 
