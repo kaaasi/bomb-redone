@@ -558,3 +558,60 @@ bitgleich**, mit und ohne Ton (`RoundProbeTests`). Aus dem Code (Ergänzung zu `
   `+ 10` → `+ 11`, `+ 1` → `+ 2` und `Damage.Apply` → nur `Random(3)` fallen damit rot.
 - **CRI-Liste** (P3-3, #176): der Desktop reicht sie über alle Schlachten des Programmlaufs weiter; alle Zugriffe auf `DS:E820`
   liegen im CRI (`BOMB.OVR 0x19964–0x19D35`).
+
+## 10. Palettenrotation (Spur `bilder-s4-feld`, Stand 29.11.2026; #39, #188, #189)
+
+**Werkzeug:** `tools/reverse-engineering/feld_rotation.py` (auf `feld.py`): `befunde` (Einheit `0C79` ganz, `O2:3B96–3D35`,
+Einbau `0000:0435–0445`), `run --menu | --seed … [--background B] [--retrace] [--no-retrace-flag] [--speed S] [--ticks T]`,
+`hashes` (16 Fälle → `analyse/feld/rotation/hashes.tsv`). Nach dem Start wird der Rotor entfernt (`0C79:03A7`), `DS:E8C2`
+(Palette Speed) gesetzt und mit `0C79:0244(PV)` neu eingebaut; dann Hauptmenü (`O2:3B96(0)`) bzw. Rundenbeginn bis `O4:479A`
+(`feld.py`), danach T-mal der Interrupt des Rotors (INT 1Ch bzw. INT 0Ah mit Port `3C2h` Bit 7 = Rücklauf-Interrupt anhängig)
+und nach jedem Takt DAC 30..59. Alles Originalcode.
+
+**Einheit `0C79`** (`BOMB.EXE 0x0DE30`, Listing `seg_0C79`), Zustand in DS:
+
+| Variable | Bedeutung | gesetzt von |
+|---|---|---|
+| `E8CE` / `E8D2` | erster Eintrag / Anzahl − 1 („Spanne“) | `003D` aus Satz +0/+4 |
+| `E8D4` | an (= 1), sonst aus; `001E` −1, `0027` +1 (höchstens 1) | `003D` aus +6 |
+| `E8DA` | Stellung im Puffer (Wort) | `003D` aus +8 |
+| `E8DD` / `E8DE` | Takte je Schritt (Byte) / Taktzähler | `003D` aus +0Ah / nur der Handler |
+| `E8D6:E8D8` | Fernzeiger auf den doppelten Puffer (3 Byte je Eintrag) | `003D` aus +0Ch |
+| `E8EC` | Richtung: 1 vorwärts (Start `04B9`), `0428` kehrt um | `04B9`, `0428` |
+| `E8ED` | `PV` (INT 0Ah) statt `PT` (INT 1Ch) | `0244` |
+| `E8EE` | DAC-Blockroutine `0CC8:0CEB`/`0D08`/`0D32` (Ports `3C8h`/`3C9h` oder INT 10h `1012h`) | `0CC8:0E97` |
+
+- **Satz** (16 Byte, `003D` kopiert ihn, `008D` liest ihn zurück): +0 erster, +2 letzter, +4 Spanne, +6 an, +8 Stellung, +0Ah
+  Takte (Byte), +0Ch Puffer. „Aus“ ist `DS:3706` (`BOMB.EXE 0x19AF6`: alles 0, Takte 1, kein Puffer).
+- **Einbau** `0244(PV)` (`0000:0440`, nur bei „Palette“ `DS:E8B1`): einmal (`E8DC`), Zustand 0, Takte 1, Handler **`00E3`** an
+  INT 0Ah (`PV`, dazu IRQ2 im PIC frei und CRTC 11h Bit 4/5) oder INT 1Ch (`PT`); den alten Vektor ruft der Handler zuerst auf.
+- **Handler** `00E3` (vorwärts) und `0195` (rückwärts): bei `PV` nur, wenn `3C2h` Bit 7 gesetzt ist (sonst nur alter Vektor);
+  ist `E8D4` = 1: `E8DE` + 1; ab `E8DE` ≥ `E8DD`: `E8DE` = 0, Stellung > Spanne (vorzeichenlos) → 0 (vorwärts) bzw. Spanne
+  (rückwärts), DAC ab `E8CE` mit Spanne + 1 Einträgen aus Puffer + 3 · Stellung, dann Stellung + 1 bzw. − 1 (Wort, 0 − 1 =
+  FFFFh > Spanne). Takte 0 und 1 sind gleich (ein Schritt je Takt). `[ORIGINAL]` Schritt und Richtung.
+- **`0428`** kehrt `E8EC` um und hängt `00E3` (`E8EC` = 1) bzw. `0195` an den Vektor von `E8ED`. Aufgerufen nur von `O8:08F9`
+  (`Random:Real` < 0,5 nach dem Hintergrund): Die Richtung **wechselt** also bei jedem solchen Rundenbeginn und gilt weiter,
+  auch für das Hauptmenü danach (`0244` läuft nur einmal). Damit ist [runde.md](runde.md) §7 Nr. 2 beantwortet.
+- **Puffer:** Menü und Hintergründe 2–4, 6–8 lesen 30 Einträge ab `DS:DFA6` (doppelt: `0431:000C` schreibt Eintrag 30 + j nach
+  j und j + 30; das Menü liest den DAC mit `0CC8:0C20` zweimal), Takte = Palette Speed `DS:E8C2`. **Stars (1):** 20 Einträge
+  (30..49), Puffer per `0CC8:0C20` nach `DFA6`/`DFE2`, Takte = (Palette Speed + 1) · 3. **None (0), Sky (5):** Satz „aus“
+  (`O8:0984` setzt zu Beginn `DS:3706` → `DS:A0DE` und `003D(DS:3706)`, Sky kopiert `DS:3706` erneut; [runde.md](runde.md) §3.2 nennt die Richtung des `Move` verkehrt: Quelle ist das erste
+  Argument von `12CE:0A81`, also `DS:3706`). Am Ende von `O8:0984`
+  (`O8:125B`) `003D(DS:A0DE)`; nach der Runde `O3:787B` wieder „aus“. Das Hauptmenü (`O2:3B96`) setzt den Rotor an, `O2:3FF8`
+  (Verlassen) aus, Cycle Delay im Menü (`O2:1C05`) ändert nur die Takte (`008D`, `003D`).
+
+**Ergebnis der Probe** (`hashes`): Menü `PT` und `PV` (mit Bit 7) je Takt ein Schritt vorwärts, nach 30 Schritten wieder
+Stellung 0; Takte 3 → alle 3 Takte; `PV` ohne Bit 7: kein Schritt. Hintergründe 0 und 5: Rotor aus. Stars: 20 Einträge, Takte 3
+(Speed 0) bzw. 6 (Speed 1). Drei Fälle mit `Random:Real` < 0,5 (Stars, Spread, Static) laufen rückwärts (Handler `0195`,
+Schritte 0, 29, 28, …), die übrigen vorwärts. Der erste Schritt schreibt Stellung 0 (DAC unverändert).
+
+**Bilder** (`PlayfieldRotationPictureTests`): `s4_08`–`s4_10` (Hauptmenü `PT`) sind pixelgleich und unterscheiden sich nur in DAC
+30..59: Fenster 10, 5 und 26 des Verlaufs (i, 0, i). `s4_11`/`s4_12` (Spielfeld `PT`, Hintergrund Spread, nur gerade Einträge
+30..58) sind pixelgleich; jeder DAC ist ein Fenster der Verläufe von `0431:000C` (bitgleich mit `Backgrounds.GradientPalette`
+aus den abgelesenen Stützwerten), das zweite 12 Schritte vor dem ersten. Die Zeitabstände der Bilder sind nicht notiert:
+Richtung und Frequenz folgen aus den Bildern nicht.
+
+**`[APPROX]` Frequenz:** `PT` = INT 1Ch mit der BIOS-Voreinstellung des Zeitgebers (1.193.182 / 65.536 ≈ 18,2 Hz); das Programm
+programmiert Kanal 0 nicht um (re-grundlagen §5). `PV` = Rücklauf von Modus 13h (≈ 70 Hz); unter DOSBox 0.74-3 steht die Rotation
+mit `PV` still (Beobachtung Sitzung 4), weil DOSBox IRQ2 beim Rücklauf nicht auslöst (re-grundlagen §8 Nr. 2). Das Remake rotiert
+nach R3-D4 = A mit beiden Einstellungen.

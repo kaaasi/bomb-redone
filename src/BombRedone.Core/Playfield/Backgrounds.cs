@@ -100,13 +100,21 @@ public static class Backgrounds
     {
         ArgumentNullException.ThrowIfNull(palette);
         ArgumentNullException.ThrowIfNull(random);
-        var points = new int[3, 3];
-        for (var i = 0; i < 3; i++)
-        {
-            for (var c = 0; c < 3; c++)
-                points[i, c] = random.Next(64);
-        }
+        Span<int> points = stackalloc int[9];
+        for (var i = 0; i < points.Length; i++)
+            points[i] = random.Next(64);
+        GradientPalette(palette, points);
+    }
 
+    /// <summary>
+    /// The gradients of <see cref="GradientPalette(VgaPalette, TurboPascalRandom)"/> from the nine support values
+    /// P[i, c] (index 3 i + c, 0..63), without Random; P[i] is DAC 30 + 10 i.
+    /// </summary>
+    public static void GradientPalette(VgaPalette palette, ReadOnlySpan<int> points)
+    {
+        ArgumentNullException.ThrowIfNull(palette);
+        if (points.Length != 9)
+            throw new ArgumentException("Three support colours with three values each.", nameof(points));
         Span<int> rgb = stackalloc int[3];
         for (var i = 0; i < 3; i++)
         {
@@ -114,8 +122,8 @@ public static class Backgrounds
             {
                 for (var c = 0; c < 3; c++)
                 {
-                    var from = points[i, c];
-                    var to = points[(i + 1) % 3, c];
+                    var from = points[3 * i + c];
+                    var to = points[3 * ((i + 1) % 3) + c];
                     var slope = Real48.FromInt32(to - from) / Ten;
                     rgb[c] = (Real48.FromInt32(from) + Real48.FromInt32(k) * slope).Trunc();
                 }

@@ -503,7 +503,8 @@ Sichtlinien von Wind Master mit Spiegelung (`0129:2300`–`2D00`), Begrenzung `1
 1. Verlauf der Palette 30..59 aus den 9 Stützwerten von `0431:000C` und die genaue Zeichnung von Circles, Spread, Sky, Asterisk:
    je Hintergrund ein Bild **vor dem ersten Schuss** mit notierter Uhrzeit (Sitzung 3); Static und Stars liefern zusätzlich den
    Zufallsstand.
-2. Wirkung von `0C79:0428` (Richtung der Rotation): zwei Bilder desselben Hintergrunds im Abstand weniger Takte.
+2. ~~Wirkung von `0C79:0428`~~ – beantwortet aus dem Code: kehrt die Richtung um (Probe `feld_rotation.py`, [feld.md](feld.md) §10);
+   die Bildpaare `s4_08`–`s4_12` belegen Schritt und Puffer, nicht Richtung und Frequenz (Abstand nicht notiert).
 3. Gelände bitgleich: ein Rundenbeginn je Spielerzahl 2 und 10 (Randbreite 60 bzw. 4) mit fester Uhrzeit.
 4. Flugbahn Lead Ball: je Wandart ein Schuss mit **Spur an**, notiert Winkel, Kraft, Wind (Kopfzeile) und `SS`; Bild nach dem
    Schuss zeigt die Spur pixelgenau (§5.3). Dazu einmal Wand 0 mit Schuss nach links bei Wind < 0 (Randregel §5.4).

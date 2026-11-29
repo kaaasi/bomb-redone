@@ -306,7 +306,8 @@ Empfehlung: **A** (R1-D1/E4 bleiben Maßstab für Bilder; Nachweis der Rotation 
 
 ### Status bilder-s4-feld
 
-- –
+- 29.11.2026: begonnen (Claude Code, geplanter Lauf), Branch `paket/bilder-s4-feld`, Base `4c1fde0`, PR #190.
+- 29.11.2026: Teil 1 fertig: Probe `feld_rotation.py` (Einheit `0C79`, Menü und Spielfeld, `PT`/`PV`, 16 Fälle), Bilder `s4_08`–`s4_12` als Fenster der Puffer belegt ([analyse/feld.md](analyse/feld.md) §10); `re-grundlagen.md` §8 Nr. 2 (#39) nachgetragen.
 
 ### Status bilder-s4-zug
 
