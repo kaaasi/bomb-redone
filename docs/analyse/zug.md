@@ -150,3 +150,71 @@ der Bestand sinkt je Schuss hier um 1 (später `O4:01B7` in Core/Shot – beim I
 Computer schießen sofort, Bestände wie ein neuer Satz, kein Ton, keine Typematic-Wiederholung.
 
 Offen: keine Frage an den Nutzer; Bildvergleich in `bilder-s4` (R3-D2).
+
+## 8. Bildvergleich Sitzung 4 (Spur `bilder-s4-zug`, Stand 29.11.2026)
+
+### 8.1 Wände (Teil 1, `s4_32`–`s4_48`)
+
+Je Wand ein neuer Programmlauf (`BOMB PT`, zwei Menschen, Optionen `standard.CFG` = Voreinstellungen von `BOMBCFG.EXE`, nur Wand und
+Hintergrund 0 „None“ geändert – Hintergrund 0 folgt aus dem Treffer: ein zufälliger Hintergrund verbrauchte `Random` und gäbe ein
+anderes Gelände). Startwert mit `bombtool seed --players 2 --cfg <…> --time-from 14:00:00.00 --time-to 14:59:59.99 --wind W
+--terrain …` (Wind mit Vorzeichen aus dem Pfeil der Kopfzeile, vier Geländepunkte der Ränder), je < 3 s. Liefern mehrere k
+denselben `RandSeed` nach dem Mischen, entscheidet die Kopfzeile: Name in Farbe 19 + Satz.
+
+| Wand | `Randomize` (k) | Wind | Start | Satz 1 / 2 | Schüsse (Satz: Winkel, Richtung, Kraft; Waffe 1) |
+|---|---|---|---|---|---|
+| STICKY | 14:10:10.40 (1) | 104 | 1 | „Player 2“ / „Player 1“ | 1: 32 ← 675; 2: 40 → 1000; 1: 32 ← 675 |
+| ELASTIC | 14:11:43.72 (1) | −18 | 2 | „Player 1“ / „Player 2“ | 2: 54 → 1000; 1: 26 ← 1000; 2: 54 → 1000 |
+| ACCELERATE | 14:13:03.08 (1) | −60 | 2 | „Player 1“ / „Player 2“ | 2: 47 → 1000; 1: 59 → 1000 |
+| WARP | 14:16:01.59 (1) | −68 | 1 | „Player 2“ / „Player 1“ | 1: 55 → 1000; 2: 49 → 200; 1: 65 ← 590 |
+| NO | 14:17:37.93 (0) | 26 | 2 | „Player 1“ / „Player 2“ | 2: 39 → 216; 1: 44 → 662; 2: 51 ← 1000; 1: 52 ← 990 |
+
+Die Schüsse wurden gegen Spur, Krater und Panzer im Bild gesucht (Winkel 0..90 × beide Richtungen × Kraft, dann fein). Waffe ist
+**1 „Incinerator“** (rotes Feld 1 der Leiste, Radius 10, Krater; Bestand 30 eines neuen Satzes, `s4_51`), nicht Lead Ball (der macht
+keinen Krater, `O6:010F`). Verglichen wird der **ganze Bildschirm** (Kopfzeile, Waffenleiste, Feld) und die DAC aller Farben. Test:
+`PlayfieldShotWallSessionTests` (`[GameDataTheory]`, Helfer `PlayfieldShotS4Session.cs`: Schlacht, `RoundGame.Prepare`, `RoundPlay`,
+jeder Zug über `TurnSession` mit `PlayfieldTurnView` und den Tasten I, ←/→, BildAuf/BildAb, ↑/↓, Tab, Leertaste).
+
+- **Zugbeginn nach den Schüssen** (Kopfzeile Z1 und die vier Felder mit den Werten des Spielers am Zug; Kraft ≤ 10 · Energie, daher
+  990 in `s4_33`/`s4_37`, 590 in `s4_41`): `s4_32`–`s4_35`, `s4_37`, `s4_39`, `s4_41`, `s4_43`–`s4_45` pixelgleich.
+- **Rohr gedreht, nicht geschossen** (`s4_32` und `s4_34` mit dem Ziel des nächsten Schusses gleich dem letzten; `s4_40`, `s4_47`):
+  Zug bis zum Ziel des nächsten Schusses – pixelgleich; die Zwischenschritte lassen nichts stehen (`O7:07D9`). Die Kopfzeile zeigt
+  also das Ziel des **nächsten** Schusses, nicht den letzten (Angaben in `bilder/runde-1/README.md` danach lesen).
+- **Explosion** (`s4_36`): ein Bild der Explosion von Schuss 2 gleich dem Bild, Indizes und DAC; Kopfzeile des Schützen.
+- **Im Flug außerhalb** (`s4_46`, `s4_48`, NO): an einem Schleifenkopf des Flugs ist der ganze Bildschirm gleich.
+- **Im Flug über dem Bild** (`s4_38`, `s4_42`, WARP): nur die Rahmenmarken unterscheiden sich, oben (y 29) x 75, unten (y 191) x 84 in
+  `s4_38`. Kein Schleifenkopf zeigt beides; die oberen Zeilen gleichen einem Schritt, die unteren einem späteren. DOSBox baut das
+  Bild zeilenweise auf, während das Programm weiterläuft – keine Abweichung des Remakes. Test vergleicht zeilenweise.
+- **Bestimmtheit:** je ein Grad oder eine Krafteinheit mehr oder weniger ändert das Bild, außer bei Schüssen, die oben aus dem Bild
+  fliegen und außerhalb enden (NO Schuss 2: 663 statt 662, Schuss 4: 989 statt 990 – 990 steht in der Kopfzeile).
+
+**Beobachtungen des Nutzers** (`runde.md` §5.4):
+
+- STICKY „prallt ab statt zu kleben“: belegt. Die Wand wirft mit Faktor 0,707106 zurück (`DS:47D2`, `runde.md` §3.1), sie klebt nicht;
+  die Spuren von `s4_32`/`s4_33` (Abprall links oben) sind pixelgleich.
+- ACCELERATE „zerplatzt erst beim Aufprall“: belegt (Faktor 1,41421 je Abprall, Krater am Einschlag `s4_36`/`s4_37`).
+- NO „bricht außerhalb mit Explosionston ab“: belegt durch die Rechnung. Rechts mit Wind > 0 setzt die Randregel y := 300 (Ende bei
+  x 311,7 bzw. 312,1, y 300), links greift sie bei Wind 26 > 0 nicht: die Schüsse 3 und 4 fliegen bis x −3419 bzw. −3607 und enden bei
+  y ≥ 190 – beide Male mit Einschlag `O6:00E0` außerhalb des Felds (Explosionston), ohne Krater im Bild. Die linke Regel bei Wind < 0
+  zeigt Sitzung 4 nicht (Wind 26).
+
+Kein Befund in `Core/Shot` oder `Core/Turn`, also kein Fix.
+
+### 8.2 Kopfzeile und Panzerinfo (Teil 2, `s4_49`–`s4_55`)
+
+Neuer Programmlauf, Wand 0 (keine Beschriftung), Hintergrund 0: `bombtool seed … --wind 22 --terrain 20:176,60:176,250:101,300:100`
+→ `Randomize` 14:20:02.77, k 1 (k 9 gibt denselben `RandSeed`, aber vertauschte Namen; Kopfzeile „Player 1“ in Farbe 20), Start
+Satz 1. Ablauf (Test `PlayfieldTurnS4SessionTests`, ganzer Bildschirm und DAC nach jedem Schritt pixelgleich):
+
+1. Satz 1 dreht von 75 → mit ← über die Senkrechte auf 62 ← (`s4_49`): nach 90° zählt der Winkel wieder herunter, die Richtung
+   wechselt (Befehl 1, `runde.md` §6.2) – Beobachtung des Nutzers belegt; mit → zurück über 90° auf 55 → (`s4_50`).
+2. Taste 1: Panzerinfo (`s4_51`; Men 100, Maximum Power 1000, Lead Ball 100, Incinerator 30 rot = gewählt, Hand Grenade 100), Taste
+   schließt, Bild wie `s4_50`.
+3. Ziel 72/200 (`s4_52`), Schuss; Satz 2 schießt nach rechts aus dem Bild (Rohr nach rechts, Winkel 30..38 geben dasselbe Bild – ohne
+   Spur und Krater, Randregel y := 300); Satz 1 zielt 48/217 (`s4_53`), Schuss; Satz 2 ebenso; Satz 1 zielt 25/233 (`s4_54`), Schuss;
+   Satz 2 ebenso.
+4. Panzerinfo von Satz 1 (`s4_55`): Incinerator 27 (drei Schüsse), Men 100, Maximum Power 1000.
+
+**Rückstoß** (`runde.md` §7 Nr. 5): Satz 1 verliert in drei Schüssen keine Energie, Maximum Power bleibt 1000. Der Rückstoß ist
+zufällig: `Random:Real` < 0,2 → ein Punkt (`O4:01B7` Q2, §5.1); in dieser Folge trifft es nur Satz 2 (Energie 99, dann 98), Satz 1
+nicht – gleich dem Bild. Kein Befund in `Core/Turn`, `TankInfoWindow` oder `PlayfieldTurnView`, also kein Fix.

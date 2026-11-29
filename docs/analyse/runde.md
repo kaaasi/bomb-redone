@@ -511,7 +511,10 @@ Sichtlinien von Wind Master mit Spiegelung (`0129:2300`–`2D00`), Begrenzung `1
    mit dem gesuchten Startwert ([feld.md](feld.md) §12).
 4. Flugbahn Lead Ball: je Wandart ein Schuss mit **Spur an**, notiert Winkel, Kraft, Wind (Kopfzeile) und `SS`; Bild nach dem
    Schuss zeigt die Spur pixelgenau (§5.3). Dazu einmal Wand 0 mit Schuss nach links bei Wind < 0 (Randregel §5.4).
+   **Sitzung 4 (`s4_32`–`s4_48`, Waffe 1 Incinerator):** alle Wandarten pixelgleich, Beobachtungen belegt ([zug.md](zug.md) §8.1); offen
+   nur die linke Randregel bei Wind < 0 (Sitzung 4 hatte Wind 26).
 5. Rückstoß (§5.1): Energie des Schützen vor und nach dem Schuss in der Panzerinfo (`O9`), mehrere Schüsse.
+   **Sitzung 4 (`s4_51`, `s4_55`):** pixelgleich, kein Energieverlust in drei Schüssen, Bestand 30 → 27 ([zug.md](zug.md) §8.2).
 6. Krater und Flächenschaden (§5.6): Schuss mit 20 Kiloton Nuke neben einen Panzer, Bild nach dem Einschlag und Energie in der
    Panzerinfo vorher und nachher; dazu ein Bild mit Spread/Static-Hintergrund, um das Freilegen aus dem Puffer zu sehen.
 7. Erdrutsch und Fallen (§5.8): Crumble 100 % und „Fall down“ an, ein Schuss unter einen Panzer; Bildfolge (Video) zeigt
