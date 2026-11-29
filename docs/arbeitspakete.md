@@ -338,6 +338,7 @@ Empfehlung: **A** (R1-D1/E4 bleiben Maßstab für Bilder; Nachweis der Rotation 
 ### Status p3-runde-3b
 
 - 29.11.2026: begonnen (Claude Code, geplanter Lauf), Branch `paket/p3-runde-3b`, Base `5e40843`.
+- 29.11.2026: Teile 1–2 fertig (ein Lauf, PR #201): Entfernen `0C79:03A7` gegen die Probe (#194, Pufferzeiger bleibt), Flugvergleich ≤ SS Teilschritte (#196), Faltung über 90° (#197); None: DAC 30..59 = Menürampe in `s4_30`/`s4_31` belegt, `[APPROX]` kommentiert (#195); `runde.md` §3.2/§3.3 berichtigt. Spur fertig – Review.
 
 ### Status p3-runde-3
 

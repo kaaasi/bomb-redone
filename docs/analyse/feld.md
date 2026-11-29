@@ -599,8 +599,8 @@ und nach jedem Takt DAC 30..59. Alles Originalcode.
 - **Puffer:** Menü und Hintergründe 2–4, 6–8 lesen 30 Einträge ab `DS:DFA6` (doppelt: `0431:000C` schreibt Eintrag 30 + j nach
   j und j + 30; das Menü liest den DAC mit `0CC8:0C20` zweimal), Takte = Palette Speed `DS:E8C2`. **Stars (1):** 20 Einträge
   (30..49), Puffer per `0CC8:0C20` nach `DFA6`/`DFE2`, Takte = (Palette Speed + 1) · 3. **None (0), Sky (5):** Satz „aus“
-  (`O8:0984` setzt zu Beginn `DS:3706` → `DS:A0DE` und `003D(DS:3706)`, Sky kopiert `DS:3706` erneut; [runde.md](runde.md) §3.2 nennt die Richtung des `Move` verkehrt: Quelle ist das erste
-  Argument von `12CE:0A81`, also `DS:3706`). Am Ende von `O8:0984`
+  (`O8:0984` setzt zu Beginn `DS:3706` → `DS:A0DE` und `003D(DS:3706)`, Sky kopiert `DS:3706` erneut; Quelle des `Move` ist das erste
+  Argument von `12CE:0A81`, also `DS:3706`; [runde.md](runde.md) §3.2 und §3.3 berichtigt, `p3-runde-3b`). Am Ende von `O8:0984`
   (`O8:125B`) `003D(DS:A0DE)`; nach der Runde `O3:787B` wieder „aus“. Das Hauptmenü (`O2:3B96`) setzt den Rotor an, `O2:3FF8`
   (Verlassen) aus, Cycle Delay im Menü (`O2:1C05`) ändert nur die Takte (`008D`, `003D`).
 
@@ -661,4 +661,6 @@ Hintergrunds sind pixelgleich und unterscheiden sich nur im rotierten DAC 30..59
 `PlayfieldPrefilter`, dann das ganze Feld): **`F5A3FB9E`** bzw. **`B8101667`**, je genau ein Wert mit dem Feld (8, 28)–(312, 192)
 **pixelgleich** (Gelände, Panzer, Rohre). Randbreite 60 − (N − 2) · 7 = 60 bzw. 4 Spalten links und rechts auf der Höhe
 `Random(150)` (`O8:0BEC`) wie im Bild. Damit ist [runde.md](runde.md) §7 Nr. 3 beantwortet. DAC 30..59 zeigt bei None den Stand
-früherer Bildschirme (in `s4_30`/`s4_31` die Menürampe), weil die Runde sie nicht setzt und der Rotor aus ist.
+früherer Bildschirme (in `s4_30`/`s4_31` die Menürampe, um ganze Schritte gedreht), weil die Runde sie nicht setzt und der Rotor
+aus ist; kein Pixel nutzt sie. Das Remake lässt sie auf 0 (`PlayfieldScreen`, `[APPROX]`); Test
+`With_None_DAC_30_to_59_keeps_the_ramp_of_the_menu` (#195).
