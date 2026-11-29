@@ -7,7 +7,7 @@ Den Status pflegt jede Spur nur in ihrem eigenen Abschnitt. Abgeschlossene Runde
 **Koordination:** Die Leitstelle verteilt Pakete, prüft und mergt Pull Requests und pflegt Plan und Doku
 (Rollen: [prozess/zusammenarbeit.md](prozess/zusammenarbeit.md)). **Spuren starten erst nach dem Go des Nutzers.**
 
-## Aktuelle Runde: Runde 3 – spielbare Partie (Plan 15.11.2026, R3-D1/D2 entschieden 15.11.2026, Go Welle 1 15.11.2026; Welle 1 gemergt 16.11.2026; Folgespuren Sitzung 4 geplant 29.11.2026, R3-D3/D4 entschieden 29.11.2026)
+## Aktuelle Runde: Runde 3 – spielbare Partie (Plan 15.11.2026, R3-D1/D2 entschieden 15.11.2026, Go Welle 1 15.11.2026; Welle 1 gemergt 16.11.2026; Folgespuren Sitzung 4 geplant 29.11.2026, R3-D3/D4 entschieden 29.11.2026, Folgespuren gemergt 29.11.2026)
 
 Runde 2 abgeschlossen: [archiv/runde-2.md](archiv/runde-2.md). Grundlagen: [analyse/runde.md](analyse/runde.md) (Spielfolge §1,
 Rundenbeginn §2, Waffen §5, Zug und Eingaben §6), [analyse/feld.md](analyse/feld.md) (Probe, Bildvergleich),
@@ -186,7 +186,7 @@ Empfehlung: **A** (R1-D1/E4 bleiben Maßstab für Bilder; Nachweis der Rotation 
 #### Spur `bilder-s4-feld` – Palette, Rotation, Hintergründe, Rundenbeginn (Sitzung 4 Punkte 1–3, `Fixes #39`)
 
 - **Inhalt:** Bilder `s4_04`–`s4_31` gegen das Remake: Game Options und Palettendialog (`s4_04`, `s4_05`); Palettenrotation nach R3-D4
-  im Menü und im Spiel (Takt, Schritt, Richtung `0C79:0428`; `MenuScreen` und `Playfield` statt `[APPROX]`), Nachweis mit den
+  im Menü und im Spiel (Handler `0C79:00E3`, Einbau `0C79:0428`; Schritt und Richtung `[ORIGINAL]`, Takt `[APPROX]` nach R3-D4; `MenuScreen` und `Playfield` statt `[APPROX]`), Nachweis mit den
   `PT`-Bildpaaren `s4_08`–`s4_12`; je Hintergrund N, A–H Bild vor dem ersten Schuss, Palette 30..59 aus den Stützwerten `0431:000C`
   und Zeichnung (`runde.md` §7 Nr. 1–2), Startwert per `SeedSearch` wo möglich, sonst R2-D3 Rückfall D; Rundenbeginn mit 2 und 10
   Spielern (`s4_30`, `s4_31`, Randbreite 60 bzw. 4, §7 Nr. 3). `re-grundlagen.md` §8 Nr. 2 (IRQ2 unter DOSBox) mit dem Befund
@@ -213,7 +213,20 @@ Empfehlung: **A** (R1-D1/E4 bleiben Maßstab für Bilder; Nachweis der Rotation 
 - **Abnahme:** wie `bilder-s4-feld`; Abweichung im Code nur mit rotem Test vorher.
 - **Modell:** Claude Opus 5.5.
 
-- **`p3-runde-3b`** (letzter Lauf nach beiden Spuren): deren P3; `p3-runde-3` ist vorgezogen (Nutzer 16.11.2026, unten).
+#### Spur `p3-runde-3b` – gesammelte P3 der Folgespuren (letzter Lauf der Runde; `zusammenarbeit.md` §5 Punkt 5)
+
+- **Inhalt (je Issue `Fixes #<nr>`):** #194 `PaletteRotation.Remove` (`0C79:03A7`) mit Probefall testen oder mit Begründung entfernen;
+  #195 Rundenbeginn mit None: DAC 30..59 aus früheren Bildschirmen – Verhalten belegen und im Code kommentieren bzw. `[APPROX]`; #196
+  zeilenweiser Flugvergleich: Abstand der beiden Schritte begrenzen, Mutation muss rot werden; #197 Faltung über 90° (`180 − Winkel`)
+  durch einen Test festlegen; `docs/analyse/runde.md` §3.2 (Richtung des `Move` `DS:3706` → `DS:A0DE`) und §3.3 (`0C79:0428` statt
+  `[APPROX]`) nach [analyse/feld.md](analyse/feld.md) §10 berichtigen (Hinweis PR #190).
+- **Teile:** 1. Tests (#194, #196, #197); 2. Code/Kommentar #195 und Doku `runde.md`.
+- **Dateien:** `src/BombRedone.Core/{Graphics,Playfield,Shot,Turn}/*`, `src/BombRedone.UI/Screens/{Playfield*,TankInfoWindow*}`, zugehörige
+  Tests, `tools/reverse-engineering/{feld_rotation,feld_schuss,zug}*`, `docs/analyse/{feld,zug}.md`, `docs/analyse/runde.md` (nur §3.2,
+  §3.3); nur soweit ein Issue es verlangt. Probe-Hashes und Sollwerte bleiben (nur Ergänzungen).
+- **Abnahme:** je Issue roter Test bzw. Beleg vorher, grün nachher; `tools/pruefen.sh --schnell` mit Originaldaten.
+- **Modell:** Claude Opus 5.5.
+- Danach: Gesamtreview am Rundenende (ChatGPT/Codex, `prozess/anhang.md` C), Rundenende und Archiv.
 
 #### Spur `p3-runde-3` – gesammelte P3 der Runde (vorgezogen vor Sitzung 4, Nutzer 16.11.2026; `zusammenarbeit.md` §5 Punkt 5)
 
@@ -238,7 +251,8 @@ Empfehlung: **A** (R1-D1/E4 bleiben Maßstab für Bilder; Nachweis der Rotation 
 
 - **Erledigt durch Spuren dieser Runde:** Lenkung, Repulser, übrige Einschläge, Bestand (`waffen`); Desktop-Zug ohne Kopfzeile
   (`zug`); Satzmischung #71 (`spielfolge`); Todesexplosion in `s3_06`/`s3_07` (`runde`); BGI-`Circle` nur Radius 1 (`waffen`).
-- **Nach Sitzung 4:** Palettenrotation, `PV`/#39 (`bilder-s4-feld`); `TIME` abgelehnt (R2-D3 Rückfall D); Stände Nr. 2–8 und
+- **Nach Sitzung 4:** Palettenrotation, `PV`/#39 erledigt (`bilder-s4-feld`, #190); offen für Sitzung 5: Hintergrund None neu (`s4_14`
+  zeigt Sky, `feld.md` §11), linke Randregel der Wand NO bei Wind < 0 (#191); `TIME` abgelehnt (R2-D3 Rückfall D); Stände Nr. 2–8 und
   Punkte 6–12 nach Runde 4 (oben).
 - **Aus Welle 1 (Review #162 P3-3, #165):** CRI-Liste `DS:E820` je Spielfeld statt global – erledigt durch `runde` (#170, #176);
   Spielerfarbe/Name nach Satz (#153) erledigt durch `runde`; NumLock-Verdacht (#160) → `p3-runde-3`.
@@ -311,6 +325,7 @@ Empfehlung: **A** (R1-D1/E4 bleiben Maßstab für Bilder; Nachweis der Rotation 
 - 29.11.2026: Teil 2 fertig: `Core/Graphics/PaletteRotation` (Einheit `0C79`), Menü und Spielfeld rotieren mit `PT` und `PV` (R3-D4 = A), Richtung je Rundenbeginn umkehrbar, bitgleich zur Probe je Takt; Frequenz `[APPROX]` (#188, #189).
 - 29.11.2026: Teil 3 fertig: Hintergründe `s4_14`–`s4_29`: Startwert aus den Stützwerten der Palette (`SeedSearch.GradientSeeds`), Bars, Circles, Spread, Static, Rectangle, Asterisk und Stars (Startwert über 2^32) samt Gelände und Panzer pixelgleich; Sky in Form und Farbe (Rückfall D); Befund: Bild „N“ zeigt Sky ([analyse/feld.md](analyse/feld.md) §11).
 - 29.11.2026: Teil 4 fertig: Rundenbeginn `s4_30`/`s4_31` (2 und 10 Spieler) mit gesuchtem Startwert pixelgleich, Randbreite 60 bzw. 4 ([analyse/feld.md](analyse/feld.md) §12). Spur fertig – Review.
+- 29.11.2026 (Leitstelle): Review #192 ja, gemergt (#190); P3 #194, #195.
 
 ### Status bilder-s4-zug
 
@@ -318,6 +333,11 @@ Empfehlung: **A** (R1-D1/E4 bleiben Maßstab für Bilder; Nachweis der Rotation 
 - 29.11.2026: Teile 1–2 fertig (ein Lauf): Wände `s4_32`–`s4_48` und Kopfzeile/Panzerinfo `s4_49`–`s4_55` – ganzer Bildschirm und DAC
   pixelgleich (Flugbilder `s4_38`/`s4_42` zeilenweise, DOSBox-Bildaufbau); Beobachtungen STICKY, ACCELERATE, NO, Winkel über 90°,
   Rückstoß belegt (`analyse/zug.md` §8). Kein Befund, kein Fix. Spur fertig – Review.
+- 29.11.2026 (Leitstelle): Review #193 ja, gemergt (#191, Integrationstest auf `main` + PR); P3 #196, #197.
+
+### Status p3-runde-3b
+
+- –
 
 ### Status p3-runde-3
 

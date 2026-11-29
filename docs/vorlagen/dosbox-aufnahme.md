@@ -73,7 +73,9 @@ Leertaste zurück – im Notizfeld vermerken. Reihenfolge = Wichtigkeit; abbrech
 
 **Stand 29.11.2026:** Punkte 1–5 aufgenommen (kaaasi/bomb-referenz#13), `TIME` wirkt nicht (`s4_01`). Offen: Punkte 6–12 (Waffen
 aus dem normalen Einkauf, falls die Schummeltaste fehlt) und Punkt 13 (Spielstände Nr. 2–8, vor der Speichern-Spur in Runde 4) –
-Fortsetzung als „Sitzung 5“ mit Bildern `s5_<nn>_…`.
+Fortsetzung als „Sitzung 5“ mit Bildern `s5_<nn>_…`; dazu Hintergrund None neu (Auswahl „N“, `s4_14` zeigt Sky) und Wand NO mit
+Schuss nach links bei Wind < 0 (Wind in der Kopfzeile prüfen). Winkel und Kraft der Kopfzeile sind das Ziel des **nächsten** Schusses;
+die Waffe notieren (Sitzung 4: Incinerator statt Lead Ball).
 
 1. **Optionen:** `PV` (Palettenrotation über IRQ2) an – läuft die Palette? (#39). Bild der Game Options.
 2. **Hintergründe:** je Hintergrund (Auswahl „USER“) ein Bild vor dem ersten Schuss; einen Hintergrund zweimal kurz nacheinander
