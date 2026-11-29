@@ -150,3 +150,50 @@ der Bestand sinkt je Schuss hier um 1 (später `O4:01B7` in Core/Shot – beim I
 Computer schießen sofort, Bestände wie ein neuer Satz, kein Ton, keine Typematic-Wiederholung.
 
 Offen: keine Frage an den Nutzer; Bildvergleich in `bilder-s4` (R3-D2).
+
+## 8. Bildvergleich Sitzung 4 (Spur `bilder-s4-zug`, Stand 29.11.2026)
+
+### 8.1 Wände (Teil 1, `s4_32`–`s4_48`)
+
+Je Wand ein neuer Programmlauf (`BOMB PT`, zwei Menschen, Optionen `standard.CFG` = Voreinstellungen von `BOMBCFG.EXE`, nur Wand und
+Hintergrund 0 „None“ geändert – Hintergrund 0 folgt aus dem Treffer: ein zufälliger Hintergrund verbrauchte `Random` und gäbe ein
+anderes Gelände). Startwert mit `bombtool seed --players 2 --cfg <…> --time-from 14:00:00.00 --time-to 14:59:59.99 --wind W
+--terrain …` (Wind mit Vorzeichen aus dem Pfeil der Kopfzeile, vier Geländepunkte der Ränder), je < 3 s. Liefern mehrere k
+denselben `RandSeed` nach dem Mischen, entscheidet die Kopfzeile: Name in Farbe 19 + Satz.
+
+| Wand | `Randomize` (k) | Wind | Start | Satz 1 / 2 | Schüsse (Satz: Winkel, Richtung, Kraft; Baby Missile) |
+|---|---|---|---|---|---|
+| STICKY | 14:10:10.40 (1) | 104 | 1 | „Player 2“ / „Player 1“ | 1: 32 ← 675; 2: 40 → 1000; 1: 32 ← 675 |
+| ELASTIC | 14:11:43.72 (1) | −18 | 2 | „Player 1“ / „Player 2“ | 2: 54 → 1000; 1: 26 ← 1000; 2: 54 → 1000 |
+| ACCELERATE | 14:13:03.08 (1) | −60 | 2 | „Player 1“ / „Player 2“ | 2: 47 → 1000; 1: 59 → 1000 |
+| WARP | 14:16:01.59 (1) | −68 | 1 | „Player 2“ / „Player 1“ | 1: 55 → 1000; 2: 49 → 200; 1: 65 ← 590 |
+| NO | 14:17:37.93 (0) | 26 | 2 | „Player 1“ / „Player 2“ | 2: 39 → 216; 1: 44 → 662; 2: 51 ← 1000; 1: 52 ← 990 |
+
+Die Schüsse wurden gegen Spur, Krater und Panzer im Bild gesucht (Winkel 0..90 × beide Richtungen × Kraft, dann fein). Die Kopfzeile
+eines Bilds zeigt den Spieler am Zug mit dem Ziel seines **nächsten** Schusses (so trifft sie das folgende Bild), nicht den letzten
+Schuss; „Kraft 990“ ist 10 · Energie 99 (Z1). Waffe ist **Baby Missile** (rotes Feld 1 der Leiste, Krater), nicht Lead Ball (der
+macht keinen Krater, `O6:010F`). Test: `PlayfieldShotWallSessionTests` (`[GameDataTheory]`, Helfer `PlayfieldShotS4Session.cs`:
+Schlacht, `RoundGame.Prepare`, `RoundPlay`, jeder Zug über `TurnSession` mit Tasten I, ←/→, BildAuf/BildAb, ↑/↓, Tab).
+
+- **Nach den Schüssen pixelgleich** (Rahmen und Feld x 8..312, y 28..192, DAC aller gesetzten Farben; 2 und 13 setzt das Spiel nie):
+  `s4_32`–`s4_35`, `s4_37`, `s4_39`, `s4_41`, `s4_43`–`s4_46`, `s4_48`.
+- **Rohr gedreht, nicht geschossen** (`s4_40`, `s4_47`): Zug bis zum Ziel des nächsten Schusses (Richtung mit I, Winkel mit den
+  Pfeilen) – pixelgleich; die Zwischenschritte lassen nichts stehen (`O7:07D9`).
+- **Explosion** (`s4_36`): ein Bild der Explosion von Schuss 2 (Ringe `O6:035E`) gleich dem Bild, Indizes und DAC.
+- **Im Flug** (`s4_38`, `s4_42`, WARP, Schuss über dem Bild): nur die Rahmenmarken unterscheiden sich, oben (y 29) x 75, unten (y 191)
+  x 84 in `s4_38`. Kein Schleifenkopf zeigt beides; die oberen Zeilen gleichen einem Schritt, die unteren einem späteren. DOSBox baut
+  das Bild zeilenweise auf, während das Programm weiterläuft – keine Abweichung des Remakes. Test vergleicht zeilenweise.
+- **Bestimmtheit:** je ein Grad oder eine Krafteinheit mehr oder weniger ändert das Bild, außer bei Schüssen, die oben aus dem Bild
+  fliegen und außerhalb enden (NO Schuss 2: 663 statt 662, Schuss 4: 989 statt 990 – 990 steht in der Kopfzeile).
+
+**Beobachtungen des Nutzers** (`runde.md` §5.4):
+
+- STICKY „prallt ab statt zu kleben“: belegt. Die Wand wirft mit Faktor 0,707106 zurück (`DS:47D2`, `runde.md` §3.1), sie klebt nicht;
+  die Spuren von `s4_32`/`s4_33` (Abprall links oben) sind pixelgleich.
+- ACCELERATE „zerplatzt erst beim Aufprall“: belegt (Faktor 1,41421 je Abprall, Krater am Einschlag `s4_36`/`s4_37`).
+- NO „bricht außerhalb mit Explosionston ab“: belegt durch die Rechnung. Rechts mit Wind > 0 setzt die Randregel y := 300 (Ende bei
+  x 311,7 bzw. 312,1, y 300), links greift sie bei Wind 26 > 0 nicht: die Schüsse 3 und 4 fliegen bis x −3419 bzw. −3607 und enden bei
+  y ≥ 190 – beide Male mit Einschlag `O6:00E0` außerhalb des Felds (Explosionston), ohne Krater im Bild. Die linke Regel bei Wind < 0
+  zeigt Sitzung 4 nicht (Wind 26).
+
+Kein Befund in `Core/Shot` oder `Core/Turn`, also kein Fix.
