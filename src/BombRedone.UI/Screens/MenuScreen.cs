@@ -1,3 +1,4 @@
+using BombRedone.Core.Graphics;
 using BombRedone.Formats;
 using BombRedone.UI.Text;
 
@@ -101,13 +102,11 @@ public sealed class MenuScreen : IScreen
     /// <summary>[ORIGINAL] O2:3BCD–3BEE: Random(2) = 0 draws frames 0..100, 1 draws 0..160.</summary>
     public static readonly IReadOnlyList<int> BackgroundFrameLimits = [100, 160];
 
-    /// <summary>
-    /// [APPROX] Timer tick of the rotation without "PV": INT 1Ch at 1193182 / 65536 Hz (PC hardware, not from the files).
-    /// </summary>
-    public static readonly TimeSpan TimerTick = TimeSpan.FromTicks(549254);
+    /// <summary>[APPROX] Timer tick of the rotation without "PV" (<see cref="PaletteRotation.TimerTick"/>).</summary>
+    public static readonly TimeSpan TimerTick = PaletteRotation.TimerTick;
 
-    /// <summary>[APPROX] Retrace tick with "PV": 70 Hz of VGA mode 13h (hardware, not measured in DOSBox).</summary>
-    public static readonly TimeSpan RetraceTick = TimeSpan.FromTicks(142857);
+    /// <summary>[APPROX] Retrace tick with "PV" (<see cref="PaletteRotation.RetraceTick"/>).</summary>
+    public static readonly TimeSpan RetraceTick = PaletteRotation.RetraceTick;
 
     /// <summary>[ORIGINAL] O2:2211–222C: markers left and right of the selected entry at y = 20 · selection + 95.</summary>
     public const int MarkerLeftX = 112, MarkerRightX = 208, MarkerTopY = 95, EntryPitch = 20;
@@ -119,11 +118,10 @@ public sealed class MenuScreen : IScreen
     private readonly Func<MenuChoice, MenuScreen, IScreen?> _choose;
     private readonly GraphText _text;
     private readonly byte[] _dac = new byte[Formats.Palette.ByteLength];
-    private readonly byte[] _rotation = new byte[BackgroundColorCount * 3 * 2];
+    private readonly PaletteRotation _rotation;
     private readonly Queue<ushort> _keys = new();
-    private TimeSpan _tickTime;
-    private int _tickCounter;
-    private int _rotationPosition;
+    private RotationSetting _menuRotation = RotationSetting.Off;
+    private int _paletteSpeed;
 
     // Locals of O2:1E7F: [bp-2] selection, [bp-4] previous selection, [bp-8] chosen entry or -1, [bp-9] Left key,
     // [bp-A] Right key, [bp-B] Enter/Space, [bp-C] left button, [bp-D] right button, [bp-E] START chosen.
@@ -140,7 +138,12 @@ public sealed class MenuScreen : IScreen
     /// Called when an entry is activated; returns the next screen. For the options entries return this menu to stay
     /// (the options screens follow in later parts).
     /// </param>
-    public MenuScreen(MenuFonts fonts, MenuSettings settings, Func<int, int> random, Func<MenuChoice, MenuScreen, IScreen?> choose)
+    /// <param name="rotation">
+    /// The palette rotation of the program run (unit 0C79), shared with the playfield; installed here like 0000:0440 when
+    /// "Palette" is on. Without it the menu uses one of its own.
+    /// </param>
+    public MenuScreen(MenuFonts fonts, MenuSettings settings, Func<int, int> random, Func<MenuChoice, MenuScreen, IScreen?> choose,
+        PaletteRotation? rotation = null)
     {
         ArgumentNullException.ThrowIfNull(fonts);
         ArgumentNullException.ThrowIfNull(settings);
@@ -149,10 +152,13 @@ public sealed class MenuScreen : IScreen
         _fonts = fonts;
         _settings = settings;
         _choose = choose;
+        _rotation = rotation ?? new PaletteRotation();
+        if (settings.PaletteRotation)
+            _rotation.Install(settings.PaletteUsesRetrace);
         _text = new GraphText(fonts.Default);
         Players = settings.Players;
         Games = settings.Games;
-        PaletteSpeed = settings.PaletteSpeed;
+        _paletteSpeed = settings.PaletteSpeed;
         BuildScreen(random);
     }
 
@@ -181,11 +187,23 @@ public sealed class MenuScreen : IScreen
     public MenuSettings Settings => _settings;
 
     /// <summary>
-    /// Ticks per rotation step (DS:E8DD, low byte used). Starts with "Pspeed"; "Cycle Delay" of the game options changes
-    /// it while the rotation runs (O2:1C05–1C1A: UC79:008D reads the rotor, UC79:003D writes it back with the new speed,
-    /// position and tick counter stay).
+    /// "Pspeed" DS:E8C2: ticks per rotation step (DS:E8DD, low byte used). Starts with "Pspeed"; "Cycle Delay" of the
+    /// game options changes it while the rotation runs (O2:1C05–1C1A: UC79:008D reads the rotor, UC79:003D writes it back
+    /// with the new speed, position and tick counter stay). The playfield builds its rotation with it.
     /// </summary>
-    public int PaletteSpeed { get; set; }
+    public int PaletteSpeed
+    {
+        get => _paletteSpeed;
+        set
+        {
+            _paletteSpeed = value;
+            _rotation.Set(_rotation.Get() with { Speed = value });
+            _menuRotation = _menuRotation with { Speed = value };
+        }
+    }
+
+    /// <summary>The palette rotation of the program run (unit 0C79).</summary>
+    public PaletteRotation Rotation => _rotation;
 
     /// <summary>Which of the two background patterns Random(2) chose (frame limit 100 or 160).</summary>
     public int BackgroundFrameLimit { get; private set; }
@@ -484,11 +502,18 @@ public sealed class MenuScreen : IScreen
         for (var k = 0; k <= BackgroundFrameLimit; k++)
             MenuGraphics.Rectangle(Screen, k, k, 319 - k, 199 - k, (byte)(k % 30 + BackgroundFirstColor));
 
-        // [ORIGINAL] UCC8:0C20 reads the 30 DAC entries twice into DS:DFA6 and DS:E000 (a window that can wrap).
-        var span = _dac.AsSpan(BackgroundFirstColor * 3, BackgroundColorCount * 3);
-        span.CopyTo(_rotation);
-        span.CopyTo(_rotation.AsSpan(span.Length));
+        // [ORIGINAL] UCC8:0C20 reads the 30 DAC entries twice into DS:DFA6 and DS:E000 (a window that can wrap);
+        // O2:3C37–3D2A: entries 30..59, position 0, ticks Pspeed, on (UC79:003D).
+        _menuRotation = RotationSetting.Over(_dac, BackgroundFirstColor, BackgroundFirstColor + BackgroundColorCount - 1,
+            _paletteSpeed);
+        _rotation.Set(_menuRotation);
     }
+
+    /// <summary>
+    /// Back in the main menu after a battle: the rotation runs over the menu entries again from position 0 (the original
+    /// draws the menu anew with O2:3B96, UC79:003D). [APPROX] The background is not drawn again (no new Random(2)).
+    /// </summary>
+    public void ResumeRotation() => _rotation.Set(_menuRotation with { Position = 0 });
 
     /// <summary>
     /// [ORIGINAL] O2:06BD (BOMB.OVR 0x00CA5): button (10, 6)–(310, 42); EURO size 1, centred; "TANK WARS  " + version
@@ -570,34 +595,13 @@ public sealed class MenuScreen : IScreen
     }
 
     /// <summary>
-    /// Palette rotation of the entries 30..59 by the interrupt handler UC79:00E3 (BOMB.EXE 0x0DF13).
-    /// [ORIGINAL] Per tick the counter DS:E8DE rises; when it reaches the speed DS:E8DD it is reset and the 30 entries are
-    /// set from the doubled buffer at position DS:E8DA (0..29, reset above 29), which then advances by one.
-    /// [APPROX] Tick lengths from PC hardware (<see cref="TimerTick"/>, <see cref="RetraceTick"/>); the counter starts at 0.
+    /// Palette rotation of the entries 30..59 by the interrupt handler UC79:00E3 (BOMB.EXE 0x0DF13), see
+    /// <see cref="PaletteRotation"/>. [ORIGINAL] Per tick the counter DS:E8DE rises; when it reaches the speed DS:E8DD it
+    /// is reset and the 30 entries are set from the doubled buffer at position DS:E8DA, which then moves on by one.
+    /// [APPROX] Tick lengths from PC hardware (<see cref="TimerTick"/>, <see cref="RetraceTick"/>).
     /// </summary>
     /// <remarks>
     /// The rotation runs on an interrupt, so screens shown on top of the menu (options) call this as well.
     /// </remarks>
-    public void RunPaletteRotation(TimeSpan elapsed)
-    {
-        if (elapsed < TimeSpan.Zero)
-            throw new ArgumentOutOfRangeException(nameof(elapsed), "Time cannot run backwards.");
-        if (!_settings.PaletteRotation)
-            return;
-        var tick = _settings.PaletteUsesRetrace ? RetraceTick : TimerTick;
-        _tickTime += elapsed;
-        while (_tickTime >= tick)
-        {
-            _tickTime -= tick;
-            _tickCounter = (_tickCounter + 1) & 0xFF;
-            if (_tickCounter < (PaletteSpeed & 0xFF))
-                continue;
-            _tickCounter = 0;
-            if (_rotationPosition > BackgroundColorCount - 1)
-                _rotationPosition = 0;
-            _rotation.AsSpan(_rotationPosition * 3, BackgroundColorCount * 3)
-                .CopyTo(_dac.AsSpan(BackgroundFirstColor * 3));
-            _rotationPosition++;
-        }
-    }
+    public void RunPaletteRotation(TimeSpan elapsed) => _rotation.Advance(elapsed, _dac);
 }

@@ -35,6 +35,7 @@ public sealed class PlayfieldScreen : IScreen
     private readonly byte[] _dac = new byte[Formats.Palette.ByteLength];
     private readonly bool[] _dacWritten = new bool[Surface.PaletteSize];
     private readonly Func<IScreen?>? _next;
+    private readonly PaletteRotation? _rotation;
 
     /// <param name="fonts">SmallFont (wall label) and DefaultFont (names, header).</param>
     /// <param name="field">The playfield of the round.</param>
@@ -44,8 +45,14 @@ public sealed class PlayfieldScreen : IScreen
     /// Called on a key press; returns the next screen. [APPROX] Preview only (Desktop): the turns of the round follow
     /// later (runde.md section 6); without it the screen stays.
     /// </param>
+    /// <param name="rotation">
+    /// Palette rotation of the program run (unit 0C79): the round turns it off, turns its direction when the set-up
+    /// asked for it and starts it with the record of the background (O8:0984, docs/analyse/feld.md section 10). Without it
+    /// the palette stays as the set-up left it.
+    /// </param>
+    /// <param name="paletteSpeed">"Pspeed" DS:E8C2 (Cycle Delay of the game options).</param>
     public PlayfieldScreen(MenuFonts fonts, Playfield field, Wind wind, IReadOnlyList<string> names,
-        Func<IScreen?>? next = null)
+        Func<IScreen?>? next = null, PaletteRotation? rotation = null, int paletteSpeed = 0)
     {
         ArgumentNullException.ThrowIfNull(fonts);
         ArgumentNullException.ThrowIfNull(field);
@@ -54,6 +61,16 @@ public sealed class PlayfieldScreen : IScreen
             throw new ArgumentException("One name per player.", nameof(names));
         Field = field;
         _next = next;
+        _rotation = rotation;
+        if (rotation is not null)
+        {
+            // [ORIGINAL] O8:0984 start: UC79:003D(DS:3706); O8:08F9: UC79:0428; O8:125B: UC79:003D(DS:A0DE).
+            rotation.Set(RotationSetting.Off);
+            if (field.TurnsRotation)
+                rotation.TurnDirection();
+            rotation.Set(field.Rotation(paletteSpeed));
+        }
+
         field.Screen.Pixels.CopyTo(_screen.Pixels, 0);
         MenuGraphics.DefaultColors.CopyTo(_dac);
         for (var i = 0; i < Surface.PaletteSize; i++)
@@ -105,11 +122,15 @@ public sealed class PlayfieldScreen : IScreen
         for (var y = FieldTop; y <= FieldBottom; y++)
             Field.Screen.Pixels.AsSpan(y * Surface.OriginalWidth + FieldLeft, FieldRight - FieldLeft + 1)
                 .CopyTo(_screen.Pixels.AsSpan(y * Surface.OriginalWidth + FieldLeft));
+        var window = _rotation?.Window ?? new Range(0, 0);
         for (var i = 0; i < Surface.PaletteSize; i++)
         {
             if (!Field.Palette.IsWritten(i))
                 continue;
             _dacWritten[i] = true;
+            // The rotation owns its entries while it runs (it writes the DAC, Core never does).
+            if (i >= window.Start.Value && i < window.End.Value)
+                continue;
             Field.Palette.Rgb.Slice(3 * i, 3).CopyTo(_dac.AsSpan(3 * i));
         }
 
@@ -119,8 +140,35 @@ public sealed class PlayfieldScreen : IScreen
     /// <summary>Area that <see cref="RefreshField"/> takes from the playfield.</summary>
     public const int FieldLeft = 8, FieldTop = 28, FieldRight = 312, FieldBottom = 192;
 
-    public IScreen? Update(TimeSpan elapsed, ScreenInput input) =>
-        _next is not null && input.KeyPressed ? _next() : this;
+    public IScreen? Update(TimeSpan elapsed, ScreenInput input)
+    {
+        RunPaletteRotation(elapsed);
+        return _next is not null && input.KeyPressed ? _next() : this;
+    }
+
+    /// <summary>
+    /// Runs the interrupt ticks of the palette rotation in <paramref name="elapsed"/> on the DAC of this screen
+    /// (<see cref="PaletteRotation.Advance"/>); without a rotation nothing happens.
+    /// </summary>
+    public void RunPaletteRotation(TimeSpan elapsed)
+    {
+        if (_rotation is null || !_rotation.Advance(elapsed, _dac))
+            return;
+        MenuGraphics.ApplyDac(_dac, _screen);
+    }
+
+    /// <summary>
+    /// Copies the entries the rotation currently writes (<see cref="PaletteRotation.Window"/>) from this screen's DAC
+    /// into <paramref name="dac"/> (frames recorded earlier, played back while the rotation goes on).
+    /// </summary>
+    public void OverlayRotation(Span<byte> dac)
+    {
+        if (_rotation is null)
+            return;
+        var window = _rotation.Window;
+        var from = 3 * window.Start.Value;
+        _dac.AsSpan(from, 3 * window.End.Value - from).CopyTo(dac[from..]);
+    }
 
     public void Draw(Surface surface)
     {

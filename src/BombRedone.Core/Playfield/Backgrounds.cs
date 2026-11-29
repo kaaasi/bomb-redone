@@ -26,8 +26,8 @@ public static class Backgrounds
     private static readonly Real48 Half = Real48.FromHex("800000000000");
 
     /// <summary>
-    /// Draws background <paramref name="number"/> and fills the save buffer. Returns whether the palette rotation runs
-    /// backwards ([ORIGINAL] O8:08EE: Random:Real &lt; 0.5 calls 0C79:0428; the rotation itself is not modelled).
+    /// Draws background <paramref name="number"/> and fills the save buffer. Returns whether the palette rotation turns
+    /// its direction ([ORIGINAL] O8:08E6–08F9: Random:Real &lt; 0.5 calls 0C79:0428, <see cref="PaletteRotation.TurnDirection"/>).
     /// </summary>
     public static bool Draw(int number, IndexBuffer screen, IndexBuffer background, VgaPalette palette, TurboPascalRandom random)
     {
@@ -92,6 +92,26 @@ public static class Backgrounds
     }
 
     /// <summary>
+    /// The record O8:0000 leaves in DS:A0DE for the rotation of background <paramref name="number"/> after it was drawn
+    /// into <paramref name="palette"/> (docs/analyse/feld.md section 10). [ORIGINAL] None (0) and Sky (5): off (DS:3706);
+    /// Stars (1, O8:0102): entries 30..49, ticks (Palette Speed + 1) · 3, buffer read from the DAC (UCC8:0C20 twice);
+    /// all others: entries 30..59, ticks Palette Speed, buffer DS:DFA6 as U431:000C wrote it (the same 30 colours twice).
+    /// </summary>
+    /// <param name="paletteSpeed">"Pspeed" DS:E8C2 (Cycle Delay of the game options).</param>
+    public static RotationSetting Rotation(int number, VgaPalette palette, int paletteSpeed)
+    {
+        ArgumentNullException.ThrowIfNull(palette);
+        if (number is < 0 or >= Count)
+            throw new ArgumentOutOfRangeException(nameof(number));
+        return number switch
+        {
+            0 or 5 => RotationSetting.Off,
+            1 => RotationSetting.Over(palette.Rgb, FirstColor, FirstColor + 19, (paletteSpeed + 1) * 3),
+            _ => RotationSetting.Over(palette.Rgb, FirstColor, FirstColor + 29, paletteSpeed),
+        };
+    }
+
+    /// <summary>
     /// Colours 30..59 as three gradients between three random colours. [ORIGINAL] U431:000C (BOMB.EXE 0x059BC):
     /// P[i, c] = Random(64) for i, c = 0..2 (i outside); DAC 30 + 10 i + k = Trunc(P[i, c] + k · ((P[(i+1) mod 3, c] − P[i, c]) / 10))
     /// in Real48 for k = 0..9, c = R, G, B.
@@ -100,13 +120,21 @@ public static class Backgrounds
     {
         ArgumentNullException.ThrowIfNull(palette);
         ArgumentNullException.ThrowIfNull(random);
-        var points = new int[3, 3];
-        for (var i = 0; i < 3; i++)
-        {
-            for (var c = 0; c < 3; c++)
-                points[i, c] = random.Next(64);
-        }
+        Span<int> points = stackalloc int[9];
+        for (var i = 0; i < points.Length; i++)
+            points[i] = random.Next(64);
+        GradientPalette(palette, points);
+    }
 
+    /// <summary>
+    /// The gradients of <see cref="GradientPalette(VgaPalette, TurboPascalRandom)"/> from the nine support values
+    /// P[i, c] (index 3 i + c, 0..63), without Random; P[i] is DAC 30 + 10 i.
+    /// </summary>
+    public static void GradientPalette(VgaPalette palette, ReadOnlySpan<int> points)
+    {
+        ArgumentNullException.ThrowIfNull(palette);
+        if (points.Length != 9)
+            throw new ArgumentException("Three support colours with three values each.", nameof(points));
         Span<int> rgb = stackalloc int[3];
         for (var i = 0; i < 3; i++)
         {
@@ -114,8 +142,8 @@ public static class Backgrounds
             {
                 for (var c = 0; c < 3; c++)
                 {
-                    var from = points[i, c];
-                    var to = points[(i + 1) % 3, c];
+                    var from = points[3 * i + c];
+                    var to = points[3 * ((i + 1) % 3) + c];
                     var slope = Real48.FromInt32(to - from) / Ten;
                     rgb[c] = (Real48.FromInt32(from) + Real48.FromInt32(k) * slope).Trunc();
                 }

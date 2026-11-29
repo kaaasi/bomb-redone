@@ -85,8 +85,17 @@ public sealed class Playfield
     /// <summary>Number of the background drawn (0..8).</summary>
     public int BackgroundNumber { get; private set; }
 
-    /// <summary>Random:Real &lt; 0.5 after the background: the palette rotation runs backwards (0C79:0428, [APPROX] meaning).</summary>
-    public bool RotationReversed { get; private set; }
+    /// <summary>
+    /// Random:Real &lt; 0.5 after the background: O8:08F9 called 0C79:0428, the palette rotation turns its direction
+    /// (<see cref="PaletteRotation.TurnDirection"/>; docs/analyse/feld.md section 10).
+    /// </summary>
+    public bool TurnsRotation { get; private set; }
+
+    /// <summary>The record DS:A0DE the round starts the rotation with (O8:125B) for Palette Speed <paramref name="paletteSpeed"/>.</summary>
+    /// <remarks>Taken from the colours the set-up wrote; call it before the rotation changes <see cref="Palette"/>.</remarks>
+    public RotationSetting Rotation(int paletteSpeed) => Backgrounds.Rotation(BackgroundNumber, _setupPalette, paletteSpeed);
+
+    private readonly VgaPalette _setupPalette = new();
 
     /// <summary>Tanks of players 1..N.</summary>
     public IReadOnlyList<PlayfieldTank> Tanks => _tanks;
@@ -143,7 +152,12 @@ public sealed class Playfield
         }
 
         field.BackgroundNumber = number;
-        field.RotationReversed = Backgrounds.Draw(number, field.Screen, field.Background, field.Palette, random);
+        field.TurnsRotation = Backgrounds.Draw(number, field.Screen, field.Background, field.Palette, random);
+        for (var i = 0; i < VgaPalette.Entries; i++)
+        {
+            var (r, g, b) = field.Palette[i];
+            field._setupPalette.Set(i, r, g, b);
+        }
 
         // O8:0A7D: colour 0, frames with BGI Rectangle in colour 13 (same pixels as UCC8:0031).
         field.Palette.Set(0, 14, 9, 10);

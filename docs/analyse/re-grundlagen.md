@@ -103,7 +103,8 @@ Einsprünge und Aufrufer: `bombre.py overlays`; Listings im Referenz-Repo vermer
 - **Palettenrotation** (G3, G4): `0C79` hängt den Handler `0C79:00E3` entweder an INT 0Ah (IRQ2, Rücklauf-Interrupt über
   CRTC-Register 11h; Option `PV`) oder an INT 1Ch (Zeitgeber 18,2 Hz; `PT`). Alle `DS:E8DD` Takte (Palette Speed / Cycle Delay)
   schreibt er ab Farbindex `DS:E8CE` `DS:E8D2`+1 Farben aus einem Palettenpuffer, dessen Fenster je Schritt um eine Farbe
-  (3 Byte) weiterrückt. Die Rotation läuft also in Echtzeit, unabhängig vom Prozessortakt.
+  (3 Byte) weiterrückt. Die Rotation läuft also in Echtzeit, unabhängig vom Prozessortakt. Einzelheiten (Satz, Richtung
+  `0C79:0428`, Puffer je Hintergrund): [feld.md](feld.md) §10.
 
 ## 5. Zeit, Geschwindigkeit, Ton
 
@@ -156,7 +157,9 @@ Computernamen). Die Tabelle liegt im Referenz-Repo, nicht hier.
 ## 8. Nicht entscheidbar ohne DOSBox
 
 1. Sättigung von `Crt.Delay`: tatsächlicher Wert von `DS:EC44` bei `cycles=3000` und die Zyklengrenze (§5).
-2. Ob DOSBox Staging den Rücklauf-Interrupt IRQ2 liefert (Option `PV`); sonst bleibt die Rotation stehen.
+2. ~~Ob DOSBox den Rücklauf-Interrupt IRQ2 liefert (Option `PV`)~~ – beantwortet (Sitzung 4, #39): unter DOSBox 0.74-3 steht die
+   Rotation mit `PV` still, mit `BOMB PT` läuft sie (`s4_08`–`s4_12`); DOSBox löst IRQ2 beim Rücklauf nicht aus. Handler, Schritt
+   und Richtung: [feld.md](feld.md) §10; das Remake rotiert mit beiden Einstellungen (R3-D4 = A).
 3. Wirkung von `LS` (vermutlich Schussgeschwindigkeit) und die Voreinstellungen von TS/FS/ES/SS/LS aus `BOMB.CFG`.
 4. ~~Welche Prozedur welchen Hintergrund zeichnet~~ – beantwortet: `O8:0000(n)` ([runde.md](runde.md) §3.3); offen bleiben die
    Verläufe der Palette 30..59 (dort §7).

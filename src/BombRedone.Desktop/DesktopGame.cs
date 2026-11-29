@@ -1,5 +1,6 @@
 using BombRedone.Core.Battle;
 using BombRedone.Core.Economy;
+using BombRedone.Core.Graphics;
 using BombRedone.Core.Numerics;
 using BombRedone.Core.Playfield;
 using BombRedone.Core.Round;
@@ -159,6 +160,8 @@ public sealed class DesktopGame : Game
         var roster = new PlayerRoster();
         var teams = new PlayerSelectTeams(options, BgiFontLibrary.Load(gameData)[BgiFontLibrary.Tiny]);
 
+        // One palette rotation for the program run (unit 0C79: direction and tick counter stay between the screens).
+        var rotation = new PaletteRotation();
         return new MenuScreen(fonts, settings, random.Next, (choice, menu) => choice switch
         {
             MenuChoice.GameOptions => new OptionsScreen(menu, options),
@@ -166,7 +169,7 @@ public sealed class DesktopGame : Game
             MenuChoice.Start => new PlayerSelectScreen(menu, roster, random.Next,
                 setup => Battle(fonts, shopFonts, config ?? GameConfig.BombCfgDefaults, options, random, setup, menu), teams),
             _ => new PlaceholderScreen(),
-        });
+        }, rotation);
     }
 
     /// <summary>
@@ -175,7 +178,7 @@ public sealed class DesktopGame : Game
     /// (<see cref="ScoreBattleFlow"/>); after the last game the end result and back to <paramref name="menu"/>.
     /// </summary>
     private static IScreen? Battle(MenuFonts fonts, ShopFonts shopFonts, GameConfig cfg, OptionsSettings options,
-        TurboPascalRandom random, GameSetup setup, IScreen menu)
+        TurboPascalRandom random, GameSetup setup, MenuScreen menu)
     {
         var records = BattleRecords.FromSetup(setup);
         RoundGame.InitializeRecords(records);
@@ -195,7 +198,8 @@ public sealed class DesktopGame : Game
                     game.Players[i].TeamName = teamNames.GetValueOrDefault(records.InOrder[i].Team, "");
             }
 
-            var screen = new PlayfieldScreen(fonts, game.Field, game.Wind, game.Players.Select(p => p.Name).ToArray());
+            var screen = new PlayfieldScreen(fonts, game.Field, game.Wind, game.Players.Select(p => p.Name).ToArray(),
+                rotation: menu.Rotation, paletteSpeed: menu.PaletteSpeed);
             var view = new PlayfieldTurnView(screen, fonts, game.Wind, teamPlay: options.TeamPlay);
             // The pictures draw their Random numbers with the sound option (DS:E8B3) as in the original. [APPROX] No sound
             // output yet; the turn yields no tones (TurnSettings.Sound false).
@@ -207,6 +211,8 @@ public sealed class DesktopGame : Game
                 turn, winner =>
                 {
                     game.Finish();
+                    // [ORIGINAL] O3:787B: after the round UC79:003D(DS:3706) turns the rotation off.
+                    menu.Rotation.Set(RotationSetting.Off);
                     return complete(winner);
                 });
         }
@@ -215,6 +221,7 @@ public sealed class DesktopGame : Game
             t => teamNames.GetValueOrDefault(t, ""), () =>
             {
                 Results = ScoreResults.Build(records.InOrder.Select(r => r.Account), battle.Game);
+                menu.ResumeRotation();
                 return menu;
             }, PlayRound, () => _lastField?.Palette);
         return flow.Start();
