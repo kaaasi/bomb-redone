@@ -108,7 +108,11 @@ public sealed class PaletteRotation
         ResetState();
     }
 
-    /// <summary>[ORIGINAL] 0C79:03A7: state 0, ticks 1, old vector back, not installed.</summary>
+    /// <summary>
+    /// [ORIGINAL] 0C79:03A7 (BOMB.EXE 0x0E1D7): only when installed (DS:E8DC); state 0, ticks 1, old vector back, not
+    /// installed. Tick counter, direction DS:E8EC and the buffer pointer stay. The original calls it only at program end;
+    /// checked in the probe <c>feld_rotation.py entfernen</c> (#194).
+    /// </summary>
     public void Remove()
     {
         if (!Installed)
@@ -227,6 +231,10 @@ public sealed class PaletteRotation
         ? new Range(First, Math.Min(VgaPalette.Entries, First + Span + 1))
         : new Range(0, 0);
 
+    /// <summary>
+    /// [ORIGINAL] 0C79:0244/03A7: DS:E8D4, E8D2, E8CE, E8D0 and E8DA 0, E8DD 1; the buffer pointer DS:E8D6:E8D8 is
+    /// not touched (unused while off; 0C79:008D returns it).
+    /// </summary>
     private void ResetState()
     {
         Enabled = 0;
@@ -234,6 +242,5 @@ public sealed class PaletteRotation
         First = 0;
         Position = 0;
         Speed = 1;
-        _buffer = null;
     }
 }

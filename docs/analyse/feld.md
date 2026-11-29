@@ -563,7 +563,7 @@ bitgleich**, mit und ohne Ton (`RoundProbeTests`). Aus dem Code (Ergänzung zu `
 
 **Werkzeug:** `tools/reverse-engineering/feld_rotation.py` (auf `feld.py`): `befunde` (Einheit `0C79` ganz, `O2:3B96–3D35`,
 Einbau `0000:0435–0445`), `run --menu | --seed … [--background B] [--retrace] [--no-retrace-flag] [--speed S] [--ticks T]`,
-`hashes` (16 Fälle → `analyse/feld/rotation/hashes.tsv`). Nach dem Start wird der Rotor entfernt (`0C79:03A7`), `DS:E8C2`
+`hashes` (16 Fälle → `analyse/feld/rotation/hashes.tsv`), `entfernen` (#194, unten). Nach dem Start wird der Rotor entfernt (`0C79:03A7`), `DS:E8C2`
 (Palette Speed) gesetzt und mit `0C79:0244(PV)` neu eingebaut; dann Hauptmenü (`O2:3B96(0)`) bzw. Rundenbeginn bis `O4:479A`
 (`feld.py`), danach T-mal der Interrupt des Rotors (INT 1Ch bzw. INT 0Ah mit Port `3C2h` Bit 7 = Rücklauf-Interrupt anhängig)
 und nach jedem Takt DAC 30..59. Alles Originalcode.
@@ -585,6 +585,10 @@ und nach jedem Takt DAC 30..59. Alles Originalcode.
   Takte (Byte), +0Ch Puffer. „Aus“ ist `DS:3706` (`BOMB.EXE 0x19AF6`: alles 0, Takte 1, kein Puffer).
 - **Einbau** `0244(PV)` (`0000:0440`, nur bei „Palette“ `DS:E8B1`): einmal (`E8DC`), Zustand 0, Takte 1, Handler **`00E3`** an
   INT 0Ah (`PV`, dazu IRQ2 im PIC frei und CRTC 11h Bit 4/5) oder INT 1Ch (`PT`); den alten Vektor ruft der Handler zuerst auf.
+- **Entfernen** `03A7` (`BOMB.EXE 0x0E1D7`, nur bei `E8DC` = 1): `E8D4`, `E8D2`, `E8CE`, `E8D0`, `E8DA` = 0, `E8DD` = 1, alter
+  Vektor aus `E8E0` zurück (bei `PV` auch CRTC 11h), `E8DC` = 0. Taktzähler `E8DE`, Richtung `E8EC` und Pufferzeiger `E8D6:E8D8`
+  bleiben (auch `0244` lässt den Zeiger stehen). Probe `feld_rotation.py entfernen [--retrace]` (#194); `PaletteRotation.Remove`
+  und `Removing_the_rotor_resets_like_0C79_03A7`. Aufgerufen nur am Programmende (und von der Probe vor dem Neueinbau).
 - **Handler** `00E3` (vorwärts) und `0195` (rückwärts): bei `PV` nur, wenn `3C2h` Bit 7 gesetzt ist (sonst nur alter Vektor);
   ist `E8D4` = 1: `E8DE` + 1; ab `E8DE` ≥ `E8DD`: `E8DE` = 0, Stellung > Spanne (vorzeichenlos) → 0 (vorwärts) bzw. Spanne
   (rückwärts), DAC ab `E8CE` mit Spanne + 1 Einträgen aus Puffer + 3 · Stellung, dann Stellung + 1 bzw. − 1 (Wort, 0 − 1 =

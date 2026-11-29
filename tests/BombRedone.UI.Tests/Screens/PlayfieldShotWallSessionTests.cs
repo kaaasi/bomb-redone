@@ -97,7 +97,8 @@ public sealed class PlayfieldShotWallSessionTests
     /// only the marks of the shot on the frame change (x at y 29 and 191, colour 13, runde.md 5.3); the emulator builds its
     /// picture line by line while the program runs on, so the upper rows show an earlier step than the lower ones (s4_38:
     /// mark x 75 at y 29, x 84 at y 191). Compared: rows 0..r at the head of one step equal the picture, rows r + 1..199 at
-    /// the head of the same or a later step.
+    /// the head of the same or a later step at most SS sub-steps (one tick) later (#196; first pair found, counted from 0:
+    /// s4_38 steps 314/322, s4_42 418/427).
     /// </summary>
     [GameDataTheory]
     [InlineData("s4_38_wand-warp-1.png", nameof(Warp), 0, false)]
@@ -112,33 +113,108 @@ public sealed class PlayfieldShotWallSessionTests
         foreach (var shot in list.Take(shots))
             session.Fire(shot);
 
-        const int bottom = 199;
-        var bestTop = -1;   // last row of the longest matching top part so far
-        var found = false;
-        var wholeStep = false;
+        var matcher = new RowSplitMatcher(pixels, session.ShotSettings.SubSteps);
         byte[]? dac = null;
         session.FireWatched(list[shots], _ =>
         {
-            var screen = session.Picture();
-            bool Row(int y) => screen.AsSpan(y * 320, 320).SequenceEqual(pixels.AsSpan(y * 320, 320));
-            var prefix = 0;
-            while (prefix <= bottom && Row(prefix))
-                prefix++;
-            var suffix = bottom;
-            while (suffix >= 0 && Row(suffix))
-                suffix--;
-            wholeStep |= prefix > bottom;
-            bestTop = Math.Max(bestTop, prefix - 1);
-            if (!found && bestTop >= suffix)
-            {
-                found = true;
+            if (matcher.Feed(session.Picture()))
                 dac = session.Screen.Dac.ToArray();
-            }
         });
 
-        Assert.True(found);
-        Assert.Equal(whole, wholeStep);
+        Assert.True(matcher.Found, "No pair of steps at most SS sub-steps apart matches the picture.");
+        Assert.InRange(matcher.Lower - matcher.Upper, 0, session.ShotSettings.SubSteps);
+        Assert.Equal(whole, matcher.WholeStep);
         Assert.Empty(DacDifferences(pixels, palette, dac));
+    }
+
+    /// <summary>
+    /// #196: a picture whose upper rows come from one step and whose lower rows come from a step far later (more than
+    /// SS sub-steps, e.g. another round of a WARP shot) does not count as a match; within SS sub-steps it does.
+    /// </summary>
+    [Theory]
+    [InlineData(10, 10, true)]
+    [InlineData(11, 10, false)]
+    [InlineData(20, 10, false)]
+    [InlineData(1, 10, true)]
+    public void A_row_split_matches_only_within_SS_sub_steps(int gap, int shotSpeed, bool expected)
+    {
+        var upper = new byte[RowSplitMatcher.Rows * RowSplitMatcher.Width];
+        var lower = (byte[])upper.Clone();
+        upper[5 * RowSplitMatcher.Width] = 13;     // a mark in row 5 only the upper step shows
+        lower[191 * RowSplitMatcher.Width] = 13;   // a mark in row 191 only the lower step shows
+        var picture = (byte[])upper.Clone();
+        picture[191 * RowSplitMatcher.Width] = 13;
+        var other = new byte[upper.Length];
+        Array.Fill(other, (byte)1);
+
+        var matcher = new RowSplitMatcher(picture, shotSpeed);
+        var steps = new List<byte[]> { other, upper };
+        for (var i = 1; i < gap; i++)
+            steps.Add(other);
+        if (gap > 0)
+            steps.Add(lower);
+        steps.Add(other);
+        foreach (var screen in steps)
+            matcher.Feed(screen);
+
+        Assert.Equal(expected, matcher.Found);
+        if (expected)
+            Assert.Equal((1, 1 + gap), (matcher.Upper, matcher.Lower));
+    }
+
+    /// <summary>
+    /// Row-by-row comparison of the steps of a flight with one picture (see
+    /// <see cref="Shot_in_flight_matches_the_picture_row_by_row"/>): found when rows 0..r of step i and rows r + 1..199 of
+    /// step j equal the picture with i ≤ j ≤ i + <c>maxGap</c>.
+    /// </summary>
+    internal sealed class RowSplitMatcher(byte[] picture, int maxGap)
+    {
+        public const int Width = 320;
+        public const int Rows = 200;
+
+        // Length of the matching top part of the last maxGap + 1 steps (step index, rows).
+        private readonly Queue<(int Step, int Prefix)> _recent = new();
+        private int _step = -1;
+
+        public bool Found { get; private set; }
+
+        /// <summary>Whether a step equals the picture in all rows.</summary>
+        public bool WholeStep { get; private set; }
+
+        /// <summary>Step whose upper rows match (first pair found).</summary>
+        public int Upper { get; private set; } = -1;
+
+        /// <summary>Step whose lower rows match (first pair found).</summary>
+        public int Lower { get; private set; } = -1;
+
+        /// <summary>The screen at the head of the next step; true when it completes the first match.</summary>
+        public bool Feed(byte[] screen)
+        {
+            _step++;
+            bool Row(int y) => screen.AsSpan(y * Width, Width).SequenceEqual(picture.AsSpan(y * Width, Width));
+            var prefix = 0;
+            while (prefix < Rows && Row(prefix))
+                prefix++;
+            var suffix = Rows - 1;
+            while (suffix >= 0 && Row(suffix))
+                suffix--;
+            WholeStep |= prefix == Rows;
+
+            while (_recent.Count > 0 && _recent.Peek().Step < _step - maxGap)
+                _recent.Dequeue();
+            _recent.Enqueue((_step, prefix));
+            if (Found)
+                return false;
+            foreach (var (step, top) in _recent)
+            {
+                if (top - 1 < suffix)
+                    continue;
+                (Found, Upper, Lower) = (true, step, _step);
+                return true;
+            }
+
+            return false;
+        }
     }
 
     /// <summary>
