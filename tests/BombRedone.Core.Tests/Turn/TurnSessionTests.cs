@@ -49,6 +49,39 @@ public sealed class TurnSessionTests
         Assert.Equal([TurnCommand.NextWeapon], session.Commands);
     }
 
+    /// <summary>
+    /// #197: over 90° the barrel folds back (O7:07D9, 180 − angle) and the direction flips, so the angle counts down
+    /// again; one key at 90° gives 89°, not 90°. The probe covers it as turn 8 (TurnProbeTests); this pins each step.
+    /// </summary>
+    [Fact]
+    public void Turning_over_90_degrees_folds_back_one_step_at_a_time()
+    {
+        var (session, input, players) = Create();
+        var tank = players[0].Tank;
+        SetInternal(tank, nameof(tank.Angle), 88);
+        SetInternal(tank, nameof(tank.Direction), 1);
+        session.Begin(1);
+        using var turn = session.Play(1, PlayerControl.Keyboard).GetEnumerator();
+        Assert.True(turn.MoveNext());
+
+        var steps = new List<(int Angle, int Direction)>();
+        foreach (var key in new[] { Scancode.Left, Scancode.Left, Scancode.Left, Scancode.Left, Scancode.Right, Scancode.Right, Scancode.Right })
+        {
+            input[key] = true;
+            while (turn.MoveNext() && turn.Current.Kind != TurnWaitKind.Poll)
+            {
+            }
+
+            input[key] = false;
+            steps.Add((tank.Angle, tank.Direction));
+        }
+
+        Assert.Equal([(89, 1), (90, 1), (89, -1), (88, -1), (89, -1), (90, -1), (89, 1)], steps);
+    }
+
+    private static void SetInternal(object target, string property, object value) =>
+        target.GetType().GetProperty(property)!.SetValue(target, value);
+
     [Fact]
     public void An_arrow_without_Alt_does_not_wait()
     {

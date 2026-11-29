@@ -123,6 +123,60 @@ public sealed class PaletteRotationProbeTests
         Assert.True(rotation.Forward);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Removing_the_rotor_resets_like_0C79_03A7(bool retrace)
+    {
+        // Expected values from python3 -I tools/reverse-engineering/feld_rotation.py entfernen [--retrace] (#194): the
+        // main menu rotor (30..59, Palette Speed 2) is removed after 7 ticks, a turn and 4 ticks, then installed again.
+        var rotation = new PaletteRotation();
+        rotation.Install(retrace);
+        var colours = Enumerable.Range(0, 768).Select(i => (byte)(i / 3 % 64)).ToArray();
+        var setting = RotationSetting.Over(colours, 30, 59, 2);
+        rotation.Set(setting);
+        var dac = (byte[])colours.Clone();
+        Ticks(7);
+        Assert.Equal((3, 1), (rotation.Position, rotation.Counter));
+        rotation.TurnDirection();
+        Ticks(4);
+        Assert.Equal((1, 1, false), (rotation.Position, rotation.Counter, rotation.Forward));
+
+        rotation.Remove();
+        var removed = (byte[])dac.Clone();
+
+        // 03A7: first, last, span, on, position 0, ticks 1; tick counter DS:E8DE, direction DS:E8EC and the buffer
+        // pointer DS:E8D6:E8D8 stay; the old vector is back, so no tick reaches the rotor.
+        Assert.Equal((0, 0, 0, 0, 1, 1), (rotation.First, rotation.Span, rotation.Enabled, rotation.Position, rotation.Speed,
+            rotation.Counter));
+        Assert.Equal((false, false, false), (rotation.Installed, rotation.Hooked, rotation.ForwardFlag));
+        Assert.Same(setting.Buffer, rotation.Get().Buffer);
+        Assert.False(Ticks(5));
+        Assert.Equal(removed, dac);
+
+        // A second 03A7 does nothing (DS:E8DC = 0).
+        rotation.Remove();
+        Assert.Equal((0, 1, false), (rotation.Enabled, rotation.Counter, rotation.Installed));
+
+        // 0244 again: handler 00E3 whatever DS:E8EC says; off, so the ticks change neither counter nor DAC.
+        rotation.Install(retrace);
+        Assert.Equal((true, true, false, retrace), (rotation.Installed, rotation.Forward, rotation.ForwardFlag,
+            rotation.Retrace));
+        Assert.False(Ticks(5));
+        Assert.Equal((0, 1), (rotation.Position, rotation.Counter));
+        Assert.Equal(removed, dac);
+        rotation.TurnDirection();
+        Assert.Equal((true, true), (rotation.ForwardFlag, rotation.Forward));
+
+        bool Ticks(int count)
+        {
+            var written = false;
+            for (var t = 0; t < count; t++)
+                written |= rotation.Interrupt(dac);
+            return written;
+        }
+    }
+
     [Fact]
     public void Without_installation_no_tick_writes_the_DAC()
     {

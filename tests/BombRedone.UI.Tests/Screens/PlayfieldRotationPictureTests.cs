@@ -21,13 +21,7 @@ public sealed class PlayfieldRotationPictureTests
     [GameDataFact]
     public void The_menu_pictures_with_PT_show_the_ramp_of_the_menu_rotated_by_whole_steps()
     {
-        var ramp = new byte[MenuScreen.BackgroundColorCount * 3];
-        for (var i = 0; i < MenuScreen.BackgroundColorCount; i++)
-        {
-            ramp[3 * i] = (byte)(30 + i);
-            ramp[3 * i + 2] = (byte)(30 + i);
-        }
-
+        var ramp = MenuRamp();
         var pictures = MenuPictures.Select(Read).ToArray();
         Assert.All(pictures, p => Assert.Equal(pictures[0].Pixels, p.Pixels));
         Assert.Equal([10, 5, 26], pictures.Select(p => Step(ramp, Entries(p.Palette))));
@@ -59,15 +53,28 @@ public sealed class PlayfieldRotationPictureTests
         Assert.Equal(2, (steps[1] - steps[0] + 10) % 10);
     }
 
+    /// <summary>The ramp (i, 0, i) for i = 30..59 that O2:3B96 writes to DAC 30..59 (buffer of the menu rotor).</summary>
+    internal static byte[] MenuRamp()
+    {
+        var ramp = new byte[MenuScreen.BackgroundColorCount * 3];
+        for (var i = 0; i < MenuScreen.BackgroundColorCount; i++)
+        {
+            ramp[3 * i] = (byte)(30 + i);
+            ramp[3 * i + 2] = (byte)(30 + i);
+        }
+
+        return ramp;
+    }
+
     private static (byte[] Pixels, byte[] Palette) Read(string name) =>
         PlayfieldSession.ReadPicture(PlayfieldSession.PicturePath(name));
 
     /// <summary>DAC 30..59 of a DOSBox picture as 6-bit values (DOSBox writes v · 4 into the PNG palette).</summary>
-    private static byte[] Entries(byte[] palette) =>
+    internal static byte[] Entries(byte[] palette) =>
         [.. palette.AsSpan(3 * MenuScreen.BackgroundFirstColor, 3 * MenuScreen.BackgroundColorCount).ToArray().Select(v => (byte)(v >> 2))];
 
     /// <summary>Step k of the rotor: DAC 30 + m = buffer entry (m + k) mod 30, or −1.</summary>
-    private static int Step(byte[] buffer, byte[] dac)
+    internal static int Step(byte[] buffer, byte[] dac)
     {
         for (var k = 0; k < 30; k++)
         {

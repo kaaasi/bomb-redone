@@ -67,7 +67,8 @@ Dazu ein Faktor in `DS:47D2` (Real48): Wand 1 **0,707106** (`80 CE 18 E6 04 35`)
 
 ### 3.2 Ablauf
 
-Palettenrotation aus (`Move` 16 Byte `DS:A0DE` → `DS:3706`, `0C79:003D`); Wände; `SetRGB(19, 63, 63, 63)`, bei „Schuss
+Palettenrotation aus (`Move` 16 Byte `DS:3706` → `DS:A0DE`, dann `0C79:003D(DS:3706)`; Quelle ist das erste Argument von
+`12CE:0A81`, [feld.md](feld.md) §10); Wände; `SetRGB(19, 63, 63, 63)`, bei „Schuss
 unsichtbar“ `SetRGB(19, 0, 0, 0)`; `0E26:0F80`; **Hintergrund** (§3.3); `SetRGB(0, 14, 9, 10)`; Rahmen `Rectangle` Farbe 13
 (8, 28)–(312, 192) und (10, 30)–(310, 190); Wandbeschriftung; **Gelände** (§3.5); **Panzer** (§3.6); `DS:4813` = 0; Rotation mit
 den Werten des Hintergrunds an (`0C79:003D` mit `DS:A0DE`) (P16).
@@ -93,7 +94,8 @@ ist (P2). Gezeichnet von **`O8:0000(n)`** (`BOMB.OVR 0x1C0C0`) – damit ist `re
 **Palette `0431:000C`** (`BOMB.EXE 0x059BC`): 3 × 3 `Random(64)` (Index i außen, j innen) als Stützwerte des Verlaufs der
 Farben 30..59 (P4). **Ende für alle n, auch 0** (P6): `VideoSeg` = Puffer `DS:E5C0`, Spalten x = 10..310, y = 30..190 vom
 Bildschirm in den Puffer kopieren (`0CC8:0AC0`), im Puffer die beiden Rahmen Farbe 13, `VideoSeg` = A000h, dann
-**`Random:Real` < 0,5 → `0C79:0428`** (`[APPROX]` Laufrichtung der Rotation). Der Puffer ist das Bild, das Krater später
+**`Random:Real` < 0,5 → `0C79:0428`** (kehrt die Laufrichtung der Rotation um, `DS:E8EC`; aus dem Code und der Probe
+`feld_rotation.py` belegt, [feld.md](feld.md) §10). Der Puffer ist das Bild, das Krater später
 freilegen (`0CC8:0BD8` kopiert ein Pixel aus dem Puffer auf den Bildschirm).
 
 ### 3.4 Hilfsroutinen (eigene VGA-Einheit `0CC8`)

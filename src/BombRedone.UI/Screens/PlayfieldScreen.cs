@@ -15,7 +15,9 @@ namespace BombRedone.UI.Screens;
 /// O8:1268 (weapon bar). Checked against the probe at messpunkte A and K (PlayfieldScreenOriginalTests).
 /// [APPROX] DAC entries the round does not set keep the values of earlier screens in the original; here the 16 colours of
 /// the VGA default palette (<see cref="MenuGraphics.DefaultColors"/>: terrain 2 green, frame 13 magenta, as in the probe),
-/// the rest 0.
+/// the rest 0. With None this includes DAC 30..59: the original shows there the ramp of the main menu (O2:3B96) at the
+/// step the rotor stopped, as s4_30/s4_31 prove (#195, PlayfieldRoundStartPictureTests); no pixel of the screen uses
+/// these entries, so the picture is the same. Only a comparison of the whole DAC would see it.
 /// </remarks>
 public sealed class PlayfieldScreen : IScreen
 {

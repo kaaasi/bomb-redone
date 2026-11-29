@@ -563,7 +563,7 @@ bitgleich**, mit und ohne Ton (`RoundProbeTests`). Aus dem Code (Ergänzung zu `
 
 **Werkzeug:** `tools/reverse-engineering/feld_rotation.py` (auf `feld.py`): `befunde` (Einheit `0C79` ganz, `O2:3B96–3D35`,
 Einbau `0000:0435–0445`), `run --menu | --seed … [--background B] [--retrace] [--no-retrace-flag] [--speed S] [--ticks T]`,
-`hashes` (16 Fälle → `analyse/feld/rotation/hashes.tsv`). Nach dem Start wird der Rotor entfernt (`0C79:03A7`), `DS:E8C2`
+`hashes` (16 Fälle → `analyse/feld/rotation/hashes.tsv`), `entfernen` (#194, unten). Nach dem Start wird der Rotor entfernt (`0C79:03A7`), `DS:E8C2`
 (Palette Speed) gesetzt und mit `0C79:0244(PV)` neu eingebaut; dann Hauptmenü (`O2:3B96(0)`) bzw. Rundenbeginn bis `O4:479A`
 (`feld.py`), danach T-mal der Interrupt des Rotors (INT 1Ch bzw. INT 0Ah mit Port `3C2h` Bit 7 = Rücklauf-Interrupt anhängig)
 und nach jedem Takt DAC 30..59. Alles Originalcode.
@@ -585,6 +585,10 @@ und nach jedem Takt DAC 30..59. Alles Originalcode.
   Takte (Byte), +0Ch Puffer. „Aus“ ist `DS:3706` (`BOMB.EXE 0x19AF6`: alles 0, Takte 1, kein Puffer).
 - **Einbau** `0244(PV)` (`0000:0440`, nur bei „Palette“ `DS:E8B1`): einmal (`E8DC`), Zustand 0, Takte 1, Handler **`00E3`** an
   INT 0Ah (`PV`, dazu IRQ2 im PIC frei und CRTC 11h Bit 4/5) oder INT 1Ch (`PT`); den alten Vektor ruft der Handler zuerst auf.
+- **Entfernen** `03A7` (`BOMB.EXE 0x0E1D7`, nur bei `E8DC` = 1): `E8D4`, `E8D2`, `E8CE`, `E8D0`, `E8DA` = 0, `E8DD` = 1, alter
+  Vektor aus `E8E0` zurück (bei `PV` auch CRTC 11h), `E8DC` = 0. Taktzähler `E8DE`, Richtung `E8EC` und Pufferzeiger `E8D6:E8D8`
+  bleiben (auch `0244` lässt den Zeiger stehen). Probe `feld_rotation.py entfernen [--retrace]` (#194); `PaletteRotation.Remove`
+  und `Removing_the_rotor_resets_like_0C79_03A7`. Aufgerufen nur am Programmende (und von der Probe vor dem Neueinbau).
 - **Handler** `00E3` (vorwärts) und `0195` (rückwärts): bei `PV` nur, wenn `3C2h` Bit 7 gesetzt ist (sonst nur alter Vektor);
   ist `E8D4` = 1: `E8DE` + 1; ab `E8DE` ≥ `E8DD`: `E8DE` = 0, Stellung > Spanne (vorzeichenlos) → 0 (vorwärts) bzw. Spanne
   (rückwärts), DAC ab `E8CE` mit Spanne + 1 Einträgen aus Puffer + 3 · Stellung, dann Stellung + 1 bzw. − 1 (Wort, 0 − 1 =
@@ -595,8 +599,8 @@ und nach jedem Takt DAC 30..59. Alles Originalcode.
 - **Puffer:** Menü und Hintergründe 2–4, 6–8 lesen 30 Einträge ab `DS:DFA6` (doppelt: `0431:000C` schreibt Eintrag 30 + j nach
   j und j + 30; das Menü liest den DAC mit `0CC8:0C20` zweimal), Takte = Palette Speed `DS:E8C2`. **Stars (1):** 20 Einträge
   (30..49), Puffer per `0CC8:0C20` nach `DFA6`/`DFE2`, Takte = (Palette Speed + 1) · 3. **None (0), Sky (5):** Satz „aus“
-  (`O8:0984` setzt zu Beginn `DS:3706` → `DS:A0DE` und `003D(DS:3706)`, Sky kopiert `DS:3706` erneut; [runde.md](runde.md) §3.2 nennt die Richtung des `Move` verkehrt: Quelle ist das erste
-  Argument von `12CE:0A81`, also `DS:3706`). Am Ende von `O8:0984`
+  (`O8:0984` setzt zu Beginn `DS:3706` → `DS:A0DE` und `003D(DS:3706)`, Sky kopiert `DS:3706` erneut; Quelle des `Move` ist das erste
+  Argument von `12CE:0A81`, also `DS:3706`; [runde.md](runde.md) §3.2 und §3.3 berichtigt, `p3-runde-3b`). Am Ende von `O8:0984`
   (`O8:125B`) `003D(DS:A0DE)`; nach der Runde `O3:787B` wieder „aus“. Das Hauptmenü (`O2:3B96`) setzt den Rotor an, `O2:3FF8`
   (Verlassen) aus, Cycle Delay im Menü (`O2:1C05`) ändert nur die Takte (`008D`, `003D`).
 
@@ -657,4 +661,6 @@ Hintergrunds sind pixelgleich und unterscheiden sich nur im rotierten DAC 30..59
 `PlayfieldPrefilter`, dann das ganze Feld): **`F5A3FB9E`** bzw. **`B8101667`**, je genau ein Wert mit dem Feld (8, 28)–(312, 192)
 **pixelgleich** (Gelände, Panzer, Rohre). Randbreite 60 − (N − 2) · 7 = 60 bzw. 4 Spalten links und rechts auf der Höhe
 `Random(150)` (`O8:0BEC`) wie im Bild. Damit ist [runde.md](runde.md) §7 Nr. 3 beantwortet. DAC 30..59 zeigt bei None den Stand
-früherer Bildschirme (in `s4_30`/`s4_31` die Menürampe), weil die Runde sie nicht setzt und der Rotor aus ist.
+früherer Bildschirme (in `s4_30`/`s4_31` die Menürampe, um ganze Schritte gedreht), weil die Runde sie nicht setzt und der Rotor
+aus ist; kein Pixel nutzt sie. Das Remake lässt sie auf 0 (`PlayfieldScreen`, `[APPROX]`); Test
+`With_None_DAC_30_to_59_keeps_the_ramp_of_the_menu` (#195).

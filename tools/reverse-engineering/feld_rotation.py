@@ -12,6 +12,9 @@ Usage:
                                                         one case; prints the rotor state and the DAC per tick
   feld_rotation.py [...] hashes [--only I ...]          fixed case list -> TSV (stdout and analyse/feld/rotation/
                                                         hashes.tsv); the C# tests compare against these
+  feld_rotation.py [...] entfernen [--retrace] [--speed S]
+                                                        removing the rotor (0C79:03A7, #194): state, vector and DAC
+                                                        after every step of a fixed sequence (stdout)
 
 How a case runs (all original code):
   1. Boot as feld.py (BOMB.EXE up to the main menu). The rotor installed at 0000:0440 is removed (0C79:03A7), then
@@ -39,6 +42,7 @@ import feld_machine as fm  # noqa: E402
 ROTOR_SEG = 0x0C79
 ROTOR_REMOVE = 0x03A7
 ROTOR_INSTALL = 0x0244
+ROTOR_TURN = 0x0428
 O2_MENU_BACKGROUND = 0x3B96
 FIRST_ENTRY, LAST_ENTRY = 30, 59
 
@@ -222,6 +226,61 @@ def cmd_hashes(args, font):
     return 0
 
 
+def cmd_entfernen(args, font):
+    """#194: what 0C79:03A7 resets and keeps (PaletteRotationProbeTests.Removing_the_rotor_…).
+
+    Sequence (menu background, Palette Speed S): 7 ticks, 0428 (turn), 4 ticks, 03A7, 5 ticks, 03A7 again, 0244 again,
+    5 ticks, 0428. After every step: rotor state, "last" DS:E8D0, buffer pointer DS:E8D6:E8D8, installed DS:E8DC, the
+    vector of the rotor (unit-relative when it points into 0C79, else absolute) and whether DAC 30..59 changed since the
+    step before.
+    """
+    p = RotationProbe(args.gamedata, font, args.retrace, args.speed)
+    m = p.boot()
+    load = fm.LOAD_SEG
+    vector = 0x0A if args.retrace else 0x1C
+    m.far_call(p.ovseg[2], O2_MENU_BACKGROUND, args=(0,), limit=m.cpu.steps + 50_000_000)
+    saved = None
+    last_dac = [bytes(m.dac[3 * FIRST_ENTRY:3 * (LAST_ENTRY + 1)])]
+
+    def show(step):
+        nonlocal saved
+        s = p.state(m)
+        ofs, seg = struct.unpack_from("<HH", m.mem, vector * 4)
+        if (seg - load) & 0xFFFF != ROTOR_SEG:
+            s["handler"] = "abs %04X:%04X" % (seg, ofs)
+        saved = (p.rds(m, 0xE8E2), p.rds(m, 0xE8E0))
+        dac = bytes(m.dac[3 * FIRST_ENTRY:3 * (LAST_ENTRY + 1)])
+        changed = dac != last_dac[0]
+        last_dac[0] = dac
+        print("%-14s %s last=%d buffer=%04X:%04X installed=%d saved=%04X:%04X dac_changed=%d" % (
+            step, fmt_state(s), p.rds(m, 0xE8D0), p.rds(m, 0xE8D8), p.rds(m, 0xE8D6), p.rds(m, 0xE8DC, 1),
+            saved[0], saved[1], changed))
+
+    def call(ofs, a=()):
+        m.far_call(load + ROTOR_SEG, ofs, args=a, limit=m.cpu.steps + 100_000)
+
+    show("menu")
+    p.ticks(m, 7)
+    show("7 ticks")
+    call(ROTOR_TURN)
+    show("0428")
+    p.ticks(m, 4)
+    show("4 ticks")
+    call(ROTOR_REMOVE)
+    show("03A7")
+    p.ticks(m, 5)
+    show("5 ticks")
+    call(ROTOR_REMOVE)
+    show("03A7 again")
+    call(ROTOR_INSTALL, (1 if args.retrace else 0,))
+    show("0244 again")
+    p.ticks(m, 5)
+    show("5 ticks")
+    call(ROTOR_TURN)
+    show("0428")
+    return 0
+
+
 def main():
     root = os.path.normpath(os.path.join(HERE, "..", ".."))
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -242,6 +301,9 @@ def main():
     r.add_argument("--ticks", type=int, default=40)
     h = sub.add_parser("hashes")
     h.add_argument("--only", type=int, nargs="*")
+    e = sub.add_parser("entfernen")
+    e.add_argument("--retrace", action="store_true", help="PV: rotor on INT 0Ah (IRQ2)")
+    e.add_argument("--speed", type=int, default=2)
     args = ap.parse_args()
     if args.cmd == "befunde":
         return cmd_befunde(args)
@@ -249,7 +311,7 @@ def main():
     if os.path.exists(args.font):
         with open(args.font, "rb") as f:
             font = f.read()
-    return {"run": cmd_run, "hashes": cmd_hashes}[args.cmd](args, font)
+    return {"run": cmd_run, "hashes": cmd_hashes, "entfernen": cmd_entfernen}[args.cmd](args, font)
 
 
 if __name__ == "__main__":
