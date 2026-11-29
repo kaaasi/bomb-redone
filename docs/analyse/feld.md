@@ -638,14 +638,23 @@ Hintergrunds sind pixelgleich und unterscheiden sich nur im rotierten DAC 30..59
   Rectangle und Asterisk** (`s4_17`–`s4_22`, `s4_24`–`s4_29`) im ganzen Feld (8, 28)–(312, 192) **pixelgleich** mit
   `Playfield.Build` – Hintergrund, Gelände und Panzer; der DAC beider Bilder ist ein Fenster des Puffers, mit dem die Runde den
   Rotor startet. Startwerte (`RandSeed` vor dem Hintergrund): `457732DD`, `2EC6F59D`, `20BE15C0`, `3DB85447`, `9C663F32`,
-  `2081059B`. Damit ist [runde.md](runde.md) §7 Nr. 1 für diese Hintergründe beantwortet (Stars bis auf den Befund unten).
-- **Stars (A, `s4_15`/`s4_16`):** Startwert nur über alle 2^32 Werte (Stern 1–3 aus `Random(500)`, x, y, Farbe; einmal gesucht):
-  `5CB47997`. Gelände, Panzer und alle 578 Sterne des Remakes stehen im Bild, DAC 30..49 ist ein Fenster des 20er-Puffers;
-  **offen:** das Bild zeigt 43 weitere Sternpunkte (Farben 30..49), die das Remake nicht zeichnet. Eine frühere Stellung derselben
-  Zufallsfolge erklärt sie nicht (sonst müssten es `Random(500)` = 371 sein, die Folge ergibt 281). Ursache offen.
+  `2081059B`. Damit ist [runde.md](runde.md) §7 Nr. 1 für diese Hintergründe beantwortet.
+- **Stars (A, `s4_15`/`s4_16`):** Startwert nur über alle 2^32 Werte (Sterne aus `Random(500)`, x, y, Farbe; einmal gesucht):
+  **`329B541F`** (634 Sterne), pixelgleich samt Gelände und Panzer; DAC 30..49 ist ein Fenster des 20er-Puffers. Die Suche lieferte
+  zuerst `5CB47997`: dessen `Random(500)` ist die Farbe von Stern 56 derselben Folge, es zeichnet nur die letzten 578 Sterne und
+  endet im selben `RandSeed` (gleiches Gelände) – die 43 fehlenden sichtbaren Sterne führten zum echten Anfang.
 - **Sky (E, `s4_23`):** kein Zufall im Hintergrund, Startwert unbekannt (R2-D3 Rückfall D): DAC 30..49 = (i, 0, 63 − i) ungedreht
   (Rotor aus), jeder sichtbare Himmelspunkt liegt auf der Linienfarbe (y − 30) div 8 + 30 von `Backgrounds`; zwei Panzer auf
   Gelände. Gelände `[APPROX]` nur in Lage und Statistik.
 - **Befund None (N, `s4_14`):** Das als „None“ aufgenommene Bild zeigt Sky (gleicher DAC, Himmelslinien) mit anderem Gelände.
   `O8:0000(0)` zeichnet nichts (Probe `feld.py`, Fall Hintergrund 0); das Bild belegt None daher nicht. Ursache offen
   (Einstellung bei der Aufnahme?); das Remake bleibt beim Code.
+
+## 12. Rundenbeginn der Sitzung 4 (Spur `bilder-s4-feld`, Stand 29.11.2026)
+
+`s4_30` (2 Spieler, 14:06) und `s4_31` (10 Spieler, 14:07), beide Hintergrund None, Wände NO (`PlayfieldRoundStartPictureTests`):
+`RandSeed` vor `O8:0984` einmal über alle 2^32 Werte gesucht (Randhöhe `Random(150)` = 75 bzw. 15, erster Panzer x = 37 bzw. 24,
+`PlayfieldPrefilter`, dann das ganze Feld): **`F5A3FB9E`** bzw. **`B8101667`**, je genau ein Wert mit dem Feld (8, 28)–(312, 192)
+**pixelgleich** (Gelände, Panzer, Rohre). Randbreite 60 − (N − 2) · 7 = 60 bzw. 4 Spalten links und rechts auf der Höhe
+`Random(150)` (`O8:0BEC`) wie im Bild. Damit ist [runde.md](runde.md) §7 Nr. 3 beantwortet. DAC 30..59 zeigt bei None den Stand
+früherer Bildschirme (in `s4_30`/`s4_31` die Menürampe), weil die Runde sie nicht setzt und der Rotor aus ist.

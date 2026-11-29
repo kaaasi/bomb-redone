@@ -166,26 +166,25 @@ public sealed class PlayfieldBackgroundPictureTests
     }
 
     /// <summary>
-    /// Stars (A, s4_15/s4_16): Random(500), x, y and colour of the first stars give RandSeed only by trying all 2^32 values
-    /// (found once, feld.md section 11). With 5CB47997 terrain, tanks and all 578 stars of the remake are in the picture;
-    /// the picture shows 43 further star pixels the remake does not draw. Open finding: no seed of the same Random
-    /// sequence explains them (feld.md section 11); everything else is pixel-equal.
+    /// Stars (A, s4_15/s4_16): Random(500), x, y and colour of the stars give RandSeed only by trying all 2^32 values
+    /// (found once, feld.md section 11): 329B541F (634 stars). The search first gave 5CB47997, which draws only the last
+    /// 578 of them and ends in the same RandSeed (its Random(500) is the colour of star 56); the 43 visible stars it
+    /// misses led to the true start.
     /// </summary>
     [GameDataFact]
-    public void Stars_match_up_to_43_further_star_pixels_of_the_picture()
+    public void Stars_are_pixel_equal_with_the_seed_found_from_the_stars()
     {
         var (pixels, palette) = Read("s4_15_hg-a-starry-1.png");
         var (pixels2, palette2) = Read("s4_16_hg-a-starry-2.png");
         Assert.Equal(pixels, pixels2);
 
-        var field = Build(0x5CB47997, 1);
-        var differences = Differences(pixels, field);
-        Assert.Equal(43, differences.Count);
-        Assert.All(differences, d =>
-        {
-            Assert.Equal(0, d.Field);
-            Assert.InRange(d.Picture, 30, 49);
-        });
+        var field = Build(0x329B541F, 1);
+        Assert.Empty(Differences(pixels, field));
+
+        // The shorter run of the same sequence: same terrain and tanks, 43 visible stars fewer.
+        var alias = Differences(pixels, Build(0x5CB47997, 1));
+        Assert.Equal(43, alias.Count);
+        Assert.All(alias, d => Assert.Equal(0, d.Field));
 
         var rotation = field.Rotation(0);
         Assert.NotNull(rotation.Buffer);
