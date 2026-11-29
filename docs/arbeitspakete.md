@@ -7,7 +7,7 @@ Den Status pflegt jede Spur nur in ihrem eigenen Abschnitt. Abgeschlossene Runde
 **Koordination:** Die Leitstelle verteilt Pakete, prüft und mergt Pull Requests und pflegt Plan und Doku
 (Rollen: [prozess/zusammenarbeit.md](prozess/zusammenarbeit.md)). **Spuren starten erst nach dem Go des Nutzers.**
 
-## Aktuelle Runde: Runde 3 – spielbare Partie (Plan 15.11.2026, R3-D1/D2 entschieden 15.11.2026, Go Welle 1 15.11.2026; Welle 1 gemergt 16.11.2026)
+## Aktuelle Runde: Runde 3 – spielbare Partie (Plan 15.11.2026, R3-D1/D2 entschieden 15.11.2026, Go Welle 1 15.11.2026; Welle 1 gemergt 16.11.2026; Folgespuren Sitzung 4 geplant 29.11.2026, R3-D3/D4 entschieden 29.11.2026)
 
 Runde 2 abgeschlossen: [archiv/runde-2.md](archiv/runde-2.md). Grundlagen: [analyse/runde.md](analyse/runde.md) (Spielfolge §1,
 Rundenbeginn §2, Waffen §5, Zug und Eingaben §6), [analyse/feld.md](analyse/feld.md) (Probe, Bildvergleich),
@@ -141,15 +141,79 @@ Integrationsfolge: `waffen` → `zug` → `spielfolge`. Gemeinsame Dateien: Absc
   Wertung nach Spiel 1 gegen `s3_08`.
 - **Modell:** Claude Opus 5.5.
 
-### Folgespuren nach Sitzung 4 (R3-D2 = A; Zuschnitt durch die Leitstelle nach Ablage im Referenz-Repo)
+### Folgespuren nach Sitzung 4 (R3-D2 = A; Zuschnitt Leitstelle 29.11.2026)
 
-- **`tws-abgleich`:** Stände Nr. 2–8 lesen und abgleichen (`formate/spielstand.md`), Autosave gegen Dialog (#71), Laden nur beschreiben
-  (Runde 4).
-- **`bilder-s4`:** Bildvergleich je Thema von `runde.md` §7 (Hintergründe und Palette 30..59, Rotation – dann Palettenrotation
-  umsetzen statt `[APPROX]` –, 10 Spieler, Wandarten, Rückstoß, Krater, Erdrutsch, Tod und Blitz, Laser, MIRV, volle Kraft) und der
-  Zugbilder (Panzerinfo, Zielwahl, MIRV-Dialog); `TIME` (R2-D3) und `PV`/IRQ2 (#39, `re-grundlagen.md` §8 Nr. 2) nachtragen. Bei
-  vielen Themen mehrere Spuren.
-- **`p3-runde-3b`** (letzter Lauf nach den Folgespuren): deren P3; `p3-runde-3` ist vorgezogen (Nutzer 16.11.2026, unten).
+**Stand Sitzung 4 (Nutzer 29.11.2026):** nach Punkt 5 abgebrochen, Bilder `s4_01`–`s4_55` und Beobachtungen im Referenz-Repo
+(`bilder/runde-1/README.md`, PR kaaasi/bomb-referenz#13). **Auftrag des Nutzers 29.11.2026:** Runde 3 ohne den Rest weiterführen;
+Punkte 6–13 holt der Nutzer später nach, die Spielstände Nr. 2–8 vor der Speichern-Spur (Runde 4). Daraus:
+
+- **`bilder-s4-feld`** und **`bilder-s4-zug`** (Punkte 1–5, unten) in dieser Runde, danach `p3-runde-3b`, dann Gesamtreview und Rundenende.
+- **Nach Runde 4 verschoben:** Bildvergleich der Punkte 6–12 (Krater, Erdrutsch, übrige Waffen, Laser, MIRV, Lenkung, Tod, Blitz,
+  Wertung nach Toten, volle Kraft; `runde.md` §7 Nr. 6–11) als Folgespur nach der Aufnahme; **`tws-abgleich`** (Stände Nr. 2–8,
+  Autosave gegen Dialog #71) als erste Spur vor Speichern/Laden.
+- **`TIME` (R2-D3):** unter DOSBox 0.74-3 abgelehnt (`s4_01`) → Rückfall **D** gilt; Startwert nur, wo `SeedSearch` ihn aus dem Bild
+  zurückrechnet (Static, Stars), sonst Lage, Form, Statistik mit `[APPROX]`.
+- **Schummeltaste:** in Sitzung 4 wirkungslos – erwartet, wenn nicht Einfg + Entf **des Ziffernblocks** gedrückt wurden (`zug.md` §4
+  Nr. 3, graue Tasten wirkungslos). Kein Befund; Hinweis in `vorlagen/dosbox-aufnahme.md`. Punkte 6–11 nimmt der Nutzer mit Waffen
+  aus dem normalen Einkauf auf.
+
+**R3-D3 – Zuschnitt der Punkte 1–5 – entschieden: B (Nutzer 29.11.2026).** Problem: fünf Themen in zwei Dateibereichen – Hintergründe,
+Palette und Rundenbeginn (`Core/Playfield`, `Core/Graphics`, Menü/Spielfeld-Bildschirme) gegenüber Wänden, Kopfzeile und Panzerinfo
+(`Core/Shot`, `Core/Turn`, `TankInfoWindow`).
+
+| Option | Vorteil | Nachteil |
+|---|---|---|
+| A: eine Spur `bilder-s4` für alle fünf Themen | ein PR, ein Review, keine Integration | lang (Rotation ist Code, Rest Bildvergleich); Fortsetzungsgrenze 3 knapp |
+| B: zwei parallele Spuren `bilder-s4-feld` (1–3) und `bilder-s4-zug` (4–5), getrennte Dateien | parallel, kleinere Reviews | zwei Erstreviews; `Desktop`/`PlayfieldRound*` nur einer Spur |
+| C: wie B, Palettenrotation als dritte Spur `rotation` | Code getrennt vom reinen Bildvergleich | drei Spuren für wenig Code; Rotation und Hintergrundbilder hängen zusammen (`s4_15`–`s4_29`) |
+| D: nur Bildvergleich (Tests, Doku), Rotation in Runde 4 | kleinste Runde | `[APPROX]` der Rotation bleibt trotz Beleg (`s4_08`–`s4_12`) |
+
+Empfehlung: **B**.
+
+**R3-D4 – Palettenrotation mit Einstellung `PV` (#39) – entschieden: A (Nutzer 29.11.2026).** Problem: Unter DOSBox 0.74-3 steht die Palette mit `PV` („Video Retrace
+Interrupt“, IRQ2, Voreinstellung) laut Beobachtung des Nutzers still, mit `BOMB PT` (Timer) läuft sie (`s4_05` Einstellung, `s4_08`–`s4_12` für `PT`; `s4_06`/`s4_07` sind
+kein Beleg). DOSBox 0.74-3 löst IRQ2 beim Retrace offenbar nicht aus (`re-grundlagen.md` §8 Nr. 2 offen); auf einer VGA mit IRQ2 lief sie (Absicht des Programms).
+
+| Option | Vorteil | Nachteil |
+|---|---|---|
+| A: Remake rotiert bei `PV` und `PT`; Handler, Schritt und Richtung aus der Disassembly (`[ORIGINAL]`), Frequenz bei `PT` 18,2 Hz (INT 1Ch), bei `PV` Rücklauffrequenz der Hardware (Modus 13h) `[APPROX]`, ohne Bildbeleg | Verhalten des Programms auf passender Hardware; Einstellung bleibt wirksam | `PV`-Frequenz nicht aus dem Programm belegt (setzt keinen Takt) |
+| B: wie DOSBox: bei `PV` steht die Palette still | pixelgleich zur Referenz-DOSBox (E4) | bildet eine Emulatorlücke nach; Voreinstellung zeigt keine Rotation |
+| C: beide Einstellungen wie `PT` (Timer) | ein Weg, voll durch Bilder belegt | `PV`-Takt (Bildwechsel) nicht originalgetreu |
+| D: Einstellung wählbar „wie DOSBox“/„wie Hardware“, Vorgabe A | beide Lesarten prüfbar | zusätzliche Option, die das Original nicht hat |
+
+Empfehlung: **A** (R1-D1/E4 bleiben Maßstab für Bilder; Nachweis der Rotation über die `PT`-Bilder, `PV` per Probe).
+
+#### Spur `bilder-s4-feld` – Palette, Rotation, Hintergründe, Rundenbeginn (Sitzung 4 Punkte 1–3, `Fixes #39`)
+
+- **Inhalt:** Bilder `s4_04`–`s4_31` gegen das Remake: Game Options und Palettendialog (`s4_04`, `s4_05`); Palettenrotation nach R3-D4
+  im Menü und im Spiel (Takt, Schritt, Richtung `0C79:0428`; `MenuScreen` und `Playfield` statt `[APPROX]`), Nachweis mit den
+  `PT`-Bildpaaren `s4_08`–`s4_12`; je Hintergrund N, A–H Bild vor dem ersten Schuss, Palette 30..59 aus den Stützwerten `0431:000C`
+  und Zeichnung (`runde.md` §7 Nr. 1–2), Startwert per `SeedSearch` wo möglich, sonst R2-D3 Rückfall D; Rundenbeginn mit 2 und 10
+  Spielern (`s4_30`, `s4_31`, Randbreite 60 bzw. 4, §7 Nr. 3). `re-grundlagen.md` §8 Nr. 2 (IRQ2 unter DOSBox) mit dem Befund
+  nachtragen.
+- **Teile:** 1. Probe/Abgleich Palette und Rotation (`PV`, `PT`); 2. Rotation umsetzen; 3. Hintergründe; 4. Rundenbeginn.
+- **Dateien:** `src/BombRedone.Core/{Playfield,Graphics}/*` (außer `RoundSequence.cs`), `src/BombRedone.UI/Screens/{Menu*,Options*,Playfield*}`
+  (außer `PlayfieldShot*`, `PlayfieldTurn*`), `src/BombRedone.Desktop/*`, zugehörige Tests, `tools/reverse-engineering/{feld*,hintergrund*}` (außer `feld_schuss*`),
+  `docs/analyse/{feld,re-grundlagen}.md`, `docs/analyse/runde.md` (nur §2, §7 Nr. 1–3).
+- **Abnahme:** je Bild pixelgleich oder Abweichung mit Beleg erklärt (z. B. Startwert unbekannt → Lage/Form/Statistik, `[APPROX]`);
+  Rotation per Probe bitgleich (DAC je Takt) und gegen die `PT`-Bildpaare; `tools/pruefen.sh --schnell` mit Originaldaten.
+- **Modell:** Claude Opus 5.5.
+
+#### Spur `bilder-s4-zug` – Wände, Kopfzeile, Panzerinfo, Rückstoß (Sitzung 4 Punkte 4–5)
+
+- **Inhalt:** Bilder `s4_32`–`s4_55` vollständig (auch Zielen und Spur `s4_52`–`s4_54`): je Wandart STICKY, ELASTIC, ACCEL, WARP, NO die Spur des Lead Ball pixelgleich (Winkel, Kraft,
+  Wind aus der Kopfzeile ablesen; Startwert per `SeedSearch` oder Rückfall D); Beobachtungen des Nutzers belegen oder widerlegen
+  (STICKY prallt ab, ACCEL zerplatzt erst beim Aufprall, NO bricht außerhalb mit Explosionston ab – `runde.md` §5.3/§5.4); Kopfzeile
+  beim Zielen über 90° (`s4_49`, `s4_50`, Richtungswechsel); Panzerinfo vor/nach drei Schüssen (`s4_51`, `s4_55`, Bestand 30 → 27,
+  Rückstoß §7 Nr. 5).
+- **Teile:** 1. Wände; 2. Kopfzeile und Panzerinfo.
+- **Dateien:** `src/BombRedone.Core/{Shot,Turn}/*`, `src/BombRedone.UI/Screens/{PlayfieldShot*,PlayfieldTurn*,TankInfoWindow*,StatusWindow*}`,
+  zugehörige Tests, `tools/reverse-engineering/{zug*,feld_schuss*}`, `docs/analyse/zug.md`, `docs/analyse/runde.md` (nur §5.3, §5.4,
+  §6, §7 Nr. 4–5).
+- **Abnahme:** wie `bilder-s4-feld`; Abweichung im Code nur mit rotem Test vorher.
+- **Modell:** Claude Opus 5.5.
+
+- **`p3-runde-3b`** (letzter Lauf nach beiden Spuren): deren P3; `p3-runde-3` ist vorgezogen (Nutzer 16.11.2026, unten).
 
 #### Spur `p3-runde-3` – gesammelte P3 der Runde (vorgezogen vor Sitzung 4, Nutzer 16.11.2026; `zusammenarbeit.md` §5 Punkt 5)
 
@@ -174,7 +238,8 @@ Integrationsfolge: `waffen` → `zug` → `spielfolge`. Gemeinsame Dateien: Absc
 
 - **Erledigt durch Spuren dieser Runde:** Lenkung, Repulser, übrige Einschläge, Bestand (`waffen`); Desktop-Zug ohne Kopfzeile
   (`zug`); Satzmischung #71 (`spielfolge`); Todesexplosion in `s3_06`/`s3_07` (`runde`); BGI-`Circle` nur Radius 1 (`waffen`).
-- **Nach Sitzung 4:** Palettenrotation, Stände Nr. 2–8, `TIME`, `PV`/#39 (Folgespuren).
+- **Nach Sitzung 4:** Palettenrotation, `PV`/#39 (`bilder-s4-feld`); `TIME` abgelehnt (R2-D3 Rückfall D); Stände Nr. 2–8 und
+  Punkte 6–12 nach Runde 4 (oben).
 - **Aus Welle 1 (Review #162 P3-3, #165):** CRI-Liste `DS:E820` je Spielfeld statt global – erledigt durch `runde` (#170, #176);
   Spielerfarbe/Name nach Satz (#153) erledigt durch `runde`; NumLock-Verdacht (#160) → `p3-runde-3`.
 - **Bleiben `[APPROX]`:** Spurpunkt/Erdrutsch jenseits 64000 Byte, 15 ms je Flugtick, DAC 0..15 Grundpalette.
@@ -188,6 +253,12 @@ Integrationsfolge: `waffen` → `zug` → `spielfolge`. Gemeinsame Dateien: Absc
 - `Core/Shot/*`, `Core/Playfield/*` (außer `RoundSequence.cs`), `Core/Graphics/*`, `Core/Numerics/*`, `PlayfieldShot*`, `RenderCommand.cs`,
   `tools/reverse-engineering/feld*`, `real48.py`, `docs/analyse/feld.md`: Welle 1 nur `waffen`, Welle 2 nur `runde`.
 - `Core/Economy/*`, `Core/Setup/*`, `RoundSequence.cs`, Score-/Shop-Bildschirme: Welle 1 nur `spielfolge`.
+- Folgespuren Sitzung 4: `src/BombRedone.Desktop/*`, `Core/Playfield/*`, `Core/Graphics/*`, `tools/reverse-engineering/feld*` (außer
+  `feld_schuss*`), `docs/analyse/feld.md` nur `bilder-s4-feld`; `Core/Shot/*`, `Core/Turn/*`, `PlayfieldShot*`, `PlayfieldTurn*`,
+  `feld_schuss*`, `docs/analyse/zug.md` nur `bilder-s4-zug`. `feld_cpu.py`, `feld_machine.py` (Probe-Maschine), `PlayfieldScreen.cs`
+  (Kopfzeile, Wandbeschriftung), `Core/Playfield/PlayfieldTank.cs` (Bestand) und der Testhelfer
+  `tests/BombRedone.UI.Tests/Screens/PlayfieldSession*` gehören `bilder-s4-feld`; `bilder-s4-zug` liest sie nur, legt eigene Helfer an
+  und ändert sie höchstens minimal mit Begründung im PR (`AGENTS.md` §2.5). Integrationsfolge: `bilder-s4-feld` → `bilder-s4-zug`.
 - `src/BombRedone.Tools/Program.cs`: je Spur höchstens eine Registrierungszeile.
 - **Aufrufer in fremden Dateien** (Review #145 P2-2): Ändert eine Spur eine Signatur, zieht sie die Aufrufer in fremden Dateien
   minimal mit (`AGENTS.md` §2.5, Begründung im PR) – bekannt: `RenderCommand.cs` (Score-/Shop-/Status-Bildschirme, `PlayfieldScreen`),
@@ -233,7 +304,16 @@ Integrationsfolge: `waffen` → `zug` → `spielfolge`. Gemeinsame Dateien: Absc
 - Fixlauf 1 (Review #171): `s3_07` pixelgleich am Ende des Todesbilds, Rest erklärt (Bodenlinie `O7:0364`), `s3_08` bis auf Mauszeiger, P3-2 und DAC 0 (#172); Schaden an Nachbarn in Runden 26–31 der Probe (#173); CRI-Liste über Schlachten (#176); Doku-Kommentare (#177). Offen: P3-1 (#174, Score-Bildschirm), P3-2 (#175, `p3-runde-3`).
 - 16.11.2026 (Leitstelle): Review #171 nein → Fixlauf 1, Delta-Prüfung, gemergt (#170); offen P3 #174, #175.
 
+### Status bilder-s4-feld
+
+- –
+
+### Status bilder-s4-zug
+
+- –
+
 ### Status p3-runde-3
 
 - 16.11.2026: begonnen (Claude Code, geplanter Lauf), Branch `paket/p3-runde-3`, Base `68615cb`.
 - 16.11.2026: Teile 1–3 fertig (ein Lauf, PR #180): Bonus mit Rest (#152), Einkaufsfarbe 19 + Satz (#151), `WeaponProbeTests` mit Pfad, Einschlägen, Schäden und Bestand samt vier neuen Probefällen (#163, #164); Wertungsbild mit DAC der Runde (#174) und Strichrichtung der Schrift (#175) – `s3_08` bis auf Mauszeiger pixelgleich; NumLock belegt bzw. `[APPROX]` (#160); Kommentare #140, #141, `IndexBuffer.cs`. Spur fertig – Review.
+- 16.11.2026 (Leitstelle): Review #181 ja, gemergt (#180).

@@ -67,8 +67,13 @@ genannte Bild; Beobachtungen (Ton, Geschwindigkeit, Animationen) als Notiz.
 
 Bilder `s4_<nn>_<inhalt>.png` in `bilder/runde-1/`. Vor dem Start die Uhrzeit notieren; zuerst prüfen, ob `TIME` in `autoexec`
 unter 0.74-3 wirkt (R2-D3), und die Dateizeiten der Bilder mit ablegen. Je Schuss Winkel, Kraft, Wind, Waffe und `SS` notieren.
-Waffen, Lenkung und Abwehr ohne Einkauf: Schummeltaste Einfg + Entf, dann **W** (alle Waffen), **G** (Herb/Vick), **D** (Abwehr),
+Waffen, Lenkung und Abwehr ohne Einkauf: Schummeltaste Einfg + Entf **des Ziffernblocks** (NumLock aus; die grauen Tasten
+wirken nicht, `analyse/zug.md` §4 Nr. 3), dann **W** (alle Waffen), **G** (Herb/Vick), **D** (Abwehr),
 Leertaste zurück – im Notizfeld vermerken. Reihenfolge = Wichtigkeit; abbrechen ist jederzeit möglich, der Rest folgt später.
+
+**Stand 29.11.2026:** Punkte 1–5 aufgenommen (kaaasi/bomb-referenz#13), `TIME` wirkt nicht (`s4_01`). Offen: Punkte 6–12 (Waffen
+aus dem normalen Einkauf, falls die Schummeltaste fehlt) und Punkt 13 (Spielstände Nr. 2–8, vor der Speichern-Spur in Runde 4) –
+Fortsetzung als „Sitzung 5“ mit Bildern `s5_<nn>_…`.
 
 1. **Optionen:** `PV` (Palettenrotation über IRQ2) an – läuft die Palette? (#39). Bild der Game Options.
 2. **Hintergründe:** je Hintergrund (Auswahl „USER“) ein Bild vor dem ersten Schuss; einen Hintergrund zweimal kurz nacheinander
