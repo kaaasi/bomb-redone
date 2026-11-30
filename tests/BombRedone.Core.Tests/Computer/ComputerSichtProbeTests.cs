@@ -32,10 +32,11 @@ public sealed class ComputerSichtProbeTests
     public sealed record PlanCase(int Nr, int Index, string Method, int Player, string SeedBefore, string SeedAfter,
         string Object, string Values, string Pixels, string Events);
 
-    /// <summary>Name indices (DS:017C) the remake can play so far: Mr. Stupid, Rifleman and Twanger.</summary>
-    private static readonly HashSet<int> Ported = [0, 2, 5];
+    /// <summary>Name indices (DS:017C) the remake can play: all seven kinds.</summary>
+    private static readonly HashSet<int> Ported = [0, 1, 2, 3, 4, 5, 6];
 
-    private static readonly HashSet<string> PortedMethods = ["rifleman", "twanger"];
+    /// <summary>Plans compared here; Wind Master (1B60) is compared by ComputerWurfProbeTests.</summary>
+    private static readonly HashSet<string> PortedMethods = ["rifleman", "twanger", "lobshoot"];
 
     public static TheoryData<RoundCase> Rounds
     {
@@ -50,7 +51,7 @@ public sealed class ComputerSichtProbeTests
 
     [Theory]
     [MemberData(nameof(Rounds))]
-    public void A_round_with_riflemen_or_twangers_matches_the_original(RoundCase c)
+    public void A_round_with_the_kinds_of_the_spur_matches_the_original(RoundCase c)
     {
         var expected = ComputerSichtProbeData.Points.Where(p => p.Nr == c.Nr).ToList();
         var expectedPlans = ComputerSichtProbeData.Plans.Where(p => p.Nr == c.Nr && PortedMethods.Contains(p.Method)).ToList();
@@ -62,8 +63,9 @@ public sealed class ComputerSichtProbeTests
             // A Twanger without wall 1–3 plans with a helper and never writes its words +14h..+3Fh: the probe shows
             // whatever the heap held there (docs/analyse/computer.md section 10.4).
             var values = e.Method == "twanger" && !Walled(c.Wall) ? "-" : e.Values;
-            Assert.Equal((i, e.Player, e.Object, values, e.Pixels), (i, plans[i].Player, plans[i].Object,
-                values == "-" ? "-" : plans[i].Values, plans[i].Pixels));
+            Assert.Equal((i, e.Player, e.Object, values, e.Pixels, ExpectedHelperCommand(e.Events)), (i, plans[i].Player,
+                plans[i].Object, values == "-" ? "-" : plans[i].Values, plans[i].Pixels,
+                ExpectedHelperCommand(e.Events) == "-" ? "-" : plans[i].HelperCommand));
         }
 
         Assert.Equal(expected.Count, points.Count);
@@ -85,7 +87,7 @@ public sealed class ComputerSichtProbeTests
         Assert.Equal([1, 2, 3, 4, 5], weapons.Order());
     }
 
-    private sealed record Plan(int Player, string Object, string Values, string Pixels);
+    private sealed record Plan(int Player, string Object, string Values, string Pixels, string HelperCommand);
 
     private static (List<RoundPoint> Points, List<Plan> Plans) Run(RoundCase c)
     {
@@ -120,13 +122,14 @@ public sealed class ComputerSichtProbeTests
         Assert.Equal(c.Wind, wind.Value);
         field.Palette.ClearWritten();
         var settings = new RoundSettings(SubSteps, wind.Value, DefaultCrumble, true, false, true);
-        var session = new TurnSession(field, players, new TurnInput(), new TurnSettings(), null, random);
+        var view = new RestoreView(field);
+        var session = new TurnSession(field, players, new TurnInput(), new TurnSettings(), view, random);
         var round = new RoundPlay(field, players, session, settings, random, start);
         var humans = new Queue<string>(c.Turns == "-" ? [] : c.Turns.Split(';'));
         var commands = "-";
         var points = new List<RoundPoint>();
         var plans = new List<Plan>();
-        foreach (var point in round.Play(p => Decide(session, p, players.Count, humans, plans, ref commands)))
+        foreach (var point in round.Play(p => Decide(session, view, p, players.Count, humans, plans, ref commands)))
         {
             if (point.Kind is RoundPointKind.DeathStart)
                 continue;
@@ -139,8 +142,8 @@ public sealed class ComputerSichtProbeTests
         return (points, plans);
     }
 
-    private static TurnOutcome? Decide(TurnSession session, TurnPlayer player, int count, Queue<string> humans,
-        List<Plan> plans, ref string commands)
+    private static TurnOutcome? Decide(TurnSession session, RestoreView view, TurnPlayer player, int count,
+        Queue<string> humans, List<Plan> plans, ref string commands)
     {
         if (player.Computer is null)
         {
@@ -158,6 +161,7 @@ public sealed class ComputerSichtProbeTests
         var sight = player.Computer as ISightLines;
         var planned = sight?.Plans ?? 0;
         var before = session.Commands.Count;
+        view.Restores.Clear();
         foreach (var _ in session.Play(player.Number, PlayerControl.Computer))
         {
         }
@@ -169,7 +173,8 @@ public sealed class ComputerSichtProbeTests
             plans.Add(new Plan(player.Number, string.Join(",", text),
                 string.Join(",", sight.Values.Skip(1).Take(count).Select(x =>
                     x.ToString(CultureInfo.InvariantCulture))),
-                sight.Drawings.Count == 0 ? "-" : string.Join(";", sight.Drawings.Select(Pixels))));
+                Drawn(sight.Drawings.Count > 0 ? sight.Drawings : view.Restores),
+                HelperCommandOf(player.Computer) is { } h ? ((int)h).ToString(CultureInfo.InvariantCulture) : "-"));
         }
 
         commands = TurnHarness.Compress(session.Commands.Skip(before)
@@ -182,6 +187,70 @@ public sealed class ComputerSichtProbeTests
 
         var (pattern, detonation) = session.MirvChoice!.Value;
         return new TurnOutcome((MirvPattern)pattern, (MirvDetonation)detonation);
+    }
+
+    private static TurnCommand? HelperCommandOf(Intelligence? i) => i switch
+    {
+        LobAndShoot l => l.HelperCommand,
+        Twanger t => t.HelperCommand,
+        _ => null,
+    };
+
+    /// <summary>The command of the helper the probe recorded (event helpercmd:&lt;command&gt;:&lt;object&gt;), "-" without.</summary>
+    private static string ExpectedHelperCommand(string events) =>
+        events.Split(' ').FirstOrDefault(e => e.StartsWith("helpercmd:", StringComparison.Ordinal))?.Split(':')[1] ?? "-";
+
+    private static string Drawn(IReadOnlyList<IReadOnlyList<(int Address, byte Color)>> drawings) =>
+        drawings.Count == 0 ? "-" : string.Join(";", drawings.Select(Pixels));
+
+    /// <summary>
+    /// Replays the drawing calls of a planning (the Lobber as helper of Lob &amp; Shoot) on a copy of the screen and keeps,
+    /// per restore of the screen, the pixels that differ from the save buffer – what computer_sicht.py records.
+    /// </summary>
+    private sealed class RestoreView(Core.Playfield.Playfield field) : ITurnView
+    {
+        public List<IReadOnlyList<(int Address, byte Color)>> Restores { get; } = [];
+
+        public void ComputerDrew(TurnPlayer player, IReadOnlyList<ComputerDrawing> drawings)
+        {
+            var canvas = new ComputerCanvas((byte[])field.Screen.Pixels.Clone(), new byte[field.Screen.Pixels.Length]);
+            foreach (var d in drawings)
+            {
+                if (d.Kind == ComputerDrawingKind.RestoreScreen)
+                {
+                    Restores.Add(Enumerable.Range(0, canvas.Screen.Length).Where(i => canvas.Screen[i] != canvas.Buffer[i])
+                        .Select(i => (i, canvas.Screen[i])).ToList());
+                }
+
+                canvas.Apply(d);
+            }
+        }
+
+        public void TurnStarted(TurnPlayer player) { }
+
+        public void DrawFields(TurnPlayer player) { }
+
+        public void DrawAngle(TurnPlayer player) { }
+
+        public void DrawPower(TurnPlayer player) { }
+
+        public void DrawDirection(TurnPlayer player) { }
+
+        public void ShowTankInfo(TurnPlayer shown, IReadOnlyList<TurnPlayer> players) { }
+
+        public void CloseTankInfo() { }
+
+        public void ShowTargetBar(TurnPlayer shooter, bool mouse) { }
+
+        public void DrawTarget(TurnPlayer shooter, TurnPlayer target) { }
+
+        public void CloseTargetBar() { }
+
+        public void ShowMirvPage(int page) { }
+
+        public void CloseMirv() { }
+
+        public byte? ShownPixel(int x, int y) => null;
     }
 
     /// <summary>Count and SHA-256 of the (address word, colour byte) list, as computer_sicht.py.</summary>

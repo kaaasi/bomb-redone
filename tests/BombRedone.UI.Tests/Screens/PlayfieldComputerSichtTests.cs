@@ -13,7 +13,7 @@ using BombRedone.UI.Tests.Text;
 namespace BombRedone.UI.Tests.Screens;
 
 /// <summary>
-/// Sight lines of the Rifleman and the Twanger on the round screen (spur computer-sicht, docs/analyse/computer.md sections
+/// Sight lines of the Rifleman, the Twanger and Lob &amp; Shoot (helper Rifleman) on the round screen (spur computer-sicht, docs/analyse/computer.md sections
 /// 10.1 and 10.6): the frame of a plan shows the lines Core computed (compared with the original in Core's
 /// ComputerSichtProbeTests), a Twanger with wall 1–3 its second drawing in the next frame, then the field of Core again.
 /// Synthetic fonts, no original data.
@@ -120,6 +120,48 @@ public sealed class PlayfieldComputerSichtTests
         screen.Draw(surface);
         Assert.All(target, p => Assert.Equal(p.Color, surface.Pixels[p.Address]));
         Assert.Contains(all.Where(p => InField(p.Address)), p => surface.Pixels[p.Address] == game.Field.Screen.Pixels[p.Address]);
+    }
+
+    [Fact]
+    public void Lob_and_shoot_with_a_wall_shows_the_sight_lines_of_its_helper_rifleman()
+    {
+        var random = new TurboPascalRandom(0x0BADF00D);
+        var records = new BattleRecords(Enumerable.Range(1, 3).Select(i =>
+            new BattlePlayer(new PlayerAccount(i, PlayerSlot.DefaultName(i)), PlayerControl.Computer, 4, i)
+            {
+                Computer = new LobAndShoot(i, new TurboPascalRandom(0)),
+            }));
+        RoundGame.InitializeRecords(records);
+        var game = RoundGame.Prepare(records, new PlayfieldOptions(3, Wall: 1, Wind: 2), random);
+        var playfield = new PlayfieldScreen(Fonts, game.Field, game.Wind, game.Players.Select(p => p.Name).ToArray());
+        var view = new PlayfieldTurnView(playfield, Fonts, game.Wind);
+        var settings = new RoundSettings(10, game.Wind.Value, 0, true);
+        var screen = new PlayfieldRoundScreen(playfield, view, game.Players, Enumerable.Repeat(PlayerControl.Computer, 3).ToList(),
+            game.Start, () => new bool[Scancode.Count], settings, random,
+            new ShotTiming(TimeSpan.FromMilliseconds(1), TimeSpan.FromMilliseconds(1), TimeSpan.FromMilliseconds(1)),
+            new TurnSettings(), _ => null);
+        var owners = game.Players.Select(p => (LobAndShoot)p.Computer!).ToList();
+        var surface = new Surface();
+        IScreen? current = screen;
+        LobAndShoot? planned = null;
+        for (var i = 0; i < 100_000 && current is not null && planned is null; i++)
+        {
+            current = current.Update(Frame, default);
+            if (screen.PlayingBack)
+                continue;
+            screen.Draw(surface);
+            planned = owners.FirstOrDefault(o => o.Plans > 0);
+        }
+
+        Assert.NotNull(planned);
+        var lines = Assert.Single(planned.Drawings);
+        Assert.NotEmpty(lines);
+        Assert.All(lines, p => Assert.Equal(p.Color, surface.Pixels[p.Address]));
+
+        current = current!.Update(Frame, default);
+        screen.Draw(surface);
+        Assert.All(lines.Where(p => InField(p.Address)), p =>
+            Assert.Equal(game.Field.Screen.Pixels[p.Address], surface.Pixels[p.Address]));
     }
 
     private static bool InField(int address)

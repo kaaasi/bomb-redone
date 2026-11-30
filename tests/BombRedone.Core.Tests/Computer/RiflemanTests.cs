@@ -32,7 +32,7 @@ public sealed class RiflemanTests
             screen[x, 100] = 2;
         var r = new Rifleman(1, new TurboPascalRandom(0));
         var before = (byte[])screen.Pixels.Clone();
-        r.NextCommand(new ComputerContext(tanks, WallKind.None, new TurboPascalRandom(0), screen));
+        r.NextCommand(new ComputerContext(tanks, WallKind.None, new TurboPascalRandom(0), screen: screen));
 
         // The line to player 2 meets the five terrain pixels; the line to player 3 runs over them after they were
         // recoloured to 2 + 19 and loses nothing; it covers the first line.
@@ -54,7 +54,7 @@ public sealed class RiflemanTests
         for (var w = 1; w <= 4; w++)
             tanks[0].Stock[w] = 1;
         var r = new Rifleman(1, new TurboPascalRandom(0));
-        r.NextCommand(new ComputerContext(tanks, WallKind.None, new TurboPascalRandom(0), screen));
+        r.NextCommand(new ComputerContext(tanks, WallKind.None, new TurboPascalRandom(0), screen: screen));
         Assert.Equal(weapon, r.PlanWeapon);
         Assert.Equal(1000, r.PlanPower);
         Assert.Equal(1, r.PlanDirection);

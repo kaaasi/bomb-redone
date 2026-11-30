@@ -185,6 +185,11 @@ Wurfgleichung samt Wind (Text C8); Optionen in `computer.md` §9.4/§10.5. **Tau
 ### Status computer-wurf
 
 - 30.11.2026: geplant (Go Nutzer).
+- 30.11.2026: gestartet (Claude Code, geplanter Lauf), Branch `paket/computer-wurf` von `main` `63b0599`; Teil 1 (Probe) in Arbeit.
+- 30.11.2026: Teil 1 fertig: Probe `tools/reverse-engineering/computer_wurf.py`, Ergebnis [analyse/computer.md](analyse/computer.md) §9; Befund: Twanger `2200` ist inhaltlich C9 (Sichtlinien, Hilfsobjekt Rifleman), Wind Master `1B60` C8 (Wurfgleichung) – Teil 3 (Twanger) **Entscheidung Nutzer**.
+- 30.11.2026: Teil 2 fertig: `Core/Computer/Lobber.cs`, Schussprotokoll und Zeichenbefehle über `ComputerContext` bis `PlayfieldTurnView`; 45 Lobber-Fälle bitgleich und pixelgleich zur Probe. #219: Probe-Zug mit Lenkung liegt vor, Test mit Teil 4.
+- 30.11.2026: Teil 3 fertig (Fortsetzung 1, nach R4-D7 = A): `Core/Computer/WindlessWit.cs`, `WindMaster.cs`, Zielkreuz (`UCC8:017D`/`0687`) im Zeichenweg, Wind über `ComputerContext`; 18 Windless-Wit- und 21 Wind-Master-Fälle bit- und pixelgleich zur Probe (`computer.md` §9.7/§9.8).
+- 30.11.2026: Teil 4 fertig: alle Züge, Runden und Folgen der Probe mit Lobber, Windless Wit und Wind Master gleich (`ComputerWurfRoundProbeTests`), Runde 11 deckt #219 ab, Zielkreuz im Bild (`PlayfieldComputerWurfViewTests`), `computer.md` §9.9. Spur fertig – Review.
 
 ### Status computer-sicht
 
@@ -194,6 +199,7 @@ Wurfgleichung samt Wind (Text C8); Optionen in `computer.md` §9.4/§10.5. **Tau
 - 30.11.2026: Teil 2 fertig: `Core/Computer/Rifleman.cs`, 11 ganze Runden bitgleich zur Probe (Planungen, Werte, Sichtlinien-Pixel).
 - 30.11.2026: Teil 4 fertig (für den Rifleman): Sichtlinien im Bild ein Bild lang (`PlayfieldComputerSicht`, `[APPROX]` Dauer), ganze Runden bitgleich (Teil 2). Teil 3 blockiert (Entscheidung §10.5), Teil 5 wartet auf Merge von `computer-wurf`.
 - 30.11.2026: Fortsetzung 1: Teil 3 fertig nach R4-D7 = A: `Core/Computer/Twanger.cs` (gespiegelte Sichtlinien, Hilfsobjekt Rifleman ohne Wand), 8 ganze Runden mit Twanger bitgleich zur Probe (Runden 13–15, 20–24), im Bild zwei Zeichnungen nacheinander ([analyse/computer.md](analyse/computer.md) §10.6). Teil 5 wartet auf Merge von `computer-wurf`.
+- 30.11.2026: Fortsetzung 2: `main` mit `computer-wurf` (#225) integriert; Teil 5 fertig: `Core/Computer/LobAndShoot.cs` (Hilfsobjekt Rifleman bei Wand 1–3, sonst Lobber), Runden 9–12 bitgleich zur Probe samt Hilfsobjekt-Befehl, Sichtlinien- und Lobber-Pixeln; alle 25 Runden der Probe laufen ([analyse/computer.md](analyse/computer.md) §10.2). Alle Teile fertig – Review.
 
 ### Status computer-grund
 

@@ -49,6 +49,25 @@ public sealed class PlayfieldTurnView : ITurnView
             _screen.RefreshField();
     }
 
+    /// <summary>
+    /// Replays what a computer drew while it planned (docs/analyse/computer.md section 9) on the screen: it saves the
+    /// screen, draws and restores it, so the screen ends as before.
+    /// </summary>
+    /// <remarks>
+    /// [APPROX] All calls of one planning are drawn within one update, so nothing of them becomes visible; in the original
+    /// they show for the time the planning takes. The save buffer DS:E5BC is a buffer of its own here: the view saves the
+    /// screen anew before every window, so the copy the planning leaves there has no reader.
+    /// </remarks>
+    public void ComputerDrew(TurnPlayer player, IReadOnlyList<Core.Computer.ComputerDrawing> drawings)
+    {
+        ArgumentNullException.ThrowIfNull(drawings);
+        if (Target.Width != Surface.OriginalWidth || Target.Height != Surface.OriginalHeight)
+            return;
+        var canvas = new Core.Computer.ComputerCanvas(Target.Pixels, new byte[Target.Pixels.Length]);
+        foreach (var d in drawings)
+            canvas.Apply(d);
+    }
+
     internal static string Str(long value) => value.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>[ORIGINAL] DS:0064 (27, ←) for direction −1, DS:0066 (26, →) for +1 (O7:04E8 reads [dir + 65h]).</summary>

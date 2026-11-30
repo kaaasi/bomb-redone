@@ -49,6 +49,9 @@ public sealed class Twanger : Intelligence, ISightLines
     /// <inheritdoc/>
     public int Plans { get; private set; }
 
+    /// <summary>The command of the helper in the last plan with a helper (dropped by the original), null before.</summary>
+    public TurnCommand? HelperCommand { get; private set; }
+
     // [ORIGINAL] U129:2D3B, 2DEE: power Random(51) + 950; a value above 990 means free sight.
     private const int PowerRange = 51, PowerBase = 950, FreeSight = 990;
 
@@ -76,9 +79,7 @@ public sealed class Twanger : Intelligence, ISightLines
             {
                 // The steps of PlanWithHelper, keeping the helper for its sight lines.
                 var helper = new Rifleman(Player, context.Random.Next);
-                helper.CopyFieldsFrom(this);
-                helper.NextCommand(context);
-                CopyFieldsFrom(helper);
+                HelperCommand = PlanThrough(helper, context);
                 Drawings = helper.Drawings;
             }
 

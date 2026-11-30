@@ -155,15 +155,200 @@ Empfehlung: **C**, mit `[APPROX]` und Test gegen die Probe für alle Fälle ohne
 ## 8. Offen
 
 - Lobber, Rifleman, Lob & Shoot, Windless Wit, Twanger, Wind Master (Welle 2); die Probe legt sie schon an (`init`), plant aber nur
-  mit Mr. Stupid.
-- Hilfsobjekt-Mechanik (C6): Init mit `Random(4)` ist für alle Arten belegt (§2); Kopie und Rückkopie der ersten 12h Byte bleiben
-  synthetisch (R4-D4 = D).
+  mit Mr. Stupid. Lobber, Windless Wit und Wind Master: §9 (`computer_wurf.py`); Twanger nach R4-D7 bei `computer-sicht`.
+- ~~Hilfsobjekt-Mechanik (C6): Init mit `Random(4)` ist für alle Arten belegt (§2); Kopie und Rückkopie der ersten 12h Byte bleiben
+  synthetisch (R4-D4 = D).~~ Gegen die Probe geprüft mit Lob & Shoot und Twanger (§10.2, §10.6).
 - Entscheidung zum Hängen des Einkaufs (§7).
 - Das Schussprotokoll `DS:4A80` wird zu Rundenbeginn nicht geleert (Probe `folge`, zweites Spiel); `Core/Round/RoundPlay` legt es
-  je Runde neu an. Eine Runde liest nur Einträge ihrer eigenen Schüsse (+5Eh beginnt bei 0), für Welle 2 (Lobber) prüfen.
-- ~~Die Beschreibungen C8 (Twanger) und C9 (Wind Master) in runde.md §6.5 wurden mit den vertauschten Adressen erstellt; ob sie
-  der richtigen Zielmethode (`2200` bzw. `1B60`) folgen, prüft Welle 2.~~ Geprüft (§10.4): sie sind vertauscht, C8 beschreibt
-  `1B60` (Wind Master), C9 `2200` (Twanger); Entscheidung zur Zuordnung auf die Spuren offen (§10.5).
+  je Runde neu an. Eine Runde liest nur Einträge ihrer eigenen Schüsse (+5Eh beginnt bei 0); der Lobber liest bei Schuss S nur
+  die Einträge 1..S − 1 dieser Runde (§9.2), das alte Protokoll wirkt also nicht.
+- Die Beschreibungen C8 (Twanger) und C9 (Wind Master) in runde.md §6.5 wurden mit den vertauschten Adressen erstellt: C8
+  beschreibt Wind Master `1B60`, C9 Twanger `2200` (§9.4, §10.4; Zuordnung R4-D7 = A).
+
+## 9. Lobber, Windless Wit, Wind Master (Spur `computer-wurf`)
+
+Spur `computer-wurf`, Runde 4 Welle 2, Teil 1 (Stand 30.11.2026, Claude Opus 5.5). Werkzeug
+`tools/reverse-engineering/computer_wurf.py` (nutzt die Hilfen von `computer.py`, ändert dort nichts); Ausgabe nur nach
+`analyse/computer-wurf/` (Schutzordner).
+
+| Aufruf | Ergebnis |
+|---|---|
+| `python3 -I tools/reverse-engineering/computer_wurf.py befunde` | SHA-256 von `0129:06A8–0E9C` (Lobber), `0129:1612–1B12` (Windless Wit), `0129:2192–2F4D` (Twanger), `0129:1B12–2192` (Wind Master), `0CC8:017D–0351` (Ellipse ohne Viewport), `0B25:00BD–00F4` (Tan in Grad), `12CE:0AB8–0B26` (LongInt-Division); 7/7 ok |
+| `… plan` | Zielmethode der Art einmal je Fall (Sätze, Schussprotokoll, Objekt, Wand, Wind, `RandSeed` vorgegeben): Befehl, Objekt beim Eintritt in `01D0` (Plan vor den Kürzungen) und danach, Satz (+5Eh), `RandSeed`, Zahl der `Random(n)`/`Random:Real`, Zeichenaufrufe, Viewport-Kopie `DS:E8FA` → `plan.tsv` (88: Lobber 0–44, Windless Wit 45–62, Twanger 63–66, Wind Master 67–87) |
+| `… zug` | ein Computerzug wie `computer.py zug` mit diesen Arten → `zug.tsv` (14; Fall 10 mit Lenkung Herb für #219, 11–13 Wind Master) |
+| `… runde [--jobs N]`, `… folge [--jobs N]` | ganze Runden bzw. zwei Spiele wie `computer.py` mit diesen Arten → `runde.tsv`/`.json` (12; 9–10 mit Wind Master, 11 Lobber mit Herb für #219), `folge.tsv`/`.json` (3; 2 mit Wind Master) |
+| `… all [--jobs N]` | alles nacheinander |
+| `… csharp` | Testdaten `ComputerWurfProbeData.cs` aus `plan.tsv` |
+| `… csharp-runden` | Testdaten `ComputerWurfRoundProbeData.cs` aus `zug.tsv`, `runde.json`, `folge.json` (Generator von `computer.py`) |
+
+**Ablauf von `plan`:** Der `feld.py`-Fall A mit N Spielern läuft bis `O4:479A` (Grafikzustand des Spiels: Viewport,
+Seitenverhältnis, Puffer); dort legt die Probe die Intelligenzen an, setzt die Sätze 1..N fest (x = 40 + 60 (i − 1), y = 150,
+Team i, Energie 100, +5Eh = 1, Bestände 99/30/5 der Waffen 0/1/11, sonst 0), dann die Felder des Falls, und ruft die
+Zielmethode einmal (geschachtelter Aufruf).
+
+**Zeichnen in `plan`:** Bildschirm `A000:0000` und Puffer `DS:E5BC` werden vor dem Aufruf mit festen Mustern gefüllt (Bild:
+Pixel (x, y) = (7x + 13y) mod 256, Puffer: (3x + 5y + 128) mod 256). Jeder Aufruf einer Zeichenroutine aus `U129` (Graph
+`SetColor` `0E26:1DC2`, `Circle` `0E26:11EA`, `Line` `0E26:1C86`, `UCC8:017D`, `UCC8:0687`, `UCC8:0BB6`, `UCC8:0BFF`, `Move`
+`12CE:0A81`) steht mit Rücksprungstelle, Argumenten (Pascal-Reihenfolge) und SHA-256 des Bildes beim Eintritt (16 Zeichen) in
+der Spalte `draws`; dazu Bild und Puffer am Ende (`screen_restored`: Bild gleich dem Muster, `buffer_is_screen0`: Puffer gleich
+dem Bildmuster). Grundlage für den Zeichenweg der Teile 2–4. Die Spalte `viewport` (Kopie `UCC8:0006` in `DS:E8FA`–`E902`:
+x1, y1, x2, y2, Clip) ist in allen Fällen (0, 0, 319, 199, 1) (bis 30.11.2026 las die Probe dort versehentlich `DS:E902`).
+
+**Laufzeit:** `plan` 2 min, `zug` 30 s (ein Kern), `runde` 6 min, `folge` 5 min (je zwei Kerne).
+
+### 9.1 Hilfsroutinen
+
+- **`12CE:0AB8`** ist die vorzeichenbehaftete LongInt-Division der Laufzeit (DX:AX durch BX:CX, Quotient DX:AX, **Rest BX:CX**
+  mit dem Vorzeichen des Dividenden, Teiler 0 → Laufzeitfehler 200). Der Lobber ruft sie mit BX:CX = 32767 und liest den Rest:
+  die „Begrenzung“ ist **`mod 32767`** (Pascal-`mod`, Vorzeichen des Dividenden). Belegt mit `plan` Fälle 30–32 (z. B.
+  90 · 900 = 81000 → 15466, −81000 → −15466).
+- **`0B25:00BD`** = Tan in ganzen Grad: `0B25:0000(a)` (Sin) / `0B25:005A(a)` (Cos) mit `@RealDiv` (Real48); bei 90° Teiler 0.
+- `12CE:0B3E` = Abs(LongInt), `12CE:128F` = Sqrt, `0DBD:008F` = Sqrt(a² + b²), `UCC8:0006` kopiert den Viewport
+  (`Core/Numerics/Real48.Trig.cs`, `Core/Graphics/Viewport.cs`).
+- **`UCC8:017D(x, y, rx, ry, Farbe)`** ist dieselbe Mittelpunkt-Ellipse wie `UCC8:0351` (Ganzzahlen in 32 Bit, vier Punkte je
+  Schritt), aber **ohne Viewport-Versatz und ohne Clipping**: Adresse x + 320 y (16 Bit) in `VideoSeg` `DS:E904`. Nachbau
+  `VgaDraw.Ellipse` mit Viewport (0, 0, 319, 199) ohne Clip. `UCC8:0687` (aus dem Puffer zurück) addiert dagegen den Viewport und
+  clippt (`VgaDraw.CopyEllipse`).
+
+### 9.2 Lobber `0129:06F6` (C4)
+
+Sätze `DS:402E + 74h · n`: x +0Fh, y +11h, Energie +21h, lebt +23h, Bestand +2Eh + 2w, Schuss +5Eh, Team +66h.
+Schussprotokoll `DS:4A80 + 7DAh · n + 10 · k` (k = 1, 2, …): +2 Kraft, +6 Einschlag x, +8 Einschlag y (`runde.md` §5.9).
+P = eigener Spieler (+10h), S = +5Eh von P (Z1 zählt es vor dem Zug hoch, §5.9: Nummer des aktuellen Schusses).
+
+1. **Nur bei +02h = 0:** Ziel +0Ch = P, Waffe +09h = 1, bester Abstand = 32767; ist |Richtung +07h| ≠ 1, wird sie 1; d = +07h,
+   bei S = 1 **d = −d, wenn `Random:Real` ≤ 0,5** (genau: nicht größer als 0,5).
+   - S < 3: Ziel wiederholt um d weiter (über N → 1, unter 1 → N), bis lebend, ≠ P und anderes Team (ohne Gegner endlose Schleife;
+     dann ist die Runde aber vorbei).
+   - S ≥ 3: für i = 1..N: Abstand = |x des Einschlags k = S − 1 − x_i| (16 Bit); ist er **kleiner** als der beste und i ≠ P,
+     lebend, anderes Team, wird i Ziel. Ohne Treffer bleibt das Ziel P.
+2. **Immer** (auch bei offenem Plan): Ziel > N → 1. Liegt das Ziel rechts (> P) bei Richtung −1 oder links (< P) bei Richtung +1,
+   setzt der Lobber **+5Eh des eigenen Satzes auf 1** (Spielzustand, nicht nur das Objekt). Dann Richtung = +1, wenn Ziel > P,
+   sonst −1.
+3. Ist jetzt +02h = 0: bei +5Eh = 1 Winkel 75, Kraft `Random(100)` + 100, +02h = 1; bei +5Eh = 2 Winkel 75, Kraft
+   `Random(200)` + 200, +02h = 1.
+4. Bei +5Eh > 2 und +02h = 0 (**Winkel bleibt unverändert**, also der Wert der letzten Planung; ein neues Objekt hat 0):
+   - Bild nach `DS:E5BC` sichern (`Move` 64000 Byte; **der Puffer behält danach diese Kopie**), `SetColor(P + 19)`,
+     `Circle(x_Ziel, y_Ziel − 2, 7)`.
+   - für i = 1..S − 2, j = i + 1..S − 1: Kreuz am Einschlag i (`Line(x−5, y−5, x+5, y+5)`, `Line(x−5, y+5, x+5, y−5)`, je Paar
+     erneut); dx = x_j − x_i (16 Bit, 0 → 1), dp = P_j − P_i (LongInt, 0 → 1), s = Real(dp) / Real(dx), e = x_Ziel − x_i
+     (LongInt), v = Trunc(Real(e) · s) **mod 32767**, +02h = 1. Wirksam ist nur das letzte Paar i = S − 2, j = S − 1.
+   - Kraft = P_i + v (16 Bit, i = S − 2); negativ → −2 · Kraft.
+   - Waffe: 1; |e| > 5 → 2, > 15 → 3, > 30 → 4; solange der Bestand < 1: 4 → 3 → 2 → 1 → 11 → 0 (andere Werte kommen nicht vor).
+   - Bild aus `DS:E5BC` zurück (`Move`). Das Bild ist danach wie vorher, der Puffer enthält das Bild (Fälle 21–43).
+5. `0129:01D0` (Befehl).
+
+Zufall: S = 1: `Random:Real` und `Random(100)`; S = 2: `Random(200)`; sonst keiner. Belege `plan` 0–44, z. B. Fall 0
+(`RandSeed` 12345678h, 4 Spieler, P = 1): Ziel 2, Kraft 131; Fall 11 (S = 2, Richtung −1): Ziel 4 zyklisch, +5Eh → 1, Kraft
+`Random(100)` + 100 = 159; Fall 21 (S = 3, Einschläge (150, 100), (300, 200)): Ziel 4 (x 220), Kraft 150 + 120 · 150 / 100 = 330,
+Waffe 4 → 1 (ohne Bestand 2..4).
+
+**Korrektur zu runde.md §6.5 C4:** die Begrenzung ist `mod 32767`; Kreuze nur an den Einschlägen 1..S − 2; die Fehlweite misst
+das Ziel gegen den vorletzten Einschlag (e mit i = S − 2); bei S ≥ 3 setzt der Lobber keinen Winkel; +5Eh wird zurückgesetzt,
+sobald die Richtung zum Ziel nicht zur bisherigen passt (auch mitten in der Zählung).
+
+### 9.3 Windless Wit `0129:1660` (C7)
+
+Nur bei +02h = 0 (sonst gleich `01D0`):
+
+1. `UCC8:0006` (Viewport), Bild nach `DS:E5BC` sichern. Ziel = `Random(N)` + 1, wiederholt bis lebend, ≠ P, anderes Team.
+2. **Zielkreuz:** `SetColor(P + 19)`; zweimal für c = −15..15: `UCC8:017D(x_Z, y_Z, 15, |c|, P + 19)`,
+   `UCC8:017D(x_Z, y_Z, |c|, 15, P + 19)`, `UCC8:0687(x_Z, y_Z, 15, |c|, Puffer)`, `UCC8:0687(x_Z, y_Z, |c|, 15, Puffer)`
+   (Ellipsen zeichnen und aus dem Puffer löschen); danach ganzes Bild aus dem Puffer.
+3. Bis zu **41 Versuche** (Abbruch, wenn passend oder nach dem 41.): X = x_Z − x_P, Y = y_Z − y_P (16 Bit); Richtung +07h = +1 bei
+   X > 0, sonst −1; Winkel +05h = `Random(90)`; X = Trunc(Real(X) − Cos(a) · 8 · r), Y = Trunc(Real(Y) + Sin(a) · 8) − 1 (Gradtabelle
+   `0B25`, Rohrspitze); v² = |(Real(X) · 0,05) · Real(X) / (Real(|X|) · Tan(a) + Real(Y))|, v = Sqrt(v²), w = Tan(a) · v;
+   Kraft +03h = Trunc(Sqrt((50 · w)² + (50 · v)²)) (`0DBD:008F`). **Verworfen**, wenn Tan(a) < |Y / X| und Y < 0, oder wenn
+   10 · Energie < Kraft. Teiler 0 (X = 0 oder Nenner 0) wäre Laufzeitfehler 200 (in den Fällen nicht aufgetreten).
+4. Waffe 11, überschrieben von jeder Waffe 1..4 mit Bestand > 0 (die höchste gewinnt); +02h = 1, auch wenn alle Versuche
+   verworfen wurden (es gelten die Werte des 41.). Dann `01D0`.
+
+Zufall: Zielwahl (≥ 1 Aufruf) plus ein `Random(90)` je Versuch (Fall 55: Energie 1, 2 + 41 = 43). Wind und Wand bleiben
+unberücksichtigt (Fall 60 gleich Fall 45). Bild am Ende gleich dem Muster, Puffer gleich dem Bild.
+
+Rechenfolge (Real48, linker Operand zuerst; Teil 3): X = Trunc(Real(X) − Real(Richtung) · (Cos(a) · 8)), Y = Trunc(Real(Y) +
+Sin(a) · 8) − 1, Nenner D = Real(Y) + Tan(a) · Real(|X|), v = Sqrt(|((Real(X) · 0,05) · Real(X)) / D|), w = Tan(a) · v,
+Kraft = Trunc(Sqrt((w · 50)² + (v · 50)²)); Prüfung Tan(a) < |Real(Y) / Real(X)| (Vergleich `12CE:11D8`). Tan = Sin(a) / Cos(a)
+(`0B25:00BD`).
+
+### 9.4 Twanger `0129:2200` – Befund: Inhalt von C9, nicht C8
+
+Die Texte C8 und C9 in runde.md §6.5 entstanden mit vertauschten Adressen (§2). Nach der Disassembly gilt: **Twanger `2200`**
+prüft die Wand dieser Runde gegen die Menge `0129:21E0` (`12CE:0E02`); bei Wand plant er mit Sichtlinien (`UCC8:0BFF`/`0BB6`,
+Spiegelung), Kraft `Random(51)` + 950, Winkel über ArcTan mit dem Deckenweg (y_Ziel − 28) – das ist der Text **C9**; ohne Wand legt
+er ein Hilfsobjekt **Rifleman** an (`0129:0E9C`), kopiert 12h Byte hinein (`12CE:0566`), ruft dessen Zielmethode, kopiert zurück
+und gibt es frei (VMT +8) – wie Lob & Shoot (C6). **Wind Master `1B60`** ist dagegen die Wurfgleichung wie Windless Wit mit
+Winkel `Random(180)` und halbem Wind (`DS:E8A2` · 0,5 / 5000), Kraft auf ±32767 begrenzt – der Text **C8**. Probe: `plan` 63–66
+(ohne Wand Kraft 1000 wie Rifleman), `zug` 8–9, `runde` 8.
+
+Damit gehört Twanger inhaltlich zu den Sichtlinien (`computer-sicht`, braucht Rifleman) und Wind Master zur Wurfgleichung
+(`computer-wurf`). Entschieden mit R4-D7 = A (Nutzer 30.11.2026): Wind Master zu `computer-wurf` (§9.7), Twanger zu
+`computer-sicht`; die Twanger-Fälle der Probe bleiben als Beleg dieses Befunds.
+
+### 9.5 Züge und ganze Runden
+
+Alle 10 Züge, 9 Runden und 2 Folgen laufen bis zum Ende (`ok`). Beispiele: `zug` 0 (zwei Lobber, Fall A): `3x8,5` – der erste
+Schuss mit Kraft 147, Winkel 75; `zug` 3 (zwei Windless Wit): `4x9,1x33,5`, 5 `Random`-Aufrufe; `zug` 6 (Energie 7): 45 Aufrufe
+(Zielwahl und bis zu 41 Versuche). In den Runden erreicht der Lobber Schuss 3 und mehr (Runde 1: drei Lobber, 54 Züge, bis
+Schuss 18; Runde 5: gemischt mit Windless Wit und Mr. Stupid, 118 Züge) und setzt +5Eh zurück (Runde 1, 2, 5). `folge` 0/1
+spielen Lobber bzw. Lobber und Windless Wit über zwei Spiele mit Einkauf.
+
+### 9.6 Nachbau (Teil 2)
+
+`Core/Computer/Lobber.cs` folgt §9.2; das Schussprotokoll liest er über `ComputerContext.Log` (`ShotLog.Entry`, `RoundPlay` gibt
+es an `TurnSession.ShotLog`), +5Eh ist `PlayfieldTank.Field5E`. Was eine Art beim Planen zeichnet, sammelt
+`ComputerContext.Drawings` (`ComputerDrawing`: Bild sichern/zurück, `SetColor`, `Circle`, `Line`); `TurnSession` gibt es an
+`ITurnView.ComputerDrew`, `ComputerCanvas` spielt es auf Bild und Puffer ab (Graph-Viewport ganzer Schirm mit Clip,
+Seitenverhältnis 1 : 1). Tests: `ComputerWurfProbeTests` – alle 45 Lobber-Fälle bitgleich (Befehl, Objekt, Satz samt +5Eh,
+`RandSeed`) und jeder Zeichenaufruf samt Bild davor, Bild und Puffer danach pixelgleich.
+
+### 9.7 Wind Master `0129:1B60` (C8)
+
+Teil 3 (Fortsetzung 1, 30.11.2026, Claude Opus 5.5). Nur bei +02h = 0 (sonst gleich `01D0`):
+
+1. `UCC8:0006`, Bild nach `DS:E5BC` sichern, Ziel wie Windless Wit (`Random(N)` + 1 bis lebend, ≠ P, anderes Team).
+2. **Zielkreuz zehnmal** (statt zweimal) wie §9.3 Schritt 2, danach **kein** `Move` zurück: das Bild ist nur durch die
+   Ellipsen aus dem Puffer wiederhergestellt. Wo `UCC8:017D` ungeclippt außerhalb des Viewports zeichnet, `UCC8:0687` aber
+   clippt, bleiben Punkte stehen (Fall 78: Ziele bei y = 190, die unteren Punkte laufen über 16 Bit in die oberen Zeilen;
+   Fall 85: Ziel am Rand) – im Original sichtbar bis zum nächsten Neuzeichnen.
+3. Bis zu **41 Versuche**, je Versuch Kraft R = 1000 (Real), X = x_Z − x_P, Y = y_Z − y_P, Winkel +05h = `Random(180)`,
+   X = Trunc(Real(X) − Cos(a) · 8), Y = Trunc(Real(Y) + Sin(a) · 8) − 1 (keine Richtung im Rohrversatz), RX = Real(X),
+   RY = Real(−Y), S = Sin(a), C = Cos(a), W = (Real(Wind `DS:E8A2`) · 0,5) / 5000, g = −0,05:
+   - verworfen bei S = 0, C = 0 oder W · S − g · C = 0;
+   - sonst t² = (RX · S − RY · C) / (W · S − g · C), verworfen bei t² ≤ 0, sonst R = (RX − W · t²) / (Sqrt(t²) · C);
+   - R = R · 50, auf ±32767 begrenzt, Kraft +03h = Trunc(R);
+   - Richtung +07h = 1; bei Winkel > 90 Winkel = 180 − Winkel, Richtung −1;
+   - verworfen bei Kraft < 0 oder 10 · Energie (16 Bit, mit Vorzeichen verglichen) < Kraft.
+4. Waffe wie Windless Wit (11, dann die höchste 1..4 mit Bestand), +02h = 1, `01D0`.
+
+Real48-Konstanten: 1000 `U129:1D3A`, −0,05 `1E18`, 0,5 `1E80`, 5000 `1E8C`, ±32767 `2052`/`2079`. Zufall: Zielwahl plus ein
+`Random(180)` je Versuch (Fall 80: Energie 1, 2 + 41 = 43; Fall 86: Ziel 2 genau über dem Spieler, 3 + 41 = 44, Kraft 32767).
+Wand ohne Wirkung (Fall 84 gleich Fall 71). Beispiele: Fall 67 (`RandSeed` 12345678h, ohne Wind) Ziel 4, Winkel 29, Kraft 223;
+Fall 71 (Wind 50) Winkel 89, Richtung −1, Kraft 520.
+
+### 9.8 Nachbau (Teil 3)
+
+`Core/Computer/WindlessWit.cs` folgt §9.3, `WindMaster.cs` §9.7 (Zielwahl, Zielkreuz und Waffe teilen sie über interne Hilfen von
+`WindlessWit`); Rechenfolge und Operandenreihenfolge wie im Original (Real48). `ComputerDrawing` kennt dazu `Ellipse`
+(`UCC8:017D`, ohne Viewport und Clip) und `CopyEllipse` (`UCC8:0687`, mit Viewport aus dem Puffer); der Viewport des
+`ComputerCanvas` ist belegt (§9). Der Wind kommt über `ComputerContext.Wind` (`TurnSession.Wind`, gesetzt von `RoundPlay` aus
+`RoundSettings.Wind`). Tests: `ComputerWurfProbeTests` – alle 18 Windless-Wit- und 21 Wind-Master-Fälle bitgleich samt jedem
+Zeichenaufruf (Bild davor) und Bild/Puffer danach.
+
+### 9.9 Züge, Runden und Bild (Teil 4)
+
+Alle 14 Züge, 12 Runden und 3 Folgen der Probe laufen bis zum Ende (`ok`). Neu: `zug` 11–13 (zwei bzw. vier Wind Master,
+Energie 7), `runde` 9 (zwei Wind Master: der erste Schuss trifft), 10 (sechs Spieler gemischt mit allen drei Arten und
+Mr. Stupid, 16 Züge), 11 (vier Lobber mit Herb: die gelenkten Schüsse fliegen zum Ziel +0Ch, das der Lobber über `U129:01A6`
+übergibt – #219), `folge` 2 (Wind Master und Windless Wit über zwei Spiele mit Einkauf).
+
+Nachbau: `ComputerWurfRoundProbeTests` vergleicht jeden Zug (Befehle, Objekt, Satz, `RandSeed`, Feld, DAC) und jede Runde und
+Folge an allen Messpunkten mit den Prüfungen von `ComputerRoundProbeTests` (dort als `CheckTurn`/`CheckRound`/`CheckBattle`
+geöffnet; ein Zug bekommt jetzt Wind und ein leeres Schussprotokoll wie die Probe nach dem Start). Ohne die Zeile
+`GuidanceTarget = Target` in `TurnSession` (O9:0D8F) scheitert Runde 11 (#219). Die Twanger-Fälle (`zug` 8–9, `runde` 8)
+prüft die Spur `computer-sicht`. Bild: `PlayfieldTurnView.ComputerDrew` spielt die Zeichenbefehle auf dem Schirm ab
+(`PlayfieldComputerWurfViewTests`): das Zielkreuz von Windless Wit und Wind Master hinterlässt nichts, am unteren Rand bleiben bei
+Wind Master die Punkte wie im Original stehen (§9.7).
 
 ## 10. Rifleman, Lob & Shoot, Twanger, Wind Master (Spur `computer-sicht`)
 
@@ -217,6 +402,15 @@ runde.md §6.5 C6:
   Befehl 5).
 - Das Init des Hilfsobjekts zieht `Random(4)` (Rifleman {1..4}: ein Aufruf; Lobber {1, 2, 4}: einer oder mehr) und setzt
   `DS:47AE`/`DS:47B4` auf −1,0 – das sind Werte des Lobbers (`computer-wurf`), die so bei jeder Planung zurückgesetzt werden.
+
+Nachbau (Teil 5, `Core/Computer/LobAndShoot.cs`): Hilfsobjekt nach der Wand, `Intelligence.PlanThrough` (Kopie, Zielmethode mit
+eigenem `01D0`, Rückkopie; auch vom Twanger ohne Wand genutzt), dann `01D0` des eigenen Objekts. `ComputerSichtProbeTests` vergleicht
+die Runden 9–12 an allen Prüfpunkten und je Planung Objekt, Werte, Pixel jeder Rückkopie und den verworfenen Befehl des
+Hilfsobjekts (`helpercmd`); die Kreise und Kreuze des Lobbers als Hilfsobjekt laufen über `ComputerContext.Drawings` wie beim Lobber
+selbst (§9.9) und werden im Test je Rückkopie gegen die Probe gezählt und gehasht. Die Wörter +16h.. nach der Planung zeigt die
+Probe gleich den Werten des Hilfsobjekts Rifleman bzw. 0 beim Lobber (Mechanik nicht verfolgt, kein Leser bekannt).
+`DS:47AE`/`47B4` liest der Nachbau des Lobbers (§9.2) nicht; die Runden 9–11 sind trotzdem bitgleich. Mit Teil 5 laufen alle 25 Runden der Probe, auch
+die Wind-Master-Runden 16 und 17 (Planungen dort prüft `ComputerWurfProbeTests`).
 
 ### 10.3 Ganze Runden
 

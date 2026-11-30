@@ -21,7 +21,7 @@ public sealed class TwangerTests
         var expected = new TurboPascalRandom(7);
         expected.Next(4);                                  // init of the helper Rifleman
 
-        t.NextCommand(new ComputerContext(tanks, WallKind.None, random, screen));
+        t.NextCommand(new ComputerContext(tanks, WallKind.None, random, screen: screen));
 
         Assert.Equal(expected.Seed, random.Seed);          // free sight: the Rifleman itself draws nothing
         Assert.Equal(ComputerKind.Twanger, t.Kind);
@@ -37,7 +37,7 @@ public sealed class TwangerTests
         var (tanks, screen) = Field(3, (100, 100), (200, 100), (160, 100));
         var before = (byte[])screen.Pixels.Clone();
         var t = new Twanger(1, new TurboPascalRandom(0));
-        t.NextCommand(new ComputerContext(tanks, WallKind.Elastic, new TurboPascalRandom(0), screen));
+        t.NextCommand(new ComputerContext(tanks, WallKind.Elastic, new TurboPascalRandom(0), screen: screen));
 
         Assert.Equal(before, screen.Pixels);
         Assert.Equal(3, t.Target);
@@ -63,7 +63,7 @@ public sealed class TwangerTests
         }
 
         var t = new Twanger(1, new TurboPascalRandom(0));
-        t.NextCommand(new ComputerContext(tanks, WallKind.Sticky, new TurboPascalRandom(0), screen));
+        t.NextCommand(new ComputerContext(tanks, WallKind.Sticky, new TurboPascalRandom(0), screen: screen));
 
         Assert.Equal(2, t.Target);
         Assert.InRange(t.Values[2], 900, 997);
