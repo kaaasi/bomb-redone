@@ -163,6 +163,25 @@ public sealed class PlayfieldShotWallSessionTests
     }
 
     /// <summary>
+    /// #203: when a step equals the picture in all rows, the pair is that step with itself, not the oldest step of the
+    /// window whose upper rows also match.
+    /// </summary>
+    [Fact]
+    public void A_whole_step_pairs_with_itself()
+    {
+        var picture = new byte[RowSplitMatcher.Rows * RowSplitMatcher.Width];
+        var almost = (byte[])picture.Clone();
+        almost[(RowSplitMatcher.Rows - 1) * RowSplitMatcher.Width] = 13; // differs only in the last row
+
+        var matcher = new RowSplitMatcher(picture, 10);
+        Assert.False(matcher.Feed(almost));
+        Assert.True(matcher.Feed((byte[])picture.Clone()));
+
+        Assert.True(matcher.WholeStep);
+        Assert.Equal((1, 1), (matcher.Upper, matcher.Lower));
+    }
+
+    /// <summary>
     /// Row-by-row comparison of the steps of a flight with one picture (see
     /// <see cref="Shot_in_flight_matches_the_picture_row_by_row"/>): found when rows 0..r of step i and rows r + 1..199 of
     /// step j equal the picture with i ≤ j ≤ i + <c>maxGap</c>.
@@ -181,7 +200,7 @@ public sealed class PlayfieldShotWallSessionTests
         /// <summary>Whether a step equals the picture in all rows.</summary>
         public bool WholeStep { get; private set; }
 
-        /// <summary>Step whose upper rows match (first pair found).</summary>
+        /// <summary>Step whose upper rows match (first pair found; the step itself when it is whole).</summary>
         public int Upper { get; private set; } = -1;
 
         /// <summary>Step whose lower rows match (first pair found).</summary>
@@ -205,6 +224,13 @@ public sealed class PlayfieldShotWallSessionTests
             _recent.Enqueue((_step, prefix));
             if (Found)
                 return false;
+            // #203: a whole step pairs with itself; otherwise the oldest step of the window with matching upper rows.
+            if (prefix == Rows)
+            {
+                (Found, Upper, Lower) = (true, _step, _step);
+                return true;
+            }
+
             foreach (var (step, top) in _recent)
             {
                 if (top - 1 < suffix)
