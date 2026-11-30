@@ -42,6 +42,7 @@ public sealed class RoundPlay
         ToMove = start.Player;
         Pass = start.Pass;
         Log = new ShotLog(players.Count);
+        session.ShotLog = Log;
     }
 
     /// <summary>The player to move (DS:47EE).</summary>

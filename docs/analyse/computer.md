@@ -175,9 +175,15 @@ Spur `computer-wurf`, Runde 4 Welle 2, Teil 1 (Stand 30.11.2026, Claude Opus 5.5
 |---|---|
 | `python3 -I tools/reverse-engineering/computer_wurf.py befunde` | SHA-256 von `0129:06A8–0E9C` (Lobber), `0129:1612–1B12` (Windless Wit), `0129:2192–2F4D` (Twanger), `0B25:00BD–00F4` (Tan in Grad), `12CE:0AB8–0B26` (LongInt-Division); 5/5 ok |
 | `… plan` | Zielmethode der Art einmal je Fall (Sätze, Schussprotokoll, Objekt, Wand, Wind, `RandSeed` vorgegeben): Befehl, Objekt beim Eintritt in `01D0` (Plan vor den Kürzungen) und danach, Satz (+5Eh), `RandSeed`, Zahl der `Random(n)`/`Random:Real`, Zeichenaufrufe → `plan.tsv` (67) |
-| `… zug` | ein Computerzug wie `computer.py zug` mit diesen Arten → `zug.tsv` (10) |
+| `… zug` | ein Computerzug wie `computer.py zug` mit diesen Arten → `zug.tsv` (11; Fall 10 mit Lenkung Herb für #219) |
 | `… runde [--jobs N]`, `… folge [--jobs N]` | ganze Runden bzw. zwei Spiele wie `computer.py` mit diesen Arten → `runde.tsv`/`.json` (9), `folge.tsv`/`.json` (2) |
 | `… all [--jobs N]` | alles nacheinander |
+| `… csharp` | Testdaten `ComputerWurfProbeData.cs` aus `plan.tsv` |
+
+**Ablauf von `plan`:** Der `feld.py`-Fall A mit N Spielern läuft bis `O4:479A` (Grafikzustand des Spiels: Viewport,
+Seitenverhältnis, Puffer); dort legt die Probe die Intelligenzen an, setzt die Sätze 1..N fest (x = 40 + 60 (i − 1), y = 150,
+Team i, Energie 100, +5Eh = 1, Bestände 99/30/5 der Waffen 0/1/11, sonst 0), dann die Felder des Falls, und ruft die
+Zielmethode einmal (geschachtelter Aufruf).
 
 **Zeichnen in `plan`:** Bildschirm `A000:0000` und Puffer `DS:E5BC` werden vor dem Aufruf mit festen Mustern gefüllt (Bild:
 Pixel (x, y) = (7x + 13y) mod 256, Puffer: (3x + 5y + 128) mod 256). Jeder Aufruf einer Zeichenroutine aus `U129` (Graph
@@ -186,7 +192,7 @@ Pixel (x, y) = (7x + 13y) mod 256, Puffer: (3x + 5y + 128) mod 256). Jeder Aufru
 der Spalte `draws`; dazu Bild und Puffer am Ende (`screen_restored`: Bild gleich dem Muster, `buffer_is_screen0`: Puffer gleich
 dem Bildmuster). Grundlage für den Zeichenweg der Teile 2–4.
 
-**Laufzeit:** `plan` 25 s, `zug` 25 s (ein Kern), `runde` 6 min, `folge` 5 min (je zwei Kerne).
+**Laufzeit:** `plan` 2 min, `zug` 30 s (ein Kern), `runde` 6 min, `folge` 5 min (je zwei Kerne).
 
 ### 9.1 Hilfsroutinen
 
@@ -274,3 +280,12 @@ Schuss mit Kraft 147, Winkel 75; `zug` 3 (zwei Windless Wit): `4x9,1x33,5`, 5 `R
 (Zielwahl und bis zu 41 Versuche). In den Runden erreicht der Lobber Schuss 3 und mehr (Runde 1: drei Lobber, 54 Züge, bis
 Schuss 18; Runde 5: gemischt mit Windless Wit und Mr. Stupid, 118 Züge) und setzt +5Eh zurück (Runde 1, 2, 5). `folge` 0/1
 spielen Lobber bzw. Lobber und Windless Wit über zwei Spiele mit Einkauf.
+
+### 9.6 Nachbau (Teil 2)
+
+`Core/Computer/Lobber.cs` folgt §9.2; das Schussprotokoll liest er über `ComputerContext.Log` (`ShotLog.Entry`, `RoundPlay` gibt
+es an `TurnSession.ShotLog`), +5Eh ist `PlayfieldTank.Field5E`. Was eine Art beim Planen zeichnet, sammelt
+`ComputerContext.Drawings` (`ComputerDrawing`: Bild sichern/zurück, `SetColor`, `Circle`, `Line`); `TurnSession` gibt es an
+`ITurnView.ComputerDrew`, `ComputerCanvas` spielt es auf Bild und Puffer ab (Graph-Viewport ganzer Schirm mit Clip,
+Seitenverhältnis 1 : 1). Tests: `ComputerWurfProbeTests` – alle 45 Lobber-Fälle bitgleich (Befehl, Objekt, Satz samt +5Eh,
+`RandSeed`) und jeder Zeichenaufruf samt Bild davor, Bild und Puffer danach pixelgleich.

@@ -14,8 +14,11 @@ Usage:
   computer_wurf.py [...] runde [--only I ...] [--jobs N] whole rounds with these kinds (checkpoints as computer.py)
   computer_wurf.py [...] folge [--only I ...] [--jobs N] two games of O3:7847 with these kinds
   computer_wurf.py [...] all [--jobs N]                 everything above
+  computer_wurf.py [...] csharp                         C# test data (ComputerWurfProbeData.cs) from plan.tsv
 
-plan: a fresh boot (records O2:0216(1..10)), the intelligence is created with O2:0078 (name index k), then records,
+plan: the feld.py case A with N players runs to O4:479A (graphics state of the game); there the intelligences are
+created with O2:0078 (name index k), records 1..N get fixed values (x 40 + 60 (i − 1), y 150, team i, stocks 0, 30 and 5
+of weapons 0, 1, 11), then records,
 shot log, object fields, wall DS:47EC, wind DS:E8A2 and RandSeed are set. The screen A000:0000 and the save buffer
 DS:E5BC are filled with fixed patterns (pattern_screen, pattern_buffer) so that every pixel the method draws or
 restores is visible in the hashes. Every call of a drawing routine from U129 (Graph SetColor/Circle/Line, UCC8:017D,
@@ -134,58 +137,86 @@ def buffer_addr(p, m):
 
 
 def run_plan(p, case):
-    s = cp.Session(p, players=case["n"])
-    m = s.m
-    player = case["player"]
-    ptrs = {}
-    for i, k in sorted(case["computers"].items()):
-        ptrs[i] = cp.create(p, m, i, k)
-        p.wds(m, cp.CONTROL + 2 * i, 3)
-    for i in range(1, case["n"] + 1):
-        base = (("x", 40 + 60 * (i - 1)), ("y", 150), ("alive", 1), ("team", i), ("energy", 100), ("shots", 1),
-                ("weapon", 0), ("angle", 45), ("power", 300), ("dir", 1)) + cp.BASE_STOCK
-        cp.write_record(p, m, i, base)
-    for i, sets in case.get("recs", {}).items():
-        cp.write_record(p, m, i, tuple(sets.items()))
-    for i, entries in case.get("log", {}).items():
-        write_log(p, m, i, entries)
-    ptr = ptrs[player]
-    if case.get("obj"):
-        cp.write_obj(m, ptr, case["obj"])
-    p.wds(m, cp.WALLS_ROUND, case.get("wall", 0))
-    p.wds(m, WIND, case.get("wind", 0))
-    m.mem[0xA0000:0xA0000 + 64000] = SCREEN0
-    buf = buffer_addr(p, m)
-    m.mem[buf:buf + 64000] = BUFFER0
-    before = cp.read_obj(m, ptr)
-    rec_before = cp.read_record(p, m, player)
-    s.seed(case["seed"])
-    n0, r0 = s.counts["random_n"], s.counts["random_real"]
-    log = DrawLog(p, m)
-    planned = {}
+    """Runs the feld.py case A with N players up to O4:479A (graphics state of the game: viewport, aspect ratio, save
+    buffer), then sets up the case there and calls the target method once (nested far call)."""
+    out = {}
+    feld_case = cp.case_from(cp.A)
+    feld_case["players"] = case["n"]
 
-    def at_command(mm):
-        if not planned:
-            planned.update(cp.read_obj(mm, ptr))
-        return False
+    def after(m, counts, snaps):
+        c = m.cpu
+        player = case["player"]
+        cp.make_computers(p, m, case["computers"], ())
+        for i in range(1, case["n"] + 1):
+            if i not in case["computers"]:
+                p.wds(m, cp.CONTROL + 2 * i, 0)
+            base = (("x", 40 + 60 * (i - 1)), ("y", 150), ("alive", 1), ("team", i), ("energy", 100), ("shots", 1),
+                    ("weapon", 0), ("angle", 45), ("power", 300), ("dir", 1)) + cp.BASE_STOCK
+            base += tuple(("stock%d" % w, 0) for w in range(1, 18) if w != 11)
+            base += (("stock1", 30),)
+            cp.write_record(p, m, i, base)
+        for i, sets in case.get("recs", {}).items():
+            cp.write_record(p, m, i, tuple(sets.items()))
+        for i, entries in case.get("log", {}).items():
+            write_log(p, m, i, entries)
+        ptr = cp.pointer(p, m, player)
+        if case.get("obj"):
+            cp.write_obj(m, ptr, case["obj"])
+        p.wds(m, cp.WALLS_ROUND, case.get("wall", 0))
+        p.wds(m, WIND, case.get("wind", 0))
+        m.mem[0xA0000:0xA0000 + 64000] = SCREEN0
+        buf = buffer_addr(p, m)
+        m.mem[buf:buf + 64000] = BUFFER0
+        before = cp.read_obj(m, ptr)
+        p.wds(m, cp.RANDSEED, case["seed"], 4)
+        n = {"random_n": 0, "random_real": 0}
 
-    m.traps[feld.lin(fm.LOAD_SEG + U129, cp.U129_COMMAND)] = at_command
-    status = "ok"
+        def count(key):
+            def f(mm):
+                n[key] += 1
+                return False
+            return f
+
+        m.traps[feld.lin(fm.LOAD_SEG + cp.RANDOM_N[0], cp.RANDOM_N[1])] = count("random_n")
+        m.traps[feld.lin(fm.LOAD_SEG + cp.RANDOM_REAL[0], cp.RANDOM_REAL[1])] = count("random_real")
+        log = DrawLog(p, m)
+        planned = {}
+
+        def at_command(mm):
+            if not planned:
+                planned.update(cp.read_obj(mm, ptr))
+            return False
+
+        m.traps[feld.lin(fm.LOAD_SEG + U129, cp.U129_COMMAND)] = at_command
+        status = "ok"
+        try:
+            cmd = cp.nested(m, lambda: cp.call_method(p, m, PLAN_METHOD[case["computers"][player]], ptr))
+        except fm.EmuError as e:
+            status, cmd = "error %s" % e, -1
+        screen = bytes(m.mem[0xA0000:0xA0000 + 64000])
+        out.update({
+            "status": status, "command": cmd, "object_before": before, "object": cp.read_obj(m, ptr),
+            "planned": planned, "record": cp.read_record(p, m, player), "randseed": p.rds(m, cp.RANDSEED, 4),
+            "random_n": n["random_n"], "random_real": n["random_real"],
+            "draws": log.calls, "screen": sha(screen), "screen_restored": screen == SCREEN0,
+            "buffer": sha(bytes(m.mem[buf:buf + 64000])),
+            "buffer_is_screen0": bytes(m.mem[buf:buf + 64000]) == SCREEN0,
+            "viewport": [p.rds(m, VIEWPORT + 2 * i, signed=True) for i in range(4)] + [p.rds(m, VIEWPORT + 8, 1)],
+        })
+        for k in list(m.traps):
+            del m.traps[k]
+        c.ip = 0xFFFF  # nothing else runs: the case ends here
+        raise StopPlan()
+
     try:
-        cmd = cp.call_method(p, m, PLAN_METHOD[case["computers"][player]], ptr)
-    except fm.EmuError as e:
-        status, cmd = "error %s" % e, -1
-    screen = bytes(m.mem[0xA0000:0xA0000 + 64000])
-    rec = cp.read_record(p, m, player)
-    return {
-        "status": status, "command": cmd, "object_before": before, "object": cp.read_obj(m, ptr),
-        "planned": planned,
-        "record_before": rec_before, "record": rec, "randseed": s.seed(),
-        "random_n": s.counts["random_n"] - n0, "random_real": s.counts["random_real"] - r0,
-        "draws": log.calls, "screen": sha(screen), "screen_restored": screen == SCREEN0,
-        "buffer": sha(bytes(m.mem[buf:buf + 64000])), "buffer_is_screen0": bytes(m.mem[buf:buf + 64000]) == SCREEN0,
-        "viewport": [p.rds(m, VIEWPORT + 2 * i, signed=True) for i in range(4)] + [p.rds(m, VIEWPORT + 8, 1)],
-    }
+        p.run_case(feld_case, after=after)
+    except StopPlan:
+        pass
+    return out
+
+
+class StopPlan(Exception):
+    pass
 
 
 def P(k, n, player, seed, recs=None, log=None, obj=None, wall=0, wind=0, computers=None, note=""):
@@ -348,6 +379,9 @@ ZUEGE = [
     (A, {1: WIT, 2: WIT}, (), None, {"sound": True}),                    # 7 sound on
     (A, {1: TWA, 2: TWA}, (), None),                                     # 8 two Twangers
     (B, {1: TWA, 2: TWA, 3: TWA, 4: TWA}, (), None),                     # 9 four Twangers, wall 2
+    (B, {1: LOB, 2: LOB, 3: LOB, 4: LOB}, tuple((i, k, v) for i in range(1, 5) for k, v in (("guidance", 1), ("herb", 5)))
+     + ((1, "shots", 2), (2, "shots", 2), (3, "shots", 2), (4, "shots", 2)), None),
+    # 10 Herb guidance: the target selection gets the target +0Ch of the Lobber (U129:01A6, #219)
 ]
 
 
@@ -431,6 +465,35 @@ def cmd_folge(p, args):
     return cmd_battles(p, args, "folge", "folge")
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# csharp: test data for tests/BombRedone.Core.Tests/Computer (ComputerWurfProbeData.cs) from plan.tsv
+
+def cmd_csharp(p, args):
+    cs = cp.cs
+    kinds = {v: k + 1 for k, v in KIND_NAME.items()}
+    out = ["namespace BombRedone.Core.Tests.Computer;", "", "/// <summary>",
+           "/// Generated from analyse/computer-wurf/plan.tsv (<c>python3 -I tools/reverse-engineering/computer_wurf.py plan</c>,",
+           "/// then <c>csharp</c>); the cases are listed with comments in PLANS of that script. Numbers the game computed, no",
+           "/// bytes of the originals.", "/// </summary>",
+           "internal static class ComputerWurfProbeData", "{",
+           "    /// <summary>nr, kind 1..7, players N, player, seed, wall DS:47EC, wind DS:E8A2, record fields (player:field=value),",
+           "    /// shot log (player:entry,angle,power,x,impact x,impact y|...), object before, command, object at U129:01D0, object",
+           "    /// after, record after (angle,power,dir,energy,weapon;stocks;shots=+5Eh), RandSeed after, Random(n) and Random:Real",
+           "    /// calls, SHA-256 of screen and save buffer after, drawing calls (name@return(args)#screen SHA-256 at entry, 16",
+           "    /// digits).</summary>",
+           "    public static readonly ComputerWurfProbeTests.PlanCase[] Plans =", "    ["]
+    for r in cp.read_tsv(args, "plan.tsv"):
+        if r["status"] != "ok":
+            raise SystemExit("case %s: %s" % (r["nr"], r["status"]))
+        out.append("        new(%s, %d, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)," % (
+            r["nr"], kinds[r["kind"]], r["players"], r["player"], cs(r["seed"]), r["wall"], r["wind"], cs(r["recs"]),
+            cs(r["log"]), cs(r["object_before"]), r["command"], cs(r["planned"]), cs(r["object"]), cs(r["record"]),
+            cs(r["randseed"]), r["random_n"], r["random_real"], cs(r["screen"]), cs(r["buffer"]), cs(r["draws"])))
+    out += ["    ];", "}"]
+    print("\n".join(out))
+    return 0
+
+
 def cmd_befunde(p, args):
     ok = True
     for key, (kind, which, s, e) in REGIONS.items():
@@ -454,6 +517,7 @@ def main():
     b = sub.add_parser("befunde")
     b.add_argument("--print", action="store_true")
     sub.add_parser("all").add_argument("--jobs", type=int, default=1)
+    sub.add_parser("csharp")
     for name in ("plan", "zug", "runde", "folge"):
         q = sub.add_parser(name)
         q.add_argument("--only", type=int, nargs="*")
@@ -472,7 +536,7 @@ def main():
             rc |= f(p, args)
         return rc
     return {"befunde": cmd_befunde, "plan": cmd_plan, "zug": cmd_zug, "runde": cmd_runde,
-            "folge": cmd_folge}[args.cmd](p, args)
+            "folge": cmd_folge, "csharp": cmd_csharp}[args.cmd](p, args)
 
 
 if __name__ == "__main__":

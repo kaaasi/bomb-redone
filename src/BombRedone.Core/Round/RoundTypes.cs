@@ -70,6 +70,24 @@ public sealed class ShotLog
     /// <summary>The log of records 1..N as in memory from DS:4A80 + 7DAh (compared with the probe).</summary>
     public ReadOnlySpan<byte> Bytes => _bytes;
 
+    /// <summary>
+    /// Entry <paramref name="entry"/> of record <paramref name="record"/> (DS:4A80 + 7DAh · record + 10 · entry) as the
+    /// computers read it (U129:06F6, docs/analyse/computer.md section 9.2): the five signed words.
+    /// </summary>
+    /// <remarks>[APPROX] Words outside the log of records 1..N read as 0; the original reads the memory there.</remarks>
+    public ShotLogEntry Entry(int record, int entry)
+    {
+        var at = (record - 1) * RecordSize + 10 * entry;
+        Span<int> words = stackalloc int[5];
+        for (var i = 0; i < words.Length; i++)
+        {
+            var a = at + 2 * i;
+            words[i] = a < 0 || a + 1 >= _bytes.Length ? 0 : (short)(_bytes[a] | (_bytes[a + 1] << 8));
+        }
+
+        return new ShotLogEntry(words[0], words[1], words[2], words[3], words[4]);
+    }
+
     internal void Write(int record, int entry, int angle, int power, int direction, int x, int y)
     {
         var at = (record - 1) * RecordSize + 10 * entry;
@@ -84,3 +102,6 @@ public sealed class ShotLog
         }
     }
 }
+
+/// <summary>One entry of the <see cref="ShotLog"/>: angle, power, direction, impact x (Trunc, at most 32767), impact y.</summary>
+public readonly record struct ShotLogEntry(int Angle, int Power, int Direction, int X, int Y);

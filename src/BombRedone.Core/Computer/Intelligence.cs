@@ -89,8 +89,8 @@ public abstract class Intelligence
     private static readonly HashSet<int> NoThree = [1, 2, 4];
 
     /// <summary>
-    /// Constructor of the kind (O2:0078 with Self = nil): the common init with the set of the kind. Kinds other than
-    /// Mr. Stupid exist (their init is the same and belongs to saved games and the shop) but cannot plan yet.
+    /// Constructor of the kind (O2:0078 with Self = nil): the common init with the set of the kind. Kinds without a port
+    /// of their target method yet exist (their init is the same and belongs to saved games and the shop) but cannot plan.
     /// </summary>
     public static Intelligence Create(ComputerKind kind, int player, TurboPascalRandom random)
     {
@@ -102,6 +102,7 @@ public abstract class Intelligence
     public static Intelligence Create(ComputerKind kind, int player, Func<int, int> random) => kind switch
     {
         ComputerKind.MrStupid => new MrStupid(player, random),
+        ComputerKind.Lobber => new Lobber(player, random),
         >= ComputerKind.Lobber and <= ComputerKind.WindMaster => new PendingIntelligence(kind, player, random),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Kinds are 1..7."),
     };
@@ -215,7 +216,7 @@ public abstract class Intelligence
 }
 
 /// <summary>
-/// A kind of Welle 2 (Lobber … Wind Master): created with the common init, but its target method is not ported yet.
+/// A kind of Welle 2 whose target method is not ported yet: created with the common init only.
 /// </summary>
 public sealed class PendingIntelligence : Intelligence
 {
