@@ -18,7 +18,8 @@ Usage:
   computer.py [...] einkauf [--only I ...]         the shop O3:0E1F with computer players
   computer.py [...] folge [--only I ...] [--jobs N] two games of O3:7847 with computers (round, rating, shop, shuffle)
   computer.py [...] all [--jobs N]                 everything above
-  computer.py [...] csharp                         C# test data (ComputerProbeData.cs) from init/befehl/plan.tsv
+  computer.py [...] csharp                         C# test data (ComputerProbeData.cs) from init/befehl/plan/einkauf.tsv
+  computer.py [...] csharp-runden                  C# test data (ComputerRoundProbeData.cs) from zug.tsv and runde.json
 
 Each list subcommand writes analyse/computer/<name>.tsv (one line per case, also on stdout); the C# tests
 (tests/BombRedone.Core.Tests/Computer) compare against these values. Every case starts from a fresh boot.
@@ -940,6 +941,76 @@ def cmd_csharp(p, args):
     return 0
 
 
+def cmd_csharp_runden(p, args):
+    """C# test data (ComputerRoundProbeData.cs) from zug.tsv, runde.json and folge.json: every computer turn and every
+    checkpoint."""
+    out = ["namespace BombRedone.Core.Tests.Computer;", "", "/// <summary>",
+           "/// Generated from analyse/computer/zug.tsv, runde.json and folge.json (<c>python3 -I tools/reverse-engineering/computer.py",
+           "/// zug</c>, <c>runde</c>, <c>folge</c>, then <c>csharp-runden</c>); the cases are listed with comments in ZUEGE, RUNDEN and",
+           "/// FOLGEN of that script.",
+           "/// Numbers and hashes the game computed, no bytes of the originals.", "/// </summary>",
+           "internal static class ComputerRoundProbeData", "{",
+           "    public static readonly ComputerRoundProbeTests.TurnCase[] Turns =", "    ["]
+    for r in read_tsv(args, "zug.tsv"):
+        out.append("        new(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)," % (
+            r["nr"], cs(r["seed"]), r["players"], r["wall"], r["background"], r["wind_opt"], cs(r["computers"]),
+            cs(r["sets"]), r["shooter"], cs(r["options"]), cs(r["status"]), cs(r["commands"]), cs(r["delays"]),
+            cs(r["object"]), cs(r["record"]), cs(r["randseed_start"]), cs(r["randseed"]), cs(r["field"]),
+            cs(r["dac_set"])))
+    out += ["    ];", "", "    public static readonly ComputerRoundProbeTests.RoundCase[] Rounds =", "    ["]
+    with open(os.path.join(args.root_out, "runde.json")) as f:
+        runs = json.load(f)
+    points = []
+    for i, (case, spec) in enumerate(RUNDEN):
+        o = runs[str(i)]
+        out.append("        new(%d, %s, %d, %d, %d, %d, %s, %s, %s, %s, %s, %d, %d)," % (
+            i, cs("%08X" % case["seed"]), case["players"], case["wall"], case["background"], case["wind"],
+            cs(" ".join("%d:%d" % kv for kv in sorted(spec["computers"].items()))), cs(spec["turns_text"]),
+            cs(spec["sets_text"]), cs(o["status"]), cs("%d/%s" % (o["start"]["player"], o["start"]["randseed"])),
+            o["start"]["wind"], o["delays"]["n"]))
+        turns = {t["turn"]: t for t in o["turns"]}
+        k = 0
+        for cp in o["checkpoints"]:
+            if cp["kind"] == "start":
+                continue
+            t = turns.get(cp["turn"]) if cp["kind"] == "turn" else None
+            recs = " ".join("/".join(str(r[f]) for f in SHORT) for r in cp["records"])
+            points.append("        new(%d, %d, %s, %d, %s, %d, %d, %d, %s, %s, %s, %s, %s)," % (
+                i, k, cs(cp["kind"]), cp["turn"], cs(t["commands"] if t else "-"), cp["pass"], cp["to_move"],
+                cp["winner"], cs("%08X" % cp["randseed"]), cs(cp["field"]), cs(cp["dac_set"]), cs(cp["shot_log"]),
+                cs(recs)))
+            k += 1
+    out += ["    ];", "", "    public static readonly ComputerRoundProbeTests.RoundPoint[] Points =", "    ["] + points
+    out += ["    ];", "", "    /// <summary>Two games of O3:7847 (folge): round, rating, shop, shuffle, round.</summary>",
+            "    public static readonly ComputerRoundProbeTests.BattleCase[] Battles =", "    ["]
+    with open(os.path.join(args.root_out, "folge.json")) as f:
+        runs = json.load(f)
+    points = []
+    for i, (case, spec) in enumerate(FOLGEN):
+        o = runs[str(i)]
+        out.append("        new(%d, %s, %d, %d, %d, %d, %s, %s, %s, %s, %s)," % (
+            i, cs("%08X" % case["seed"]), case["players"], case["wall"], case["background"], case["wind"],
+            cs(" ".join("%d:%d" % kv for kv in sorted(spec["computers"].items()))), cs(spec["turns_text"]),
+            "true" if spec.get("compubuy") else "false", cs(o["status"]),
+            cs("%d/%s" % (o["start"]["player"], o["start"]["randseed"]))))
+        turns = {(t["game"], t["turn"]): t for t in o["turns"]}
+        k = 0
+        for cp in o["checkpoints"]:
+            if cp["kind"] in ("rating", "shop") or (cp["kind"] == "start" and cp["game"] == 1):
+                continue
+            t = turns.get((cp["game"], cp["turn"])) if cp["kind"] == "turn" else None
+            recs = " ".join("/".join(str(r[f]) for f in SHORT) for r in cp["records"])
+            points.append("        new(%d, %d, %d, %s, %d, %s, %d, %d, %d, %s, %s, %s, %s, %s)," % (
+                i, k, cp["game"], cs(cp["kind"]), cp["turn"], cs(t["commands"] if t else "-"), cp["pass"], cp["to_move"],
+                cp["winner"], cs("%08X" % cp["randseed"]), cs(cp["field"]), cs(cp["dac_set"]), cs(cp["shot_log"]),
+                cs(recs)))
+            k += 1
+    out += ["    ];", "", "    public static readonly ComputerRoundProbeTests.BattlePoint[] BattlePoints =", "    ["] + points
+    out += ["    ];", "}"]
+    print("\n".join(out))
+    return 0
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # helpers
 
@@ -985,6 +1056,7 @@ def main():
     b.add_argument("--print", action="store_true")
     sub.add_parser("all").add_argument("--jobs", type=int, default=1)
     sub.add_parser("csharp")
+    sub.add_parser("csharp-runden")
     for name in ("init", "befehl", "plan", "zug", "runde", "folge", "einkauf"):
         q = sub.add_parser(name)
         q.add_argument("--only", type=int, nargs="*")
@@ -1004,7 +1076,8 @@ def main():
         return rc
     return {"befunde": cmd_befunde, "init": cmd_init, "befehl": cmd_befehl, "plan": cmd_plan,
             "zug": cmd_zug, "runde": cmd_runde, "folge": cmd_folge,
-            "einkauf": cmd_einkauf, "csharp": cmd_csharp}[args.cmd](p, args)
+            "einkauf": cmd_einkauf, "csharp": cmd_csharp,
+            "csharp-runden": cmd_csharp_runden}[args.cmd](p, args)
 
 
 if __name__ == "__main__":

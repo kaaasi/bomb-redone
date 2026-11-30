@@ -152,5 +152,7 @@ Empfehlung: **C**, mit `[APPROX]` und Test gegen die Probe für alle Fälle ohne
 - Hilfsobjekt-Mechanik (C6): Init mit `Random(4)` ist für alle Arten belegt (§2); Kopie und Rückkopie der ersten 12h Byte bleiben
   synthetisch (R4-D4 = D).
 - Entscheidung zum Hängen des Einkaufs (§7).
+- Das Schussprotokoll `DS:4A80` wird zu Rundenbeginn nicht geleert (Probe `folge`, zweites Spiel); `Core/Round/RoundPlay` legt es
+  je Runde neu an. Eine Runde liest nur Einträge ihrer eigenen Schüsse (+5Eh beginnt bei 0), für Welle 2 (Lobber) prüfen.
 - Die Beschreibungen C8 (Twanger) und C9 (Wind Master) in runde.md §6.5 wurden mit den vertauschten Adressen erstellt; ob sie
   der richtigen Zielmethode (`2200` bzw. `1B60`) folgen, prüft Welle 2.

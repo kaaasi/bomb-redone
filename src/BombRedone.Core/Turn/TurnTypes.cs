@@ -139,6 +139,9 @@ public sealed class TurnPlayer
     /// <summary>Turns taken (+70h).</summary>
     public int Turns { get; set; }
 
+    /// <summary>The intelligence of a computer player (DS:3BE8 + 4i), null for a human.</summary>
+    public Computer.Intelligence? Computer { get; set; }
+
     /// <summary>Money spent (+17h); cash = score − spent.</summary>
     public int Spent { get; set; }
 

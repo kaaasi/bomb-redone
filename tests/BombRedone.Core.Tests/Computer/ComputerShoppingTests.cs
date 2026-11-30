@@ -113,7 +113,7 @@ public sealed class ComputerShoppingTests
         var afterRound = random.Seed;
         Assert.Equal(BattleStepKind.Wipe, battle.Continue().Kind);
         Assert.Equal(afterRound, random.Seed);
-        Assert.True(battle.Records.InOrder.Any(p => p.Account.Spent > 0));
+        Assert.Contains(battle.Records.InOrder, p => p.Account.Spent > 0);
 
         battle.Continue();                                  // game 2: shuffle, round
         var expected = new TurboPascalRandom(afterRound);
