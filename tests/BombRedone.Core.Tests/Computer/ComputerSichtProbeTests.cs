@@ -15,7 +15,8 @@ namespace BombRedone.Core.Tests.Computer;
 /// Whole rounds with the kinds of spur computer-sicht against the original code run in the probe
 /// (computer_sicht.py runde, docs/analyse/computer.md section 10): the playfield of a feld.py case up to the start player,
 /// the intelligences installed there (RandSeed kept), then the round O4:44A7 to its end. Compared: every checkpoint as in
-/// <see cref="ComputerRoundProbeTests"/> and every plan of a Rifleman (object, values per player, sight-line pixels).
+/// <see cref="ComputerRoundProbeTests"/> and every plan of a Rifleman or Twanger (object, values per player, sight-line
+/// pixels per restore of the screen).
 /// </summary>
 public sealed class ComputerSichtProbeTests
 {
@@ -31,8 +32,10 @@ public sealed class ComputerSichtProbeTests
     public sealed record PlanCase(int Nr, int Index, string Method, int Player, string SeedBefore, string SeedAfter,
         string Object, string Values, string Pixels, string Events);
 
-    /// <summary>Name indices (DS:017C) the remake can play so far: Mr. Stupid and Rifleman.</summary>
-    private static readonly HashSet<int> Ported = [0, 2];
+    /// <summary>Name indices (DS:017C) the remake can play so far: Mr. Stupid, Rifleman and Twanger.</summary>
+    private static readonly HashSet<int> Ported = [0, 2, 5];
+
+    private static readonly HashSet<string> PortedMethods = ["rifleman", "twanger"];
 
     public static TheoryData<RoundCase> Rounds
     {
@@ -47,17 +50,20 @@ public sealed class ComputerSichtProbeTests
 
     [Theory]
     [MemberData(nameof(Rounds))]
-    public void A_round_with_riflemen_matches_the_original(RoundCase c)
+    public void A_round_with_riflemen_or_twangers_matches_the_original(RoundCase c)
     {
         var expected = ComputerSichtProbeData.Points.Where(p => p.Nr == c.Nr).ToList();
-        var expectedPlans = ComputerSichtProbeData.Plans.Where(p => p.Nr == c.Nr && p.Method == "rifleman").ToList();
+        var expectedPlans = ComputerSichtProbeData.Plans.Where(p => p.Nr == c.Nr && PortedMethods.Contains(p.Method)).ToList();
         var (points, plans) = Run(c);
         Assert.Equal(expectedPlans.Count, plans.Count);
         for (var i = 0; i < expectedPlans.Count; i++)
         {
             var e = expectedPlans[i];
-            Assert.Equal((i, e.Player, e.Object, e.Values, e.Pixels), (i, plans[i].Player, plans[i].Object, plans[i].Values,
-                plans[i].Pixels));
+            // A Twanger without wall 1–3 plans with a helper and never writes its words +14h..+3Fh: the probe shows
+            // whatever the heap held there (docs/analyse/computer.md section 10.4).
+            var values = e.Method == "twanger" && !Walled(c.Wall) ? "-" : e.Values;
+            Assert.Equal((i, e.Player, e.Object, values, e.Pixels), (i, plans[i].Player, plans[i].Object,
+                values == "-" ? "-" : plans[i].Values, plans[i].Pixels));
         }
 
         Assert.Equal(expected.Count, points.Count);
@@ -149,21 +155,21 @@ public sealed class ComputerSichtProbeTests
             return new TurnOutcome();
         }
 
-        var rifleman = player.Computer as Rifleman;
-        var planned = rifleman?.Plans ?? 0;
+        var sight = player.Computer as ISightLines;
+        var planned = sight?.Plans ?? 0;
         var before = session.Commands.Count;
         foreach (var _ in session.Play(player.Number, PlayerControl.Computer))
         {
         }
 
-        if (rifleman is not null && rifleman.Plans != planned)
+        if (sight is not null && sight.Plans != planned)
         {
-            var text = ComputerProbeTests.Text(rifleman).Split(',');
+            var text = ComputerProbeTests.Text(player.Computer!).Split(',');
             text[1] = "0";
             plans.Add(new Plan(player.Number, string.Join(",", text),
-                string.Join(",", rifleman.Values.Skip(1).Take(count).Select(x =>
+                string.Join(",", sight.Values.Skip(1).Take(count).Select(x =>
                     x.ToString(CultureInfo.InvariantCulture))),
-                Pixels(rifleman.SightLines)));
+                sight.Drawings.Count == 0 ? "-" : string.Join(";", sight.Drawings.Select(Pixels))));
         }
 
         commands = TurnHarness.Compress(session.Commands.Skip(before)
@@ -191,6 +197,8 @@ public sealed class ComputerSichtProbeTests
 
         return string.Create(CultureInfo.InvariantCulture, $"{pixels.Count}:{Sha(bytes)}");
     }
+
+    private static bool Walled(int wall) => wall is >= 1 and <= 3;
 
     private static Dictionary<int, int> Parse(string computers) =>
         computers.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Split(':')).ToDictionary(

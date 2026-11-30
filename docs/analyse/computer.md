@@ -174,10 +174,10 @@ dessen ganze Runden (`run_battle`). Ausgabe nur nach `analyse/computer/` (`sicht
 | Aufruf | Ergebnis |
 |---|---|
 | `python3 -I tools/reverse-engineering/computer_sicht.py befunde` | SHA-256 von `0129:0E9C–1466` (Rifleman), `1466–1612` (Lob & Shoot), `1B12–2192` (Wind Master), `2192–2F4D` (Twanger); 4/4 ok |
-| `… runde [--only I …] [--jobs N]` | ganze Runden (20 Fälle, Liste `RUNDEN`), Prüfpunkte wie `computer.py runde`; dazu je Planung (Zielmethode mit +02h = 0): Spieler, `RandSeed` davor und nach dem ersten `01D0`, Objekt (2Ah Byte), Befehl, Hilfsobjekte und jedes Zurückkopieren des Bilds aus dem Puffer `DS:E5BC` (Zahl und SHA-256 der Pixel, die sich vom Puffer unterscheiden: Adresse als Wort, Farbe) |
+| `… runde [--only I …] [--jobs N]` | ganze Runden (25 Fälle, Liste `RUNDEN`), Prüfpunkte wie `computer.py runde`; dazu je Planung (Zielmethode mit +02h = 0): Spieler, `RandSeed` davor und nach dem ersten `01D0`, Objekt (2Ah Byte), Befehl, Hilfsobjekte und jedes Zurückkopieren des Bilds aus dem Puffer `DS:E5BC` (Zahl und SHA-256 der Pixel, die sich vom Puffer unterscheiden: Adresse als Wort, Farbe) |
 | `… csharp` | Testdaten `ComputerSichtProbeData.cs` aus `sicht.json` |
 
-Laufzeit: alle 20 Runden 9 min auf zwei Kernen. Alle Fälle `ok`.
+Laufzeit: die ersten 20 Runden 9 min auf zwei Kernen. Alle Fälle `ok`. Runden 20–24 (Twanger, Teil 3) siehe §10.6.
 
 ### 10.1 Rifleman `0129:0F0A` (C5)
 
@@ -221,7 +221,8 @@ runde.md §6.5 C6:
 ### 10.3 Ganze Runden
 
 20 Fälle: Rifleman (0–8, 18, 19: Wand 0–3, 2–6 Spieler, Waffen 2..4, Laser, Teams, Mensch gegen Rifleman), Lob & Shoot (9–11),
-gemischt mit Mr. Stupid (12), `2200` (13–15), `1B60` (16, 17). Die Waffen 1–5 kommen alle vor (Runden 6, 18, 19).
+gemischt mit Mr. Stupid (12), `2200` (13–15), `1B60` (16, 17). Die Waffen 1–5 kommen alle vor (Runden 6, 18, 19). Twanger
+(Teil 3): 20–24 (Wand 3, Waffen 2..4, Laser, drei Teams, gemischt).
 
 ### 10.4 Befund: Twanger und Wind Master sind in runde.md §6.5 vertauscht beschrieben
 
@@ -252,3 +253,38 @@ Problem: Der Plan (R4-D6 = A) gibt `computer-sicht` „Wind Master (C9: Sichtlin
 
 Empfehlung: **A**. Bis zur Entscheidung ist Teil 3 von `computer-sicht` blockiert (`AGENTS.md` §2.10).
 
+**Entschieden: A** (Nutzer 30.11.2026, R4-D7): Twanger `2200` in `computer-sicht` (§10.6), Wind Master `1B60` in `computer-wurf`.
+
+### 10.6 Twanger `0129:2200` (C9)
+
+Teil 3 (Stand 30.11.2026, Claude Opus 5.5): in `Core/Computer/Twanger.cs` bitgleich nachgebaut, Probe Runden 13–15 und 20–24
+(Wand 0–3, 2–6 Spieler, gewählt Waffe 1, 3, 4 und Laser, Teams, gemischt mit Rifleman und Mr. Stupid): alle Prüfpunkte, jede Planung mit
+Objekt, Werten und den Pixeln beider Zeichnungen. Objekt 40h Byte (VMT `DS:004A`, Wort 0): Werte je Spieler +14h + 2i, Rang
++2Ah + 2i. **Korrekturen und Ergänzungen zu runde.md §6.5 C9:**
+
+- Ohne Wand 1–3 (Menge `0129:21E0` = {1, 2, 3}) plant ein **Hilfsobjekt Rifleman** wie bei Lob & Shoot (§10.2): Init mit
+  `Random(4)`, Kopie der 12h Byte aus `DS:3BE8 + 4 · Spieler`, Zielmethode samt eigenem `01D0`, Rückkopie, `Done`, dann `01D0` des
+  Twangers. Die Wörter +14h.. des Twangers schreibt dann niemand; die Probe zeigt dort Heap-Inhalt (Test vergleicht sie nicht).
+- Mit Wand 1–3: Bildschirm in den Puffer (`0129:2238`), `SetColor(Spieler + 19)`, Soll-Waffe 1. Je Spieler i Wert 1000, −1 für
+  sich selbst, Tote und das eigene Team (**kein** ÷ 10 für tiefer stehende). Für die übrigen die **gespiegelte Sichtlinie** in
+  Farbe i + 19, Richtung −1 bei x_i < x:
+  - t = ArcTan(|(y − y_i + 2 · (y_i − 28)) / (x_i − x)|) – Zähler und Nenner sind in runde.md vertauscht; das ist der Winkel zum
+    Spiegelbild des Ziels an der Decke y = 28.
+  - h = y − 28 (`DS:4748`), w = Trunc(Richtung · h / (Sin t / Cos t)) (`DS:4746`, Wörter): Deckenpunkt (x + w, y − h).
+  - Aufwärts Trunc(d) Schritte k (d = Sqrt(w² + h²)): Pixel (Trunc(x + w / d · k), Trunc(y − h / d · k)) – Trunc **der Summe**,
+    nicht wie beim Rifleman x + Trunc(…) –, **je Pixel Farbe 2 Wert − 3**; abwärts vom Deckenpunkt (e, f) zum Panzer i
+    (w = x_i − e, h = y_i − f) ebenso mit (Trunc(e + w / d · k), Trunc(f + h / d · k)), je Pixel Farbe 2 Wert − 1. Zuerst
+    `GetPixel`, dann `PutPixel`: spätere Linien lesen die früheren.
+- Auswahl (`26B2–28F5`): laufender Rang (Start 1, Maximum 0) steigt mit jedem neuen Maximum und geht an jeden Spieler auf dem
+  Maximum bis dahin; Ränge unter dem höchsten werden gelöscht – übrig bleiben die Spieler mit dem besten Wert. Werte auf 0, für
+  diese Spieler 1000 − Trunc(Sqrt((x − x_i)² + (y − y_i)²)); Ziel +0Ch der erste mit dem höchsten Wert über 0 (also der
+  **nächste** unter den gleich guten). Ohne Gegner bliebe das Ziel 0 (im Spiel nicht erreichbar, Nachbau wirft).
+- Bildschirm zurück (`2913`), Wert des Ziels 1000, dessen Linie **noch einmal** gezeichnet, jetzt mit Richtung −1 bei
+  **kleinerer Spielernummer** (nicht nach x), Bildschirm zurück (`2DD2`). Die Probe zeigt zwei Rückkopien je Planung.
+- Plan: Kraft `Random(51)` + 950 (einziger Zufall), Winkel Trunc(Deg(ArcTan(|(y − y_t + 2 · (y_t − 28)) / (x_t − x)|))),
+  Richtung nach dem Vorzeichen von x_t − x, Waffe 1; bei Wert > 990 die höchste Waffe 2..4 mit Bestand, deren Radius 15 / 30 / 60
+  kleiner als Sqrt((x_t − x)² + (y − y_t)²) ist, sonst bei Laserbestand > 100 der Laser (wie Rifleman).
+- `DS:4746`/`4748` sind sonst Schleifenzähler der Overlays (dort vor dem Lesen gesetzt); der Nachbau hält sie lokal.
+
+Im Bild (`UI/Screens/PlayfieldComputerSicht.cs`): jede Zeichnung ein Bild lang, beim Twanger mit Wand also zwei Bilder
+nacheinander (`[APPROX]` wie §10.1).

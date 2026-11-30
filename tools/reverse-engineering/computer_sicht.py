@@ -196,6 +196,7 @@ S = cp.S
 A, B, C5, D, E = cp.A, cp.B, cp.C5, cp.D, cp.E
 R, L, T, W = 2, 3, 5, 6            # name indices: Rifleman, Lob & Shoot, Twanger (2200), Wind Master (1B60)
 F = (0x13579BDF, 4, 0, 2, 0xFFFF, 2, False, False)
+G = (0x2468ACE0, 6, 2, 4, 0xFFFF, 4, False, False)
 WEAPONS = ("1:stock2=3", "1:stock3=2", "1:stock4=1", "2:stock2=3", "2:stock3=2", "2:stock4=1")
 
 RUNDEN = [
@@ -222,6 +223,13 @@ RUNDEN = [
     # 18 four Rifleman with weapons 2..4: free sight picks by distance
     S(E, {i: R for i in range(1, 7)}, sets=("1:stock2=5", "1:stock4=1", "4:stock3=2", "4:stock4=1", "6:stock2=2")),
     # 19 six Rifleman, some with weapons 2..4
+    S(C5, {i: T for i in range(1, 6)}),                                  # 20 five Twanger, wall 3
+    S(B, {1: T, 2: T, 3: T, 4: T}, sets=tuple("%d:stock%d=%d" % (i, w, 4 - w + 1) for i in range(1, 5) for w in (2, 3, 4))),
+    # 21 four Twanger with weapons 2..4, wall 2
+    S(D, {1: T, 2: T, 3: T}, sets=("1:stock5=300", "2:stock5=300", "3:stock5=300")),  # 22 three Twanger with laser, wall 1
+    S(G, {i: T for i in range(1, 7)}, sets=("1:team=1", "2:team=1", "3:team=2", "4:team=2", "5:team=3", "6:team=3")),
+    # 23 six Twanger in three teams, wall 2
+    S(D, {1: R, 2: T, 3: 0}),                                            # 24 Rifleman, Twanger, Mr. Stupid, wall 1
 ]
 
 

@@ -7,10 +7,29 @@ using BombRedone.Core.Turn;
 namespace BombRedone.Core.Computer;
 
 /// <summary>
+/// A kind that draws sight lines into video memory while it plans and copies the screen back from the save buffer
+/// DS:E5BC afterwards (Rifleman, Twanger). The remake computes them on a copy of the screen; the view shows them.
+/// </summary>
+public interface ISightLines
+{
+    /// <summary>Number of plans made (for tests and the view).</summary>
+    int Plans { get; }
+
+    /// <summary>The words +14h + 2i (i = 1..N) of the object after the last plan; index 0 unused.</summary>
+    IReadOnlyList<short> Values { get; }
+
+    /// <summary>
+    /// Per restore of the screen in the last plan: the pixels that differed from the screen before it (address
+    /// x + 320 · y and colour, in address order).
+    /// </summary>
+    IReadOnlyList<IReadOnlyList<(int Address, byte Color)>> Drawings { get; }
+}
+
+/// <summary>
 /// Rifleman (kind 3, docs/analyse/runde.md section 6.5 C5, docs/analyse/computer.md section 10): rates every player by
 /// the terrain on the straight line to it and shoots straight at the best one with full power.
 /// </summary>
-public sealed class Rifleman : Intelligence
+public sealed class Rifleman : Intelligence, ISightLines
 {
     /// <summary>[ORIGINAL] U129:0E9C (BOMB.EXE 0x037CC): init with the set U129:0E7C = {1..4}, player, kind 3.</summary>
     public Rifleman(int player, Func<int, int> random)
@@ -29,6 +48,11 @@ public sealed class Rifleman : Intelligence
     /// the object: a saved game keeps the first 12h bytes.
     /// </summary>
     public short[] Values { get; } = new short[11];
+
+    IReadOnlyList<short> ISightLines.Values => Values;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<IReadOnlyList<(int Address, byte Color)>> Drawings => [SightLines];
 
     /// <summary>
     /// The pixels the sight lines of the last plan left on the screen before it was restored from the save buffer: address
@@ -152,7 +176,7 @@ public sealed class Rifleman : Intelligence
         Planned = true;
     }
 
-    private static List<(int Address, byte Color)> Diff(byte[] before, byte[] after)
+    internal static List<(int Address, byte Color)> Diff(byte[] before, byte[] after)
     {
         var list = new List<(int, byte)>();
         for (var a = 0; a < IndexBuffer.Size; a++)

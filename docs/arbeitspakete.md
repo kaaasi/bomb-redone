@@ -193,6 +193,7 @@ Wurfgleichung samt Wind (Text C8); Optionen in `computer.md` §9.4/§10.5. **Tau
 - 30.11.2026: Teil 1 fertig: Probe `computer_sicht.py`, [analyse/computer.md](analyse/computer.md) §10; Befund: Twanger/Wind Master in runde.md vertauscht beschrieben – **Entscheidung Nutzer** (§10.5), Teil 3 blockiert.
 - 30.11.2026: Teil 2 fertig: `Core/Computer/Rifleman.cs`, 11 ganze Runden bitgleich zur Probe (Planungen, Werte, Sichtlinien-Pixel).
 - 30.11.2026: Teil 4 fertig (für den Rifleman): Sichtlinien im Bild ein Bild lang (`PlayfieldComputerSicht`, `[APPROX]` Dauer), ganze Runden bitgleich (Teil 2). Teil 3 blockiert (Entscheidung §10.5), Teil 5 wartet auf Merge von `computer-wurf`.
+- 30.11.2026: Fortsetzung 1: Teil 3 fertig nach R4-D7 = A: `Core/Computer/Twanger.cs` (gespiegelte Sichtlinien, Hilfsobjekt Rifleman ohne Wand), 8 ganze Runden mit Twanger bitgleich zur Probe (Runden 13–15, 20–24), im Bild zwei Zeichnungen nacheinander ([analyse/computer.md](analyse/computer.md) §10.6). Teil 5 wartet auf Merge von `computer-wurf`.
 
 ### Status computer-grund
 
