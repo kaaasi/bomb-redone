@@ -55,6 +55,14 @@ und Nachteilen, Empfehlung); hier steht nur das Ergebnis mit der gewählten Opti
 | R3-D3 | Zuschnitt der Folgespuren aus Sitzung 4, Punkte 1–5 (29.11.2026) | **B:** zwei parallele Spuren `bilder-s4-feld` (Palette, Rotation, Hintergründe, Rundenbeginn; #39) und `bilder-s4-zug` (Wände, Kopfzeile, Panzerinfo) mit getrennten Dateien. Punkte 6–12 und Stände Nr. 2–8 nach Runde 4 (Stände vor der Speichern-Spur). |
 | R3-D4 | Palettenrotation mit Einstellung `PV` (29.11.2026) | **A:** Remake rotiert bei `PV` und `PT`; Handler, Schritt und Richtung aus der Disassembly (`[ORIGINAL]`), Frequenz bei `PT` 18,2 Hz (INT 1Ch), bei `PV` Rücklauffrequenz der Hardware `[APPROX]`; `PV` ohne Bildbeleg, da die Palette laut Beobachtung des Nutzers unter DOSBox 0.74-3 mit `PV` stillsteht (IRQ2 beim Retrace offenbar nicht ausgelöst). |
 
+## Runde 4 (30.11.2026)
+
+| Nr. | Frage | Entscheidung |
+|---|---|---|
+| R4-D1 | Umfang der Runde | **A:** Computer (alle Arten) sowie Speichern und Laden; Ton in Runde 5. |
+| R4-D2 | Reihenfolge, solange DOSBox-Sitzung 5 fehlt | **A:** Welle 1 Computer sofort nach Go (Abnahme bitgleich gegen die Probe); `tws-abgleich`, dann Speichern/Laden nach Ablage der Sitzung 5; Bildvergleich der Sitzung-4-Punkte 6–12 als Folgespur. |
+| R4-D3 | Zuschnitt der Computer | **A:** zuerst Spur `computer-grund` (Gemeinsames, Einkauf, eine Art), danach zwei parallele Spuren für die übrigen Arten. |
+
 Arbeitsweise (Nutzer 11.11.2026): `main` nur über Branch und PR; Deutsch in Doku und Commits, Quelltext und Kommentare englisch;
 knappe Antworten; je Aufgabe ein Claude-Modell; ChatGPT nur für Reviews; Spuren erst nach Go; Entscheidungen gesammelt.
 
