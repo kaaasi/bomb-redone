@@ -130,8 +130,20 @@ Besuch.
 **Befund: der Einkauf hängt bei viel Geld.** Ist die gewählte Kachel schon bei 9 Bündeln (`O3:1D0F`, „+“ wirkt nicht mehr) und
 erfüllt sie die Bedingung weiter, wählt der Computer sie in jedem Durchlauf erneut – die Schleife endet nie (Probe: nach 30 Mio.
 Schritten abgebrochen, Spalte `status` „hang“). Betroffen ab etwa 78000 (Strategie 1: 9 × 20 Kilo Nuke), 100000 (2: 9 × 5 Meg
-Nuke), 100000 (3: 9 × Laser), 200000 Geld (4: 9 × Energy Shield). Im Original wäre das ein Absturz des Spiels; die Umsetzung braucht
-eine Entscheidung des Nutzers (Teil 3, `AGENTS.md` §2.10).
+Nuke), 100000 (3: 9 × Laser), 200000 Geld (4: 9 × Energy Shield). Im Original hängt das Spiel; die Umsetzung braucht eine
+Entscheidung des Nutzers (`AGENTS.md` §2.10). Bis dahin meldet `Core/Computer/ComputerShopping` den Fall mit einer
+`InvalidOperationException` (`[APPROX]`), statt still etwas anderes zu tun.
+
+**Entscheidungsvorlage (R4, Einkauf der Computer bei viel Geld):**
+
+| Option | Vorteil | Nachteil |
+|---|---|---|
+| A: wie das Original hängen (Endlosschleife) | originalgetreu | Spiel unbenutzbar, sobald ein Computer reich ist |
+| B: Ausnahme wie jetzt (Absturz mit Meldung) | sichtbar, nichts erfunden | Schlacht bricht ab |
+| C: Wird „+“ abgelehnt, drückt der Computer Done (kauft das Gewählte) | kleinste Abweichung, Ergebnis wie ein Mensch an dieser Stelle | Verhalten nicht aus dem Original belegt |
+| D: Die volle Kachel überspringen und die nächste passende wählen | kauft mehr | weicht stärker ab, eigene Regel |
+
+Empfehlung: **C**, mit `[APPROX]` und Test gegen die Probe für alle Fälle ohne Hängen.
 
 ## 8. Offen
 

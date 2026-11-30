@@ -29,7 +29,7 @@ public sealed class BattleRecords
     {
         ArgumentNullException.ThrowIfNull(setup);
         return new BattleRecords(setup.Players.Select(p => new BattlePlayer(new PlayerAccount(p.Number, p.Name), p.Control,
-            p.Intelligence, p.Team != 0 ? p.Team : p.Number)));
+            p.Intelligence, p.Team != 0 ? p.Team : p.Number) { Computer = p.Computer }));
     }
 
     /// <summary>Number of players (DS:47DA).</summary>
@@ -56,6 +56,11 @@ public sealed class BattleRecords
         _ = this[a];
         _ = this[b];
         (_records[a - 1], _records[b - 1]) = (_records[b - 1], _records[a - 1]);
+        // [ORIGINAL] O3:0000 calls U129:01BF for both records: the intelligence reads its new record.
+        if (_records[a - 1].Computer is { } ca)
+            ca.Player = a;
+        if (_records[b - 1].Computer is { } cb)
+            cb.Player = b;
     }
 
     /// <summary>
@@ -124,16 +129,20 @@ public sealed class BattleRecords
 
     /// <summary>
     /// Records that enter the shop after a game, in record order. [ORIGINAL] O3:0F1C–0F90 (BOMB.OVR 0x099A8): records
-    /// 1..N, money at least the cheapest price (<see cref="Shop.Visits"/>). [APPROX] Computer players (control 3) need
-    /// U129:018D and "Computers Can Buy" (O3:0F3B); computers follow in round 4, they never shop here.
+    /// 1..N, money at least the cheapest price (<see cref="Shop.Visits"/>); a computer (control 3) only with a decision
+    /// U129:018D ≠ 0 and "Computers Can Buy" (DS:E8BA, O3:0F3B–0F62; probe computer.py einkauf).
     /// </summary>
-    public IEnumerable<int> ShopVisits(ItemCatalog catalog)
+    /// <param name="computersCanBuy">Option "Computers Can Buy" (DS:E8BA).</param>
+    public IEnumerable<int> ShopVisits(ItemCatalog catalog, bool computersCanBuy = false)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         for (var number = 1; number <= Count; number++)
         {
             var record = this[number];
-            if (record.Control != PlayerControl.Computer && Shop.Visits(record.Account, catalog))
+            if (record.Control == PlayerControl.Computer
+                && (record.Computer is not { Decision: not 0 } || !computersCanBuy))
+                continue;
+            if (Shop.Visits(record.Account, catalog))
                 yield return number;
         }
     }

@@ -793,8 +793,9 @@ EINKAEUFE += [
     (2, {1: 4}, (1000000, 0), (0, 0), True, ()),                         # 30
     (2, {1: 1}, (1000000, 0), (0, 0), True, ()),                         # 31
 ]
-SHOP_LIMIT = 30_000_000     # a visit of a computer takes a few million steps; more means the loop of O3:11FE never ends
-EINKAUF_HEADER = "nr\tplayers\tcomputers\tscores\tspent\tcompubuy\tsets\tstatus\twaits\trandom_n\trandom_real\tscreen\tresult"
+SHOP_LIMIT = 15_000_000     # a visit of a computer takes a few million steps; more means the loop of O3:11FE never ends
+EINKAUF_HEADER = ("nr\tplayers\tcomputers\tscores\tspent\tcompubuy\tsets\tstatus\twaits\trandom_n\trandom_real\tscreen\tresult"
+                  "\tbefore")
 
 
 def run_einkauf(p, n, computers, scores, spent, compubuy, sets):
@@ -838,6 +839,7 @@ def run_einkauf(p, n, computers, scores, spent, compubuy, sets):
 
     m.int_hooks[0x16] = int16
     Ctx(p, m)
+    before = accounts(p, m, n)
     n0, r0 = s.counts["random_n"], s.counts["random_real"]
     status = "ok"
     try:
@@ -856,14 +858,19 @@ def run_einkauf(p, n, computers, scores, spent, compubuy, sets):
             if qty:
                 tiles.append("%d/%d:%d" % (group, kind, qty))
         status = "hang player %d pending %d selected %s" % (who, p.rds(m, 0x3FDA, 4, True), ",".join(tiles))
-    result = []
+    return {"status": status, "waits": waits, "random_n": s.counts["random_n"] - n0,
+            "random_real": s.counts["random_real"] - r0, "screen": sha(bytes(m.mem[0xA0000:0xA0000 + 64000])),
+            "before": before, "result": accounts(p, m, n)}
+
+
+def accounts(p, m, n):
+    """Per record "i:score/spent/stocks" (weapons 0..17, Herb, Vick, shield, inertia, repulser)."""
+    out = []
     for i in range(1, n + 1):
         r = read_record(p, m, i)
         sp = p.rds(m, feld.RECORD + feld.RECORD_SIZE * i + 0x17, 4, signed=True)
-        result.append("%d:%d/%d/%s" % (i, r["score"], sp, ",".join(str(r[k]) for k in STOCK_FIELDS)))
-    return {"status": status, "waits": waits, "random_n": s.counts["random_n"] - n0,
-            "random_real": s.counts["random_real"] - r0, "screen": sha(bytes(m.mem[0xA0000:0xA0000 + 64000])),
-            "result": " ".join(result)}
+        out.append("%d:%d/%d/%s" % (i, r["score"], sp, ",".join(str(r[k]) for k in STOCK_FIELDS)))
+    return " ".join(out)
 
 
 def cmd_einkauf(p, args):
@@ -874,14 +881,15 @@ def cmd_einkauf(p, args):
         rows.append("\t".join(str(v) for v in (
             i, n, " ".join("%d:%d" % kv for kv in sorted(computers.items())), ",".join(str(x) for x in scores),
             ",".join(str(x) for x in spent), int(compubuy), sets_text(sets), o["status"],
-            ",".join(str(w) for w in o["waits"]) or "-", o["random_n"], o["random_real"], o["screen"], o["result"])))
+            ",".join(str(w) for w in o["waits"]) or "-", o["random_n"], o["random_real"], o["screen"], o["result"],
+            o["before"])))
         print(rows[-1], flush=True)
     return write_tsv(args, "einkauf.tsv", EINKAUF_HEADER, rows)
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# csharp: C# test data (tests/BombRedone.Core.Tests/Computer/ComputerProbeData.cs) from the TSV files of init, befehl
-# and plan; values only (numbers the game computed), no bytes of the originals.
+# csharp: C# test data (tests/BombRedone.Core.Tests/Computer/ComputerProbeData.cs) from the TSV files of init, befehl,
+# plan and einkauf; values only (numbers the game computed), no bytes of the originals.
 
 def read_tsv(args, name):
     with open(os.path.join(args.root_out, name)) as f:
@@ -896,9 +904,10 @@ def cs(s):
 
 def cmd_csharp(p, args):
     out = ["namespace BombRedone.Core.Tests.Computer;", "", "/// <summary>",
-           "/// Generated from analyse/computer/init.tsv, befehl.tsv and plan.tsv (<c>python3 -I tools/reverse-engineering/computer.py",
-           "/// init</c>, <c>befehl</c>, <c>plan</c>, then <c>csharp</c>); the cases are listed with comments in INITS, BEFEHLE and",
-           "/// PLANS of that script. Numbers the game computed, no bytes of the originals.", "/// </summary>",
+           "/// Generated from analyse/computer/init.tsv, befehl.tsv, plan.tsv and einkauf.tsv (<c>python3 -I",
+           "/// tools/reverse-engineering/computer.py init</c>, <c>befehl</c>, <c>plan</c>, <c>einkauf</c>, then <c>csharp</c>); the",
+           "/// cases are listed with comments in INITS, BEFEHLE, PLANS and EINKAEUFE of that script. Numbers the game computed, no",
+           "/// bytes of the originals.", "/// </summary>",
            "internal static class ComputerProbeData", "{",
            "    /// <summary>nr, kind 1..7, seed, object after O2:0078 (kind,plan,power,angle,dir,weapon,0B,target,decision,player),",
            "    /// RandSeed after, Random calls.</summary>",
@@ -919,6 +928,13 @@ def cmd_csharp(p, args):
         out.append("        new(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)," % (
             r["nr"], cs(r["seed"]), r["players"], r["walls"], r["player"], cs(r["record_before"]), r["command"],
             cs(r["object"]), r["power_after"], cs(r["randseed"]), r["random_n"]))
+    out += ["    ];", "", "    /// <summary>nr, players, computers (player:decision), Computers Can Buy, status (ok or hang), accounts before and",
+            "    /// after O3:0E1F (i:score/spent/weapons 0..17,Herb,Vick,shield,inertia,repulser).</summary>",
+            "    public static readonly ComputerShoppingTests.ShopCase[] Shops =", "    ["]
+    for r in read_tsv(args, "einkauf.tsv"):
+        out.append("        new(%s, %s, %s, %s, %s, %s, %s)," % (
+            r["nr"], r["players"], cs(r["computers"]), "true" if r["compubuy"] == "1" else "false",
+            cs("hang" if r["status"].startswith("hang") else r["status"]), cs(r["before"]), cs(r["result"])))
     out += ["    ];", "}"]
     print("\n".join(out))
     return 0

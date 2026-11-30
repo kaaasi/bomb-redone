@@ -183,7 +183,7 @@ public sealed class DesktopGame : Game
         var records = BattleRecords.FromSetup(setup);
         RoundGame.InitializeRecords(records);
         var battle = new BattleSequence(records, Math.Max(1, cfg.GamesToPlay), options.TeamPlay, random, null,
-            ItemCatalog.Original);
+            ItemCatalog.Original, options.ComputersBuy);
         var teamNames = setup.Teams.ToDictionary(t => t.Number, t => t.Name);
 
         IScreen? PlayRound(Func<int, IScreen?> complete)
