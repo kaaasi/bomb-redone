@@ -20,7 +20,7 @@ public sealed class ShopOffer
 /// original: <c>DS:3FE2</c> money spent (copy of record +17h, written back only on Done, O3:23C5), <c>DS:3FDA</c> money
 /// of the selected but not yet bought bundles, tile records at <c>DS:3BF8 + 32 × n</c> (n = 1..count). There is no
 /// selling: "-" only deselects a bundle selected before (BOMB.DOC "BUYING EQUIPMENT").
-/// The computer players' decisions (U129:018D, option "Computers Can Buy") are not part of this class.
+/// The computer players' decisions (U129:018D, option "Computers Can Buy") are in Core/Computer/ComputerShopping.
 /// </remarks>
 public sealed class Shop
 {
@@ -42,6 +42,9 @@ public sealed class Shop
     }
 
     public PlayerAccount Account { get; }
+
+    /// <summary>Items of the shop (the computer players read amounts of it, Core/Computer/ComputerShopping).</summary>
+    public ItemCatalog Catalog => _catalog;
 
     /// <summary>Offered items in tile order (weapons, guidance, defenses); rebuilt after each purchase.</summary>
     public IReadOnlyList<ShopOffer> Offers => _offers;
@@ -80,7 +83,7 @@ public sealed class Shop
     /// <summary>
     /// Whether a player gets the shop after a game: money at least the cheapest price. [ORIGINAL] O3:0F65..0F90
     /// (BOMB.OVR 0x099F1): <c>score − spent &lt; minimum</c> skips the player. Computer players additionally need
-    /// U129:018D and "Computers Can Buy" (O3:0F3B, not modelled here).
+    /// U129:018D and "Computers Can Buy" (O3:0F3B, <see cref="Battle.BattleRecords.ShopVisits"/>).
     /// </summary>
     public static bool Visits(PlayerAccount account, ItemCatalog catalog) => account.Money >= MinimumPrice(catalog);
 

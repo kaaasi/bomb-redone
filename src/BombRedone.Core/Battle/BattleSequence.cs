@@ -1,5 +1,7 @@
+using BombRedone.Core.Computer;
 using BombRedone.Core.Economy;
 using BombRedone.Core.Numerics;
+using BombRedone.Core.Setup;
 
 namespace BombRedone.Core.Battle;
 
@@ -53,8 +55,9 @@ public readonly record struct BattleStep(BattleStepKind Kind, int Game, int Reco
 /// [ORIGINAL] Per game: shuffle O3:2417, round O4[0], team bonus (DS:47E0 ≠ 0), rating O3:5AEF (sorts the records), team
 /// rating O3:6696 with Team Play, shop O3:0E1F for records 1..N except after the last game, wipe, DS:47E2 + 1. The probe
 /// (tools/reverse-engineering/folge.py, kind "battle") shows no Random call between two shuffles for human players.
-/// [APPROX] Autosave O3:3B54 and the dialog "SAVE GAME" O3:46DE are not modelled (saving follows in round 4); computer
-/// players never shop (round 4); a loaded game (DS:4817) is not supported.
+/// Computer players shop by themselves (<see cref="ComputerShopping"/>, option <see cref="ComputersCanBuy"/>).
+/// [APPROX] Autosave O3:3B54 and the dialog "SAVE GAME" O3:46DE are not modelled (saving follows in round 4); a loaded
+/// game (DS:4817) is not supported.
 /// </remarks>
 public sealed class BattleSequence
 {
@@ -68,8 +71,9 @@ public sealed class BattleSequence
     /// <param name="random">The one random generator of the game (RandSeed).</param>
     /// <param name="round">The round O4[0]; null: the caller plays it at <see cref="BattleStepKind.Round"/>.</param>
     /// <param name="catalog">Items of the shop (for <see cref="BattleRecords.ShopVisits"/>).</param>
+    /// <param name="computersCanBuy">Option "Computers Can Buy" (DS:E8BA).</param>
     public BattleSequence(BattleRecords records, int games, bool teamPlay, TurboPascalRandom random, IBattleRound? round,
-        ItemCatalog catalog)
+        ItemCatalog catalog, bool computersCanBuy = false)
     {
         ArgumentNullException.ThrowIfNull(records);
         ArgumentNullException.ThrowIfNull(random);
@@ -81,8 +85,12 @@ public sealed class BattleSequence
         _random = random;
         _round = round;
         _catalog = catalog;
+        ComputersCanBuy = computersCanBuy;
         Game = 1;
     }
+
+    /// <summary>Option "Computers Can Buy" (DS:E8BA).</summary>
+    public bool ComputersCanBuy { get; }
 
     public BattleRecords Records { get; }
 
@@ -164,14 +172,22 @@ public sealed class BattleSequence
         return new BattleStep(BattleStepKind.Rating, Game);
     }
 
-    /// <summary>[ORIGINAL] O3:79A5: no shop after the last game; O3:0F1C: records after <paramref name="record"/>.</summary>
+    /// <summary>
+    /// [ORIGINAL] O3:79A5: no shop after the last game; O3:0F1C: records after <paramref name="record"/>. A computer shops
+    /// here at once without a step of its own (Core/Computer/ComputerShopping; the original draws the shop screen for it
+    /// without waiting).
+    /// </summary>
     private BattleStep ShopAfter(int record)
     {
         if (Game != Games)
         {
-            var next = Records.ShopVisits(_catalog).FirstOrDefault(n => n > record);
-            if (next != 0)
-                return new BattleStep(BattleStepKind.Shop, Game, next);
+            foreach (var next in Records.ShopVisits(_catalog, ComputersCanBuy).Where(n => n > record))
+            {
+                var player = Records[next];
+                if (player.Control != PlayerControl.Computer)
+                    return new BattleStep(BattleStepKind.Shop, Game, next);
+                ComputerShopping.Visit(new Shop(player.Account, _catalog), player.Computer!.Decision);
+            }
         }
 
         return new BattleStep(BattleStepKind.Wipe, Game);

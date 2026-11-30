@@ -354,19 +354,20 @@ public class PlayerSelectScreenTests
     [Fact]
     public void StartResolvesRandomComputersWithTheGivenGenerator()
     {
-        var calls = 0;
+        var calls = new List<int>();
         var h = new Harness(random: n =>
         {
-            Assert.Equal(7, n);
-            calls++;
-            return 4;
+            calls.Add(n);
+            return n == 7 ? 4 : 0;
         });
         h.Press(BiosKey.Right, BiosKey.Char('c'), BiosKey.Escape);
-        Assert.Equal(0, calls);
+        Assert.Empty(calls);
         h.Press(BiosKey.Char('S'));
-        Assert.Equal(1, calls);
+        // Random(7) for the name, then Random(4) of the init of the intelligence (O2:0078).
+        Assert.Equal([7, 4], calls);
         Assert.Equal("Windless Wit", h.Setup!.Players[1].Name);
         Assert.Equal(5, h.Setup.Players[1].Intelligence);
+        Assert.Equal(1, h.Setup.Players[1].Computer!.Decision);
     }
 
     [Fact]

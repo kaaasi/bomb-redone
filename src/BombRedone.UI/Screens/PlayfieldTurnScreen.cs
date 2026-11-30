@@ -16,8 +16,9 @@ namespace BombRedone.UI.Screens;
 /// <remarks>
 /// [APPROX] Until spur runde: no death and no end of the round (a tank with energy 0 counts as out, below two tanks the
 /// next round starts); weapons that Core/Shot cannot fire yet (laser, rollers, sonic, MIRV split, repulser in the field)
-/// skip the shot; the stock goes down by one per shot here (O4:01B7, later in Core/Shot); computer players fire at once
-/// (round 4); stocks start like a new record (no shop yet); no sound (the host passes <see cref="TurnSettings.Sound"/> false).
+/// skip the shot; the stock goes down by one per shot here (O4:01B7, later in Core/Shot); computer players need their
+/// intelligence on the record (<see cref="TurnPlayer.Computer"/>); stocks start like a new record (no shop yet); no sound
+/// (the host passes <see cref="TurnSettings.Sound"/> false).
 /// </remarks>
 public sealed class PlayfieldTurnScreen : IScreen
 {
@@ -55,7 +56,7 @@ public sealed class PlayfieldTurnScreen : IScreen
         _timing = timing;
         _nextRound = nextRound;
         var input = new TurnInput { MousePresent = true };
-        _session = new TurnSession(playfield.Field, players, input, turn, view);
+        _session = new TurnSession(playfield.Field, players, input, turn, view, random);
         _driver = new PlayfieldTurnDriver(_session, input, heldKeys);
         _player = startPlayer;
         _pass = pass;
@@ -92,8 +93,8 @@ public sealed class PlayfieldTurnScreen : IScreen
         if (!(tank.Weapon is TurnPlayer.Laser or TurnPlayer.Mirv || Impact.IsSupported(tank.Weapon)))
             return NextTurn();
 
-        // [ORIGINAL] O4:4977–49C8: MIRV with the choice of its dialog. [APPROX] Computer players fire at once without the
-        // dialog until the game flow (spur runde) and use the defaults of WeaponShot.
+        // [ORIGINAL] O4:4977–49C8: MIRV with the choice of its dialog; a computer gets pattern 0 and detonation 0 without
+        // the loops of the dialog (O4:15A3, O4:18CF).
         var (pattern, detonation) = _driver.MirvChoice is { } choice
             ? ((MirvPattern)choice.Pattern, (MirvDetonation)choice.Detonation)
             : (MirvPattern.Random, MirvDetonation.Impact);

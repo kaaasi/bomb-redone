@@ -18,7 +18,8 @@ public sealed record RoundSetup(Playfield Field, Wind Wind, StartPlayer Start);
 /// start player (+72h, R4) move with the player and are kept for the whole battle (issue #111): +72h is set to 0 only with
 /// new records (O2:0216, BOMB.OVR 0x007FE; O2:3D49, BOMB.OVR 0x04331) and only incremented at O4:4766 (BOMB.OVR 0x1546B,
 /// <c>inc word [di+40A0h]</c>); the only other accesses to DS:40A0h + 74h · n in BOMB.OVR are the reads of O4:4732–473F
-/// (0x15437, 0x15444) (#140). [APPROX] The random calls between two rounds (computer players) are missing until round 4.
+/// (0x15437, 0x15444) (#140). Between two rounds there is no Random call besides the shuffle, with computer players too
+/// (probe computer.py folge, docs/analyse/computer.md section 6): computers draw only while they plan in their turns.
 /// </remarks>
 public sealed class RoundSequence
 {

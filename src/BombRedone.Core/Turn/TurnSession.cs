@@ -1,4 +1,6 @@
+using BombRedone.Core.Computer;
 using BombRedone.Core.Graphics;
+using BombRedone.Core.Numerics;
 using BombRedone.Core.Setup;
 using PlayfieldModel = BombRedone.Core.Playfield.Playfield;
 
@@ -21,8 +23,12 @@ public sealed class TurnSession
     private bool _biosMode;
 
     /// <param name="players">Records 1..N (index 0 = player 1), on the tanks of <paramref name="field"/>.</param>
+    /// <param name="random">
+    /// The random generator of the game (RandSeed); needed only for computer players, whose planning draws Random
+    /// (<see cref="TurnPlayer.Computer"/>).
+    /// </param>
     public TurnSession(PlayfieldModel field, IReadOnlyList<TurnPlayer> players, TurnInput input, TurnSettings settings,
-        ITurnView? view = null)
+        ITurnView? view = null, TurboPascalRandom? random = null)
     {
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(players);
@@ -33,7 +39,10 @@ public sealed class TurnSession
         Input = input;
         _settings = settings;
         _view = view ?? NullTurnView.Instance;
+        _random = random;
     }
+
+    private readonly TurboPascalRandom? _random;
 
     public TurnInput Input { get; }
 
@@ -56,6 +65,12 @@ public sealed class TurnSession
     private int PlayerCount => _players.Count;
 
     private TurnPlayer Player(int number) => _players[number - 1];
+
+    private static Intelligence Intelligence(TurnPlayer p) => p.Computer
+        ?? throw new InvalidOperationException($"Player {p.Number} is a computer without an intelligence (O2:0078).");
+
+    private ComputerContext ComputerContext() => new(_players.Select(q => q.Tank).ToList(), _field.Wall,
+        _random ?? throw new InvalidOperationException("A turn of a computer player needs the random generator of the game."));
 
     /// <summary>
     /// Turn start Z1. [ORIGINAL] O4:479A–4958 (BOMB.OVR 0x1549F–0x1565D): tank U431:07BA, +5Eh + 1, +70h + 1; a weapon
@@ -536,7 +551,11 @@ public sealed class TurnSession
         }
 
         if (control == PlayerControl.Computer)
-            throw new NotSupportedException("Computer players come with round 4 (docs/analyse/runde.md section 6.5).");
+        {
+            // [ORIGINAL] O7:158D–15A7: virtual method +4 of the intelligence DS:3BE8 + 4i; O7:15AA: no Delay(TS) after it.
+            result(Intelligence(p).NextCommand(ComputerContext()));
+            yield break;
+        }
 
         yield return TurnWait.Delay(_settings.Delay);
         result(command);
@@ -716,9 +735,10 @@ public sealed class TurnSession
             }
             while (!done);
         }
-        else
+        else if (control == PlayerControl.Computer)
         {
-            throw new NotSupportedException("Computer players come with round 4 (0129:01A6).");
+            // [ORIGINAL] O9:0D8F–0DB0: U129:01A6 gives the target +0Ch, no bar is shown.
+            shooter.Tank.GuidanceTarget = Intelligence(shooter).Target;
         }
 
         _view.CloseTargetBar();

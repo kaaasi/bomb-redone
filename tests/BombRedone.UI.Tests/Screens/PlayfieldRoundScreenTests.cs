@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using BombRedone.Core.Battle;
+using BombRedone.Core.Computer;
 using BombRedone.Core.Economy;
 using BombRedone.Core.Numerics;
 using BombRedone.Core.Playfield;
@@ -28,8 +29,12 @@ public sealed class PlayfieldRoundScreenTests
 
     private static RoundGame Game(TurboPascalRandom random)
     {
+        // Two Mr. Stupid (Core/Computer) with nukes: they plan and aim themselves.
         var records = new BattleRecords(Enumerable.Range(1, 2).Select(i =>
-            new BattlePlayer(new PlayerAccount(i, PlayerSlot.DefaultName(i)), PlayerControl.Computer, null, i)));
+            new BattlePlayer(new PlayerAccount(i, PlayerSlot.DefaultName(i)), PlayerControl.Computer, 1, i)
+            {
+                Computer = new MrStupid(i, new TurboPascalRandom(0)),
+            }));
         RoundGame.InitializeRecords(records);
         foreach (var r in records.InOrder)
         {
@@ -37,10 +42,7 @@ public sealed class PlayfieldRoundScreenTests
             r.Weapon = Nuke;
         }
 
-        var game = RoundGame.Prepare(records, new PlayfieldOptions(2, Wind: 2), random);
-        foreach (var p in game.Players)
-            p.Tank.Aim(90, 50);  // a nuke straight up comes down on the shooter
-        return game;
+        return RoundGame.Prepare(records, new PlayfieldOptions(2, Wind: 2), random);
     }
 
     private static string Sha(ReadOnlySpan<byte> bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
@@ -100,9 +102,16 @@ public sealed class PlayfieldRoundScreenTests
 
         var coreRandom = new TurboPascalRandom(0x12345678);
         var core = Game(coreRandom);
-        var session = new TurnSession(core.Field, core.Players, new TurnInput(), new TurnSettings());
+        var session = new TurnSession(core.Field, core.Players, new TurnInput(), new TurnSettings(), null, coreRandom);
         var round = new RoundPlay(core.Field, core.Players, session, settings, coreRandom, core.Start);
-        var points = round.Play(_ => new TurnOutcome()).ToList();
+        var points = round.Play(p =>
+        {
+            foreach (var _ in session.Play(p.Number, PlayerControl.Computer))
+            {
+            }
+
+            return new TurnOutcome();
+        }).ToList();
 
         Assert.Null(current);
         Assert.True(playedBack);

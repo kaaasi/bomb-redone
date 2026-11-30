@@ -88,7 +88,10 @@ public sealed class RoundGame
             tank.Hits = r.Hits;
             tank.Kills = r.Kills;
             tank.RoundSum = r.RoundSum;
-            players.Add(new TurnPlayer(tank, r.Name) { Turns = r.Turns, Spent = r.Account.Spent, Wins = r.Account.Wins });
+            players.Add(new TurnPlayer(tank, r.Name)
+            {
+                Turns = r.Turns, Spent = r.Account.Spent, Wins = r.Account.Wins, Computer = r.Computer,
+            });
         }
 
         return new RoundGame(records, field, wind, start, players);

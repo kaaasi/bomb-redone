@@ -15,8 +15,9 @@ namespace BombRedone.UI.Screens;
 /// <c>roundOver</c>.
 /// </summary>
 /// <remarks>
-/// [APPROX] Computer players fire at once with the angle and power they have (round 4); no sound output. The flight has no
-/// delay in the original (speed of the machine), here 15 ms per frame (<see cref="ShotTiming"/>).
+/// Computer players play their turn with their intelligence (<see cref="TurnPlayer.Computer"/>, Core/Computer).
+/// [APPROX] No sound output. The flight has no delay in the original (speed of the machine), here 15 ms per frame
+/// (<see cref="ShotTiming"/>).
 /// </remarks>
 public sealed class PlayfieldRoundScreen : IScreen
 {
@@ -56,7 +57,7 @@ public sealed class PlayfieldRoundScreen : IScreen
         _timing = timing;
         _roundOver = roundOver;
         var input = new TurnInput { MousePresent = true };
-        var session = new TurnSession(playfield.Field, players, input, turn, view);
+        var session = new TurnSession(playfield.Field, players, input, turn, view, random);
         _driver = new PlayfieldTurnDriver(session, input, heldKeys);
         _round = new RoundPlay(playfield.Field, players, session, settings with { Frame = Capture }, random, start);
         _steps = _round.Steps().GetEnumerator();

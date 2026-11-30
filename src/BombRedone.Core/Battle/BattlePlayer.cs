@@ -35,6 +35,12 @@ public sealed class BattlePlayer
 
     public int? Intelligence { get; }
 
+    /// <summary>
+    /// The object of the intelligence (DS:3BE8 + 4i); null if none is installed. It moves with the record, the swap writes
+    /// the new record number into it (Self+10h).
+    /// </summary>
+    public Computer.Intelligence? Computer { get; init; }
+
     /// <summary>Team word +66h.</summary>
     public int Team { get; }
 

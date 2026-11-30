@@ -117,3 +117,10 @@ Windless Wit, Twanger, Wind Master (Vorschlag: Wurfbahn/Schussprotokoll gegenüb
 ### Status computer-grund
 
 - 30.11.2026: geplant, nicht gestartet.
+- 30.11.2026: gestartet (Claude Code, geplanter Lauf), Branch `paket/computer-grund` von `main` `a34b57c`; Teil 1 (Probe) in Arbeit.
+- 30.11.2026: Teil 1 fertig: Probe `tools/reverse-engineering/computer.py`, Ergebnis [analyse/computer.md](analyse/computer.md); Befund: Einkauf der Computer hängt bei viel Geld (§7, Entscheidung für Teil 3 offen).
+- 30.11.2026: Teil 2 fertig: `Core/Computer` (Intelligenz mit Init und `01D0`, Mr. Stupid, Hilfsobjekt-Mechanik synthetisch, übrige Arten `NotSupportedException`), Anlegen in `PlayerRoster.Start` mit `Random(4)`; Tests gegen die Probe (`init`, `befehl`, `plan`).
+- 30.11.2026: Teil 3 fertig: Einkauf der Computer (`ComputerShopping`, `ShopVisits` mit „Computers Can Buy“, Einkauf in `BattleSequence` ohne eigenen Schritt), kein Zufall zwischen den Runden (Probe `folge`); Hängen bei viel Geld als `InvalidOperationException` gemeldet – **Entscheidung Nutzer** (Vorlage [analyse/computer.md](analyse/computer.md) §7).
+- 30.11.2026: Teil 4 fertig: Computerzweig in `TurnSession` (Befehl der Intelligenz ohne `Delay(TS)`, Ziel `0129:01A6`, MIRV ohne Dialog), Intelligenz über `RoundGame` an `TurnPlayer`; Probe-Tests bitgleich: 16 Computerzüge, 7 ganze Runden, 4 Folgen von zwei Spielen (Runde, Wertung, Einkauf, Mischen, Runde).
+- 30.11.2026: Teil 5 fertig: `PlayfieldTurnDriver` spielt den Computerzug (ein Befehl je Bild, `[APPROX]`), MIRV der Computer ohne Dialog (`[ORIGINAL]` `O4:15A3`/`18CF`), `[APPROX]` zu Computern in `PlayfieldRoundScreen`/`PlayfieldTurnScreen` entfernt; Schlacht Mensch gegen Mr. Stupid bis zum Endergebnis (Test ohne Bildschirme). Spur fertig – Review.
+- 30.11.2026: Fixlauf: R4-D5 = C umgesetzt (wirkt „+“ nicht mehr, drückt der Computer Done; `[APPROX]`, statt `InvalidOperationException`), Tests der `hang`-Fälle gegen den Stand der Probe; P3-1 (#218) mit Probe-Fällen 32/33. Nachprüfung durch die Leitstelle.

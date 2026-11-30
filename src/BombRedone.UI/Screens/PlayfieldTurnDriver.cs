@@ -39,14 +39,18 @@ internal sealed class PlayfieldTurnDriver
     /// <summary>The MIRV choice of the dialog of this turn, if it ran.</summary>
     public (int Pattern, int Detonation)? MirvChoice => _mirvDone ? _session.MirvChoice : null;
 
-    /// <summary>Starts the turn of <paramref name="player"/> (after Z1); a computer fires at once (no computers yet).</summary>
+    /// <summary>
+    /// Starts the turn of <paramref name="player"/> (after Z1). A computer runs the same turn: its intelligence gives one
+    /// command per poll without Delay(TS) (O7:15AA), so the driver shows one command per frame like a busy loop.
+    /// [APPROX] The original runs those commands as fast as the machine; one per frame keeps the barrel movement visible.
+    /// </summary>
     public void Start(int player, PlayerControl control, TurnPlayer record)
     {
         _player = player;
         _control = control;
         _mirvDone = false;
         _release = null;
-        _turn = control == PlayerControl.Computer ? null : _session.Play(player, control).GetEnumerator();
+        _turn = _session.Play(player, control).GetEnumerator();
         _record = record;
     }
 
@@ -126,7 +130,8 @@ internal sealed class PlayfieldTurnDriver
         if (_turn is not null)
             return false;
 
-        if (_record?.Tank.Weapon == TurnPlayer.Mirv && !_mirvDone && _control != PlayerControl.Computer)
+        // [ORIGINAL] O4:13D4: for a computer the dialog skips its loops (O4:15B4, O4:18DE): pattern 0, detonation 0.
+        if (_record?.Tank.Weapon == TurnPlayer.Mirv && !_mirvDone)
         {
             _mirvDone = true;
             _turn = _session.MirvSetup(_player, _control).GetEnumerator();
