@@ -117,3 +117,4 @@ Windless Wit, Twanger, Wind Master (Vorschlag: Wurfbahn/Schussprotokoll gegenüb
 ### Status computer-grund
 
 - 30.11.2026: geplant, nicht gestartet.
+- 30.11.2026: gestartet (Claude Code, geplanter Lauf), Branch `paket/computer-grund` von `main` `a34b57c`; Teil 1 (Probe) in Arbeit.
