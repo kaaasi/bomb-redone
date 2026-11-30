@@ -102,7 +102,7 @@ Empfehlung: **D**.
 ### Welle 2 (nach Merge von `computer-grund`, eigenes Go; Vorlage Leitstelle 30.11.2026)
 
 Grundlage: [analyse/computer.md](analyse/computer.md) (Probe `computer.py`, §8 offen), `runde.md` §6.5/§6.6. Abhängigkeiten der Arten: Lob & Shoot
-plant mit Hilfsobjekt Rifleman (Wand 1–3) bzw. Lobber, Wind Master ohne Wand 1–3 mit Hilfsobjekt Rifleman.
+plant mit Hilfsobjekt Rifleman (Wand 1–3) bzw. Lobber, Twanger (`0129:2200`) ohne Wand 1–3 mit Hilfsobjekt Rifleman (nach R4-D7).
 
 **R4-D6 – Zuschnitt der übrigen sechs Arten – entschieden: A (Nutzer 30.11.2026).** Problem: R4-D3 = A sieht zwei parallele Spuren vor; Lob & Shoot braucht
 Lobber **und** Rifleman, die Arten zeichnen ins Bild (Kreis/Kreuze, Sichtlinien, Zielkreuz).
@@ -117,23 +117,22 @@ Lobber **und** Rifleman, die Arten zeichnen ins Bild (Kreis/Kreuze, Sichtlinien,
 Empfehlung: **A**.
 
 **R4-D7 – Twanger/Wind Master vertauscht – entschieden: A (Nutzer 30.11.2026).** Die Probe beider Spuren belegt: `0129:2200`
-(Twanger) plant mit Sichtlinien und Hilfsobjekt Rifleman, `0129:1B60` (Wind Master) mit der Wurfgleichung samt Wind (`computer.md`
-§9.4/§10.5; Optionen A Tausch, B Twanger wartet auf Rifleman, C eigener Rifleman-Anteil, D dritte Spur). **Tausch:** Wind Master zu
-`computer-wurf`, Twanger zu `computer-sicht`; die Inhalte unten zu Twanger und Wind Master gelten mit getauschter Art (Datei `WindMaster.cs`
-in `computer-wurf`, `Twanger.cs` in `computer-sicht`).
+(Twanger) plant mit Sichtlinien und Hilfsobjekt Rifleman (Text C9 in `runde.md` §6.5), `0129:1B60` (Wind Master) mit der
+Wurfgleichung samt Wind (Text C8); Optionen in `computer.md` §9.4/§10.5. **Tausch:** Wind Master zu `computer-wurf`, Twanger zu
+`computer-sicht`; in den Spurabschnitten unten eingearbeitet.
 
 #### Spur `computer-wurf` – Lobber, Windless Wit, Wind Master (R4-D7)
 
 - **Inhalt:** Lobber (C4: Ziel +0Ch, Zielwahl Schüsse 1/2 und ab 3 über das Schussprotokoll `DS:4A80`, Interpolation, Begrenzung
   `12CE:0AB8` – auflösen oder `[APPROX]` mit Beleg der Suche, Kreis um das Ziel und Kreuze, Wiederherstellen aus `DS:E5BC`); Windless
-  Wit (C7: Zielwahl, Zielkreuz, bis 41 Versuche, Tabelle `0B25:00BD`); Twanger (C8; Twanger = `2192`/`2200`, Wind Master = `1B12`/`1B60`, `runde.md` §6.5/`ComputerKind.cs`; Text von C8 gegen die
-  Disassembly von `2200` prüfen). Schussprotokoll über Runden (`computer.md` §8: im Original nicht geleert) gegen die Probe. P3-2 (#219, Ziel
+  Wit (C7: Zielwahl, Zielkreuz, bis 41 Versuche, Tabelle `0B25:00BD`); Wind Master (`1B12`/`1B60`, Text C8 in `runde.md` §6.5: Winkel `Random(180)`, Wurfgleichung mit halber Schwerkraft und
+  halbem Wind, Kraft auf ±32767 begrenzt; `computer.md` §9.4). Schussprotokoll über Runden (`computer.md` §8: im Original nicht geleert) gegen die Probe. P3-2 (#219, Ziel
   `0129:01A6`) mit dem Lobber abdecken (`Fixes #219`).
 - **Grundlagen für Welle 2 (nur diese Spur, zuerst in Teil 1/2):** Zugang der Arten zu Schussprotokoll (`Core/Round` `ShotLog`), Wind,
   Gelände/Puffer über `ComputerContext`; Weg der Zeichenbefehle aus `Core` ins Bild (z. B. Zeichenereignisse am Kontext, `Core` kennt
   `UI` nicht) bis `PlayfieldTurnDriver`; Probe `computer.py` je Art erweiterbar machen (Zielmethode je Art statt `U129_STUPID_PLAN`,
   Generator mit Ausgabepfad je Spur). `computer-sicht` nutzt das und erweitert es nur.
-- **Teile:** 1. Probe (Grundlagen oben, Erweiterung für diese drei Arten, Abschnitt in `computer.md`); 2. Lobber samt Zeichenweg; 3. Windless Wit, Twanger;
+- **Teile:** 1. Probe (Grundlagen oben, Erweiterung für diese drei Arten, Abschnitt in `computer.md`); 2. Lobber samt Zeichenweg; 3. Windless Wit, Wind Master;
   4. Bild (Kreis, Kreuze, Zielkreuz) und ganze Runden mit diesen Arten.
 - **Abnahme:** Planung und Befehlsfolgen je Art bitgleich zur Probe samt `RandSeed` (alle Wandarten, mit/ohne Wind, Bestände,
   Lobber über mindestens drei Schüsse einer Runde und über zwei Runden); Zeichnen und Wiederherstellen pixelgleich zur Probe
@@ -142,20 +141,20 @@ in `computer-wurf`, `Twanger.cs` in `computer-sicht`).
 #### Spur `computer-sicht` – Rifleman, Twanger, Lob & Shoot (R4-D7)
 
 - **Inhalt:** Rifleman (C5: Wert je Spieler, Sichtlinie in Farbe i + 19 zeichnen und löschen, Winkel über `ArcTan`, Waffenwahl
-  2..4/Laser); Wind Master (C9: Sichtlinien mit Spiegelung `0129:2300`–`2D00` – auflösen, `runde.md` §6.6 –, Schuss über die Decke,
-  ohne Wand 1–3 Hilfsobjekt Rifleman; Text von C9 gegen die Disassembly von `1B60` prüfen); Lob & Shoot (C6: Hilfsobjekt Rifleman bzw. Lobber, Kopie und Rückkopie jetzt gegen die Probe,
+  2..4/Laser); Twanger (`2192`/`2200`, Text C9 in `runde.md` §6.5: Sichtlinien mit Spiegelung `0129:2300`–`2D00` – auflösen,
+  `runde.md` §6.6 –, Schuss über die Decke, ohne Wand 1–3 Hilfsobjekt Rifleman; `computer.md` §10.4/§10.5); Lob & Shoot (C6: Hilfsobjekt Rifleman bzw. Lobber, Kopie und Rückkopie jetzt gegen die Probe,
   `[APPROX]` der Hilfsobjekt-Mechanik aus R4-D4 auflösen).
-- **Teile:** 1. Probe (Erweiterung für diese drei Arten, Abschnitt in `computer.md`); 2. Rifleman; 3. Wind Master; 4. Bild
+- **Teile:** 1. Probe (Erweiterung für diese drei Arten, Abschnitt in `computer.md`); 2. Rifleman; 3. Twanger; 4. Bild
   (Sichtlinien) und ganze Runden; 5. Lob & Shoot – erst nach Merge von `computer-wurf` auf `main` rebasen; ist `computer-wurf` nicht
   gemergt, Teil blockiert (`spur-wartet`, Grund in der Übergabe).
 - **Abnahme:** wie `computer-wurf` je Art; Sichtlinien zeichnen/löschen pixelgleich zur Probe; Hilfsobjekt (Init `Random(4)`, Kopie,
-  Rückkopie) gegen die Probe für Lob & Shoot und Wind Master.
+  Rückkopie) gegen die Probe für Lob & Shoot und Twanger.
 
 **Beide Spuren:**
 
 - **Branch / Base:** `paket/computer-wurf` bzw. `paket/computer-sicht` von `main` nach Merge dieses Plans.
-- **Dateien:** je Art eigene Datei in `src/BombRedone.Core/Computer/` (`Lobber.cs`, `WindlessWit.cs`, `Twanger.cs` bzw. `Rifleman.cs`,
-  `WindMaster.cs`, `LobAndShoot.cs`); eigene Tests in `tests/BombRedone.Core.Tests/Computer/` und `tests/BombRedone.UI.Tests/Screens/`
+- **Dateien:** je Art eigene Datei in `src/BombRedone.Core/Computer/` (`computer-wurf`: `Lobber.cs`, `WindlessWit.cs`, `WindMaster.cs`;
+  `computer-sicht`: `Rifleman.cs`, `Twanger.cs`, `LobAndShoot.cs`); eigene Tests in `tests/BombRedone.Core.Tests/Computer/` und `tests/BombRedone.UI.Tests/Screens/`
   (Präfix der Art bzw. `ComputerWurf*`/`ComputerSicht*`, `PlayfieldComputerWurf*`/`PlayfieldComputerSicht*`); eigene generierte
   Testdaten `ComputerWurfProbeData.cs` bzw. `ComputerSichtProbeData.cs` (die bestehenden `ComputerProbeData.cs`/`ComputerRoundProbeData.cs`
   bleiben unverändert, außer `computer-wurf` muss sie wegen der Grundlagen neu erzeugen); Probe-Befehle je Art in
