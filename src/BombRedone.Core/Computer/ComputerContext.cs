@@ -7,9 +7,10 @@ namespace BombRedone.Core.Computer;
 
 /// <summary>
 /// What an intelligence reads while it plans: the player records 1..N (DS:402E + 74h · n), the wall of the round
-/// (DS:47EC), the random generator (RandSeed) and the shot log (DS:4A80). What it draws on the screen while it plans is
-/// collected in <see cref="Drawings"/> (Core does not know the screen; the view replays them, see
-/// <see cref="ComputerCanvas"/>).
+/// (DS:47EC), the random generator (RandSeed), the shot log (DS:4A80), the wind (DS:E8A2) and, for the sight lines of
+/// Rifleman and Twanger, the screen A000:0 as palette indices (<see cref="Screen"/>; they read it and restore it). The
+/// circle, crosses and target crosses of Lobber, Windless Wit and Wind Master are collected in <see cref="Drawings"/> instead; the
+/// view replays them on its own screen (<see cref="ComputerCanvas"/>).
 /// </summary>
 public sealed class ComputerContext
 {

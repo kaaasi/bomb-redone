@@ -183,7 +183,9 @@ public abstract class Intelligence
     /// <remarks>
     /// The original uses Rifleman and Lobber as helpers (<see cref="LobAndShoot"/>, <see cref="Twanger"/>, compared with
     /// the probe computer_sicht.py runde); this general form takes any kind. The table object is the owner itself (the
-    /// game installs each intelligence there, O2:0078).
+    /// game installs each intelligence there, O2:0078). Test aid: the game does not call it, Lob &amp; Shoot and Twanger
+    /// call <see cref="PlanThrough"/> themselves to keep the helper (its command and sight lines); the tests of the
+    /// helper mechanism (IntelligenceTests) use this form with any helper kind (#239).
     /// </remarks>
     public TurnCommand PlanWithHelper(ComputerKind helperKind, ComputerContext context)
     {
