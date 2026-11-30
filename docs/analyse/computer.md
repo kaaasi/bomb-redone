@@ -176,9 +176,10 @@ Spur `computer-wurf`, Runde 4 Welle 2, Teil 1 (Stand 30.11.2026, Claude Opus 5.5
 | `python3 -I tools/reverse-engineering/computer_wurf.py befunde` | SHA-256 von `0129:06A8–0E9C` (Lobber), `0129:1612–1B12` (Windless Wit), `0129:2192–2F4D` (Twanger), `0129:1B12–2192` (Wind Master), `0CC8:017D–0351` (Ellipse ohne Viewport), `0B25:00BD–00F4` (Tan in Grad), `12CE:0AB8–0B26` (LongInt-Division); 7/7 ok |
 | `… plan` | Zielmethode der Art einmal je Fall (Sätze, Schussprotokoll, Objekt, Wand, Wind, `RandSeed` vorgegeben): Befehl, Objekt beim Eintritt in `01D0` (Plan vor den Kürzungen) und danach, Satz (+5Eh), `RandSeed`, Zahl der `Random(n)`/`Random:Real`, Zeichenaufrufe, Viewport-Kopie `DS:E8FA` → `plan.tsv` (88: Lobber 0–44, Windless Wit 45–62, Twanger 63–66, Wind Master 67–87) |
 | `… zug` | ein Computerzug wie `computer.py zug` mit diesen Arten → `zug.tsv` (14; Fall 10 mit Lenkung Herb für #219, 11–13 Wind Master) |
-| `… runde [--jobs N]`, `… folge [--jobs N]` | ganze Runden bzw. zwei Spiele wie `computer.py` mit diesen Arten → `runde.tsv`/`.json` (11; 9–10 mit Wind Master), `folge.tsv`/`.json` (3; 2 mit Wind Master) |
+| `… runde [--jobs N]`, `… folge [--jobs N]` | ganze Runden bzw. zwei Spiele wie `computer.py` mit diesen Arten → `runde.tsv`/`.json` (12; 9–10 mit Wind Master, 11 Lobber mit Herb für #219), `folge.tsv`/`.json` (3; 2 mit Wind Master) |
 | `… all [--jobs N]` | alles nacheinander |
 | `… csharp` | Testdaten `ComputerWurfProbeData.cs` aus `plan.tsv` |
+| `… csharp-runden` | Testdaten `ComputerWurfRoundProbeData.cs` aus `zug.tsv`, `runde.json`, `folge.json` (Generator von `computer.py`) |
 
 **Ablauf von `plan`:** Der `feld.py`-Fall A mit N Spielern läuft bis `O4:479A` (Grafikzustand des Spiels: Viewport,
 Seitenverhältnis, Puffer); dort legt die Probe die Intelligenzen an, setzt die Sätze 1..N fest (x = 40 + 60 (i − 1), y = 150,
@@ -333,3 +334,18 @@ Fall 71 (Wind 50) Winkel 89, Richtung −1, Kraft 520.
 `ComputerCanvas` ist belegt (§9). Der Wind kommt über `ComputerContext.Wind` (`TurnSession.Wind`, gesetzt von `RoundPlay` aus
 `RoundSettings.Wind`). Tests: `ComputerWurfProbeTests` – alle 18 Windless-Wit- und 21 Wind-Master-Fälle bitgleich samt jedem
 Zeichenaufruf (Bild davor) und Bild/Puffer danach.
+
+### 9.9 Züge, Runden und Bild (Teil 4)
+
+Alle 14 Züge, 12 Runden und 3 Folgen der Probe laufen bis zum Ende (`ok`). Neu: `zug` 11–13 (zwei bzw. vier Wind Master,
+Energie 7), `runde` 9 (zwei Wind Master: der erste Schuss trifft), 10 (sechs Spieler gemischt mit allen drei Arten und
+Mr. Stupid, 16 Züge), 11 (vier Lobber mit Herb: die gelenkten Schüsse fliegen zum Ziel +0Ch, das der Lobber über `U129:01A6`
+übergibt – #219), `folge` 2 (Wind Master und Windless Wit über zwei Spiele mit Einkauf).
+
+Nachbau: `ComputerWurfRoundProbeTests` vergleicht jeden Zug (Befehle, Objekt, Satz, `RandSeed`, Feld, DAC) und jede Runde und
+Folge an allen Messpunkten mit den Prüfungen von `ComputerRoundProbeTests` (dort als `CheckTurn`/`CheckRound`/`CheckBattle`
+geöffnet; ein Zug bekommt jetzt Wind und ein leeres Schussprotokoll wie die Probe nach dem Start). Ohne die Zeile
+`GuidanceTarget = Target` in `TurnSession` (O9:0D8F) scheitert Runde 11 (#219). Die Twanger-Fälle (`zug` 8–9, `runde` 8)
+prüft die Spur `computer-sicht`. Bild: `PlayfieldTurnView.ComputerDrew` spielt die Zeichenbefehle auf dem Schirm ab
+(`PlayfieldComputerWurfViewTests`): das Zielkreuz von Windless Wit und Wind Master hinterlässt nichts, am unteren Rand bleiben bei
+Wind Master die Punkte wie im Original stehen (§9.7).

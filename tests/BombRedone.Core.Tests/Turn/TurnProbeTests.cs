@@ -204,6 +204,8 @@ internal static class TurnHarness
             case "alive": SetInternal(t, nameof(t.Active), value != 0); break;
             case "weapon": t.Weapon = value; break;
             case "herb": t.Herbs = unchecked((short)value); break;
+            case "guidance": t.Guidance = value; break;
+            case "shots": SetInternal(t, nameof(t.Field5E), value); break;
             case "vick": t.Vicks = unchecked((short)value); break;
             case "shield": t.Defense[0] = value; break;
             default:

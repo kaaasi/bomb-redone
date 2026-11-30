@@ -16,6 +16,8 @@ Usage:
   computer_wurf.py [...] folge [--only I ...] [--jobs N] two games of O3:7847 with these kinds
   computer_wurf.py [...] all [--jobs N]                 everything above
   computer_wurf.py [...] csharp                         C# test data (ComputerWurfProbeData.cs) from plan.tsv
+  computer_wurf.py [...] csharp-runden                  C# test data (ComputerWurfRoundProbeData.cs) from zug.tsv,
+                                                        runde.json and folge.json (computer.py csharp-runden)
 
 plan: the feld.py case A with N players runs to O4:479A (graphics state of the game); there the intelligences are
 created with O2:0078 (name index k), records 1..N get fixed values (x 40 + 60 (i − 1), y 150, team i, stocks 0, 30 and 5
@@ -452,6 +454,8 @@ RUNDEN = [
     S(A, {1: TWA, 2: TWA}),                                              # 8 two Twangers
     S(A, {1: WMA, 2: WMA}),                                              # 9 two Wind Masters
     S(E, {1: WMA, 2: LOB, 3: WIT, 4: WMA, 5: 0, 6: WIT}),                # 10 mixed, six players
+    S(B, {1: LOB, 2: LOB, 3: LOB, 4: LOB}, sets=tuple("%d:%s" % (i, f) for i in range(1, 5) for f in ("guidance=1", "herb=5"))),
+    # 11 Lobbers with Herb: the guided shots fly to the target +0Ch the Lobber gave (U129:01A6, #219)
 ]
 FOLGEN = [
     S(A, {1: LOB, 2: LOB}, games=2, compubuy=True),                      # 0 two Lobbers over two games (shot log)
@@ -531,6 +535,22 @@ def cmd_csharp(p, args):
     return 0
 
 
+def cmd_csharp_runden(p, args):
+    """The generator of computer.py with the cases of this script; only the class name and the header differ."""
+    import contextlib
+    import io
+    cp.RUNDEN, cp.FOLGEN = RUNDEN, FOLGEN
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = cp.cmd_csharp_runden(p, args)
+    text = buf.getvalue()
+    text = text.replace("internal static class ComputerRoundProbeData", "internal static class ComputerWurfRoundProbeData")
+    text = text.replace("analyse/computer/zug.tsv", "analyse/computer-wurf/zug.tsv")
+    text = text.replace("tools/reverse-engineering/computer.py", "tools/reverse-engineering/computer_wurf.py")
+    sys.stdout.write(text)
+    return rc
+
+
 def cmd_befunde(p, args):
     ok = True
     for key, (kind, which, s, e) in REGIONS.items():
@@ -555,6 +575,7 @@ def main():
     b.add_argument("--print", action="store_true")
     sub.add_parser("all").add_argument("--jobs", type=int, default=1)
     sub.add_parser("csharp")
+    sub.add_parser("csharp-runden")
     for name in ("plan", "zug", "runde", "folge"):
         q = sub.add_parser(name)
         q.add_argument("--only", type=int, nargs="*")
@@ -573,7 +594,7 @@ def main():
             rc |= f(p, args)
         return rc
     return {"befunde": cmd_befunde, "plan": cmd_plan, "zug": cmd_zug, "runde": cmd_runde,
-            "folge": cmd_folge, "csharp": cmd_csharp}[args.cmd](p, args)
+            "folge": cmd_folge, "csharp": cmd_csharp, "csharp-runden": cmd_csharp_runden}[args.cmd](p, args)
 
 
 if __name__ == "__main__":
