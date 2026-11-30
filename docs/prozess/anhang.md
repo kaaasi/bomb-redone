@@ -79,6 +79,9 @@ Dokumentieren, ob nur Codelesen oder auch Ausführung am nachgewiesenen Checkout
 
 ## F. Geplante Läufe – Leitstelle
 
+- **Freigabe des Nutzers (30.11.2026, gilt auch für die Leitstellen aller folgenden Runden):** Die Leitstelle legt alle
+  geplanten Aufgaben, die eine Runde braucht, selbst an – Reviews, Nachprüfungen, Fortsetzungen, Fixläufe und Spuren nach dem Go
+  des Nutzers. Das Go für Spuren (`AGENTS.md` §2.8) bleibt davon unberührt.
 - **Zugriff vor dem ersten `create_trigger` der Sitzung:** Läufe erhalten nur die Repos, die die **anlegende Sitzung** eingebunden
   hat; `add_repo` steht im Lauf nicht verlässlich
   bereit. Deshalb vorher `leitstelle-start.md` Schritt 0 erledigt (beide Repos `push`, belegt durch das `add_repo`-Ergebnis) und

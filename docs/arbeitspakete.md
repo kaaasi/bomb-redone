@@ -7,7 +7,7 @@ Den Status pflegt jede Spur nur in ihrem eigenen Abschnitt. Abgeschlossene Runde
 **Koordination:** Die Leitstelle verteilt Pakete, prüft und mergt Pull Requests und pflegt Plan und Doku
 (Rollen: [prozess/zusammenarbeit.md](prozess/zusammenarbeit.md)). **Spuren starten erst nach dem Go des Nutzers.**
 
-## Aktuelle Runde: Runde 4 – Computer, Speichern und Laden (Entwurf 29.11.2026, R4-D1 bis R4-D3 entschieden 30.11.2026)
+## Aktuelle Runde: Runde 4 – Computer, Speichern und Laden (Entwurf 29.11.2026, R4-D1 bis R4-D4 entschieden 30.11.2026)
 
 Runde 3 abgeschlossen: [archiv/runde-3.md](archiv/runde-3.md) (Übernommenes oben in der Tabelle dort). Grundlagen: [analyse/runde.md](analyse/runde.md)
 §6.5/§6.6 (Computer), [formate/spielstand.md](formate/spielstand.md) (Speichern, Laden, „Benötigte Originalstände“), R1-D3, #71.
@@ -49,7 +49,71 @@ Zielen und Einkauf.
 
 Empfehlung: **A**.
 
+**R4-D4 – Art in `computer-grund` – entschieden: D (Nutzer 30.11.2026).** Problem: R4-D3 = A nennt „eine Art“; die Wahl
+bestimmt, wie viel Gemeinsames Welle 1 schon gegen die Probe belegt (`runde.md` §6.5: Zielwahl, Schussprotokoll `DS:4A80`,
+Hilfsobjekt, Sichtlinie).
+
+| Option | Vorteil | Nachteil |
+|---|---|---|
+| A: Mr. Stupid (C3) | kleinste Planung, kein Schussprotokoll; Welle 1 bleibt kurz, Fokus auf Gemeinsamem, Einkauf, Anbindung | Schussprotokoll und Zielwahl über ein Ziel werden erst in Welle 2 gegen die Probe belegt |
+| B: Lobber (C4) | belegt Schussprotokoll, Ziel +0Ch, Zielwahl `0129:01A6` gleich mit | länger (Interpolation, `[APPROX]` `12CE:0AB8`, Kreis/Kreuze im Bild); Fortsetzungsgrenze knapp |
+| C: Rifleman (C5) | belegt Sichtlinie, die Lob & Shoot und Wind Master wiederverwenden | Sichtlinie zeichnet und löscht im Bild – Anbindung an UI schon in Welle 1 |
+| D: Mr. Stupid, Hilfsobjekt-Mechanik (C6: Init mit `Random(4)`, 12h Byte kopieren) synthetisch mit Mr. Stupid als Hilfsobjekt | wie A, und Welle 2 braucht für Lob & Shoot/Wind Master kein Gemeinsames mehr | Mechanik ohne echte Hilfsart nur synthetisch geprüft |
+
+Empfehlung: **D**.
+
+### Welle 1 (eigenes Go)
+
+#### Spur `computer-grund` – Gemeinsames der Computer, Einkauf, Mr. Stupid (R4-D3 = A, R4-D4)
+
+- **Ziel:** Computer spielen ganze Runden wie im Original, zunächst als Mr. Stupid; Grundlage für die übrigen sechs Arten in Welle 2.
+- **Inhalt:** `Core/Computer` (neu) nach `runde.md` §6.5: Intelligenzobjekt `0129` mit den Feldern +02h–+0Eh, Init `0129:0000` (C1),
+  Befehlsumsetzung `0129:01D0` (C2, ein Befehl je Aufruf, Schritte 100/10/1), Übergaben `0129:018D` (Einkauf) und `0129:01A6`
+  (Ziel an die Zielwahl §6.4), Arten über Konstruktor/Zielmethode (VMT +4), Hilfsobjekt-Mechanik (R4-D4 D), Mr. Stupid (C3);
+  Anlegen der Intelligenzen `DS:3BE8` (Spielbeginn, Spielerauswahl inkl. Zufallsart, Stand-Felder wie `SavedGameIntelligence`).
+  **Einkauf der Computer** `O3:0E1F` mit +0Eh und „Computers Can Buy“ `O3:0F3B` (`Shop`/`BattleRecords` bisher `[APPROX]`).
+  **Zufallsaufrufe zwischen zwei Runden** (`RoundSequence` `[APPROX]`). Anbindung: Computerzweig in `TurnSession` (Eingabe ohne
+  Warten, Zielwahl) statt `NotSupportedException`, Schussprotokoll `DS:4A80` lesbar für Welle 2, Desktop: Partie Mensch gegen
+  Computer. Übrige sechs Arten bis Welle 2: eindeutige `NotSupportedException` mit Verweis, keine stille Ersatzart.
+- **Teile:** 1. Probe `tools/reverse-engineering/computer.py` mit Originaldaten (Emulator wie `zug.py`/`tod.py`: Init `0129:0000`
+  samt `Random(4)`, `01D0`, Mr. Stupid, Einkauf der Computer, Zufall zwischen Runden; Ergebnis in `docs/analyse/computer.md`); 2. `Core/Computer` Gemeinsames + Mr. Stupid bitgleich
+  zur Probe; 3. Einkauf der Computer, Zufall zwischen Runden; 4. Anbindung an Zug und Runde, ganze Runden mit Computern;
+  5. Desktop und Bildschirme (Computerzug ohne Warten, `PlayfieldRound*`/`PlayfieldTurn*` `[APPROX]` entfernen; MIRV-Wahl der
+  Computer ohne Dialog nur mit Beleg aus der Disassembly, sonst `[APPROX]` mit Begründung behalten, `AGENTS.md` §2.10).
+- **Branch / Base:** `paket/computer-grund` von `main` `dfe4803ece5954e2564c8f34713d9a2300298764`.
+- **Dateien:** `src/BombRedone.Core/Computer/*` (neu), `tests/BombRedone.Core.Tests/Computer/*` (neu),
+  `tools/reverse-engineering/computer*` (neu), `docs/analyse/computer.md` (neu); Erweiterungen in `Core/Turn/*`, `Core/Round/*`,
+  `Core/Battle/*`, `Core/Economy/*`, `Core/Setup/*`, `Core/Playfield/RoundSequence.cs`, `UI/Screens/Playfield*`,
+  `UI/Screens/PlayerSelect*`, `UI/Screens/ScoreBattleFlow.cs` (Einkauf der Computer ohne `ShopScreen`), `UI/Screens/ShopScreen.cs`
+  (nur bei Bedarf), `src/BombRedone.Desktop/*` und deren Tests; `docs/analyse/runde.md` nur §6.5/§6.6 (Korrekturen
+  mit Beleg); `src/BombRedone.Tools/Program.cs` höchstens eine Registrierungszeile. Probe-Maschine `feld_cpu.py`/`feld_machine.py`
+  nur minimal mit Begründung im PR.
+- **Abnahme:** (1) Planung und Befehlsfolge von Mr. Stupid bitgleich zur Probe samt `RandSeed` für feste Startwerte, alle
+  Wandarten, Bestände mit und ohne Waffen 1..4, Kraftbegrenzung 10 · Energie; (2) `01D0` je Befehl 1–8 und Schrittweiten gegen die
+  Probe; (3) Hilfsobjekt-Mechanik: `Random(4)` im Init gegen die Probe; Kopie der ersten 12h Byte und Rückkopie synthetisch, Kopplung
+  bis Welle 2 `[APPROX]` (Mr. Stupid ist im Original nie Hilfsobjekt); (4) Einkauf der Computer mit/ohne
+  „Computers Can Buy“ bitgleich; (5) ganze Runden mit Computern (auch nur Computer) mit festem Startwert bis Rundenende samt
+  `RandSeed` gleich der Probe, ebenso der Übergang zur nächsten Runde; (6) `[APPROX]`-Stellen zu Computern in `RoundSequence`,
+  `BattleRecords`, `BattleSequence` (ohne Autosave, bleibt bis Speichern), `PlayfieldRoundScreen`, `PlayfieldTurnScreen` aufgelöst
+  oder begründet; `NotSupportedException` in `TurnSession` für Mr. Stupid entfernt, Hinweise in `Shop` bereinigt; (7) Tests ohne
+  Originaldaten synthetisch; Desktop-Partie gegen Mr. Stupid läuft bis zum Endergebnis.
+- **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
+
+**Welle 2 (Zuschnitt nach Merge von `computer-grund`, eigenes Go):** zwei parallele Spuren für Lobber, Rifleman, Lob & Shoot,
+Windless Wit, Twanger, Wind Master (Vorschlag: Wurfbahn/Schussprotokoll gegenüber Sichtlinien); offene Punkte `runde.md` §6.6.
+
+### Zuständigkeit für gemeinsame Dateien (Runde 4)
+
+- `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*`, `docs/entscheidungen.md`, `tools/pruefen*.sh`,
+  `tools/originalschutz-selbsttest.sh`, `.gitignore`, `.github/*`, `tests/**/Support/`: allein die Leitstelle.
+- Welle 1: alle unter „Dateien“ genannten Bereiche nur `computer-grund`.
+- `docs/arbeitspakete.md`: jede Spur nur ihr eigener Statusabschnitt.
+
 ### Status
 
 - 29.11.2026: Runde 3 archiviert; Entwurf Runde 4.
-- 30.11.2026: R4-D1 = A, R4-D2 = A, R4-D3 = A (Nutzer). Nächster Schritt: neue Leitstellen-Sitzung schneidet Welle 1 (`computer-grund`) mit Branch, Base, Dateigrenzen, Abnahme und legt sie zum Go vor.
+- 30.11.2026: R4-D1 = A, R4-D2 = A, R4-D3 = A (Nutzer). Welle 1 geschnitten (Leitstelle); R4-D4 = D und Go für `computer-grund` (Nutzer).
+
+### Status computer-grund
+
+- 30.11.2026: geplant, nicht gestartet.
