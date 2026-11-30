@@ -77,7 +77,10 @@ public sealed class ComputerSichtProbeTests
     public void The_rifleman_rounds_cover_walls_weapons_laser_teams_and_a_human()
     {
         var rounds = ComputerSichtProbeData.Rounds.Where(r => Parse(r.Computers).Values.All(Ported.Contains)).ToList();
-        Assert.Equal([0, 1, 2, 3], rounds.Select(r => r.Wall).Distinct().Order());
+        // Wall 4 (warp) is no wall for the computers (sets U129:0EEA/14B4/21E0 = {1, 2, 3}): rounds 25, 26 (#238).
+        Assert.Equal([0, 1, 2, 3, 4], rounds.Select(r => r.Wall).Distinct().Order());
+        Assert.Contains(rounds, r => r.Wall == 4 && Parse(r.Computers).Values.All(k => k == 2));   // name index 2: Rifleman
+        Assert.Contains(rounds, r => r.Wall == 4 && Parse(r.Computers).Values.All(k => k == 3)); // 3: Lob & Shoot
         Assert.Contains(rounds, r => r.Turns != "-");
         Assert.Contains(rounds, r => r.Sets.Contains("team", StringComparison.Ordinal));
         Assert.Contains(rounds, r => r.Sets.Contains("stock5", StringComparison.Ordinal));

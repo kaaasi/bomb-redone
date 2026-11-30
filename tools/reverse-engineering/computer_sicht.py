@@ -197,6 +197,7 @@ A, B, C5, D, E = cp.A, cp.B, cp.C5, cp.D, cp.E
 R, L, T, W = 2, 3, 5, 6            # name indices: Rifleman, Lob & Shoot, Twanger (2200), Wind Master (1B60)
 F = (0x13579BDF, 4, 0, 2, 0xFFFF, 2, False, False)
 G = (0x2468ACE0, 6, 2, 4, 0xFFFF, 4, False, False)
+H = (0x0BADF00D, 3, 4, 0, 0xFFFF, 0, False, False)  # as D, wall 4 (warp): no wall for the computers
 WEAPONS = ("1:stock2=3", "1:stock3=2", "1:stock4=1", "2:stock2=3", "2:stock3=2", "2:stock4=1")
 
 RUNDEN = [
@@ -230,6 +231,8 @@ RUNDEN = [
     S(G, {i: T for i in range(1, 7)}, sets=("1:team=1", "2:team=1", "3:team=2", "4:team=2", "5:team=3", "6:team=3")),
     # 23 six Twanger in three teams, wall 2
     S(D, {1: R, 2: T, 3: 0}),                                            # 24 Rifleman, Twanger, Mr. Stupid, wall 1
+    S(H, {1: R, 2: R, 3: R}),                                            # 25 three Rifleman, wall 4 (warp, #238)
+    S(H, {1: L, 2: L, 3: L}),                                            # 26 three Lob & Shoot, wall 4 (helper Lobber, #238)
 ]
 
 

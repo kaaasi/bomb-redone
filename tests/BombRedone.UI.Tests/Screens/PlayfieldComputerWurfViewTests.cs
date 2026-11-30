@@ -1,6 +1,7 @@
 using BombRedone.Core.Computer;
 using BombRedone.Core.Numerics;
 using BombRedone.Core.Playfield;
+using BombRedone.Core.Setup;
 using BombRedone.Core.Turn;
 using BombRedone.Formats;
 using BombRedone.UI.Screens;
@@ -95,5 +96,28 @@ public sealed class PlayfieldComputerWurfViewTests
         Assert.Equal(expected, rig.Screen.Screen.Pixels);
         Assert.NotEqual(before, rig.Screen.Screen.Pixels);
         Assert.Contains(Enumerable.Range(0, 320 * 4), i => rig.Screen.Screen.Pixels[i] == 20 && before[i] != 20);
+    }
+
+    [Fact]
+    public void A_turn_of_wind_master_through_the_session_leaves_the_points_on_the_screen_of_the_view()
+    {
+        // #233: the drawing calls of the planning go from TurnSession (O7:158D) to the view; with the targets at the
+        // bottom the cross of Wind Master leaves points in the first rows (as in the test above, computer.md section 9.7).
+        var rig = new Rig();
+        foreach (var t in rig.Field.Tanks.Skip(1))
+            typeof(PlayfieldTank).GetProperty(nameof(PlayfieldTank.Y))!.SetValue(t, 195);
+        var random = new TurboPascalRandom(0x12345678);
+        rig.Players[0].Computer = Intelligence.Create(ComputerKind.WindMaster, 1, random);
+        var session = new TurnSession(rig.Field, rig.Players, new TurnInput(), new TurnSettings(), rig.View, random)
+        {
+            Wind = 40,
+        };
+        var before = (byte[])rig.Screen.Screen.Pixels.Clone();
+
+        foreach (var _ in session.Play(1, PlayerControl.Computer))
+        {
+        }
+
+        Assert.Contains(Enumerable.Range(0, 320 * 6), i => rig.Screen.Screen.Pixels[i] == 20 && before[i] != 20);
     }
 }

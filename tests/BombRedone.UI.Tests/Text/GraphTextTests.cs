@@ -82,6 +82,33 @@ public class GraphTextTests
     }
 
     [Fact]
+    public void VerticalStrokesAlsoRunFromTheNewPointBackToThePen()
+    {
+        // #182: the vertical branch of BOMB.EXE 0x134B1 only swaps x and y of each point (xchg ax,bx; xchg cx,dx); the
+        // new point (AX/BX) stays first, so vertical strokes also start at the new point. Slopes 2 : 4 give ties.
+        var font = BgiFont.Parse(SyntheticFont.Build("SYNV", 'v', [new G(5, ('M', 0, 4), ('D', 2, 0), ('D', 4, 4))],
+            top: 4, bottom: 0));
+        var text = new GraphText { Color = 9 };
+        text.SetTextStyle(font, TextDirection.Vertical, 1);
+        text.SetUserCharSize(1, 1, 1, 1);
+        text.SetTextJustify(HorizontalJustify.Left, VerticalJustify.Bottom);
+        var surface = new Surface(40, 40);
+        text.OutTextXY(surface, 10, 20, "v");
+
+        static List<(int, int)> Lines(params (int X0, int Y0, int X1, int Y1)[] lines)
+        {
+            var expected = new Surface(40, 40);
+            foreach (var (x0, y0, x1, y1) in lines)
+                Core.Graphics.BgiDraw.Line(expected.Pixels, 40, 40, x0, y0, x1, y1, 9);
+            return SetPixels(expected);
+        }
+
+        // Vertical text first moves right by the height (4): origin (14, 20); point (x, y) lands at (14 - y, 20 - x).
+        Assert.Equal(Lines((14, 18, 10, 20), (10, 16, 14, 18)), SetPixels(surface));
+        Assert.NotEqual(Lines((10, 20, 14, 18), (14, 18, 10, 16)), SetPixels(surface));
+    }
+
+    [Fact]
     public void UserCharSizeAppliesAtSizeZeroAndTreatsDivisorZeroAsOne()
     {
         var text = Stroked(4);

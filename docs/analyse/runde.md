@@ -485,15 +485,20 @@ gezeichnet und gelöscht). Bis 41 Versuche: Richtung zum Ziel, Winkel `Random(90
 Ziel, v² = 0,05 · X² / (X · tan a + Y) (Tabelle `0B25:00BD`), Kraft = Trunc(50 · Sqrt(v² + (v · tan a)²)); verworfen, wenn die Bahn
 nicht passt oder Kraft > 10 · Energie. Waffe 11 oder die höchste aus 1..4 mit Bestand. **Wind und Gelände bleiben unberücksichtigt.**
 
-**Twanger** (C8): wie Windless Wit, aber Winkel `Random(180)` (über 90: Richtung −1 und 180 − a) und die Wurfgleichung mit halber
-Schwerkraft 0,05 und halbem Wind Wind · 0,5 / 5000 (also **mit Wind**), Kraft auf ±32767 begrenzt.
+**Wind Master** (C8, `1B60`): wie Windless Wit, aber Winkel `Random(180)` (über 90: Richtung −1 und 180 − a) und die
+Wurfgleichung mit halber Schwerkraft 0,05 und halbem Wind Wind · 0,5 / 5000 (also **mit Wind**), Kraft auf ±32767 begrenzt; Einzelheiten
+und Korrekturen [computer.md](computer.md) §9.7.
 
-**Wind Master** (C9): bei Wand 1–3 Wert je Spieler wie Rifleman (Sichtlinien `[APPROX]` mit Spiegelung nicht im Einzelnen
-ausgewertet), Kraft `Random(51)` + 950, Winkel = Trunc(|ArcTan(dx / (dy + 2 · (y_Ziel − 28)))|) – der Schuss geht über die Decke;
-Waffe wie Rifleman. Ohne Wand 1–3 plant er mit einem Hilfsobjekt Rifleman (wie C6).
+**Twanger** (C9, `2200`): bei Wand 1–3 Wert je Spieler wie Rifleman mit gespiegelten Sichtlinien über die Decke, Kraft
+`Random(51)` + 950, Winkel über ArcTan zum Spiegelbild des Ziels an der Decke y = 28 – der Schuss geht über die Decke; Waffe wie
+Rifleman. Ohne Wand 1–3 plant er mit einem Hilfsobjekt Rifleman (wie C6). Einzelheiten und Korrekturen (Sichtlinien, Winkel)
+[computer.md](computer.md) §10.6.
+
+(**Korrektur** C8/C9: Die Texte standen zuerst mit vertauschten Namen hier – Twanger als Wurfgleichung, Wind Master mit
+Sichtlinien; Befund [computer.md](computer.md) §2, §9.4, §10.4, Zuordnung auf die Spuren §10.5 und R4-D7.)
 
 **Zufall der Computer:** jede Planung verbraucht `Random`-Aufrufe (Mr. Stupid ab 2, Lobber 0–2, Rifleman 0–2, Windless Wit und
-Twanger je Versuch einen bzw. zwei plus die Zielwahl, Lob & Shoot und Wind Master zusätzlich das `Random(4)` im Init des
+Wind Master je Versuch einen bzw. zwei plus die Zielwahl, Lob & Shoot und Twanger zusätzlich das `Random(4)` im Init des
 Hilfsobjekts). Für das Suchwerkzeug (R2-D3) reichen Partien mit Menschen; mit Computern muss die Planung bitgleich nachgebaut werden.
 
 ### 6.6 Offen in Teil 3

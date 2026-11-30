@@ -206,6 +206,11 @@ Wurfgleichung samt Wind (Text C8); Optionen in `computer.md` §9.4/§10.5. **Tau
 ### Status p3-runde-4a
 
 - 30.11.2026: geplant (Nutzer: P3 jetzt schon).
+- 30.11.2026: gestartet (Claude Code, geplanter Lauf), Branch `paket/p3-runde-4a` von `main` `92fd431`, PR #243.
+- 30.11.2026: Teil 1 fertig: #182 (Test senkrechte Schrift), #203 (`RowSplitMatcher`), #229 (`runde.md` §6.5 C8/C9).
+- 30.11.2026: Teil 2 fertig: #232 (`plan` 88–92), #237 (Twanger Gleichstand), #238 (Runden 25/26 mit Warp); Probe-Daten alt bytegleich.
+- 30.11.2026: Teil 3 fertig: #233 (Test Zeichenweg), #234 (`[APPROX]`), #239 (Kommentare); #236 nur dokumentiert
+  ([analyse/computer.md](analyse/computer.md) §10.7), Issue offen. Spur fertig – Review.
 
 ### Status computer-wurf
 

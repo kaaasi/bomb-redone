@@ -326,13 +326,18 @@ Real48-Konstanten: 1000 `U129:1D3A`, −0,05 `1E18`, 0,5 `1E80`, 5000 `1E8C`, ±
 Wand ohne Wirkung (Fall 84 gleich Fall 71). Beispiele: Fall 67 (`RandSeed` 12345678h, ohne Wind) Ziel 4, Winkel 29, Kraft 223;
 Fall 71 (Wind 50) Winkel 89, Richtung −1, Kraft 520.
 
+**Abbruch der Versuche** (#232, `plan` 88–92, Windless Wit und Wind Master): Kraft genau 10 · Energie passt (Fälle 88/90, Energie 12,
+Kraft 120 im ersten Versuch, je 2 `Random`); Kraft knapp darüber wird verworfen (Fälle 89/91, Energie 10, erster Versuch 110,
+danach alle 41 Versuche); negative Kraft verwirft der Wind Master (Fall 92: Schütze bei y = 30, Ziel tiefer, erster Versuch
+Kraft −129 verworfen, Plan im vierten Versuch).
+
 ### 9.8 Nachbau (Teil 3)
 
 `Core/Computer/WindlessWit.cs` folgt §9.3, `WindMaster.cs` §9.7 (Zielwahl, Zielkreuz und Waffe teilen sie über interne Hilfen von
 `WindlessWit`); Rechenfolge und Operandenreihenfolge wie im Original (Real48). `ComputerDrawing` kennt dazu `Ellipse`
 (`UCC8:017D`, ohne Viewport und Clip) und `CopyEllipse` (`UCC8:0687`, mit Viewport aus dem Puffer); der Viewport des
 `ComputerCanvas` ist belegt (§9). Der Wind kommt über `ComputerContext.Wind` (`TurnSession.Wind`, gesetzt von `RoundPlay` aus
-`RoundSettings.Wind`). Tests: `ComputerWurfProbeTests` – alle 18 Windless-Wit- und 21 Wind-Master-Fälle bitgleich samt jedem
+`RoundSettings.Wind`). Tests: `ComputerWurfProbeTests` – alle 20 Windless-Wit- und 24 Wind-Master-Fälle bitgleich samt jedem
 Zeichenaufruf (Bild davor) und Bild/Puffer danach.
 
 ### 9.9 Züge, Runden und Bild (Teil 4)
@@ -359,7 +364,7 @@ dessen ganze Runden (`run_battle`). Ausgabe nur nach `analyse/computer/` (`sicht
 | Aufruf | Ergebnis |
 |---|---|
 | `python3 -I tools/reverse-engineering/computer_sicht.py befunde` | SHA-256 von `0129:0E9C–1466` (Rifleman), `1466–1612` (Lob & Shoot), `1B12–2192` (Wind Master), `2192–2F4D` (Twanger); 4/4 ok |
-| `… runde [--only I …] [--jobs N]` | ganze Runden (25 Fälle, Liste `RUNDEN`), Prüfpunkte wie `computer.py runde`; dazu je Planung (Zielmethode mit +02h = 0): Spieler, `RandSeed` davor und nach dem ersten `01D0`, Objekt (2Ah Byte), Befehl, Hilfsobjekte und jedes Zurückkopieren des Bilds aus dem Puffer `DS:E5BC` (Zahl und SHA-256 der Pixel, die sich vom Puffer unterscheiden: Adresse als Wort, Farbe) |
+| `… runde [--only I …] [--jobs N]` | ganze Runden (27 Fälle, Liste `RUNDEN`), Prüfpunkte wie `computer.py runde`; dazu je Planung (Zielmethode mit +02h = 0): Spieler, `RandSeed` davor und nach dem ersten `01D0`, Objekt (2Ah Byte), Befehl, Hilfsobjekte und jedes Zurückkopieren des Bilds aus dem Puffer `DS:E5BC` (Zahl und SHA-256 der Pixel, die sich vom Puffer unterscheiden: Adresse als Wort, Farbe) |
 | `… csharp` | Testdaten `ComputerSichtProbeData.cs` aus `sicht.json` |
 
 Laufzeit: die ersten 20 Runden 9 min auf zwei Kernen. Alle Fälle `ok`. Runden 20–24 (Twanger, Teil 3) siehe §10.6.
@@ -416,7 +421,9 @@ die Wind-Master-Runden 16 und 17 (Planungen dort prüft `ComputerWurfProbeTests`
 
 20 Fälle: Rifleman (0–8, 18, 19: Wand 0–3, 2–6 Spieler, Waffen 2..4, Laser, Teams, Mensch gegen Rifleman), Lob & Shoot (9–11),
 gemischt mit Mr. Stupid (12), `2200` (13–15), `1B60` (16, 17). Die Waffen 1–5 kommen alle vor (Runden 6, 18, 19). Twanger
-(Teil 3): 20–24 (Wand 3, Waffen 2..4, Laser, drei Teams, gemischt).
+(Teil 3): 20–24 (Wand 3, Waffen 2..4, Laser, drei Teams, gemischt). Wand 4 (Warp, #238): 25 drei Rifleman, 26 drei Lob & Shoot
+(Startwert und Feld wie Runde 11); Warp zählt für die Computer nicht als Wand (Mengen `0129:0EEA`/`14B4`/`21E0` = {1, 2, 3}):
+der Rifleman plant ohne Wand, Lob & Shoot mit dem Hilfsobjekt Lobber; beide Runden bitgleich (Mutation „Warp als Wand“ rot).
 
 ### 10.4 Befund: Twanger und Wind Master sind in runde.md §6.5 vertauscht beschrieben
 
@@ -482,3 +489,21 @@ Objekt, Werten und den Pixeln beider Zeichnungen. Objekt 40h Byte (VMT `DS:004A`
 
 Im Bild (`UI/Screens/PlayfieldComputerSicht.cs`): jede Zeichnung ein Bild lang, beim Twanger mit Wand also zwei Bilder
 nacheinander (`[APPROX]` wie §10.1).
+
+### 10.7 Zwei Zeichenwege im Bild (#236, offen)
+
+Stand 30.11.2026 (Spur `p3-runde-4a`, Claude Opus 5.5). Was die Computer beim Planen zeichnen, kommt auf zwei Wegen ins Bild:
+
+- **Weg A** (Lobber, Windless Wit, Wind Master; §9.6/§9.8): Zeichenbefehle in `ComputerContext.Drawings`, `TurnSession` reicht sie
+  an `ITurnView.ComputerDrew`, `PlayfieldTurnView` spielt Zeichnen und Rückkopie in einem Update ab – im Bild nie sichtbar
+  (`[APPROX]` dort); nur die Reste des Wind Master bleiben (§9.7). Test über den ganzen Weg: `PlayfieldComputerWurfViewTests` (#233).
+- **Weg B** (Rifleman, Twanger, Lob & Shoot mit Wand 1–3; §10.1/§10.6): Pixel der Sichtlinien in `ISightLines.Drawings`,
+  `PlayfieldRoundScreen` fragt sie über den Zähler `Plans` ab und zeigt jede Zeichnung **ein Bild lang**
+  (`PlayfieldComputerSicht`, `[APPROX]`); `PlayfieldTurnScreen` hat den Helfer nicht.
+
+Im Original sind beide dasselbe: Zeichnen in A000h während der Planung, Rückkopie aus `DS:E5BC` am Ende; sichtbar sind die
+Zeichnungen nur für die Rechenzeit der Planung, ohne `Delay` (§10.1). Ein gemeinsamer Weg (etwa die Pixel je Rückkopie als
+`ComputerDrawing` über `ITurnView`) müsste eine gemeinsame Anzeigedauer festlegen; die ist nicht belegt, beide heutigen Dauern
+(kein Bild bzw. ein Bild) sind schon `[APPROX]`, eine dritte wäre ein neues. Deshalb nach Plan (`arbeitspakete.md`, Spur
+`p3-runde-4a`) nur dokumentiert, nicht umgebaut; #236 bleibt offen. Zu entscheiden mit einer späteren Runde: Anzeigedauer der
+Computerzeichnungen (Weg A sichtbar machen, Weg B verkürzen oder beide gleich) und ob `PlayfieldTurnScreen` den Helfer bekommt.
