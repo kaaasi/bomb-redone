@@ -103,6 +103,8 @@ public abstract class Intelligence
     {
         ComputerKind.MrStupid => new MrStupid(player, random),
         ComputerKind.Lobber => new Lobber(player, random),
+        ComputerKind.WindlessWit => new WindlessWit(player, random),
+        ComputerKind.WindMaster => new WindMaster(player, random),
         >= ComputerKind.Lobber and <= ComputerKind.WindMaster => new PendingIntelligence(kind, player, random),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Kinds are 1..7."),
     };

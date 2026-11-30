@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Probe for the computer players of spur computer-wurf (runde 4, welle 2): Lobber (U129:06F6), Windless Wit
-(U129:1660) and Twanger (U129:2200). Runs the original target methods in the emulated PC of feld_machine.py through
+(U129:1660) and Wind Master (U129:1B60); the Twanger cases (U129:2200) stay as the finding of computer.md section 9.4
+(the kind belongs to spur computer-sicht since R4-D7). Runs the original target methods in the emulated PC of feld_machine.py through
 the helpers of computer.py and records what they compute and draw.
 
 Docs: docs/analyse/computer.md section 9. No bytes of the originals in this script (AGENTS.md section 2.1): code
@@ -48,7 +49,7 @@ KIND_NAME = {0: "Mr. Stupid", 1: "Lobber", 2: "Rifleman", 3: "Lob & Shoot", 4: "
              6: "Wind Master"}
 WIND = 0xE8A2
 SAVE_BUFFER = 0xE5BC          # far pointer to the 64000-byte save buffer
-VIEWPORT = 0xE902             # UCC8 copy of the BGI viewport: x1, y1, x2, y2, clip (UCC8:0006)
+VIEWPORT = 0xE8FA             # UCC8 copy of the BGI viewport: x1, y1, x2, y2 (words), clip (byte at E902; UCC8:0006)
 
 # Drawing routines: (segment of the load image, offset) -> name. Logged only when called from U129.
 DRAW = {(0x0E26, 0x1DC2): "SetColor", (0x0E26, 0x11EA): "Circle", (0x0E26, 0x1C86): "Line",
@@ -62,6 +63,8 @@ REGIONS = {
     "0129 Lobber": ("seg", U129, 0x06A8, 0x0E9C),
     "0129 Windless Wit": ("seg", U129, 0x1612, 0x1B12),
     "0129 Twanger": ("seg", U129, 0x2192, 0x2F4D),
+    "0129 Wind Master": ("seg", U129, 0x1B12, 0x2192),
+    "0CC8 Ellipse 017D": ("seg", 0x0CC8, 0x017D, 0x0351),
     "0B25 Tan in Grad": ("seg", 0x0B25, 0x00BD, 0x00F4),
     "12CE LongInt-Division": ("seg", 0x12CE, 0x0AB8, 0x0B26),
 }
@@ -72,6 +75,10 @@ REGION_HASHES = {
         "bec249a5b93d4dc14df9fc0a0da43274453a45290b9936b4195083e25e8952ab",
     "0129 Twanger":
         "8048784365e7f8a4d8e5669be0a72e4ef40dc844cb850c89e227611698a3b6f4",
+    "0129 Wind Master":
+        "53240c5d673cd26723968ff3b0beb6aa92757b909eab80b0d226046d58390054",
+    "0CC8 Ellipse 017D":
+        "38ca7300f25cd411ef382b5fe97cd6ce9715248466c49c18af17176e430489c1",
     "0B25 Tan in Grad":
         "263708620f15a53a7941c689e124ec7bc5603d13580abb97a80b7561c0aa0cad",
     "12CE LongInt-Division":
@@ -227,7 +234,7 @@ def P(k, n, player, seed, recs=None, log=None, obj=None, wall=0, wind=0, compute
 
 
 S1, S2, S3, S4 = 0x12345678, 0x9E3779B9, 0xDEADBEEF, 0x00000000
-LOB, WIT, TWA = 1, 4, 5
+LOB, WIT, TWA, WMA = 1, 4, 5, 6
 
 
 def lobber_log(*rows):
@@ -328,6 +335,30 @@ PLANS = [
     P(TWA, 4, 1, S1, wall=1, note="Wand 1"),
     P(TWA, 4, 1, S2, wall=2, wind=30, note="Wand 2, Wind"),
     P(TWA, 4, 1, S3, wall=3, note="Wand 3"),
+    # Wind Master (U129:1B60, text C8; computer.md section 9.7)
+    P(WMA, 4, 1, S1, note="ohne Wind"),
+    P(WMA, 4, 1, S2, note="anderer Startwert"),
+    P(WMA, 4, 1, S3, note=""),
+    P(WMA, 4, 1, S4, note="Startwert 0"),
+    P(WMA, 4, 1, S1, wind=50, note="Wind 50"),
+    P(WMA, 4, 1, S1, wind=-50, note="Wind -50"),
+    P(WMA, 4, 3, S2, wind=200, note="Wind 200, Spieler 3"),
+    P(WMA, 4, 4, S3, wind=-200, note="Wind -200, Spieler 4"),
+    P(WMA, 2, 2, S2, wind=10, note="zwei Spieler"),
+    P(WMA, 6, 3, S1, wind=-30, note="sechs Spieler"),
+    P(WMA, 4, 1, S1, recs={2: {"y": 60}, 3: {"y": 60}, 4: {"y": 60}}, wind=20, note="Ziele hoch"),
+    P(WMA, 4, 1, S2, recs={2: {"y": 190}, 3: {"y": 190}, 4: {"y": 190}}, note="Ziele tief"),
+    P(WMA, 4, 1, S1, recs={1: {"energy": 10}}, wind=40, note="Energie 10: viele Versuche"),
+    P(WMA, 4, 1, S2, recs={1: {"energy": 1}}, note="Energie 1: 41 Versuche"),
+    P(WMA, 4, 1, S3, recs={1: {"stock2": 2, "stock4": 1}}, note="Waffe 4"),
+    P(WMA, 4, 1, S1, recs={1: {"stock1": 0}}, note="ohne 1..4 -> 11"),
+    P(WMA, 4, 1, S1, obj={"plan": 1, "angle": 40, "power": 300, "dir": 1, "weapon": 0}, note="Plan offen"),
+    P(WMA, 4, 1, S1, wind=50, wall=2, note="Wand ohne Wirkung"),
+    P(WMA, 4, 4, S3, recs={1: {"x": 2, "y": 8}, 2: {"x": 2, "y": 8}, 3: {"x": 2, "y": 8}},
+      note="Zielkreuz am Rand"),
+    P(WMA, 4, 1, S4, recs={2: {"x": 40, "y": 100}, 3: {"alive": 0}, 4: {"alive": 0}}, wind=-100,
+      note="Ziel ueber dem Spieler"),
+    P(WMA, 4, 2, S2, recs={1: {"x": 300}, 3: {"alive": 0}, 4: {"alive": 0}}, wind=500, note="Ziel rechts, starker Wind"),
 ]
 PLAN_HEADER = ("nr\tkind\tplayers\tplayer\tseed\twall\twind\trecs\tlog\tobj\tstatus\tcommand\tobject_before\tplanned\tobject\t"
                "record\trandseed\trandom_n\trandom_real\tscreen\tscreen_restored\tbuffer\tbuffer_is_screen0\tviewport\t"
@@ -382,6 +413,9 @@ ZUEGE = [
     (B, {1: LOB, 2: LOB, 3: LOB, 4: LOB}, tuple((i, k, v) for i in range(1, 5) for k, v in (("guidance", 1), ("herb", 5)))
      + ((1, "shots", 2), (2, "shots", 2), (3, "shots", 2), (4, "shots", 2)), None),
     # 10 Herb guidance: the target selection gets the target +0Ch of the Lobber (U129:01A6, #219)
+    (A, {1: WMA, 2: WMA}, (), None),                                     # 11 two Wind Masters
+    (B, {1: WMA, 2: WMA, 3: WMA, 4: WMA}, (), None),                     # 12 four, wall 2
+    (A, {1: WMA, 2: WMA}, ((1, "energy", 7), (2, "energy", 7)), None),   # 13 low energy: many tries
 ]
 
 
@@ -416,10 +450,13 @@ RUNDEN = [
     # 6 human (player 1) against a Lobber
     S(A, {1: LOB, 2: WIT}, sets=("1:energy=10", "2:energy=10")),         # 7 low energy
     S(A, {1: TWA, 2: TWA}),                                              # 8 two Twangers
+    S(A, {1: WMA, 2: WMA}),                                              # 9 two Wind Masters
+    S(E, {1: WMA, 2: LOB, 3: WIT, 4: WMA, 5: 0, 6: WIT}),                # 10 mixed, six players
 ]
 FOLGEN = [
     S(A, {1: LOB, 2: LOB}, games=2, compubuy=True),                      # 0 two Lobbers over two games (shot log)
     S(D, {1: LOB, 2: WIT, 3: LOB}, games=2, compubuy=True),              # 1 three, wall 1
+    S(A, {1: WMA, 2: WIT}, games=2, compubuy=True),                      # 2 Wind Master and Windless Wit
 ]
 
 

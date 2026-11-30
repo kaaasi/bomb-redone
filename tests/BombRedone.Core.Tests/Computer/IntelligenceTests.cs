@@ -14,7 +14,9 @@ public sealed class IntelligenceTests
         var random = new TurboPascalRandom(0x12345678);
         var tanks = ComputerProbeTests.Tanks(2);
         Assert.IsType<Lobber>(Intelligence.Create(ComputerKind.Lobber, 1, random));
-        for (var kind = ComputerKind.Rifleman; kind <= ComputerKind.WindMaster; kind++)
+        Assert.IsType<WindlessWit>(Intelligence.Create(ComputerKind.WindlessWit, 1, random));
+        Assert.IsType<WindMaster>(Intelligence.Create(ComputerKind.WindMaster, 1, random));
+        foreach (var kind in new[] { ComputerKind.Rifleman, ComputerKind.LobAndShoot, ComputerKind.Twanger })
         {
             var i = Intelligence.Create(kind, 1, random);
             Assert.Equal(kind, i.Kind);

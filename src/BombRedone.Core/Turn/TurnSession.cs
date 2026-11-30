@@ -71,10 +71,13 @@ public sealed class TurnSession
 
     private ComputerContext ComputerContext() => new(_players.Select(q => q.Tank).ToList(), _field.Wall,
         _random ?? throw new InvalidOperationException("A turn of a computer player needs the random generator of the game."),
-        ShotLog);
+        ShotLog) { Wind = Wind };
 
     /// <summary>The shot log DS:4A80 of the round the computers read (set by <see cref="Round.RoundPlay"/>).</summary>
     public Round.ShotLog? ShotLog { get; set; }
+
+    /// <summary>Wind of the round DS:E8A2 the computers read (set by <see cref="Round.RoundPlay"/>).</summary>
+    public int Wind { get; set; }
 
     /// <summary>
     /// Turn start Z1. [ORIGINAL] O4:479A–4958 (BOMB.OVR 0x1549F–0x1565D): tank U431:07BA, +5Eh + 1, +70h + 1; a weapon

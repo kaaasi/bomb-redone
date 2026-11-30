@@ -11,7 +11,7 @@ using static BombRedone.Core.Tests.Computer.ComputerProbeTests;
 namespace BombRedone.Core.Tests.Computer;
 
 /// <summary>
-/// Planning of Lobber, Windless Wit and Twanger against the probe computer_wurf.py plan (docs/analyse/computer.md
+/// Planning of Lobber, Windless Wit and Wind Master against the probe computer_wurf.py plan (docs/analyse/computer.md
 /// section 9): object, record, RandSeed and every drawing call with the screen before it.
 /// </summary>
 public sealed class ComputerWurfProbeTests
@@ -28,6 +28,36 @@ public sealed class ComputerWurfProbeTests
     [Theory]
     [MemberData(nameof(LobberPlans))]
     public void Lobber_plans_like_the_original(PlanCase c) => PlanAndCompare(c);
+
+    public static TheoryData<PlanCase> WindlessWitPlans => Cases(ComputerKind.WindlessWit);
+
+    [Theory]
+    [MemberData(nameof(WindlessWitPlans))]
+    public void Windless_wit_plans_like_the_original(PlanCase c) => PlanAndCompare(c);
+
+    public static TheoryData<PlanCase> WindMasterPlans => Cases(ComputerKind.WindMaster);
+
+    [Theory]
+    [MemberData(nameof(WindMasterPlans))]
+    public void Wind_master_plans_like_the_original(PlanCase c) => PlanAndCompare(c);
+
+    [Fact]
+    public void The_windless_wit_and_wind_master_cases_cover_every_way_out()
+    {
+        foreach (var kind in new[] { ComputerKind.WindlessWit, ComputerKind.WindMaster })
+        {
+            var cases = ComputerWurfProbeData.Plans.Where(c => c.Kind == (int)kind).ToList();
+            // One try, many tries, all 41 tries; weapon 11 and a weapon 1..4; the open plan without drawing.
+            Assert.Contains(cases, c => c.Randoms == 2);
+            Assert.Contains(cases, c => c.Randoms > 10);
+            Assert.Contains(cases, c => c.Randoms == 42);
+            Assert.Contains(cases, c => Weapon(c.ObjectAfter) == 11);
+            Assert.Contains(cases, c => Weapon(c.ObjectAfter) == 4);
+            Assert.Contains(cases, c => c.Draws == "-");
+        }
+
+        Assert.Contains(ComputerWurfProbeData.Plans, c => c.Kind == (int)ComputerKind.WindMaster && c.Wind != 0);
+    }
 
     [Fact]
     public void The_lobber_cases_cover_every_shot_kind_and_weapon()
@@ -64,7 +94,7 @@ public sealed class ComputerWurfProbeTests
         var intelligence = Intelligence.Create((ComputerKind)c.Kind, c.Player, random);
         SetObject(intelligence, c.ObjectBefore);
         random.SetSeed(Seed(c.Seed));
-        var context = new ComputerContext(tanks, (WallKind)c.Wall, random, log);
+        var context = new ComputerContext(tanks, (WallKind)c.Wall, random, log) { Wind = c.Wind };
 
         var command = intelligence.NextCommand(context);
 
@@ -102,6 +132,8 @@ public sealed class ComputerWurfProbeTests
     private static string Name(ComputerDrawing d) => d.Kind switch
     {
         ComputerDrawingKind.SaveScreen or ComputerDrawingKind.RestoreScreen => "Move",
+        ComputerDrawingKind.Ellipse => "Ellipse017D",
+        ComputerDrawingKind.CopyEllipse => "Restore0687",
         _ => d.Kind.ToString(),
     };
 
@@ -113,6 +145,8 @@ public sealed class ComputerWurfProbeTests
         ComputerDrawingKind.SetColor => d.Color.ToString(CultureInfo.InvariantCulture),
         ComputerDrawingKind.Circle => string.Join(",", d.X1, d.Y1, d.X2),
         ComputerDrawingKind.Line => string.Join(",", d.X1, d.Y1, d.X2, d.Y2),
+        ComputerDrawingKind.Ellipse => string.Join(",", d.X1, d.Y1, d.X2, d.Y2, d.Color),
+        ComputerDrawingKind.CopyEllipse => string.Join(",", d.X1, d.Y1, d.X2, d.Y2, Segment(probe, 4), Segment(probe, 5)),
         _ => throw new ArgumentOutOfRangeException(nameof(d)),
     };
 

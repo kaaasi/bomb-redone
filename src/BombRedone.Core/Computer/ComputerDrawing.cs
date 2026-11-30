@@ -19,6 +19,12 @@ public enum ComputerDrawingKind
 
     /// <summary>Graph Line(X1, Y1, X2, Y2) (0E26:1C86) in the current colour.</summary>
     Line,
+
+    /// <summary>UCC8:017D(X1, Y1, X2 = radius x, Y2 = radius y, Color): ellipse in screen coordinates, not clipped.</summary>
+    Ellipse,
+
+    /// <summary>UCC8:0687(X1, Y1, X2 = radius x, Y2 = radius y, DS:E5BC^): the ellipse copied back from the save buffer.</summary>
+    CopyEllipse,
 }
 
 /// <summary>One drawing call; the meaning of the numbers follows <see cref="Kind"/>.</summary>
@@ -34,6 +40,11 @@ public readonly record struct ComputerDrawing(ComputerDrawingKind Kind, int X1 =
     public static ComputerDrawing Circle(int x, int y, int radius) => new(ComputerDrawingKind.Circle, x, y, radius);
 
     public static ComputerDrawing Line(int x1, int y1, int x2, int y2) => new(ComputerDrawingKind.Line, x1, y1, x2, y2);
+
+    public static ComputerDrawing Ellipse(int x, int y, int rx, int ry, int color) =>
+        new(ComputerDrawingKind.Ellipse, x, y, rx, ry, color);
+
+    public static ComputerDrawing CopyEllipse(int x, int y, int rx, int ry) => new(ComputerDrawingKind.CopyEllipse, x, y, rx, ry);
 }
 
 /// <summary>
@@ -62,13 +73,19 @@ public sealed class ComputerCanvas
     public byte Color { get; private set; }
 
     /// <summary>
-    /// Graph viewport during a turn. [APPROX] taken as the whole screen with clipping; the probe (computer_wurf.py plan)
-    /// checks the pixels of circles and lines at the edge.
+    /// Graph viewport during a turn, also the copy UCC8:0006 (DS:E8FA–E902) that UCC8:0687 uses. [ORIGINAL] probe
+    /// computer_wurf.py plan, column viewport: (0, 0, 319, 199) with clipping in every case.
     /// </summary>
     public Viewport Viewport { get; init; } = Viewport.FullScreen;
 
     /// <summary>Aspect ratio of Graph Circle: 1 : 1 on the playfield (SetAspectRatio in O8:09F7, docs/analyse/feld.md 8.2).</summary>
     public (int X, int Y) Aspect { get; init; } = (1, 1);
+
+    /// <summary>
+    /// [ORIGINAL] UCC8:017D (BOMB.EXE 0x0E49D): the midpoint ellipse of UCC8:0351 without the viewport offset and without
+    /// clipping (address x + 320 y in VideoSeg, four points per step, docs/analyse/computer.md section 9.3).
+    /// </summary>
+    private static readonly Viewport Unclipped = new(0, 0, IndexBuffer.Width - 1, IndexBuffer.Height - 1, false);
 
     public void Apply(ComputerDrawing drawing)
     {
@@ -90,6 +107,12 @@ public sealed class ComputerCanvas
             case ComputerDrawingKind.Line:
                 BgiDraw.Line(Screen, IndexBuffer.Width, IndexBuffer.Height, drawing.X1, drawing.Y1, drawing.X2, drawing.Y2,
                     Color);
+                break;
+            case ComputerDrawingKind.Ellipse:
+                VgaDraw.Ellipse(Screen, Unclipped, drawing.X1, drawing.Y1, drawing.X2, drawing.Y2, (byte)drawing.Color);
+                break;
+            case ComputerDrawingKind.CopyEllipse:
+                VgaDraw.CopyEllipse(Buffer, Screen, Viewport, drawing.X1, drawing.Y1, drawing.X2, drawing.Y2);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(drawing), drawing.Kind, "Unknown drawing call.");

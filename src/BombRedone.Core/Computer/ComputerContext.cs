@@ -36,6 +36,9 @@ public sealed class ComputerContext
 
     public TurboPascalRandom Random { get; }
 
+    /// <summary>Wind of the round (DS:E8A2), read by Wind Master.</summary>
+    public int Wind { get; init; }
+
     /// <summary>The shot log DS:4A80 of the round.</summary>
     public ShotLog Log => _log ?? throw new InvalidOperationException(
         "This planning reads the shot log DS:4A80; the turn has none (TurnSession.ShotLog is set by RoundPlay).");
