@@ -1,5 +1,9 @@
 # Runde 3 – spielbare Partie Mensch gegen Mensch (Plan 15.11.2026, abgeschlossen 29.11.2026)
 
+Daten laut Überschrift der Base: R3-D1/D2 entschieden 15.11.2026, Go Welle 1 15.11.2026; Welle 1 gemergt 16.11.2026; Folgespuren
+geplant 29.11.2026, R3-D3/D4 entschieden 29.11.2026. Die Statuszeile „29.11.2026 (Leitstelle): Review #202 ja …“ unter `p3-runde-3b`
+kam beim Archivieren hinzu.
+
 | Ergebnis | Stand |
 |---|---|
 | Welle 1 | `waffen` #147 (Review #162), `zug` #148 (#154), `spielfolge` #149 (#150) – gemergt 16.11.2026 |

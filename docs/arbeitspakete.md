@@ -167,6 +167,26 @@ Wurfgleichung samt Wind (Text C8); Optionen in `computer.md` §9.4/§10.5. **Tau
   in diesen Dateien löst `computer-sicht`. Integrationsfolge: `computer-wurf` → `computer-sicht`.
 - **Modell:** Claude Opus 5.5 je Spur. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
 
+### Spur `p3-runde-4a` – gesammelte P3 (vorgezogen vor DOSBox-Sitzung 5, Nutzer 30.11.2026; `zusammenarbeit.md` §5 Punkt 5)
+
+- **Inhalt:** #182 (Testlücke senkrechte Schrift, `GraphText`), #203 (`RowSplitMatcher` meldet den ältesten Schritt als Upper),
+  #229 (`runde.md` §6.5: Texte C8/C9 vertauscht – Verweis auf `computer.md`), #232 (Wind Master/Windless Wit: Abbruch bei negativer
+  Kraft und an der Grenze 10 · Energie), #233 (Zeichenweg `TurnSession` → `PlayfieldTurnView` über einen Zug), #234 (`[APPROX]` in
+  `PlayfieldTurnView`: Reichweite der Wind-Master-Reste), #236 (zwei Zeichenwege `ComputerContext.Drawings`/`ISightLines`
+  vereinheitlichen; gelingt das nicht originalgetreu ohne neue `[APPROX]`, nur dokumentieren und Issue offen lassen), #237 (Twanger:
+  Gleichstand beim nächsten Ziel, erster gewinnt `0129:28CF`), #238 (Wand 4 Warp bei Rifleman/Lob & Shoot gegen die Probe), #239
+  (`ComputerContext`-Kommentar, `PlanWithHelper`). Je Befund roter Test bzw. Mutation vor dem Fix, `Fixes #<nr>`.
+- **Teile:** 1. #182, #203, #229; 2. #232, #237, #238 (Probe-Fälle in `computer_wurf.py`/`computer_sicht.py`); 3. #233, #234, #236,
+  #239.
+- **Branch / Base:** `paket/p3-runde-4a` von `main` nach Merge dieses Plans.
+- **Dateien:** die von den Befunden genannten Dateien samt Tests; `tools/reverse-engineering/computer*.py` und deren generierte
+  Testdaten; `docs/analyse/computer.md`, `docs/analyse/runde.md` (§6.5); keine Prozessdateien.
+- **Abnahme:** jeder Befund mit rotem Test oder Mutation vor dem Fix belegt, danach grün; Probe-Daten bytegleich neu erzeugt;
+  bestehende Probe-Tests unverändert grün.
+- **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
+- **Leitstelle (in diesem Plan-PR erledigt):** #210 (Archiv Runde 3), #214 (`AGENTS.md` §2.8), #102 (Hinweis für Welle 2 von Runde 2,
+  erledigt).
+
 ### Zuständigkeit für gemeinsame Dateien (Runde 4)
 
 - `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*`, `docs/entscheidungen.md`, `tools/pruefen*.sh`,
@@ -181,6 +201,11 @@ Wurfgleichung samt Wind (Text C8); Optionen in `computer.md` §9.4/§10.5. **Tau
 - 30.11.2026: R4-D1 = A, R4-D2 = A, R4-D3 = A (Nutzer). Welle 1 geschnitten (Leitstelle); R4-D4 = D und Go für `computer-grund` (Nutzer).
 - 30.11.2026: R4-D5 = C (Nutzer); `computer-grund` gemergt (#215, Reviews #217, #220). Welle 2 geschnitten; R4-D6 = A und Go für Welle 2 (Nutzer).
 - 30.11.2026: R4-D7 = A (Nutzer): Wind Master zu `computer-wurf`, Twanger zu `computer-sicht`.
+- 30.11.2026: `computer-wurf` (#225) und `computer-sicht` (#226) gemergt; alle sieben Arten fertig. P3-Lauf `p3-runde-4a` vorgezogen (Nutzer); `tws-abgleich`, Speichern/Laden nach DOSBox-Sitzung 5.
+
+### Status p3-runde-4a
+
+- 30.11.2026: geplant (Nutzer: P3 jetzt schon).
 
 ### Status computer-wurf
 
