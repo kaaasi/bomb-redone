@@ -364,7 +364,7 @@ dessen ganze Runden (`run_battle`). Ausgabe nur nach `analyse/computer/` (`sicht
 | Aufruf | Ergebnis |
 |---|---|
 | `python3 -I tools/reverse-engineering/computer_sicht.py befunde` | SHA-256 von `0129:0E9C–1466` (Rifleman), `1466–1612` (Lob & Shoot), `1B12–2192` (Wind Master), `2192–2F4D` (Twanger); 4/4 ok |
-| `… runde [--only I …] [--jobs N]` | ganze Runden (25 Fälle, Liste `RUNDEN`), Prüfpunkte wie `computer.py runde`; dazu je Planung (Zielmethode mit +02h = 0): Spieler, `RandSeed` davor und nach dem ersten `01D0`, Objekt (2Ah Byte), Befehl, Hilfsobjekte und jedes Zurückkopieren des Bilds aus dem Puffer `DS:E5BC` (Zahl und SHA-256 der Pixel, die sich vom Puffer unterscheiden: Adresse als Wort, Farbe) |
+| `… runde [--only I …] [--jobs N]` | ganze Runden (27 Fälle, Liste `RUNDEN`), Prüfpunkte wie `computer.py runde`; dazu je Planung (Zielmethode mit +02h = 0): Spieler, `RandSeed` davor und nach dem ersten `01D0`, Objekt (2Ah Byte), Befehl, Hilfsobjekte und jedes Zurückkopieren des Bilds aus dem Puffer `DS:E5BC` (Zahl und SHA-256 der Pixel, die sich vom Puffer unterscheiden: Adresse als Wort, Farbe) |
 | `… csharp` | Testdaten `ComputerSichtProbeData.cs` aus `sicht.json` |
 
 Laufzeit: die ersten 20 Runden 9 min auf zwei Kernen. Alle Fälle `ok`. Runden 20–24 (Twanger, Teil 3) siehe §10.6.
@@ -421,7 +421,9 @@ die Wind-Master-Runden 16 und 17 (Planungen dort prüft `ComputerWurfProbeTests`
 
 20 Fälle: Rifleman (0–8, 18, 19: Wand 0–3, 2–6 Spieler, Waffen 2..4, Laser, Teams, Mensch gegen Rifleman), Lob & Shoot (9–11),
 gemischt mit Mr. Stupid (12), `2200` (13–15), `1B60` (16, 17). Die Waffen 1–5 kommen alle vor (Runden 6, 18, 19). Twanger
-(Teil 3): 20–24 (Wand 3, Waffen 2..4, Laser, drei Teams, gemischt).
+(Teil 3): 20–24 (Wand 3, Waffen 2..4, Laser, drei Teams, gemischt). Wand 4 (Warp, #238): 25 drei Rifleman, 26 drei Lob & Shoot
+(Startwert und Feld wie Runde 11); Warp zählt für die Computer nicht als Wand (Mengen `0129:0EEA`/`14B4`/`21E0` = {1, 2, 3}):
+der Rifleman plant ohne Wand, Lob & Shoot mit dem Hilfsobjekt Lobber; beide Runden bitgleich (Mutation „Warp als Wand“ rot).
 
 ### 10.4 Befund: Twanger und Wind Master sind in runde.md §6.5 vertauscht beschrieben
 
