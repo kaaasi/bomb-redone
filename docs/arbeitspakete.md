@@ -7,7 +7,7 @@ Den Status pflegt jede Spur nur in ihrem eigenen Abschnitt. Abgeschlossene Runde
 **Koordination:** Die Leitstelle verteilt Pakete, prüft und mergt Pull Requests und pflegt Plan und Doku
 (Rollen: [prozess/zusammenarbeit.md](prozess/zusammenarbeit.md)). **Spuren starten erst nach dem Go des Nutzers.**
 
-## Aktuelle Runde: Runde 4 – Computer, Speichern und Laden (Entwurf 29.11.2026, R4-D1 bis R4-D3 entschieden 30.11.2026)
+## Aktuelle Runde: Runde 4 – Computer, Speichern und Laden (Entwurf 29.11.2026, R4-D1 bis R4-D4 entschieden 30.11.2026)
 
 Runde 3 abgeschlossen: [archiv/runde-3.md](archiv/runde-3.md) (Übernommenes oben in der Tabelle dort). Grundlagen: [analyse/runde.md](analyse/runde.md)
 §6.5/§6.6 (Computer), [formate/spielstand.md](formate/spielstand.md) (Speichern, Laden, „Benötigte Originalstände“), R1-D3, #71.
@@ -49,7 +49,7 @@ Zielen und Einkauf.
 
 Empfehlung: **A**.
 
-**R4-D4 – Art in `computer-grund` – offen (Vorlage Leitstelle 30.11.2026).** Problem: R4-D3 = A nennt „eine Art“; die Wahl
+**R4-D4 – Art in `computer-grund` – entschieden: D (Nutzer 30.11.2026).** Problem: R4-D3 = A nennt „eine Art“; die Wahl
 bestimmt, wie viel Gemeinsames Welle 1 schon gegen die Probe belegt (`runde.md` §6.5: Zielwahl, Schussprotokoll `DS:4A80`,
 Hilfsobjekt, Sichtlinie).
 
@@ -60,7 +60,7 @@ Hilfsobjekt, Sichtlinie).
 | C: Rifleman (C5) | belegt Sichtlinie, die Lob & Shoot und Wind Master wiederverwenden | Sichtlinie zeichnet und löscht im Bild – Anbindung an UI schon in Welle 1 |
 | D: Mr. Stupid, Hilfsobjekt-Mechanik (C6: Init mit `Random(4)`, 12h Byte kopieren) synthetisch mit Mr. Stupid als Hilfsobjekt | wie A, und Welle 2 braucht für Lob & Shoot/Wind Master kein Gemeinsames mehr | Mechanik ohne echte Hilfsart nur synthetisch geprüft |
 
-Empfehlung: **D** (im Zuschnitt unten so angenommen).
+Empfehlung: **D**.
 
 ### Welle 1 (eigenes Go)
 
@@ -108,7 +108,7 @@ Windless Wit, Twanger, Wind Master (Vorschlag: Wurfbahn/Schussprotokoll gegenüb
 ### Status
 
 - 29.11.2026: Runde 3 archiviert; Entwurf Runde 4.
-- 30.11.2026: R4-D1 = A, R4-D2 = A, R4-D3 = A (Nutzer). Welle 1 geschnitten (Leitstelle), R4-D4 offen; Start nach Go.
+- 30.11.2026: R4-D1 = A, R4-D2 = A, R4-D3 = A (Nutzer). Welle 1 geschnitten (Leitstelle); R4-D4 = D und Go für `computer-grund` (Nutzer).
 
 ### Status computer-grund
 
