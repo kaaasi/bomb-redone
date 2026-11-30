@@ -120,10 +120,14 @@ Empfehlung: **A**.
 
 - **Inhalt:** Lobber (C4: Ziel +0Ch, Zielwahl Schüsse 1/2 und ab 3 über das Schussprotokoll `DS:4A80`, Interpolation, Begrenzung
   `12CE:0AB8` – auflösen oder `[APPROX]` mit Beleg der Suche, Kreis um das Ziel und Kreuze, Wiederherstellen aus `DS:E5BC`); Windless
-  Wit (C7: Zielwahl, Zielkreuz, bis 41 Versuche, Tabelle `0B25:00BD`); Twanger (C8, Adressen nach `computer.md` §8 prüfen: `1B60`
-  bzw. `2200`). Schussprotokoll über Runden (`computer.md` §8: im Original nicht geleert) gegen die Probe. P3-2 (#219, Ziel
+  Wit (C7: Zielwahl, Zielkreuz, bis 41 Versuche, Tabelle `0B25:00BD`); Twanger (C8; Twanger = `2192`/`2200`, Wind Master = `1B12`/`1B60`, `runde.md` §6.5/`ComputerKind.cs`; Text von C8 gegen die
+  Disassembly von `2200` prüfen). Schussprotokoll über Runden (`computer.md` §8: im Original nicht geleert) gegen die Probe. P3-2 (#219, Ziel
   `0129:01A6`) mit dem Lobber abdecken (`Fixes #219`).
-- **Teile:** 1. Probe (Erweiterung der Probe für diese drei Arten, Abschnitt in `computer.md`); 2. Lobber; 3. Windless Wit, Twanger;
+- **Grundlagen für Welle 2 (nur diese Spur, zuerst in Teil 1/2):** Zugang der Arten zu Schussprotokoll (`Core/Round` `ShotLog`), Wind,
+  Gelände/Puffer über `ComputerContext`; Weg der Zeichenbefehle aus `Core` ins Bild (z. B. Zeichenereignisse am Kontext, `Core` kennt
+  `UI` nicht) bis `PlayfieldTurnDriver`; Probe `computer.py` je Art erweiterbar machen (Zielmethode je Art statt `U129_STUPID_PLAN`,
+  Generator mit Ausgabepfad je Spur). `computer-sicht` nutzt das und erweitert es nur.
+- **Teile:** 1. Probe (Grundlagen oben, Erweiterung für diese drei Arten, Abschnitt in `computer.md`); 2. Lobber samt Zeichenweg; 3. Windless Wit, Twanger;
   4. Bild (Kreis, Kreuze, Zielkreuz) und ganze Runden mit diesen Arten.
 - **Abnahme:** Planung und Befehlsfolgen je Art bitgleich zur Probe samt `RandSeed` (alle Wandarten, mit/ohne Wind, Bestände,
   Lobber über mindestens drei Schüsse einer Runde und über zwei Runden); Zeichnen und Wiederherstellen pixelgleich zur Probe
@@ -133,7 +137,7 @@ Empfehlung: **A**.
 
 - **Inhalt:** Rifleman (C5: Wert je Spieler, Sichtlinie in Farbe i + 19 zeichnen und löschen, Winkel über `ArcTan`, Waffenwahl
   2..4/Laser); Wind Master (C9: Sichtlinien mit Spiegelung `0129:2300`–`2D00` – auflösen, `runde.md` §6.6 –, Schuss über die Decke,
-  ohne Wand 1–3 Hilfsobjekt Rifleman); Lob & Shoot (C6: Hilfsobjekt Rifleman bzw. Lobber, Kopie und Rückkopie jetzt gegen die Probe,
+  ohne Wand 1–3 Hilfsobjekt Rifleman; Text von C9 gegen die Disassembly von `1B60` prüfen); Lob & Shoot (C6: Hilfsobjekt Rifleman bzw. Lobber, Kopie und Rückkopie jetzt gegen die Probe,
   `[APPROX]` der Hilfsobjekt-Mechanik aus R4-D4 auflösen).
 - **Teile:** 1. Probe (Erweiterung für diese drei Arten, Abschnitt in `computer.md`); 2. Rifleman; 3. Wind Master; 4. Bild
   (Sichtlinien) und ganze Runden; 5. Lob & Shoot – erst nach Merge von `computer-wurf` auf `main` rebasen; ist `computer-wurf` nicht
@@ -145,12 +149,17 @@ Empfehlung: **A**.
 
 - **Branch / Base:** `paket/computer-wurf` bzw. `paket/computer-sicht` von `main` nach Merge dieses Plans.
 - **Dateien:** je Art eigene Datei in `src/BombRedone.Core/Computer/` (`Lobber.cs`, `WindlessWit.cs`, `Twanger.cs` bzw. `Rifleman.cs`,
-  `WindMaster.cs`, `LobAndShoot.cs`) und eigene Tests in `tests/BombRedone.Core.Tests/Computer/` (Dateinamen mit Präfix der Art bzw.
-  `ComputerWurf*`/`ComputerSicht*`); Probe-Befehle in eigener Datei `tools/reverse-engineering/computer_wurf.py` bzw.
-  `computer_sicht.py`; Abschnitt in `docs/analyse/computer.md` (§9 `computer-wurf`, §10 `computer-sicht`). **Gemeinsam, nur minimal mit
-  Begründung im PR:** `Intelligence.cs` (je Spur nur die Zeilen in `Create`), `ComputerKind.cs`, `computer.py` (Registrierung),
-  `ComputerContext.cs` (lesender Zugriff, den eine Art braucht), Zeichnen in `UI/Screens/PlayfieldTurn*` (eigene Helfer
-  `PlayfieldComputerWurf*` bzw. `PlayfieldComputerSicht*`). Integrationsfolge: `computer-wurf` → `computer-sicht`.
+  `WindMaster.cs`, `LobAndShoot.cs`); eigene Tests in `tests/BombRedone.Core.Tests/Computer/` und `tests/BombRedone.UI.Tests/Screens/`
+  (Präfix der Art bzw. `ComputerWurf*`/`ComputerSicht*`, `PlayfieldComputerWurf*`/`PlayfieldComputerSicht*`); eigene generierte
+  Testdaten `ComputerWurfProbeData.cs` bzw. `ComputerSichtProbeData.cs` (die bestehenden `ComputerProbeData.cs`/`ComputerRoundProbeData.cs`
+  bleiben unverändert, außer `computer-wurf` muss sie wegen der Grundlagen neu erzeugen); Probe-Befehle je Art in
+  `tools/reverse-engineering/computer_wurf.py` bzw. `computer_sicht.py`; Abschnitt in `docs/analyse/computer.md` (§9 `computer-wurf`,
+  §10 `computer-sicht`, §8 nachziehen). UI-Helfer `UI/Screens/PlayfieldComputerWurf*` bzw. `PlayfieldComputerSicht*`.
+  **Zuerst `computer-wurf`, `computer-sicht` erweitert nur (minimal, Begründung im PR):** `Intelligence.cs` (`computer-wurf` ersetzt den
+  Zweig `PendingIntelligence` durch je eine Zeile je eigener Art und lässt `PendingIntelligence` für die übrigen; `computer-sicht` ergänzt
+  nach dem Rebase), `ComputerContext.cs`, `UI/Screens/PlayfieldTurnDriver.cs` und übrige `PlayfieldTurn*`, `Core/Round/*` (Zugang
+  Schussprotokoll), allgemeine Hilfen in `computer.py`. `ComputerKind.cs` bleibt unverändert (alle sieben Arten vorhanden). Rebase-Konflikte
+  in diesen Dateien löst `computer-sicht`. Integrationsfolge: `computer-wurf` → `computer-sicht`.
 - **Modell:** Claude Opus 5.5 je Spur. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
 
 ### Zuständigkeit für gemeinsame Dateien (Runde 4)
