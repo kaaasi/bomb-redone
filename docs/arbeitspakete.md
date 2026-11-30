@@ -180,6 +180,7 @@ Empfehlung: **A**.
 
 - 30.11.2026: geplant (Go Nutzer).
 - 30.11.2026: gestartet (Claude Code, geplanter Lauf), Branch `paket/computer-wurf` von `main` `63b0599`; Teil 1 (Probe) in Arbeit.
+- 30.11.2026: Teil 1 fertig: Probe `tools/reverse-engineering/computer_wurf.py`, Ergebnis [analyse/computer.md](analyse/computer.md) §9; Befund: Twanger `2200` ist inhaltlich C9 (Sichtlinien, Hilfsobjekt Rifleman), Wind Master `1B60` C8 (Wurfgleichung) – Teil 3 (Twanger) **Entscheidung Nutzer**.
 
 ### Status computer-sicht
 
