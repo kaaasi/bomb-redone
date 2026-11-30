@@ -361,6 +361,12 @@ PLANS = [
     P(WMA, 4, 1, S4, recs={2: {"x": 40, "y": 100}, 3: {"alive": 0}, 4: {"alive": 0}}, wind=-100,
       note="Ziel ueber dem Spieler"),
     P(WMA, 4, 2, S2, recs={1: {"x": 300}, 3: {"alive": 0}, 4: {"alive": 0}}, wind=500, note="Ziel rechts, starker Wind"),
+    # Ways out of the tries (#232): power exactly 10 * energy fits, just above does not; negative power (Wind Master)
+    P(WIT, 4, 1, 0xEA33EE14, recs={1: {"energy": 12}}, note="Kraft genau 10 * Energie (120): passt"),
+    P(WIT, 4, 1, 0xF8A8184E, recs={1: {"energy": 10}}, note="Kraft 110 > 10 * Energie: verworfen"),
+    P(WMA, 4, 1, 0xEA33EE14, recs={1: {"energy": 12}}, note="Kraft genau 10 * Energie (120): passt"),
+    P(WMA, 4, 1, 0xF8A8184E, recs={1: {"energy": 10}}, note="Kraft 110 > 10 * Energie: verworfen"),
+    P(WMA, 4, 1, S4, recs={1: {"y": 30}}, note="Schuetze hoch: negative Kraft verworfen"),
 ]
 PLAN_HEADER = ("nr\tkind\tplayers\tplayer\tseed\twall\twind\trecs\tlog\tobj\tstatus\tcommand\tobject_before\tplanned\tobject\t"
                "record\trandseed\trandom_n\trandom_real\tscreen\tscreen_restored\tbuffer\tbuffer_is_screen0\tviewport\t"

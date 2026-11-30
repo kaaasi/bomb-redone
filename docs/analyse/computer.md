@@ -326,13 +326,18 @@ Real48-Konstanten: 1000 `U129:1D3A`, −0,05 `1E18`, 0,5 `1E80`, 5000 `1E8C`, ±
 Wand ohne Wirkung (Fall 84 gleich Fall 71). Beispiele: Fall 67 (`RandSeed` 12345678h, ohne Wind) Ziel 4, Winkel 29, Kraft 223;
 Fall 71 (Wind 50) Winkel 89, Richtung −1, Kraft 520.
 
+**Abbruch der Versuche** (#232, `plan` 88–92, Windless Wit und Wind Master): Kraft genau 10 · Energie passt (Fälle 88/90, Energie 12,
+Kraft 120 im ersten Versuch, je 2 `Random`); Kraft knapp darüber wird verworfen (Fälle 89/91, Energie 10, erster Versuch 110,
+danach alle 41 Versuche); negative Kraft verwirft der Wind Master (Fall 92: Schütze bei y = 30, Ziel tiefer, erster Versuch
+Kraft −129 verworfen, Plan im vierten Versuch).
+
 ### 9.8 Nachbau (Teil 3)
 
 `Core/Computer/WindlessWit.cs` folgt §9.3, `WindMaster.cs` §9.7 (Zielwahl, Zielkreuz und Waffe teilen sie über interne Hilfen von
 `WindlessWit`); Rechenfolge und Operandenreihenfolge wie im Original (Real48). `ComputerDrawing` kennt dazu `Ellipse`
 (`UCC8:017D`, ohne Viewport und Clip) und `CopyEllipse` (`UCC8:0687`, mit Viewport aus dem Puffer); der Viewport des
 `ComputerCanvas` ist belegt (§9). Der Wind kommt über `ComputerContext.Wind` (`TurnSession.Wind`, gesetzt von `RoundPlay` aus
-`RoundSettings.Wind`). Tests: `ComputerWurfProbeTests` – alle 18 Windless-Wit- und 21 Wind-Master-Fälle bitgleich samt jedem
+`RoundSettings.Wind`). Tests: `ComputerWurfProbeTests` – alle 20 Windless-Wit- und 24 Wind-Master-Fälle bitgleich samt jedem
 Zeichenaufruf (Bild davor) und Bild/Puffer danach.
 
 ### 9.9 Züge, Runden und Bild (Teil 4)
