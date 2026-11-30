@@ -7,7 +7,7 @@ Den Status pflegt jede Spur nur in ihrem eigenen Abschnitt. Abgeschlossene Runde
 **Koordination:** Die Leitstelle verteilt Pakete, prüft und mergt Pull Requests und pflegt Plan und Doku
 (Rollen: [prozess/zusammenarbeit.md](prozess/zusammenarbeit.md)). **Spuren starten erst nach dem Go des Nutzers.**
 
-## Aktuelle Runde: Runde 4 – Computer, Speichern und Laden (Entwurf 29.11.2026, R4-D1 bis R4-D4 entschieden 30.11.2026)
+## Aktuelle Runde: Runde 4 – Computer, Speichern und Laden (Entwurf 29.11.2026, R4-D1 bis R4-D6 entschieden 30.11.2026)
 
 Runde 3 abgeschlossen: [archiv/runde-3.md](archiv/runde-3.md) (Übernommenes oben in der Tabelle dort). Grundlagen: [analyse/runde.md](analyse/runde.md)
 §6.5/§6.6 (Computer), [formate/spielstand.md](formate/spielstand.md) (Speichern, Laden, „Benötigte Originalstände“), R1-D3, #71.
@@ -99,20 +99,90 @@ Empfehlung: **D**.
   Originaldaten synthetisch; Desktop-Partie gegen Mr. Stupid läuft bis zum Endergebnis.
 - **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
 
-**Welle 2 (Zuschnitt nach Merge von `computer-grund`, eigenes Go):** zwei parallele Spuren für Lobber, Rifleman, Lob & Shoot,
-Windless Wit, Twanger, Wind Master (Vorschlag: Wurfbahn/Schussprotokoll gegenüber Sichtlinien); offene Punkte `runde.md` §6.6.
+### Welle 2 (nach Merge von `computer-grund`, eigenes Go; Vorlage Leitstelle 30.11.2026)
+
+Grundlage: [analyse/computer.md](analyse/computer.md) (Probe `computer.py`, §8 offen), `runde.md` §6.5/§6.6. Abhängigkeiten der Arten: Lob & Shoot
+plant mit Hilfsobjekt Rifleman (Wand 1–3) bzw. Lobber, Wind Master ohne Wand 1–3 mit Hilfsobjekt Rifleman.
+
+**R4-D6 – Zuschnitt der übrigen sechs Arten – entschieden: A (Nutzer 30.11.2026).** Problem: R4-D3 = A sieht zwei parallele Spuren vor; Lob & Shoot braucht
+Lobber **und** Rifleman, die Arten zeichnen ins Bild (Kreis/Kreuze, Sichtlinien, Zielkreuz).
+
+| Option | Vorteil | Nachteil |
+|---|---|---|
+| A: `computer-wurf` (Lobber, Windless Wit, Twanger) und `computer-sicht` (Rifleman, Wind Master, zuletzt Lob & Shoot nach Merge von `computer-wurf`, sonst Teil blockiert) | zwei Themen (Schussprotokoll/Wurfgleichung gegenüber Sichtlinien), Lob & Shoot ohne eigene Spur | letzter Teil von `computer-sicht` wartet ggf. auf den Merge von `computer-wurf` |
+| B: wie A, Lob & Shoot als kleine dritte Spur nach Merge beider | keine Wartezeit in einer Spur | dritter Lauf und drittes Review für wenig Code |
+| C: `computer-ziel` (Lobber, Rifleman, Lob & Shoot) und `computer-wurf` (Windless Wit, Twanger, Wind Master) | Lob & Shoot ohne Abhängigkeit über Spuren | Wind Master braucht Rifleman aus der anderen Spur; erste Spur deutlich größer |
+| D: eine Spur für alle sechs | keine Abhängigkeit, ein Review | lang, Fortsetzungsgrenze 3 knapp, widerspricht R4-D3 = A |
+
+Empfehlung: **A**.
+
+#### Spur `computer-wurf` – Lobber, Windless Wit, Twanger
+
+- **Inhalt:** Lobber (C4: Ziel +0Ch, Zielwahl Schüsse 1/2 und ab 3 über das Schussprotokoll `DS:4A80`, Interpolation, Begrenzung
+  `12CE:0AB8` – auflösen oder `[APPROX]` mit Beleg der Suche, Kreis um das Ziel und Kreuze, Wiederherstellen aus `DS:E5BC`); Windless
+  Wit (C7: Zielwahl, Zielkreuz, bis 41 Versuche, Tabelle `0B25:00BD`); Twanger (C8; Twanger = `2192`/`2200`, Wind Master = `1B12`/`1B60`, `runde.md` §6.5/`ComputerKind.cs`; Text von C8 gegen die
+  Disassembly von `2200` prüfen). Schussprotokoll über Runden (`computer.md` §8: im Original nicht geleert) gegen die Probe. P3-2 (#219, Ziel
+  `0129:01A6`) mit dem Lobber abdecken (`Fixes #219`).
+- **Grundlagen für Welle 2 (nur diese Spur, zuerst in Teil 1/2):** Zugang der Arten zu Schussprotokoll (`Core/Round` `ShotLog`), Wind,
+  Gelände/Puffer über `ComputerContext`; Weg der Zeichenbefehle aus `Core` ins Bild (z. B. Zeichenereignisse am Kontext, `Core` kennt
+  `UI` nicht) bis `PlayfieldTurnDriver`; Probe `computer.py` je Art erweiterbar machen (Zielmethode je Art statt `U129_STUPID_PLAN`,
+  Generator mit Ausgabepfad je Spur). `computer-sicht` nutzt das und erweitert es nur.
+- **Teile:** 1. Probe (Grundlagen oben, Erweiterung für diese drei Arten, Abschnitt in `computer.md`); 2. Lobber samt Zeichenweg; 3. Windless Wit, Twanger;
+  4. Bild (Kreis, Kreuze, Zielkreuz) und ganze Runden mit diesen Arten.
+- **Abnahme:** Planung und Befehlsfolgen je Art bitgleich zur Probe samt `RandSeed` (alle Wandarten, mit/ohne Wind, Bestände,
+  Lobber über mindestens drei Schüsse einer Runde und über zwei Runden); Zeichnen und Wiederherstellen pixelgleich zur Probe
+  (Puffer `DS:E5BC`); ganze Runden mit je einer Art bis Rundenende gleich der Probe; #219 rot ohne Ziel-Übergabe.
+
+#### Spur `computer-sicht` – Rifleman, Wind Master, Lob & Shoot
+
+- **Inhalt:** Rifleman (C5: Wert je Spieler, Sichtlinie in Farbe i + 19 zeichnen und löschen, Winkel über `ArcTan`, Waffenwahl
+  2..4/Laser); Wind Master (C9: Sichtlinien mit Spiegelung `0129:2300`–`2D00` – auflösen, `runde.md` §6.6 –, Schuss über die Decke,
+  ohne Wand 1–3 Hilfsobjekt Rifleman; Text von C9 gegen die Disassembly von `1B60` prüfen); Lob & Shoot (C6: Hilfsobjekt Rifleman bzw. Lobber, Kopie und Rückkopie jetzt gegen die Probe,
+  `[APPROX]` der Hilfsobjekt-Mechanik aus R4-D4 auflösen).
+- **Teile:** 1. Probe (Erweiterung für diese drei Arten, Abschnitt in `computer.md`); 2. Rifleman; 3. Wind Master; 4. Bild
+  (Sichtlinien) und ganze Runden; 5. Lob & Shoot – erst nach Merge von `computer-wurf` auf `main` rebasen; ist `computer-wurf` nicht
+  gemergt, Teil blockiert (`spur-wartet`, Grund in der Übergabe).
+- **Abnahme:** wie `computer-wurf` je Art; Sichtlinien zeichnen/löschen pixelgleich zur Probe; Hilfsobjekt (Init `Random(4)`, Kopie,
+  Rückkopie) gegen die Probe für Lob & Shoot und Wind Master.
+
+**Beide Spuren:**
+
+- **Branch / Base:** `paket/computer-wurf` bzw. `paket/computer-sicht` von `main` nach Merge dieses Plans.
+- **Dateien:** je Art eigene Datei in `src/BombRedone.Core/Computer/` (`Lobber.cs`, `WindlessWit.cs`, `Twanger.cs` bzw. `Rifleman.cs`,
+  `WindMaster.cs`, `LobAndShoot.cs`); eigene Tests in `tests/BombRedone.Core.Tests/Computer/` und `tests/BombRedone.UI.Tests/Screens/`
+  (Präfix der Art bzw. `ComputerWurf*`/`ComputerSicht*`, `PlayfieldComputerWurf*`/`PlayfieldComputerSicht*`); eigene generierte
+  Testdaten `ComputerWurfProbeData.cs` bzw. `ComputerSichtProbeData.cs` (die bestehenden `ComputerProbeData.cs`/`ComputerRoundProbeData.cs`
+  bleiben unverändert, außer `computer-wurf` muss sie wegen der Grundlagen neu erzeugen); Probe-Befehle je Art in
+  `tools/reverse-engineering/computer_wurf.py` bzw. `computer_sicht.py`; Abschnitt in `docs/analyse/computer.md` (§9 `computer-wurf`,
+  §10 `computer-sicht`, §8 nachziehen). UI-Helfer `UI/Screens/PlayfieldComputerWurf*` bzw. `PlayfieldComputerSicht*`.
+  **Zuerst `computer-wurf`, `computer-sicht` erweitert nur (minimal, Begründung im PR):** `Intelligence.cs` (`computer-wurf` ersetzt den
+  Zweig `PendingIntelligence` durch je eine Zeile je eigener Art und lässt `PendingIntelligence` für die übrigen; `computer-sicht` ergänzt
+  nach dem Rebase), `ComputerContext.cs`, `UI/Screens/PlayfieldTurnDriver.cs` und übrige `PlayfieldTurn*`, `Core/Round/*` (Zugang
+  Schussprotokoll), allgemeine Hilfen in `computer.py`. `ComputerKind.cs` bleibt unverändert (alle sieben Arten vorhanden). Rebase-Konflikte
+  in diesen Dateien löst `computer-sicht`. Integrationsfolge: `computer-wurf` → `computer-sicht`.
+- **Modell:** Claude Opus 5.5 je Spur. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
 
 ### Zuständigkeit für gemeinsame Dateien (Runde 4)
 
 - `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*`, `docs/entscheidungen.md`, `tools/pruefen*.sh`,
   `tools/originalschutz-selbsttest.sh`, `.gitignore`, `.github/*`, `tests/**/Support/`: allein die Leitstelle.
 - Welle 1: alle unter „Dateien“ genannten Bereiche nur `computer-grund`.
+- Welle 2: eigene Dateien je Spur wie oben; gemeinsame nur minimal, Integrationsfolge `computer-wurf` → `computer-sicht`.
 - `docs/arbeitspakete.md`: jede Spur nur ihr eigener Statusabschnitt.
 
 ### Status
 
 - 29.11.2026: Runde 3 archiviert; Entwurf Runde 4.
 - 30.11.2026: R4-D1 = A, R4-D2 = A, R4-D3 = A (Nutzer). Welle 1 geschnitten (Leitstelle); R4-D4 = D und Go für `computer-grund` (Nutzer).
+- 30.11.2026: R4-D5 = C (Nutzer); `computer-grund` gemergt (#215, Reviews #217, #220). Welle 2 geschnitten; R4-D6 = A und Go für Welle 2 (Nutzer).
+
+### Status computer-wurf
+
+- 30.11.2026: geplant (Go Nutzer).
+
+### Status computer-sicht
+
+- 30.11.2026: geplant (Go Nutzer).
 
 ### Status computer-grund
 
@@ -124,3 +194,4 @@ Windless Wit, Twanger, Wind Master (Vorschlag: Wurfbahn/Schussprotokoll gegenüb
 - 30.11.2026: Teil 4 fertig: Computerzweig in `TurnSession` (Befehl der Intelligenz ohne `Delay(TS)`, Ziel `0129:01A6`, MIRV ohne Dialog), Intelligenz über `RoundGame` an `TurnPlayer`; Probe-Tests bitgleich: 16 Computerzüge, 7 ganze Runden, 4 Folgen von zwei Spielen (Runde, Wertung, Einkauf, Mischen, Runde).
 - 30.11.2026: Teil 5 fertig: `PlayfieldTurnDriver` spielt den Computerzug (ein Befehl je Bild, `[APPROX]`), MIRV der Computer ohne Dialog (`[ORIGINAL]` `O4:15A3`/`18CF`), `[APPROX]` zu Computern in `PlayfieldRoundScreen`/`PlayfieldTurnScreen` entfernt; Schlacht Mensch gegen Mr. Stupid bis zum Endergebnis (Test ohne Bildschirme). Spur fertig – Review.
 - 30.11.2026: Fixlauf: R4-D5 = C umgesetzt (wirkt „+“ nicht mehr, drückt der Computer Done; `[APPROX]`, statt `InvalidOperationException`), Tests der `hang`-Fälle gegen den Stand der Probe; P3-1 (#218) mit Probe-Fällen 32/33. Nachprüfung durch die Leitstelle.
+- 30.11.2026 (Leitstelle): Nachprüfung #220 ja, gemergt (#215); P3 #218 erledigt, #219 an Welle 2.

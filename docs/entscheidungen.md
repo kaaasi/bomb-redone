@@ -64,6 +64,7 @@ und Nachteilen, Empfehlung); hier steht nur das Ergebnis mit der gewählten Opti
 | R4-D3 | Zuschnitt der Computer | **A:** zuerst Spur `computer-grund` (Gemeinsames, Einkauf, eine Art), danach zwei parallele Spuren für die übrigen Arten. |
 | R4-D4 | Art in `computer-grund` (30.11.2026) | **D:** Mr. Stupid, dazu die Hilfsobjekt-Mechanik (Init mit `Random(4)`, 12h Byte kopieren) synthetisch mit Mr. Stupid als Hilfsobjekt. |
 | R4-D5 | Einkauf der Computer bei viel Geld (30.11.2026) | **C:** Wirkt „+“ nicht mehr (9 Bündel), drückt der Computer Done und kauft das Gewählte; `[APPROX]`, im Original hängt der Einkauf (`docs/analyse/computer.md` §7). |
+| R4-D6 | Zuschnitt der übrigen sechs Computerarten (30.11.2026) | **A:** `computer-wurf` (Lobber, Windless Wit, Twanger) und `computer-sicht` (Rifleman, Wind Master, zuletzt Lob & Shoot nach Merge von `computer-wurf`). |
 
 Arbeitsweise (Nutzer 11.11.2026): `main` nur über Branch und PR; Deutsch in Doku und Commits, Quelltext und Kommentare englisch;
 knappe Antworten; je Aufgabe ein Claude-Modell; ChatGPT nur für Reviews; Spuren erst nach Go; Entscheidungen gesammelt.
