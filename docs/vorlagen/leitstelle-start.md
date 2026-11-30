@@ -26,7 +26,7 @@
 4. **Mergen:** nur nach der Merge-Prüfung (`zusammenarbeit.md` §6), mit SHA-Bindung. Eigene Integrations-Commits brauchen das
    Review wie jede andere Änderung.
 5. **Planen:** Entscheidungen gesammelt vorlegen (`AGENTS.md` §2.9); neue Spuren in `docs/arbeitspakete.md` mit Ziel, Befunden, Branch, Base-SHA, Dateigrenzen, Abnahme; Startaufrufe nur
-   als Kurzaufruf aus `spur-start.md`, je mit Modell; **gestartet wird erst nach dem Go des Nutzers** (`AGENTS.md` §2.8). Abgeschlossene Runden nach `docs/archiv/`.
+   als Kurzaufruf aus `spur-start.md`, je mit Modell; **gestartet wird erst nach dem Go des Nutzers** (`AGENTS.md` §2.8); nach dem Go legt die Leitstelle den geplanten Lauf selbst an. Abgeschlossene Runden nach `docs/archiv/`.
 6. **Immer zum Schluss:** Übergabekommentar nach `docs/handoffs/VORLAGE.md` in jedem PR, an dem die Sitzung gearbeitet hat
    (Integration, Plan); ohne PR als `docs/handoffs/<datum>-<thema>.md` auf eigenem Branch.
 7. **Geplante Läufe** (Spuren, Fortsetzungen, Fixläufe, Reviews): legt die Leitstelle selbst an (Freigabe des Nutzers

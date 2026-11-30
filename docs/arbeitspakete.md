@@ -75,23 +75,27 @@ Empfehlung: **D**.
   **Zufallsaufrufe zwischen zwei Runden** (`RoundSequence` `[APPROX]`). Anbindung: Computerzweig in `TurnSession` (Eingabe ohne
   Warten, Zielwahl) statt `NotSupportedException`, Schussprotokoll `DS:4A80` lesbar für Welle 2, Desktop: Partie Mensch gegen
   Computer. Übrige sechs Arten bis Welle 2: eindeutige `NotSupportedException` mit Verweis, keine stille Ersatzart.
-- **Teile:** 1. Probe `tools/reverse-engineering/computer.py` (Emulator wie `zug.py`/`tod.py`: Init, `01D0`, Mr. Stupid, Einkauf
-  der Computer, Zufall zwischen Runden; Ergebnis in `docs/analyse/computer.md`); 2. `Core/Computer` Gemeinsames + Mr. Stupid bitgleich
+- **Teile:** 1. Probe `tools/reverse-engineering/computer.py` mit Originaldaten (Emulator wie `zug.py`/`tod.py`: Init `0129:0000`
+  samt `Random(4)`, `01D0`, Mr. Stupid, Einkauf der Computer, Zufall zwischen Runden; Ergebnis in `docs/analyse/computer.md`); 2. `Core/Computer` Gemeinsames + Mr. Stupid bitgleich
   zur Probe; 3. Einkauf der Computer, Zufall zwischen Runden; 4. Anbindung an Zug und Runde, ganze Runden mit Computern;
-  5. Desktop und Bildschirme (Computerzug ohne Warten, `PlayfieldRound*`/`PlayfieldTurn*` `[APPROX]` entfernen).
+  5. Desktop und Bildschirme (Computerzug ohne Warten, `PlayfieldRound*`/`PlayfieldTurn*` `[APPROX]` entfernen; MIRV-Wahl der
+  Computer ohne Dialog nur mit Beleg aus der Disassembly, sonst `[APPROX]` mit Begründung behalten, `AGENTS.md` §2.10).
 - **Branch / Base:** `paket/computer-grund` von `main` `dfe4803ece5954e2564c8f34713d9a2300298764`.
 - **Dateien:** `src/BombRedone.Core/Computer/*` (neu), `tests/BombRedone.Core.Tests/Computer/*` (neu),
   `tools/reverse-engineering/computer*` (neu), `docs/analyse/computer.md` (neu); Erweiterungen in `Core/Turn/*`, `Core/Round/*`,
   `Core/Battle/*`, `Core/Economy/*`, `Core/Setup/*`, `Core/Playfield/RoundSequence.cs`, `UI/Screens/Playfield*`,
-  `UI/Screens/PlayerSelect*`, `src/BombRedone.Desktop/*` und deren Tests; `docs/analyse/runde.md` nur §6.5/§6.6 (Korrekturen
+  `UI/Screens/PlayerSelect*`, `UI/Screens/ScoreBattleFlow.cs` (Einkauf der Computer ohne `ShopScreen`), `UI/Screens/ShopScreen.cs`
+  (nur bei Bedarf), `src/BombRedone.Desktop/*` und deren Tests; `docs/analyse/runde.md` nur §6.5/§6.6 (Korrekturen
   mit Beleg); `src/BombRedone.Tools/Program.cs` höchstens eine Registrierungszeile. Probe-Maschine `feld_cpu.py`/`feld_machine.py`
   nur minimal mit Begründung im PR.
 - **Abnahme:** (1) Planung und Befehlsfolge von Mr. Stupid bitgleich zur Probe samt `RandSeed` für feste Startwerte, alle
   Wandarten, Bestände mit und ohne Waffen 1..4, Kraftbegrenzung 10 · Energie; (2) `01D0` je Befehl 1–8 und Schrittweiten gegen die
-  Probe; (3) Hilfsobjekt-Mechanik: verbrauchtes `Random(4)` und Rückkopie gegen die Probe; (4) Einkauf der Computer mit/ohne
+  Probe; (3) Hilfsobjekt-Mechanik: `Random(4)` im Init gegen die Probe; Kopie der ersten 12h Byte und Rückkopie synthetisch, Kopplung
+  bis Welle 2 `[APPROX]` (Mr. Stupid ist im Original nie Hilfsobjekt); (4) Einkauf der Computer mit/ohne
   „Computers Can Buy“ bitgleich; (5) ganze Runden mit Computern (auch nur Computer) mit festem Startwert bis Rundenende samt
   `RandSeed` gleich der Probe, ebenso der Übergang zur nächsten Runde; (6) `[APPROX]`-Stellen zu Computern in `RoundSequence`,
-  `Shop`, `BattleRecords`, `PlayfieldRoundScreen`, `PlayfieldTurnScreen`, `TurnSession` aufgelöst oder begründet; (7) Tests ohne
+  `BattleRecords`, `BattleSequence` (ohne Autosave, bleibt bis Speichern), `PlayfieldRoundScreen`, `PlayfieldTurnScreen` aufgelöst
+  oder begründet; `NotSupportedException` in `TurnSession` für Mr. Stupid entfernt, Hinweise in `Shop` bereinigt; (7) Tests ohne
   Originaldaten synthetisch; Desktop-Partie gegen Mr. Stupid läuft bis zum Endergebnis.
 - **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
 

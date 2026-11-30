@@ -35,7 +35,9 @@ originalgetreu (Pixel, Regeln, Abläufe), danach Erweiterungen. Grundsatzentsche
 7. **Nicht aus dem Original Belegtes bekommt im Code `[APPROX]`** mit kurzer Begründung, Belegtes `[ORIGINAL]` mit Fundstelle
    (Datei und Dateioffset `BOMB.EXE 0x…`/`BOMB.OVR 0x…`, Abschnitt der Anleitung oder Referenzbild). Keine ungeprüfte Originaltreue
    behaupten.
-8. **Spuren starten erst nach dem Go des Nutzers.** Die Leitstelle legt Plan und Startaufrufe vor, startet aber nichts selbst.
+8. **Spuren starten erst nach dem Go des Nutzers.** Die Leitstelle legt Plan und Startaufrufe vor und startet nichts ohne Go;
+   nach dem Go legt sie den geplanten Lauf selbst an, ebenso Reviews, Fortsetzungen und Fixläufe (Nutzer 30.11.2026,
+   `docs/prozess/anhang.md` F).
 9. **Entscheidungen gesammelt vorlegen:** je Entscheidung das Problem, 3–5 Optionen mit Vor- und Nachteilen und eine Empfehlung;
    die Leitstelle bündelt offene Fragen, statt einzeln nachzufragen. Ergebnis mit Datum in `docs/entscheidungen.md`.
 10. **Mehrere Wege der Umsetzung:** zuerst der möglichst originalgetreue (Beleg aus Disassembly, Bild oder Anleitung). Lässt
