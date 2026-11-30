@@ -447,7 +447,8 @@ Soll-Richtung +07h, Soll-Waffe +09h = 0, +0Bh = 0, **Ziel +0Ch = −1**, `DS:47A
 der Menge der Art; `0129:018D` gibt +0Eh an den Einkauf (`O3:0E1F`), `0129:01A6` das Ziel +0Ch an die Zielwahl (§6.4).
 
 Je Art gibt es Konstruktor und Zielmethode (VMT +4, §6.3): 1 Mr. Stupid `050A`/`0578`, 2 Lobber `06A8`/`06F6`, 3 Rifleman
-`0E9C`/`0F0A`, 4 Lob & Shoot `1466`/`14D4`, 5 Windless Wit `1612`/`1660`, 6 Twanger `1B12`/`1B60`, 7 Wind Master `2192`/`2200`. Jede
+`0E9C`/`0F0A`, 4 Lob & Shoot `1466`/`14D4`, 5 Windless Wit `1612`/`1660`, 6 Twanger `2192`/`2200`, 7 Wind Master `1B12`/`1B60`
+(**Korrektur** mit Probe [computer.md](computer.md) §2: Twanger und Wind Master waren vertauscht; Mengen für +0Eh dort). Jede
 Zielmethode plant nur, wenn +02h = 0, und ruft dann **`0129:01D0`**, das den Plan in **einen Befehl je Aufruf** umsetzt (C2):
 
 1. Soll-Waffe ohne Bestand (< 1): +09h − 1, unter 0 → 12, bis eine mit Bestand. Soll-Kraft ≤ 10 · Energie, beim Laser ≤ +38h, ≥ 0.

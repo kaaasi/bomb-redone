@@ -118,3 +118,4 @@ Windless Wit, Twanger, Wind Master (Vorschlag: Wurfbahn/Schussprotokoll gegenüb
 
 - 30.11.2026: geplant, nicht gestartet.
 - 30.11.2026: gestartet (Claude Code, geplanter Lauf), Branch `paket/computer-grund` von `main` `a34b57c`; Teil 1 (Probe) in Arbeit.
+- 30.11.2026: Teil 1 fertig: Probe `tools/reverse-engineering/computer.py`, Ergebnis [analyse/computer.md](analyse/computer.md); Befund: Einkauf der Computer hängt bei viel Geld (§7, Entscheidung für Teil 3 offen).
