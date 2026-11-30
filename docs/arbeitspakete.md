@@ -7,15 +7,15 @@ Den Status pflegt jede Spur nur in ihrem eigenen Abschnitt. Abgeschlossene Runde
 **Koordination:** Die Leitstelle verteilt Pakete, prüft und mergt Pull Requests und pflegt Plan und Doku
 (Rollen: [prozess/zusammenarbeit.md](prozess/zusammenarbeit.md)). **Spuren starten erst nach dem Go des Nutzers.**
 
-## Aktuelle Runde: Runde 4 – Entwurf (Leitstelle 29.11.2026, Entscheidungen offen)
+## Aktuelle Runde: Runde 4 – Computer, Speichern und Laden (Entwurf 29.11.2026, R4-D1 bis R4-D3 entschieden 30.11.2026)
 
 Runde 3 abgeschlossen: [archiv/runde-3.md](archiv/runde-3.md) (Übernommenes oben in der Tabelle dort). Grundlagen: [analyse/runde.md](analyse/runde.md)
 §6.5/§6.6 (Computer), [formate/spielstand.md](formate/spielstand.md) (Speichern, Laden, „Benötigte Originalstände“), R1-D3, #71.
 Spuren und Startaufrufe schneidet die Leitstelle nach den Entscheidungen; Regeln wie Runde 3.
 
-### Entscheidungen der Runde (Vorlage Leitstelle 29.11.2026)
+### Entscheidungen der Runde (Vorlage Leitstelle 29.11.2026; entschieden vom Nutzer 30.11.2026: wie empfohlen)
 
-**R4-D1 – Umfang.** Problem: offen sind sieben Computerarten (`runde.md` §6.5, §6.6 offen: Schussprotokoll, Sichtlinien), Speichern
+**R4-D1 – Umfang – entschieden: A (Nutzer 30.11.2026).** Problem: offen sind sieben Computerarten (`runde.md` §6.5, §6.6 offen: Schussprotokoll, Sichtlinien), Speichern
 (Autosave, Dialog `O3:46DE`) und Laden samt Abgleich der Stände Nr. 2–8, Ton (E5) und der Bildvergleich der Sitzung-4-Punkte 6–12.
 
 | Option | Vorteil | Nachteil |
@@ -27,7 +27,7 @@ Spuren und Startaufrufe schneidet die Leitstelle nach den Entscheidungen; Regeln
 
 Empfehlung: **A**.
 
-**R4-D2 – Reihenfolge, solange Sitzung 5 fehlt.** Problem: Die Stände Nr. 2–8 kommen vor der Speichern-Spur (Nutzer 29.11.2026);
+**R4-D2 – Reihenfolge, solange Sitzung 5 fehlt – entschieden: A (Nutzer 30.11.2026).** Problem: Die Stände Nr. 2–8 kommen vor der Speichern-Spur (Nutzer 29.11.2026);
 Computer brauchen keine Aufnahme.
 
 | Option | Vorteil | Nachteil |
@@ -38,7 +38,7 @@ Computer brauchen keine Aufnahme.
 
 Empfehlung: **A**.
 
-**R4-D3 – Zuschnitt der Computer.** Problem: sieben Arten teilen Zielwahl und Schussprotokoll (`DS:4A80`), unterscheiden sich in
+**R4-D3 – Zuschnitt der Computer – entschieden: A (Nutzer 30.11.2026).** Problem: sieben Arten teilen Zielwahl und Schussprotokoll (`DS:4A80`), unterscheiden sich in
 Zielen und Einkauf.
 
 | Option | Vorteil | Nachteil |
@@ -51,4 +51,5 @@ Empfehlung: **A**.
 
 ### Status
 
-- 29.11.2026: Runde 3 archiviert; Entwurf Runde 4 wartet auf R4-D1 bis R4-D3.
+- 29.11.2026: Runde 3 archiviert; Entwurf Runde 4.
+- 30.11.2026: R4-D1 = A, R4-D2 = A, R4-D3 = A (Nutzer). Nächster Schritt: neue Leitstellen-Sitzung schneidet Welle 1 (`computer-grund`) mit Branch, Base, Dateigrenzen, Abnahme und legt sie zum Go vor.
