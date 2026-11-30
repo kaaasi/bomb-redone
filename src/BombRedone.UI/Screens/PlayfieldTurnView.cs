@@ -56,7 +56,11 @@ public sealed class PlayfieldTurnView : ITurnView
     /// <remarks>
     /// [APPROX] All calls of one planning are drawn within one update, so nothing of them becomes visible; in the original
     /// they show for the time the planning takes. The save buffer DS:E5BC is a buffer of its own here: the view saves the
-    /// screen anew before every window, so the copy the planning leaves there has no reader.
+    /// screen anew before every window, so the copy the planning leaves there has no reader. The points the Wind Master
+    /// leaves outside the viewport (computer.md section 9.7) reach only this screen, not <c>Playfield.Screen</c> (A000h for
+    /// the shot and ShownPixel): with tanks at x 16..305 they fall into column 0 or, over 16 bits, rows 0..5, both outside
+    /// the field (FieldLeft 8, FieldTop 28), where ShownPixel reads this screen anyway. Tanks that move sideways would need
+    /// the calls on <c>Playfield.Screen</c> (#234).
     /// </remarks>
     public void ComputerDrew(TurnPlayer player, IReadOnlyList<Core.Computer.ComputerDrawing> drawings)
     {
