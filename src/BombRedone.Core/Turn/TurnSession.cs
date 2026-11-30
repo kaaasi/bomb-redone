@@ -70,7 +70,8 @@ public sealed class TurnSession
         ?? throw new InvalidOperationException($"Player {p.Number} is a computer without an intelligence (O2:0078).");
 
     private ComputerContext ComputerContext() => new(_players.Select(q => q.Tank).ToList(), _field.Wall,
-        _random ?? throw new InvalidOperationException("A turn of a computer player needs the random generator of the game."));
+        _random ?? throw new InvalidOperationException("A turn of a computer player needs the random generator of the game."),
+        _field.Screen);
 
     /// <summary>
     /// Turn start Z1. [ORIGINAL] O4:479A–4958 (BOMB.OVR 0x1549F–0x1565D): tank U431:07BA, +5Eh + 1, +70h + 1; a weapon

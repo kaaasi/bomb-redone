@@ -90,7 +90,7 @@ public abstract class Intelligence
 
     /// <summary>
     /// Constructor of the kind (O2:0078 with Self = nil): the common init with the set of the kind. Kinds other than
-    /// Mr. Stupid exist (their init is the same and belongs to saved games and the shop) but cannot plan yet.
+    /// Mr. Stupid and Rifleman exist (same init, for saved games and the shop) but cannot plan yet.
     /// </summary>
     public static Intelligence Create(ComputerKind kind, int player, TurboPascalRandom random)
     {
@@ -102,6 +102,7 @@ public abstract class Intelligence
     public static Intelligence Create(ComputerKind kind, int player, Func<int, int> random) => kind switch
     {
         ComputerKind.MrStupid => new MrStupid(player, random),
+        ComputerKind.Rifleman => new Rifleman(player, random),
         >= ComputerKind.Lobber and <= ComputerKind.WindMaster => new PendingIntelligence(kind, player, random),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Kinds are 1..7."),
     };

@@ -15,6 +15,8 @@ public sealed class IntelligenceTests
         var tanks = ComputerProbeTests.Tanks(2);
         for (var kind = ComputerKind.Lobber; kind <= ComputerKind.WindMaster; kind++)
         {
+            if (kind == ComputerKind.Rifleman)
+                continue;                        // spur computer-sicht (RiflemanTests)
             var i = Intelligence.Create(kind, 1, random);
             Assert.Equal(kind, i.Kind);
             var e = Assert.Throws<NotSupportedException>(() =>
