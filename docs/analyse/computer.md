@@ -487,3 +487,21 @@ Objekt, Werten und den Pixeln beider Zeichnungen. Objekt 40h Byte (VMT `DS:004A`
 
 Im Bild (`UI/Screens/PlayfieldComputerSicht.cs`): jede Zeichnung ein Bild lang, beim Twanger mit Wand also zwei Bilder
 nacheinander (`[APPROX]` wie §10.1).
+
+### 10.7 Zwei Zeichenwege im Bild (#236, offen)
+
+Stand 30.11.2026 (Spur `p3-runde-4a`, Claude Opus 5.5). Was die Computer beim Planen zeichnen, kommt auf zwei Wegen ins Bild:
+
+- **Weg A** (Lobber, Windless Wit, Wind Master; §9.6/§9.8): Zeichenbefehle in `ComputerContext.Drawings`, `TurnSession` reicht sie
+  an `ITurnView.ComputerDrew`, `PlayfieldTurnView` spielt Zeichnen und Rückkopie in einem Update ab – im Bild nie sichtbar
+  (`[APPROX]` dort); nur die Reste des Wind Master bleiben (§9.7). Test über den ganzen Weg: `PlayfieldComputerWurfViewTests` (#233).
+- **Weg B** (Rifleman, Twanger, Lob & Shoot mit Wand 1–3; §10.1/§10.6): Pixel der Sichtlinien in `ISightLines.Drawings`,
+  `PlayfieldRoundScreen` fragt sie über den Zähler `Plans` ab und zeigt jede Zeichnung **ein Bild lang**
+  (`PlayfieldComputerSicht`, `[APPROX]`); `PlayfieldTurnScreen` hat den Helfer nicht.
+
+Im Original sind beide dasselbe: Zeichnen in A000h während der Planung, Rückkopie aus `DS:E5BC` am Ende; sichtbar sind die
+Zeichnungen nur für die Rechenzeit der Planung, ohne `Delay` (§10.1). Ein gemeinsamer Weg (etwa die Pixel je Rückkopie als
+`ComputerDrawing` über `ITurnView`) müsste eine gemeinsame Anzeigedauer festlegen; die ist nicht belegt, beide heutigen Dauern
+(kein Bild bzw. ein Bild) sind schon `[APPROX]`, eine dritte wäre ein neues. Deshalb nach Plan (`arbeitspakete.md`, Spur
+`p3-runde-4a`) nur dokumentiert, nicht umgebaut; #236 bleibt offen. Zu entscheiden mit einer späteren Runde: Anzeigedauer der
+Computerzeichnungen (Weg A sichtbar machen, Weg B verkürzen oder beide gleich) und ob `PlayfieldTurnScreen` den Helfer bekommt.
