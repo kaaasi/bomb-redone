@@ -7,7 +7,7 @@ Den Status pflegt jede Spur nur in ihrem eigenen Abschnitt. Abgeschlossene Runde
 **Koordination:** Die Leitstelle verteilt Pakete, prüft und mergt Pull Requests und pflegt Plan und Doku
 (Rollen: [prozess/zusammenarbeit.md](prozess/zusammenarbeit.md)). **Spuren starten erst nach dem Go des Nutzers.**
 
-## Aktuelle Runde: Runde 4 – Computer, Speichern und Laden (Entwurf 29.11.2026, R4-D1 bis R4-D6 entschieden 30.11.2026)
+## Aktuelle Runde: Runde 4 – Computer, Speichern und Laden (Entwurf 29.11.2026, R4-D1 bis R4-D7 entschieden 30.11.2026)
 
 Runde 3 abgeschlossen: [archiv/runde-3.md](archiv/runde-3.md) (Übernommenes oben in der Tabelle dort). Grundlagen: [analyse/runde.md](analyse/runde.md)
 §6.5/§6.6 (Computer), [formate/spielstand.md](formate/spielstand.md) (Speichern, Laden, „Benötigte Originalstände“), R1-D3, #71.
@@ -116,7 +116,13 @@ Lobber **und** Rifleman, die Arten zeichnen ins Bild (Kreis/Kreuze, Sichtlinien,
 
 Empfehlung: **A**.
 
-#### Spur `computer-wurf` – Lobber, Windless Wit, Twanger
+**R4-D7 – Twanger/Wind Master vertauscht – entschieden: A (Nutzer 30.11.2026).** Die Probe beider Spuren belegt: `0129:2200`
+(Twanger) plant mit Sichtlinien und Hilfsobjekt Rifleman, `0129:1B60` (Wind Master) mit der Wurfgleichung samt Wind (`computer.md`
+§9.4/§10.5; Optionen A Tausch, B Twanger wartet auf Rifleman, C eigener Rifleman-Anteil, D dritte Spur). **Tausch:** Wind Master zu
+`computer-wurf`, Twanger zu `computer-sicht`; die Inhalte unten zu Twanger und Wind Master gelten mit getauschter Art (Datei `WindMaster.cs`
+in `computer-wurf`, `Twanger.cs` in `computer-sicht`).
+
+#### Spur `computer-wurf` – Lobber, Windless Wit, Wind Master (R4-D7)
 
 - **Inhalt:** Lobber (C4: Ziel +0Ch, Zielwahl Schüsse 1/2 und ab 3 über das Schussprotokoll `DS:4A80`, Interpolation, Begrenzung
   `12CE:0AB8` – auflösen oder `[APPROX]` mit Beleg der Suche, Kreis um das Ziel und Kreuze, Wiederherstellen aus `DS:E5BC`); Windless
@@ -133,7 +139,7 @@ Empfehlung: **A**.
   Lobber über mindestens drei Schüsse einer Runde und über zwei Runden); Zeichnen und Wiederherstellen pixelgleich zur Probe
   (Puffer `DS:E5BC`); ganze Runden mit je einer Art bis Rundenende gleich der Probe; #219 rot ohne Ziel-Übergabe.
 
-#### Spur `computer-sicht` – Rifleman, Wind Master, Lob & Shoot
+#### Spur `computer-sicht` – Rifleman, Twanger, Lob & Shoot (R4-D7)
 
 - **Inhalt:** Rifleman (C5: Wert je Spieler, Sichtlinie in Farbe i + 19 zeichnen und löschen, Winkel über `ArcTan`, Waffenwahl
   2..4/Laser); Wind Master (C9: Sichtlinien mit Spiegelung `0129:2300`–`2D00` – auflösen, `runde.md` §6.6 –, Schuss über die Decke,
@@ -175,6 +181,7 @@ Empfehlung: **A**.
 - 29.11.2026: Runde 3 archiviert; Entwurf Runde 4.
 - 30.11.2026: R4-D1 = A, R4-D2 = A, R4-D3 = A (Nutzer). Welle 1 geschnitten (Leitstelle); R4-D4 = D und Go für `computer-grund` (Nutzer).
 - 30.11.2026: R4-D5 = C (Nutzer); `computer-grund` gemergt (#215, Reviews #217, #220). Welle 2 geschnitten; R4-D6 = A und Go für Welle 2 (Nutzer).
+- 30.11.2026: R4-D7 = A (Nutzer): Wind Master zu `computer-wurf`, Twanger zu `computer-sicht`.
 
 ### Status computer-wurf
 
