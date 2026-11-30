@@ -1,3 +1,4 @@
+using BombRedone.Core.Graphics;
 using BombRedone.Core.Numerics;
 using BombRedone.Core.Playfield;
 using BombRedone.Core.Round;
@@ -16,13 +17,16 @@ public sealed class ComputerContext
 
     /// <param name="tanks">Records of players 1..N in order (index 0 = player 1); N = DS:47DA.</param>
     /// <param name="log">The shot log of the round (read by the Lobber from its third shot on).</param>
-    public ComputerContext(IReadOnlyList<PlayfieldTank> tanks, WallKind wall, TurboPascalRandom random, ShotLog? log = null)
+    /// <param name="screen">The screen the sight lines read and draw on (video memory A000:0); the kinds restore it.</param>
+    public ComputerContext(IReadOnlyList<PlayfieldTank> tanks, WallKind wall, TurboPascalRandom random,
+        ShotLog? log = null, IndexBuffer? screen = null)
     {
         ArgumentNullException.ThrowIfNull(tanks);
         ArgumentNullException.ThrowIfNull(random);
         Tanks = tanks;
         Wall = wall;
         Random = random;
+        Screen = screen;
         _log = log;
     }
 
@@ -35,6 +39,13 @@ public sealed class ComputerContext
     public WallKind Wall { get; }
 
     public TurboPascalRandom Random { get; }
+
+    /// <summary>
+    /// The screen (video memory) for the kinds with sight lines (Rifleman U129:0F0A): they read colour 2 with GetPixel
+    /// UCC8:0BFF and draw with PutPixel UCC8:0BB6, then restore the whole screen from the save buffer, so it is unchanged
+    /// afterwards. Null where no kind reads it.
+    /// </summary>
+    public IndexBuffer? Screen { get; }
 
     /// <summary>Wind of the round (DS:E8A2), read by Wind Master.</summary>
     public int Wind { get; init; }

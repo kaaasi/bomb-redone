@@ -31,6 +31,8 @@ public sealed class PlayfieldRoundScreen : IScreen
     private readonly ShotTiming _timing;
     private readonly Func<int, IScreen?> _roundOver;
     private readonly List<(byte[] Pixels, byte[] Dac, TimeSpan Hold)> _frames = [];
+    private readonly PlayfieldComputerSicht _sightLines;
+    private bool _turnDone;
     private int _frame;
     private TimeSpan _shown;
     private bool _over;
@@ -59,6 +61,7 @@ public sealed class PlayfieldRoundScreen : IScreen
         var input = new TurnInput { MousePresent = true };
         var session = new TurnSession(playfield.Field, players, input, turn, view, random);
         _driver = new PlayfieldTurnDriver(session, input, heldKeys);
+        _sightLines = new PlayfieldComputerSicht(players);
         _round = new RoundPlay(playfield.Field, players, session, settings with { Frame = Capture }, random, start);
         _steps = _round.Steps().GetEnumerator();
         Advance();
@@ -94,8 +97,15 @@ public sealed class PlayfieldRoundScreen : IScreen
         if (_over)
             return _roundOver(_round.WinnerTeam);
 
-        var done = _driver.Update(elapsed, input, _driver.Held());
+        var done = _turnDone || _driver.Update(elapsed, input, _driver.Held());
+        _turnDone = false;
         _view.Refresh();
+        if (_sightLines.Overlay(_playfield.Screen) && done)
+        {
+            _turnDone = true;                    // a plan's sight lines get their frame before the shot (computer-sicht)
+            return this;
+        }
+
         if (!done)
             return this;
 

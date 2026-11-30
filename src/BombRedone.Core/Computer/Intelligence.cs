@@ -89,8 +89,7 @@ public abstract class Intelligence
     private static readonly HashSet<int> NoThree = [1, 2, 4];
 
     /// <summary>
-    /// Constructor of the kind (O2:0078 with Self = nil): the common init with the set of the kind. Kinds without a port
-    /// of their target method yet exist (their init is the same and belongs to saved games and the shop) but cannot plan.
+    /// Constructor of the kind (O2:0078 with Self = nil): the common init with the set of the kind.
     /// </summary>
     public static Intelligence Create(ComputerKind kind, int player, TurboPascalRandom random)
     {
@@ -102,10 +101,12 @@ public abstract class Intelligence
     public static Intelligence Create(ComputerKind kind, int player, Func<int, int> random) => kind switch
     {
         ComputerKind.MrStupid => new MrStupid(player, random),
+        ComputerKind.Rifleman => new Rifleman(player, random),
+        ComputerKind.Twanger => new Twanger(player, random),
         ComputerKind.Lobber => new Lobber(player, random),
         ComputerKind.WindlessWit => new WindlessWit(player, random),
         ComputerKind.WindMaster => new WindMaster(player, random),
-        >= ComputerKind.Lobber and <= ComputerKind.WindMaster => new PendingIntelligence(kind, player, random),
+        ComputerKind.LobAndShoot => new LobAndShoot(player, random),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Kinds are 1..7."),
     };
 
@@ -174,28 +175,39 @@ public abstract class Intelligence
     }
 
     /// <summary>
-    /// The helper mechanism of Lob &amp; Shoot and Wind Master (docs/analyse/runde.md section 6.5 C6). [ORIGINAL] U129:14D4
-    /// (BOMB.EXE 0x03E04) while no plan is open: construct a helper of <paramref name="helperKind"/> for the same player
-    /// (its init draws Random(4)!), move the first 12h bytes of the table object DS:3BE8 + 4 · player into it, call its
-    /// target method (the command is dropped), move the 12h bytes back, dispose the helper; then U129:01D0 of the owner.
+    /// The helper mechanism of Lob &amp; Shoot and Twanger (docs/analyse/runde.md section 6.5 C6, docs/analyse/computer.md
+    /// section 10.2). [ORIGINAL] U129:14D4 (BOMB.EXE 0x03E04) while no plan is open: construct a helper of
+    /// <paramref name="helperKind"/> for the same player (its init draws Random(4)!), then <see cref="PlanThrough"/>;
+    /// then U129:01D0 of the owner.
     /// </summary>
     /// <remarks>
-    /// [APPROX] Until Welle 2 the only kind that can plan as a helper is Mr. Stupid, which the original never uses as one
-    /// (R4-D4 = D); the copy itself follows the original. The table object is the owner itself (the game installs each
-    /// intelligence there, O2:0078).
+    /// The original uses Rifleman and Lobber as helpers (<see cref="LobAndShoot"/>, <see cref="Twanger"/>, compared with
+    /// the probe computer_sicht.py runde); this general form takes any kind. The table object is the owner itself (the
+    /// game installs each intelligence there, O2:0078).
     /// </remarks>
     public TurnCommand PlanWithHelper(ComputerKind helperKind, ComputerContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (!Planned)
-        {
-            var helper = Create(helperKind, Player, context.Random.Next);
-            helper.CopyFieldsFrom(this);
-            helper.NextCommand(context);
-            CopyFieldsFrom(helper);
-        }
+            PlanThrough(Create(helperKind, Player, context.Random.Next), context);
 
         return Execute(context.Tank(Player));
+    }
+
+    /// <summary>
+    /// [ORIGINAL] U129:14D4–15E6 (Lob &amp; Shoot; helper made at U129:150A/157E, its command dropped at U129:153B/15AF),
+    /// U129:2EC6–2F35 (Twanger): move the first 12h bytes of the table object
+    /// DS:3BE8 + 4 · player into the constructed <paramref name="helper"/> (the kind of the owner included), call its
+    /// target method with its own U129:01D0 (the command is dropped, the record may already be stepped), move the 12h
+    /// bytes back; the caller disposes the helper. Returns the dropped command of the helper.
+    /// </summary>
+    protected TurnCommand PlanThrough(Intelligence helper, ComputerContext context)
+    {
+        ArgumentNullException.ThrowIfNull(helper);
+        helper.CopyFieldsFrom(this);
+        var command = helper.NextCommand(context);
+        CopyFieldsFrom(helper);
+        return command;
     }
 
     /// <summary>Move of the first 12h bytes (12CE:0566): every field except the VMT, the kind and the player included.</summary>
@@ -215,19 +227,4 @@ public abstract class Intelligence
     }
 
     private static int Word(int v) => unchecked((short)v);
-}
-
-/// <summary>
-/// A kind of Welle 2 whose target method is not ported yet: created with the common init only.
-/// </summary>
-public sealed class PendingIntelligence : Intelligence
-{
-    internal PendingIntelligence(ComputerKind kind, int player, Func<int, int> random)
-        : base(kind, player, random, DecisionsOf(kind))
-    {
-    }
-
-    public override TurnCommand NextCommand(ComputerContext context) =>
-        throw new NotSupportedException(
-            $"Computer kind {Kind} plans from Welle 2 of round 4 (docs/arbeitspakete.md, docs/analyse/runde.md section 6.5).");
 }

@@ -498,7 +498,8 @@ Hilfsobjekts). Für das Suchwerkzeug (R2-D3) reichen Partien mit Menschen; mit C
 
 ### 6.6 Offen in Teil 3
 
-Sichtlinien von Wind Master mit Spiegelung (`0129:2300`–`2D00`), Begrenzung `12CE:0AB8` beim Lobber; Einkauf der Computer
+~~Sichtlinien von Wind Master mit Spiegelung (`0129:2300`–`2D00`)~~ – aufgelöst: der Code gehört zum Twanger
+([computer.md](computer.md) §10.4, §10.6, mit Korrekturen zu C9); Begrenzung `12CE:0AB8` beim Lobber; Einkauf der Computer
 (`O3:0E1F` mit +0Eh, nicht Teil dieser Spur).
 
 ## 7. Nicht entscheidbar ohne DOSBox (Stand Teil 1 und 2)

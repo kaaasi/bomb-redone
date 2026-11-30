@@ -9,22 +9,16 @@ namespace BombRedone.Core.Tests.Computer;
 public sealed class IntelligenceTests
 {
     [Fact]
-    public void Kinds_of_Welle_2_are_created_but_do_not_plan_yet()
+    public void Every_kind_is_created_with_its_class()
     {
         var random = new TurboPascalRandom(0x12345678);
-        var tanks = ComputerProbeTests.Tanks(2);
+        Assert.IsType<MrStupid>(Intelligence.Create(ComputerKind.MrStupid, 1, random));
         Assert.IsType<Lobber>(Intelligence.Create(ComputerKind.Lobber, 1, random));
+        Assert.IsType<Rifleman>(Intelligence.Create(ComputerKind.Rifleman, 1, random));
+        Assert.IsType<LobAndShoot>(Intelligence.Create(ComputerKind.LobAndShoot, 1, random));
         Assert.IsType<WindlessWit>(Intelligence.Create(ComputerKind.WindlessWit, 1, random));
+        Assert.IsType<Twanger>(Intelligence.Create(ComputerKind.Twanger, 1, random));
         Assert.IsType<WindMaster>(Intelligence.Create(ComputerKind.WindMaster, 1, random));
-        foreach (var kind in new[] { ComputerKind.Rifleman, ComputerKind.LobAndShoot, ComputerKind.Twanger })
-        {
-            var i = Intelligence.Create(kind, 1, random);
-            Assert.Equal(kind, i.Kind);
-            var e = Assert.Throws<NotSupportedException>(() =>
-                i.NextCommand(new ComputerContext(tanks, WallKind.None, random)));
-            Assert.Contains("Welle 2", e.Message, StringComparison.Ordinal);
-        }
-
         Assert.Throws<ArgumentOutOfRangeException>(() => Intelligence.Create(0, 1, random));
         Assert.Throws<ArgumentOutOfRangeException>(() => Intelligence.Create((ComputerKind)8, 1, random));
     }

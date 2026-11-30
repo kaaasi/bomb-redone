@@ -156,14 +156,14 @@ Empfehlung: **C**, mit `[APPROX]` und Test gegen die Probe für alle Fälle ohne
 
 - Lobber, Rifleman, Lob & Shoot, Windless Wit, Twanger, Wind Master (Welle 2); die Probe legt sie schon an (`init`), plant aber nur
   mit Mr. Stupid. Lobber, Windless Wit und Wind Master: §9 (`computer_wurf.py`); Twanger nach R4-D7 bei `computer-sicht`.
-- Hilfsobjekt-Mechanik (C6): Init mit `Random(4)` ist für alle Arten belegt (§2); Kopie und Rückkopie der ersten 12h Byte bleiben
-  synthetisch (R4-D4 = D).
+- ~~Hilfsobjekt-Mechanik (C6): Init mit `Random(4)` ist für alle Arten belegt (§2); Kopie und Rückkopie der ersten 12h Byte bleiben
+  synthetisch (R4-D4 = D).~~ Gegen die Probe geprüft mit Lob & Shoot und Twanger (§10.2, §10.6).
 - Entscheidung zum Hängen des Einkaufs (§7).
 - Das Schussprotokoll `DS:4A80` wird zu Rundenbeginn nicht geleert (Probe `folge`, zweites Spiel); `Core/Round/RoundPlay` legt es
   je Runde neu an. Eine Runde liest nur Einträge ihrer eigenen Schüsse (+5Eh beginnt bei 0); der Lobber liest bei Schuss S nur
   die Einträge 1..S − 1 dieser Runde (§9.2), das alte Protokoll wirkt also nicht.
 - Die Beschreibungen C8 (Twanger) und C9 (Wind Master) in runde.md §6.5 wurden mit den vertauschten Adressen erstellt: C8
-  beschreibt Wind Master `1B60`, C9 Twanger `2200` (§9.4).
+  beschreibt Wind Master `1B60`, C9 Twanger `2200` (§9.4, §10.4; Zuordnung R4-D7 = A).
 
 ## 9. Lobber, Windless Wit, Wind Master (Spur `computer-wurf`)
 
@@ -349,3 +349,136 @@ geöffnet; ein Zug bekommt jetzt Wind und ein leeres Schussprotokoll wie die Pro
 prüft die Spur `computer-sicht`. Bild: `PlayfieldTurnView.ComputerDrew` spielt die Zeichenbefehle auf dem Schirm ab
 (`PlayfieldComputerWurfViewTests`): das Zielkreuz von Windless Wit und Wind Master hinterlässt nichts, am unteren Rand bleiben bei
 Wind Master die Punkte wie im Original stehen (§9.7).
+
+## 10. Rifleman, Lob & Shoot, Twanger, Wind Master (Spur `computer-sicht`)
+
+Spur `computer-sicht`, Runde 4, Welle 2, Teil 1 (Stand 30.11.2026, Claude Opus 5.5). Probe
+`tools/reverse-engineering/computer_sicht.py`: importiert `computer.py` (unverändert) und hängt sich mit eigenen Haltepunkten in
+dessen ganze Runden (`run_battle`). Ausgabe nur nach `analyse/computer/` (`sicht.tsv`, `sicht_plans.tsv`, `sicht.json`).
+
+| Aufruf | Ergebnis |
+|---|---|
+| `python3 -I tools/reverse-engineering/computer_sicht.py befunde` | SHA-256 von `0129:0E9C–1466` (Rifleman), `1466–1612` (Lob & Shoot), `1B12–2192` (Wind Master), `2192–2F4D` (Twanger); 4/4 ok |
+| `… runde [--only I …] [--jobs N]` | ganze Runden (25 Fälle, Liste `RUNDEN`), Prüfpunkte wie `computer.py runde`; dazu je Planung (Zielmethode mit +02h = 0): Spieler, `RandSeed` davor und nach dem ersten `01D0`, Objekt (2Ah Byte), Befehl, Hilfsobjekte und jedes Zurückkopieren des Bilds aus dem Puffer `DS:E5BC` (Zahl und SHA-256 der Pixel, die sich vom Puffer unterscheiden: Adresse als Wort, Farbe) |
+| `… csharp` | Testdaten `ComputerSichtProbeData.cs` aus `sicht.json` |
+
+Laufzeit: die ersten 20 Runden 9 min auf zwei Kernen. Alle Fälle `ok`. Runden 20–24 (Twanger, Teil 3) siehe §10.6.
+
+### 10.1 Rifleman `0129:0F0A` (C5)
+
+Bestätigt und in `Core/Computer/Rifleman.cs` bitgleich nachgebaut (Runden 0–8, 18, 19: alle Prüfpunkte, jede Planung mit Objekt,
+Werten und Sichtlinien-Pixeln). Ergänzungen und **Korrekturen zu runde.md §6.5 C5**:
+
+- Das Objekt ist größer als 14h Byte: Werte je Spieler i als Wort bei +14h + 2i (i = 1..N, also ab +16h). Sie stehen nur im Objekt,
+  nicht im Spielstand. Ein Wert kann negativ werden (mehr als 100 Geländepixel, Probe Runde 18: −30).
+- Ablauf der Planung: Bildschirm in den Puffer `DS:E5BC` (`Move`, `0129:0F2F`), `SetColor(Spieler + 19)` (bleibt danach gesetzt),
+  Soll-Waffe 1. Je Spieler Wert 1000, ÷ 10 (`idiv`), wenn y_i > y + 3; 0 für Tote, sich selbst und das eigene Team (+66h). Bei Wert > 0
+  die Linie: d = `Sqrt(dx² + dy²)` (`0DBD:008F`), Schritte k = 1..Trunc(d), Pixel (x + Trunc(dx / d · k), y + Trunc(dy / d · k));
+  zuerst `GetPixel` (Farbe 2 → Wert − 1), dann `PutPixel` Farbe i + 19. **Spätere Linien lesen die früheren:** wo sich Linien
+  kreuzen, ist das Geländepixel schon umgefärbt und zählt nicht mehr.
+- Ziel +0Ch beginnt bei 0, Höchstwert bei −32767; der erste Spieler mit dem höchsten Wert gewinnt (ohne Gegner also Spieler 1).
+- **Waffe** (Korrektur): bei Wert > 990 die höchste Waffe w = 2..4 mit Bestand, deren Radius 15 / 30 / 60 **kleiner** als
+  `Sqrt(dx² + dy²)` ist (`RealCmp` Abstand gegen Radius, `ja`) – nahe Ziele bekommen die kleinere Waffe. Bei Wert ≤ 990 und
+  Laserbestand > 100 der Laser (Runde 6).
+- dx = x_Ziel − x, dy = y − y_Ziel + 4 (0 → 1), Winkel |Trunc(Deg(ArcTan(dy / dx)))|, Kraft 1000, Richtung −1, wenn das Ziel eine
+  kleinere Nummer hat. y_Ziel − 4 > y: Winkel `Random(70)` + 10, Waffe 1, ohne Wand 1–3 (Menge `0129:0EEA` = {1, 2, 3}) Kraft
+  `Random(280)` + 20 und Winkel 45. Zufall je Planung also 0, 1 oder 2 Aufrufe.
+- Am Ende Bildschirm aus dem Puffer zurück (`0129:1424`): sichtbar bleibt nichts, aber **der Puffer `DS:E5BC` hält danach das Bild
+  vom Beginn der Planung**. Der Nachbau rechnet auf einer Kopie des Bildschirms (`ComputerContext.Screen`), das Ergebnis der Runden
+  ist gleich (Prüfpunkte mit Feld-Hash); das Zeichnen im Bild ist Teil 4.
+
+### 10.2 Lob & Shoot `0129:14D4` (C6)
+
+Probe Runden 9–12 (Nachbau Teil 5, nach Merge von `computer-wurf`). Wand der Runde in `0129:14B4` = {1, 2, 3} → Hilfsobjekt
+**Rifleman** (`0129:0E9C`), sonst **Lobber** (`0129:06A8`), beide mit Self = nil (Heap) und der Spielernummer +10h. Ergänzungen zu
+runde.md §6.5 C6:
+
+- Kopiert wird aus dem **Tabellenobjekt** `DS:3BE8 + 4 · Spieler` (+10h des eigenen Objekts), nicht aus Self; im Spiel ist das
+  dasselbe Objekt. Die Kopie umfasst die Art +00h: das Hilfsobjekt plant mit Art 4 (Probe: `helpercmd` zeigt Art 4, VMT 001Ah bzw.
+  000Eh bleibt).
+- Die Zielmethode des Hilfsobjekts läuft ganz, **mit ihrem eigenen `01D0`**: dessen Befehl wird verworfen, aber `01D0` ändert schon
+  die Kraft im Satz (± 90 / ± 9 bei Befehl 3/4) und die Soll-Werte. Danach Rückkopie, `Done` über VMT +8 mit Freigabe, dann `01D0` des
+  eigenen Objekts – in einem Planungsaufruf läuft `01D0` also zweimal (Runde 10, Planung 3: Hilfsobjekt Befehl 5, danach eigener
+  Befehl 5).
+- Das Init des Hilfsobjekts zieht `Random(4)` (Rifleman {1..4}: ein Aufruf; Lobber {1, 2, 4}: einer oder mehr) und setzt
+  `DS:47AE`/`DS:47B4` auf −1,0 – das sind Werte des Lobbers (`computer-wurf`), die so bei jeder Planung zurückgesetzt werden.
+
+Nachbau (Teil 5, `Core/Computer/LobAndShoot.cs`): Hilfsobjekt nach der Wand, `Intelligence.PlanThrough` (Kopie, Zielmethode mit
+eigenem `01D0`, Rückkopie; auch vom Twanger ohne Wand genutzt), dann `01D0` des eigenen Objekts. `ComputerSichtProbeTests` vergleicht
+die Runden 9–12 an allen Prüfpunkten und je Planung Objekt, Werte, Pixel jeder Rückkopie und den verworfenen Befehl des
+Hilfsobjekts (`helpercmd`); die Kreise und Kreuze des Lobbers als Hilfsobjekt laufen über `ComputerContext.Drawings` wie beim Lobber
+selbst (§9.9) und werden im Test je Rückkopie gegen die Probe gezählt und gehasht. Die Wörter +16h.. nach der Planung zeigt die
+Probe gleich den Werten des Hilfsobjekts Rifleman bzw. 0 beim Lobber (Mechanik nicht verfolgt, kein Leser bekannt).
+`DS:47AE`/`47B4` liest der Nachbau des Lobbers (§9.2) nicht; die Runden 9–11 sind trotzdem bitgleich. Mit Teil 5 laufen alle 25 Runden der Probe, auch
+die Wind-Master-Runden 16 und 17 (Planungen dort prüft `ComputerWurfProbeTests`).
+
+### 10.3 Ganze Runden
+
+20 Fälle: Rifleman (0–8, 18, 19: Wand 0–3, 2–6 Spieler, Waffen 2..4, Laser, Teams, Mensch gegen Rifleman), Lob & Shoot (9–11),
+gemischt mit Mr. Stupid (12), `2200` (13–15), `1B60` (16, 17). Die Waffen 1–5 kommen alle vor (Runden 6, 18, 19). Twanger
+(Teil 3): 20–24 (Wand 3, Waffen 2..4, Laser, drei Teams, gemischt).
+
+### 10.4 Befund: Twanger und Wind Master sind in runde.md §6.5 vertauscht beschrieben
+
+§2 hat die Adressen über die Namenstabelle korrigiert (Twanger `2192`/`2200`, Wind Master `1B12`/`1B60`); die Texte C8 und C9 gehören
+aber zum Code, nicht zum Namen:
+
+- **`1B60` (Wind Master)** ist der Text von **C8**: Ziel `Random(N)` + 1 bis lebend, nicht er selbst, anderes Team; Zielkreuz
+  (`0CC8:017D`, Löschen mit `0CC8:0687` aus dem Puffer); Winkel `Random(180)`; Wurfgleichung mit Wind · 0,5 / 5000 (`DS:E8A2`).
+  Kein `Move` zurück, kein Hilfsobjekt (Probe Runden 16, 17: 2–6 Zufallsaufrufe je Planung).
+- **`2200` (Twanger)** ist der Text von **C9**: bei Wand 1–3 Sichtlinien mit Spiegelung, zwei Zeichnungen, jede mit Rückkopie aus
+  dem Puffer (`0129:2913`, `0129:2DD2`; Probe Runden 14, 15); ohne Wand 1–3 Hilfsobjekt **Rifleman**
+  (`0129:2ED6`; Runde 13: Sichtlinien gleich denen des Riflemans in Runde 0). Die Einzelheiten von C9 (Spiegelung, Kraft,
+  Winkel über die Decke) prüft die Spur, die `2200` umsetzt.
+
+Die Namen passen dazu: Wind Master rechnet mit Wind, Twanger („Twang“) prallt von Wand und Decke ab.
+
+### 10.5 Entscheidungsvorlage: Zuordnung von Twanger und Wind Master auf die Spuren
+
+Problem: Der Plan (R4-D6 = A) gibt `computer-sicht` „Wind Master (C9: Sichtlinien mit Spiegelung …)“ und `computer-wurf` „Twanger
+(C8)“ – nach §10.4 beschreibt C9 aber den Twanger und C8 den Wind Master. Name und Inhalt der Aufträge widersprechen sich.
+
+| Option | Vorteil | Nachteil |
+|---|---|---|
+| A: nach Inhalt tauschen: `computer-sicht` Twanger `2200` (Sichtlinien, Hilfsobjekt Rifleman) in `Twanger.cs`, `computer-wurf` Wind Master `1B60` (Wurfgleichung mit Wind, wie Windless Wit) in `WindMaster.cs` | Themen der Spuren bleiben (Sichtlinien gegenüber Wurfgleichung), keine neue Abhängigkeit: Twanger braucht den Rifleman dieser Spur, Wind Master den Windless Wit von `computer-wurf` | Dateigrenzen im Plan ändern; `computer-wurf` läuft schon (Leitstelle muss beide Spuren informieren) |
+| B: nach Namen wie im Plan: `computer-sicht` Wind Master `1B60`, `computer-wurf` Twanger `2200` | kein Planwechsel | Abhängigkeit in beide Richtungen: Wind Master braucht Wurfgleichung und Zielkreuz von `computer-wurf`, Twanger den Rifleman von `computer-sicht` – je ein Teil wartet auf den Merge der anderen Spur |
+| C: beide Arten aus beiden Spuren nehmen, kleine Folgespur nach Merge beider | keine Abhängigkeit jetzt | dritter Lauf und drittes Review |
+| D: `computer-sicht` macht beide nach Merge von `computer-wurf` (wie Lob & Shoot) | eine Spur für die Arten mit Hilfsobjekt | `computer-sicht` wird länger, Fortsetzungsgrenze knapp |
+
+Empfehlung: **A**. Bis zur Entscheidung ist Teil 3 von `computer-sicht` blockiert (`AGENTS.md` §2.10).
+
+**Entschieden: A** (Nutzer 30.11.2026, R4-D7): Twanger `2200` in `computer-sicht` (§10.6), Wind Master `1B60` in `computer-wurf`.
+
+### 10.6 Twanger `0129:2200` (C9)
+
+Teil 3 (Stand 30.11.2026, Claude Opus 5.5): in `Core/Computer/Twanger.cs` bitgleich nachgebaut, Probe Runden 13–15 und 20–24
+(Wand 0–3, 2–6 Spieler, gewählt Waffe 1, 3, 4 und Laser, Teams, gemischt mit Rifleman und Mr. Stupid): alle Prüfpunkte, jede Planung mit
+Objekt, Werten und den Pixeln beider Zeichnungen. Objekt 40h Byte (VMT `DS:004A`, Wort 0): Werte je Spieler +14h + 2i, Rang
++2Ah + 2i. **Korrekturen und Ergänzungen zu runde.md §6.5 C9:**
+
+- Ohne Wand 1–3 (Menge `0129:21E0` = {1, 2, 3}) plant ein **Hilfsobjekt Rifleman** wie bei Lob & Shoot (§10.2): Init mit
+  `Random(4)`, Kopie der 12h Byte aus `DS:3BE8 + 4 · Spieler`, Zielmethode samt eigenem `01D0`, Rückkopie, `Done`, dann `01D0` des
+  Twangers. Die Wörter +14h.. des Twangers schreibt dann niemand; die Probe zeigt dort Heap-Inhalt (Test vergleicht sie nicht).
+- Mit Wand 1–3: Bildschirm in den Puffer (`0129:2238`), `SetColor(Spieler + 19)`, Soll-Waffe 1. Je Spieler i Wert 1000, −1 für
+  sich selbst, Tote und das eigene Team (**kein** ÷ 10 für tiefer stehende). Für die übrigen die **gespiegelte Sichtlinie** in
+  Farbe i + 19, Richtung −1 bei x_i < x:
+  - t = ArcTan(|(y − y_i + 2 · (y_i − 28)) / (x_i − x)|) – Zähler und Nenner sind in runde.md vertauscht; das ist der Winkel zum
+    Spiegelbild des Ziels an der Decke y = 28.
+  - h = y − 28 (`DS:4748`), w = Trunc(Richtung · h / (Sin t / Cos t)) (`DS:4746`, Wörter): Deckenpunkt (x + w, y − h).
+  - Aufwärts Trunc(d) Schritte k (d = Sqrt(w² + h²)): Pixel (Trunc(x + w / d · k), Trunc(y − h / d · k)) – Trunc **der Summe**,
+    nicht wie beim Rifleman x + Trunc(…) –, **je Pixel Farbe 2 Wert − 3**; abwärts vom Deckenpunkt (e, f) zum Panzer i
+    (w = x_i − e, h = y_i − f) ebenso mit (Trunc(e + w / d · k), Trunc(f + h / d · k)), je Pixel Farbe 2 Wert − 1. Zuerst
+    `GetPixel`, dann `PutPixel`: spätere Linien lesen die früheren.
+- Auswahl (`26B2–28F5`): laufender Rang (Start 1, Maximum 0) steigt mit jedem neuen Maximum und geht an jeden Spieler auf dem
+  Maximum bis dahin; Ränge unter dem höchsten werden gelöscht – übrig bleiben die Spieler mit dem besten Wert. Werte auf 0, für
+  diese Spieler 1000 − Trunc(Sqrt((x − x_i)² + (y − y_i)²)); Ziel +0Ch der erste mit dem höchsten Wert über 0 (also der
+  **nächste** unter den gleich guten). Ohne Gegner bliebe das Ziel 0 (im Spiel nicht erreichbar, Nachbau wirft).
+- Bildschirm zurück (`2913`), Wert des Ziels 1000, dessen Linie **noch einmal** gezeichnet, jetzt mit Richtung −1 bei
+  **kleinerer Spielernummer** (nicht nach x), Bildschirm zurück (`2DD2`). Die Probe zeigt zwei Rückkopien je Planung.
+- Plan: Kraft `Random(51)` + 950 (einziger Zufall), Winkel Trunc(Deg(ArcTan(|(y − y_t + 2 · (y_t − 28)) / (x_t − x)|))),
+  Richtung nach dem Vorzeichen von x_t − x, Waffe 1; bei Wert > 990 die höchste Waffe 2..4 mit Bestand, deren Radius 15 / 30 / 60
+  kleiner als Sqrt((x_t − x)² + (y − y_t)²) ist, sonst bei Laserbestand > 100 der Laser (wie Rifleman).
+- `DS:4746`/`4748` sind sonst Schleifenzähler der Overlays (dort vor dem Lesen gesetzt); der Nachbau hält sie lokal.
+
+Im Bild (`UI/Screens/PlayfieldComputerSicht.cs`): jede Zeichnung ein Bild lang, beim Twanger mit Wand also zwei Bilder
+nacheinander (`[APPROX]` wie §10.1).

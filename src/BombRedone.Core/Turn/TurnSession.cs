@@ -71,7 +71,7 @@ public sealed class TurnSession
 
     private ComputerContext ComputerContext() => new(_players.Select(q => q.Tank).ToList(), _field.Wall,
         _random ?? throw new InvalidOperationException("A turn of a computer player needs the random generator of the game."),
-        ShotLog) { Wind = Wind };
+        ShotLog, _field.Screen) { Wind = Wind };
 
     /// <summary>The shot log DS:4A80 of the round the computers read (set by <see cref="Round.RoundPlay"/>).</summary>
     public Round.ShotLog? ShotLog { get; set; }
