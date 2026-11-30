@@ -1,0 +1,87 @@
+using BombRedone.Core.Battle;
+using BombRedone.Core.Computer;
+using BombRedone.Core.Economy;
+using BombRedone.Core.Numerics;
+using BombRedone.Core.Playfield;
+using BombRedone.Core.Round;
+using BombRedone.Core.Setup;
+using BombRedone.Core.Turn;
+using BombRedone.Formats;
+using BombRedone.UI.Screens;
+using BombRedone.UI.Tests.Text;
+
+namespace BombRedone.UI.Tests.Screens;
+
+/// <summary>
+/// Sight lines of the Rifleman on the round screen (spur computer-sicht, docs/analyse/computer.md section 10.1): the frame
+/// of a plan shows the lines Core computed (compared with the original in Core's ComputerSichtProbeTests), the next frame
+/// shows the field of Core again. Synthetic fonts, no original data.
+/// </summary>
+public sealed class PlayfieldComputerSichtTests
+{
+    private static readonly MenuFonts Fonts = new(
+        BgiFont.Parse(SyntheticFont.Build("EURO", 32, [new SyntheticFont.Glyph(4)])),
+        BgiFont.Parse(SyntheticFont.Build("LITT", 32, [new SyntheticFont.Glyph(4)])),
+        new BitmapFont(new byte[256 * 8]));
+
+    private static readonly TimeSpan Frame = TimeSpan.FromMilliseconds(16);
+
+    [Fact]
+    public void The_frame_of_a_plan_shows_the_sight_lines_and_the_next_frame_the_field_again()
+    {
+        var random = new TurboPascalRandom(0x12345678);
+        var records = new BattleRecords(Enumerable.Range(1, 3).Select(i =>
+            new BattlePlayer(new PlayerAccount(i, PlayerSlot.DefaultName(i)), PlayerControl.Computer, 3, i)
+            {
+                Computer = new Rifleman(i, new TurboPascalRandom(0)),
+            }));
+        RoundGame.InitializeRecords(records);
+        var game = RoundGame.Prepare(records, new PlayfieldOptions(3, Wind: 2), random);
+        var playfield = new PlayfieldScreen(Fonts, game.Field, game.Wind, game.Players.Select(p => p.Name).ToArray());
+        var view = new PlayfieldTurnView(playfield, Fonts, game.Wind);
+        var settings = new RoundSettings(10, game.Wind.Value, 0, true);
+        var screen = new PlayfieldRoundScreen(playfield, view, game.Players, Enumerable.Repeat(PlayerControl.Computer, 3).ToList(),
+            game.Start, () => new bool[Scancode.Count], settings, random,
+            new ShotTiming(TimeSpan.FromMilliseconds(1), TimeSpan.FromMilliseconds(1), TimeSpan.FromMilliseconds(1)),
+            new TurnSettings(), _ => null);
+        var riflemen = game.Players.Select(p => (Rifleman)p.Computer!).ToList();
+        var plans = riflemen.Select(r => r.Plans).ToArray();
+        var surface = new Surface();
+        IScreen? current = screen;
+        var shown = 0;
+        List<(int Address, byte Color)>? previous = null;
+        for (var i = 0; i < 100_000 && current is not null && shown < 8; i++)
+        {
+            current = current.Update(Frame, default);
+            if (screen.PlayingBack)
+                continue;
+            screen.Draw(surface);
+            if (previous is not null)
+            {
+                Assert.All(previous.Where(p => InField(p.Address)), p =>
+                    Assert.Equal(game.Field.Screen.Pixels[p.Address], surface.Pixels[p.Address]));
+                previous = null;
+            }
+
+            var planned = riflemen.FindIndex(r => r.Plans != plans[riflemen.IndexOf(r)]);
+            if (planned < 0)
+                continue;
+            var r = riflemen[planned];
+            plans[planned] = r.Plans;
+            Assert.NotEmpty(r.SightLines);
+            Assert.All(r.SightLines, p => Assert.Equal(p.Color, surface.Pixels[p.Address]));
+            Assert.Contains(r.SightLines, p => game.Field.Screen.Pixels[p.Address] != p.Color);
+            previous = r.SightLines.ToList();
+            shown++;
+        }
+
+        Assert.Equal(8, shown);
+    }
+
+    private static bool InField(int address)
+    {
+        var (y, x) = Math.DivRem(address, Surface.OriginalWidth);
+        return x is >= PlayfieldScreen.FieldLeft and <= PlayfieldScreen.FieldRight
+            && y is >= PlayfieldScreen.FieldTop and <= PlayfieldScreen.FieldBottom;
+    }
+}
