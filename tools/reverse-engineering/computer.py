@@ -18,6 +18,7 @@ Usage:
   computer.py [...] einkauf [--only I ...]         the shop O3:0E1F with computer players
   computer.py [...] folge [--only I ...] [--jobs N] two games of O3:7847 with computers (round, rating, shop, shuffle)
   computer.py [...] all [--jobs N]                 everything above
+  computer.py [...] csharp                         C# test data (ComputerProbeData.cs) from init/befehl/plan.tsv
 
 Each list subcommand writes analyse/computer/<name>.tsv (one line per case, also on stdout); the C# tests
 (tests/BombRedone.Core.Tests/Computer) compare against these values. Every case starts from a fresh boot.
@@ -298,7 +299,7 @@ for _stocks in ((("stock1", 1),), (("stock2", 3),), (("stock1", 1), ("stock3", 2
 for _energy in (100, 50, 2, 0):
     PLANS.append((0x9E3779B9, 4, 1, 1, (("energy", _energy),)))
     PLANS.append((0x9E3779B9, 4, 0, 1, (("energy", _energy),)))
-PLAN_HEADER = "nr\tseed\tplayers\twalls\tplayer\tsets\tcommand\tobject\tpower_after\trandseed\trandom_n"
+PLAN_HEADER = "nr\tseed\tplayers\twalls\tplayer\tsets\tcommand\tobject\tpower_after\trandseed\trandom_n\trecord_before"
 
 
 def run_plan(p, seed, n, walls, player, sets):
@@ -307,19 +308,21 @@ def run_plan(p, seed, n, walls, player, sets):
     write_record(p, s.m, player, BASE_STOCK + (("angle", 45), ("power", 300), ("dir", 1), ("weapon", 0),
                                                ("energy", 100)) + tuple(sets))
     p.wds(s.m, WALLS_ROUND, walls)
+    before = read_record(p, s.m, player)
     s.seed(seed)
     n0 = s.counts["random_n"]
     cmd = call_method(p, s.m, U129_STUPID_PLAN, ptr)
-    return cmd, read_obj(s.m, ptr), read_record(p, s.m, player)["power"], s.seed(), s.counts["random_n"] - n0
+    return (cmd, read_obj(s.m, ptr), read_record(p, s.m, player)["power"], s.seed(), s.counts["random_n"] - n0,
+            before)
 
 
 def cmd_plan(p, args):
     rows = []
     for i in selected(args, PLANS):
         seed, n, walls, player, sets = PLANS[i]
-        cmd, o, power, rs, rn = run_plan(p, seed, n, walls, player, sets)
+        cmd, o, power, rs, rn, before = run_plan(p, seed, n, walls, player, sets)
         rows.append("\t".join(str(v) for v in (i, "%08X" % seed, n, walls, player, sets_text(sets), cmd, obj_text(o),
-                                                power, "%08X" % rs, rn)))
+                                                power, "%08X" % rs, rn, record_text(before))))
         print(rows[-1], flush=True)
     return write_tsv(args, "plan.tsv", PLAN_HEADER, rows)
 
@@ -877,6 +880,51 @@ def cmd_einkauf(p, args):
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# csharp: C# test data (tests/BombRedone.Core.Tests/Computer/ComputerProbeData.cs) from the TSV files of init, befehl
+# and plan; values only (numbers the game computed), no bytes of the originals.
+
+def read_tsv(args, name):
+    with open(os.path.join(args.root_out, name)) as f:
+        lines = f.read().splitlines()
+    head = lines[0].split("\t")
+    return [dict(zip(head, ln.split("\t"))) for ln in lines[1:] if ln]
+
+
+def cs(s):
+    return '"%s"' % s.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def cmd_csharp(p, args):
+    out = ["namespace BombRedone.Core.Tests.Computer;", "", "/// <summary>",
+           "/// Generated from analyse/computer/init.tsv, befehl.tsv and plan.tsv (<c>python3 -I tools/reverse-engineering/computer.py",
+           "/// init</c>, <c>befehl</c>, <c>plan</c>, then <c>csharp</c>); the cases are listed with comments in INITS, BEFEHLE and",
+           "/// PLANS of that script. Numbers the game computed, no bytes of the originals.", "/// </summary>",
+           "internal static class ComputerProbeData", "{",
+           "    /// <summary>nr, kind 1..7, seed, object after O2:0078 (kind,plan,power,angle,dir,weapon,0B,target,decision,player),",
+           "    /// RandSeed after, Random calls.</summary>",
+           "    public static readonly ComputerProbeTests.InitCase[] Inits =", "    ["]
+    for r in read_tsv(args, "init.tsv"):
+        out.append("        new(%s, %d, %s, %s, %s, %s)," % (r["nr"], int(r["name_index"]) + 1, cs(r["seed"]), cs(r["object"]),
+                                                       cs(r["randseed"]), r["random_n"]))
+    out += ["    ];", "", "    /// <summary>nr, object before, record before (angle,power,dir,energy,weapon;stocks), command of U129:01D0,",
+            "    /// object after, record after.</summary>",
+            "    public static readonly ComputerProbeTests.CommandCase[] Commands =", "    ["]
+    for r in read_tsv(args, "befehl.tsv"):
+        out.append("        new(%s, %s, %s, %s, %s, %s)," % (r["nr"], cs(r["object_before"]), cs(r["record_before"]), r["command"],
+                                                       cs(r["object"]), cs(r["record"])))
+    out += ["    ];", "", "    /// <summary>nr, seed, players N, walls of the round, player, record before, command, object after,",
+            "    /// power of the record after, RandSeed after, Random calls (Mr. Stupid U129:0578 once).</summary>",
+            "    public static readonly ComputerProbeTests.PlanCase[] Plans =", "    ["]
+    for r in read_tsv(args, "plan.tsv"):
+        out.append("        new(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)," % (
+            r["nr"], cs(r["seed"]), r["players"], r["walls"], r["player"], cs(r["record_before"]), r["command"],
+            cs(r["object"]), r["power_after"], cs(r["randseed"]), r["random_n"]))
+    out += ["    ];", "}"]
+    print("\n".join(out))
+    return 0
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # helpers
 
 def sets_text(sets):
@@ -920,6 +968,7 @@ def main():
     b = sub.add_parser("befunde")
     b.add_argument("--print", action="store_true")
     sub.add_parser("all").add_argument("--jobs", type=int, default=1)
+    sub.add_parser("csharp")
     for name in ("init", "befehl", "plan", "zug", "runde", "folge", "einkauf"):
         q = sub.add_parser(name)
         q.add_argument("--only", type=int, nargs="*")
@@ -939,7 +988,7 @@ def main():
         return rc
     return {"befunde": cmd_befunde, "init": cmd_init, "befehl": cmd_befehl, "plan": cmd_plan,
             "zug": cmd_zug, "runde": cmd_runde, "folge": cmd_folge,
-            "einkauf": cmd_einkauf}[args.cmd](p, args)
+            "einkauf": cmd_einkauf, "csharp": cmd_csharp}[args.cmd](p, args)
 
 
 if __name__ == "__main__":

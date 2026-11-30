@@ -66,6 +66,7 @@ public class PlayerRosterTests
             [PlayerControl.Keyboard, PlayerControl.Mouse, PlayerControl.Keyboard],
             setup.Players.Select(p => p.Control));
         Assert.All(setup.Players, p => Assert.Null(p.Intelligence));
+        Assert.All(setup.Players, p => Assert.Null(p.Computer));
         Assert.All(setup.Players, p => Assert.Equal(0, p.Team));
         Assert.False(setup.AllComputers);
     }
@@ -83,14 +84,18 @@ public class PlayerRosterTests
         roster[4].Control = PlayerControl.Computer;
         roster[4].Name = "Random";
         var calls = new List<int>();
-        var picks = new Queue<int>([0, 6, 3]);
+        // Per player: Random(7) for "Random", then Random(4) of the init of the intelligence (O2:0078) until the decision
+        // lies in the set of the kind: player 4 draws 2 (decision 3, not for Lob & Shoot) and then 0.
+        var picks = new Queue<int>([0, 0, 1, 6, 3, 3, 2, 0]);
         var setup = roster.Start(n =>
         {
             calls.Add(n);
             return picks.Dequeue();
         });
 
-        Assert.Equal([7, 7, 7], calls);
+        Assert.Equal([7, 4, 4, 7, 4, 7, 4, 4], calls);
+        Assert.Equal([1, 2, 4, 1], setup.Players.Select(p => p.Computer!.Decision));
+        Assert.Equal([1, 2, 3, 4], setup.Players.Select(p => p.Computer!.Player));
         Assert.Equal(["Mr. Stupid", "Lobber", "Wind Master", "Lob & Shoot"], setup.Players.Select(p => p.Name));
         Assert.Equal([1, 2, 7, 4], setup.Players.Select(p => p.Intelligence ?? -1));
         Assert.True(setup.AllComputers);
