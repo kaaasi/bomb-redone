@@ -209,6 +209,15 @@ public interface ITurnView
     /// Only reads, never draws.
     /// </summary>
     byte? ShownPixel(int x, int y);
+
+    /// <summary>
+    /// What the intelligence of <paramref name="player"/> drew while it planned (docs/analyse/computer.md section 9), in
+    /// order; it saves the screen first and restores it at the end. Views that show the screen replay it with
+    /// <see cref="Computer.ComputerCanvas"/>.
+    /// </summary>
+    void ComputerDrew(TurnPlayer player, IReadOnlyList<Computer.ComputerDrawing> drawings)
+    {
+    }
 }
 
 /// <summary>A view that draws nothing (tests of Core, the computer).</summary>

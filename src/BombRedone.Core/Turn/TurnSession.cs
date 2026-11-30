@@ -70,7 +70,14 @@ public sealed class TurnSession
         ?? throw new InvalidOperationException($"Player {p.Number} is a computer without an intelligence (O2:0078).");
 
     private ComputerContext ComputerContext() => new(_players.Select(q => q.Tank).ToList(), _field.Wall,
-        _random ?? throw new InvalidOperationException("A turn of a computer player needs the random generator of the game."));
+        _random ?? throw new InvalidOperationException("A turn of a computer player needs the random generator of the game."),
+        ShotLog) { Wind = Wind };
+
+    /// <summary>The shot log DS:4A80 of the round the computers read (set by <see cref="Round.RoundPlay"/>).</summary>
+    public Round.ShotLog? ShotLog { get; set; }
+
+    /// <summary>Wind of the round DS:E8A2 the computers read (set by <see cref="Round.RoundPlay"/>).</summary>
+    public int Wind { get; set; }
 
     /// <summary>
     /// Turn start Z1. [ORIGINAL] O4:479A–4958 (BOMB.OVR 0x1549F–0x1565D): tank U431:07BA, +5Eh + 1, +70h + 1; a weapon
@@ -553,7 +560,10 @@ public sealed class TurnSession
         if (control == PlayerControl.Computer)
         {
             // [ORIGINAL] O7:158D–15A7: virtual method +4 of the intelligence DS:3BE8 + 4i; O7:15AA: no Delay(TS) after it.
-            result(Intelligence(p).NextCommand(ComputerContext()));
+            var context = ComputerContext();
+            result(Intelligence(p).NextCommand(context));
+            if (context.Drawings.Count > 0)
+                _view.ComputerDrew(p, context.Drawings);
             yield break;
         }
 

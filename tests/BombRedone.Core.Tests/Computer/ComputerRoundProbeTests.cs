@@ -63,7 +63,11 @@ public sealed class ComputerRoundProbeTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Battles))]
-    public void Two_games_with_computers_match_the_original(BattleCase c)
+    public void Two_games_with_computers_match_the_original(BattleCase c) =>
+        CheckBattle(c, ComputerRoundProbeData.BattlePoints);
+
+    /// <summary>Runs <paramref name="c"/> and compares it with its points in <paramref name="all"/> (also for computer_wurf.py).</summary>
+    internal static void CheckBattle(BattleCase c, IEnumerable<BattlePoint> all)
     {
         var random = new TurboPascalRandom(Convert.ToUInt32(c.Seed, 16));
         var computers = Parse(c.Computers);
@@ -132,7 +136,7 @@ public sealed class ComputerRoundProbeTests
             }
         }
 
-        var expected = ComputerRoundProbeData.BattlePoints.Where(p => p.Nr == c.Nr).ToList();
+        var expected = all.Where(p => p.Nr == c.Nr).ToList();
         Assert.Equal(expected.Count, points.Count);
         for (var i = 0; i < expected.Count; i++)
         {
@@ -238,13 +242,20 @@ public sealed class ComputerRoundProbeTests
 
     [Theory]
     [MemberData(nameof(Turns))]
-    public void A_computer_turn_matches_the_original(TurnCase c)
+    public void A_computer_turn_matches_the_original(TurnCase c) => CheckTurn(c);
+
+    /// <summary>One computer turn of a probe case (computer.py or computer_wurf.py zug) against the original.</summary>
+    internal static void CheckTurn(TurnCase c)
     {
-        var (field, players, random, _, _) = Set(c.Seed, c.Players, c.Wall, c.Background, c.WindOption, c.Computers,
+        var (field, players, random, _, wind) = Set(c.Seed, c.Players, c.Wall, c.Background, c.WindOption, c.Computers,
             c.Sets, c.Shooter);
         Assert.Equal(c.SeedStart, random.Seed.ToString("X8", CultureInfo.InvariantCulture));
         var sound = c.Options.Contains("sound", StringComparison.Ordinal);
-        var session = new TurnSession(field, players, new TurnInput(), new TurnSettings(Sound: sound), null, random);
+        var session = new TurnSession(field, players, new TurnInput(), new TurnSettings(Sound: sound), null, random)
+        {
+            Wind = wind.Value,
+            ShotLog = new ShotLog(players.Count),   // zero after the boot of the probe
+        };
         field.Palette.ClearWritten();
 
         session.Begin(c.Shooter);
@@ -271,9 +282,12 @@ public sealed class ComputerRoundProbeTests
 
     [Theory]
     [MemberData(nameof(Rounds))]
-    public void A_round_with_computers_matches_the_original(RoundCase c)
+    public void A_round_with_computers_matches_the_original(RoundCase c) => CheckRound(c, ComputerRoundProbeData.Points);
+
+    /// <summary>A whole round of a probe case against its points in <paramref name="all"/> (also for computer_wurf.py).</summary>
+    internal static void CheckRound(RoundCase c, IEnumerable<RoundPoint> all)
     {
-        var expected = ComputerRoundProbeData.Points.Where(p => p.Nr == c.Nr).ToList();
+        var expected = all.Where(p => p.Nr == c.Nr).ToList();
         var actual = Run(c);
         Assert.Equal(expected.Count, actual.Count);
         for (var i = 0; i < expected.Count; i++)
