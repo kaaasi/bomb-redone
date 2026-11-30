@@ -7,7 +7,7 @@ Den Status pflegt jede Spur nur in ihrem eigenen Abschnitt. Abgeschlossene Runde
 **Koordination:** Die Leitstelle verteilt Pakete, prüft und mergt Pull Requests und pflegt Plan und Doku
 (Rollen: [prozess/zusammenarbeit.md](prozess/zusammenarbeit.md)). **Spuren starten erst nach dem Go des Nutzers.**
 
-## Aktuelle Runde: Runde 4 – Computer, Speichern und Laden (Entwurf 29.11.2026, R4-D1 bis R4-D4 entschieden 30.11.2026)
+## Aktuelle Runde: Runde 4 – Computer, Speichern und Laden (Entwurf 29.11.2026, R4-D1 bis R4-D6 entschieden 30.11.2026)
 
 Runde 3 abgeschlossen: [archiv/runde-3.md](archiv/runde-3.md) (Übernommenes oben in der Tabelle dort). Grundlagen: [analyse/runde.md](analyse/runde.md)
 §6.5/§6.6 (Computer), [formate/spielstand.md](formate/spielstand.md) (Speichern, Laden, „Benötigte Originalstände“), R1-D3, #71.
@@ -104,7 +104,7 @@ Empfehlung: **D**.
 Grundlage: [analyse/computer.md](analyse/computer.md) (Probe `computer.py`, §8 offen), `runde.md` §6.5/§6.6. Abhängigkeiten der Arten: Lob & Shoot
 plant mit Hilfsobjekt Rifleman (Wand 1–3) bzw. Lobber, Wind Master ohne Wand 1–3 mit Hilfsobjekt Rifleman.
 
-**R4-D6 – Zuschnitt der übrigen sechs Arten – offen.** Problem: R4-D3 = A sieht zwei parallele Spuren vor; Lob & Shoot braucht
+**R4-D6 – Zuschnitt der übrigen sechs Arten – entschieden: A (Nutzer 30.11.2026).** Problem: R4-D3 = A sieht zwei parallele Spuren vor; Lob & Shoot braucht
 Lobber **und** Rifleman, die Arten zeichnen ins Bild (Kreis/Kreuze, Sichtlinien, Zielkreuz).
 
 | Option | Vorteil | Nachteil |
@@ -114,7 +114,7 @@ Lobber **und** Rifleman, die Arten zeichnen ins Bild (Kreis/Kreuze, Sichtlinien,
 | C: `computer-ziel` (Lobber, Rifleman, Lob & Shoot) und `computer-wurf` (Windless Wit, Twanger, Wind Master) | Lob & Shoot ohne Abhängigkeit über Spuren | Wind Master braucht Rifleman aus der anderen Spur; erste Spur deutlich größer |
 | D: eine Spur für alle sechs | keine Abhängigkeit, ein Review | lang, Fortsetzungsgrenze 3 knapp, widerspricht R4-D3 = A |
 
-Empfehlung: **A** (unten so zugeschnitten).
+Empfehlung: **A**.
 
 #### Spur `computer-wurf` – Lobber, Windless Wit, Twanger
 
@@ -165,7 +165,15 @@ Empfehlung: **A** (unten so zugeschnitten).
 
 - 29.11.2026: Runde 3 archiviert; Entwurf Runde 4.
 - 30.11.2026: R4-D1 = A, R4-D2 = A, R4-D3 = A (Nutzer). Welle 1 geschnitten (Leitstelle); R4-D4 = D und Go für `computer-grund` (Nutzer).
-- 30.11.2026: R4-D5 = C (Nutzer); `computer-grund` gemergt (#215, Reviews #217, #220). Welle 2 geschnitten, R4-D6 offen; Start nach Go.
+- 30.11.2026: R4-D5 = C (Nutzer); `computer-grund` gemergt (#215, Reviews #217, #220). Welle 2 geschnitten; R4-D6 = A und Go für Welle 2 (Nutzer).
+
+### Status computer-wurf
+
+- 30.11.2026: geplant (Go Nutzer).
+
+### Status computer-sicht
+
+- 30.11.2026: geplant (Go Nutzer).
 
 ### Status computer-grund
 
