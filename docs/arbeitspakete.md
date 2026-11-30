@@ -179,6 +179,7 @@ Empfehlung: **A**.
 ### Status computer-wurf
 
 - 30.11.2026: geplant (Go Nutzer).
+- 30.11.2026: gestartet (Claude Code, geplanter Lauf), Branch `paket/computer-wurf` von `main` `63b0599`; Teil 1 (Probe) in Arbeit.
 
 ### Status computer-sicht
 
