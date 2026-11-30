@@ -9,12 +9,13 @@ namespace BombRedone.Core.Tests.Computer;
 
 /// <summary>
 /// The shop of the computer players against the original O3:0E1F run in the probe (computer.py einkauf,
-/// docs/analyse/computer.md section 7): who enters, what each decision buys, and the endless loop with much money.
+/// docs/analyse/computer.md section 7): who enters, what each decision buys, and with much money the endless loop of the
+/// original, where the remake presses Done ([APPROX] R4-D5 = C).
 /// </summary>
 public sealed class ComputerShoppingTests
 {
     public sealed record ShopCase(int Nr, int Players, string Computers, bool ComputersCanBuy, string Status, string Before,
-        string After)
+        string After, string Hang)
     {
         public override string ToString() => $"shop {Nr}";
     }
@@ -55,27 +56,26 @@ public sealed class ComputerShoppingTests
             };
         }));
 
-        var status = "ok";
-        try
+        foreach (var n in records.ShopVisits(ItemCatalog.Original, c.ComputersCanBuy).ToList())
         {
-            foreach (var n in records.ShopVisits(ItemCatalog.Original, c.ComputersCanBuy).ToList())
-            {
-                var player = records[n];
-                var shop = new Shop(player.Account, ItemCatalog.Original);
-                if (player.Control == PlayerControl.Computer)
-                    ComputerShopping.Visit(shop, player.Computer!.Decision);
-                else
-                    shop.Done();          // Esc
-            }
-        }
-        catch (InvalidOperationException e) when (e.Message.StartsWith("[APPROX]", StringComparison.Ordinal))
-        {
-            status = "hang";
+            var player = records[n];
+            var shop = new Shop(player.Account, ItemCatalog.Original);
+            if (player.Control == PlayerControl.Computer)
+                ComputerShopping.Visit(shop, player.Computer!.Decision);
+            else
+                shop.Done();          // Esc
         }
 
-        Assert.Equal(c.Status, status);
-        if (status == "ok")
-            Assert.Equal(c.After, string.Join(" ", records.InOrder.Select((p, i) => Text(i + 1, p.Account))));
+        var expected = c.Status == "hang" ? AfterDone(c.Before, c.Hang) : c.After;
+        Assert.Equal(expected, string.Join(" ", records.InOrder.Select((p, i) => Text(i + 1, p.Account))));
+    }
+
+    [Fact]
+    public void The_probe_has_endless_loops_for_every_decision()
+    {
+        Assert.Equal([1, 2, 3, 4], ComputerProbeData.Shops.Where(c => c.Status == "hang")
+            .Select(c => int.Parse(c.Computers.Split(':')[1], CultureInfo.InvariantCulture)).Distinct().Order());
+        Assert.All(ComputerProbeData.Shops.Where(c => c.Status == "hang"), c => Assert.Contains("selected ", c.Hang));
     }
 
     [Fact]
@@ -96,6 +96,27 @@ public sealed class ComputerShoppingTests
         // Decision 3 with 60000: six bundles of the laser (probe einkauf case 13).
         Assert.All(records.InOrder, p => Assert.Equal(6000, p.Account.Stock(ItemKind.Weapon, 5)));
         Assert.All(records.InOrder, p => Assert.Equal(60000, p.Account.Spent));
+    }
+
+    [Fact]
+    public void A_rich_computer_ends_its_visit_with_Done_and_the_battle_goes_on()
+    {
+        // [APPROX] R4-D5 = C: the original loops forever here (probe einkauf case 9: 9 bundles of weapon 4, 90000 selected).
+        var records = new BattleRecords(Enumerable.Range(1, 2).Select(i => new BattlePlayer(
+            new PlayerAccount(i, PlayerSlot.DefaultName(i)) { Score = 200000 }, PlayerControl.Computer, 1, i)
+        {
+            Computer = new MrStupid(i, new TurboPascalRandom(0)) { Decision = 2 },
+        }));
+        foreach (var p in records.InOrder)
+            p.Account.SetStock(ItemKind.Weapon, 1, 30);
+        var battle = new BattleSequence(records, 2, false, new TurboPascalRandom(5), new NoRound(), ItemCatalog.Original,
+            computersCanBuy: true);
+
+        Assert.Equal(BattleStepKind.Rating, battle.Start().Kind);
+        Assert.Equal(BattleStepKind.Wipe, battle.Continue().Kind);
+        Assert.All(records.InOrder, p => Assert.Equal(90000, p.Account.Spent));
+        Assert.All(records.InOrder, p => Assert.Equal(9 * ItemCatalog.Original.Get(ItemKind.Weapon, 4).Amount,
+            p.Account.Stock(ItemKind.Weapon, 4)));
     }
 
     [Fact]
@@ -166,6 +187,31 @@ public sealed class ComputerShoppingTests
         var stocks = parts[2].Split(',').Select(x => int.Parse(x, CultureInfo.InvariantCulture)).ToArray();
         for (var k = 0; k < Fields.Length; k++)
             a.SetStock(Fields[k].Kind, Fields[k].Index, stocks[k]);
+    }
+
+    /// <summary>
+    /// [APPROX] R4-D5 = C: the accounts when the computer presses Done in the state where the original loops forever
+    /// ("player p pending m selected group/index:bundles,..."): spent grows by the selected money, stocks by amount · bundles.
+    /// </summary>
+    private static string AfterDone(string before, string hang)
+    {
+        var words = hang.Split(' ');
+        var who = int.Parse(words[1], CultureInfo.InvariantCulture);
+        var pending = int.Parse(words[3], CultureInfo.InvariantCulture);
+        var accounts = before.Split(' ');
+        var a = new PlayerAccount(who, PlayerSlot.DefaultName(who));
+        SetAccount(a, accounts[who - 1]);
+        a.Spent += pending;
+        foreach (var tile in words.Length > 5 ? words[5].Split(',') : [])
+        {
+            var parts = tile.Split('/', ':').Select(x => int.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+            var kind = parts[0] switch { 0 => ItemKind.Weapon, 1 => ItemKind.Guidance, _ => ItemKind.Defense };
+            var item = ItemCatalog.Original.Get(kind, parts[1]);
+            a.SetStock(kind, parts[1], a.Stock(kind, parts[1]) + item.Amount * parts[2]);
+        }
+
+        accounts[who - 1] = Text(who, a);
+        return string.Join(" ", accounts);
     }
 
     private static string Text(int i, PlayerAccount a) => string.Create(CultureInfo.InvariantCulture,

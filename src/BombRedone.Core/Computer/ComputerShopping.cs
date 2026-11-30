@@ -5,7 +5,7 @@ namespace BombRedone.Core.Computer;
 /// <summary>
 /// A computer player in the shop (docs/analyse/computer.md section 7): it uses the same shop as a human, without keys and
 /// without Random. Each pass of the shop loop it picks one tile by its decision (intelligence +0Eh) and selects one more
-/// bundle there ("+"); when it finds none, it presses Done.
+/// bundle there ("+"); when it finds none, it presses Done (and, [APPROX] R4-D5, when "+" has no effect).
 /// </summary>
 /// <remarks>
 /// [ORIGINAL] O3:1608–1A43 (BOMB.OVR 0x0A094 ff.), probe computer.py einkauf. Money is score − spent − selected
@@ -30,26 +30,21 @@ public static class ComputerShopping
     /// <summary>
     /// Plays the visit of a computer with decision <paramref name="decision"/> (1..4) to its end (Done).
     /// </summary>
+    /// <remarks>
+    /// [APPROX] Decision R4-D5 = C of the user (docs/entscheidungen.md, docs/analyse/computer.md section 7): when "+" has no
+    /// effect on the chosen tile (9 bundles selected, or the money does not cover it), the computer presses Done and buys
+    /// what it has selected so far. The original never leaves the shop there: it chooses the same tile again in every pass
+    /// of O3:11FE (probe computer.py einkauf, status "hang"); up to that point both select the same bundles.
+    /// </remarks>
     /// <returns>Bundles bought.</returns>
-    /// <exception cref="InvalidOperationException">
-    /// [APPROX] The original never leaves the shop when the chosen tile cannot take another bundle (9 selected, or tile 1
-    /// without money): the same tile is chosen again in every pass of O3:11FE (probe: "hang", docs/analyse/computer.md
-    /// section 7). How the remake should end such a visit is open (decision of the user).
-    /// </exception>
     public static int Visit(Shop shop, int decision)
     {
         ArgumentNullException.ThrowIfNull(shop);
         while (true)
         {
             var pick = Choose(shop, decision);
-            if (pick is null)
+            if (pick is null || !shop.Select(pick))
                 return shop.Done();
-            if (!shop.Select(pick))
-            {
-                throw new InvalidOperationException(
-                    $"[APPROX] The original loops forever in the shop (O3:11FE): decision {decision} chooses "
-                    + $"{pick.Item.Name} again, which takes no more bundles (selected {pick.Quantity}).");
-            }
         }
     }
 

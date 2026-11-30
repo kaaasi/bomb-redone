@@ -793,6 +793,8 @@ EINKAEUFE += [
     (2, {1: 3}, (1000000, 0), (0, 0), True, ()),                         # 29
     (2, {1: 4}, (1000000, 0), (0, 0), True, ()),                         # 30
     (2, {1: 1}, (1000000, 0), (0, 0), True, ()),                         # 31
+    (2, {1: 2}, (25000, 0), (0, 0), True, ((1, "stock1", 20),)),         # 32 tile 1 at 20 units: not taken
+    (2, {1: 2}, (25000, 0), (0, 0), True, ((1, "stock1", 19),)),         # 33 tile 1 at 19 units: taken once
 ]
 SHOP_LIMIT = 15_000_000     # a visit of a computer takes a few million steps; more means the loop of O3:11FE never ends
 EINKAUF_HEADER = ("nr\tplayers\tcomputers\tscores\tspent\tcompubuy\tsets\tstatus\twaits\trandom_n\trandom_real\tscreen\tresult"
@@ -930,12 +932,14 @@ def cmd_csharp(p, args):
             r["nr"], cs(r["seed"]), r["players"], r["walls"], r["player"], cs(r["record_before"]), r["command"],
             cs(r["object"]), r["power_after"], cs(r["randseed"]), r["random_n"]))
     out += ["    ];", "", "    /// <summary>nr, players, computers (player:decision), Computers Can Buy, status (ok or hang), accounts before and",
-            "    /// after O3:0E1F (i:score/spent/weapons 0..17,Herb,Vick,shield,inertia,repulser).</summary>",
+            "    /// after O3:0E1F (i:score/spent/weapons 0..17,Herb,Vick,shield,inertia,repulser), for hang the state of the endless",
+            "    /// loop (player, selected money DS:3FDA, tiles group/index:bundles).</summary>",
             "    public static readonly ComputerShoppingTests.ShopCase[] Shops =", "    ["]
     for r in read_tsv(args, "einkauf.tsv"):
-        out.append("        new(%s, %s, %s, %s, %s, %s, %s)," % (
+        hang = r["status"].startswith("hang")
+        out.append("        new(%s, %s, %s, %s, %s, %s, %s, %s)," % (
             r["nr"], r["players"], cs(r["computers"]), "true" if r["compubuy"] == "1" else "false",
-            cs("hang" if r["status"].startswith("hang") else r["status"]), cs(r["before"]), cs(r["result"])))
+            cs("hang" if hang else r["status"]), cs(r["before"]), cs(r["result"]), cs(r["status"][5:] if hang else "")))
     out += ["    ];", "}"]
     print("\n".join(out))
     return 0

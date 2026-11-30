@@ -19,7 +19,7 @@ Sätzen `O2:0216(1..10)`.
 | `… befehl` | `0129:01D0` einmal je Fall (Objekt und Satz vorgegeben): Befehl, Objekt und Satz danach → `befehl.tsv` (30) |
 | `… plan` | Zielmethode von Mr. Stupid `0129:0578` einmal: Befehl, Plan, Kraft im Satz, `RandSeed`, Zahl der `Random` → `plan.tsv` (48) |
 | `… zug` | ein Computerzug in einem `feld.py`-Fall ab `O4:479A` bis `O4:4965`: Befehlsfolge, Delays, Objekt, Satz, `RandSeed`, Bild → `zug.tsv` (16) |
-| `… einkauf` | `O3:0E1F` mit Computern (Entscheidung +0Eh je Fall), „Computers Can Buy“ an/aus: Punkte, ausgegeben, Bestände → `einkauf.tsv` (32) |
+| `… einkauf` | `O3:0E1F` mit Computern (Entscheidung +0Eh je Fall), „Computers Can Buy“ an/aus: Punkte, ausgegeben, Bestände → `einkauf.tsv` (34) |
 | `… runde [--jobs N]` | ganze Runden ab `O4:479A` bis zum Ende von `O4:44A7`, Prüfpunkte wie `tod.py` → `runde.tsv`, `runde.json` (7) |
 | `… folge [--jobs N]` | zwei Spiele von `O3:7847`: Runde, Wertung, Einkauf, Mischen, zweite Runde → `folge.tsv`, `folge.json` (4) |
 | `… all [--jobs N]` | alles nacheinander |
@@ -130,9 +130,16 @@ Besuch.
 **Befund: der Einkauf hängt bei viel Geld.** Ist die gewählte Kachel schon bei 9 Bündeln (`O3:1D0F`, „+“ wirkt nicht mehr) und
 erfüllt sie die Bedingung weiter, wählt der Computer sie in jedem Durchlauf erneut – die Schleife endet nie (Probe: nach 30 Mio.
 Schritten abgebrochen, Spalte `status` „hang“). Betroffen ab etwa 78000 (Strategie 1: 9 × 20 Kilo Nuke), 100000 (2: 9 × 5 Meg
-Nuke), 100000 (3: 9 × Laser), 200000 Geld (4: 9 × Energy Shield). Im Original hängt das Spiel; die Umsetzung braucht eine
-Entscheidung des Nutzers (`AGENTS.md` §2.10). Bis dahin meldet `Core/Computer/ComputerShopping` den Fall mit einer
-`InvalidOperationException` (`[APPROX]`), statt still etwas anderes zu tun.
+Nuke), 100000 (3: 9 × Laser), 200000 Geld (4: 9 × Energy Shield). Im Original hängt das Spiel. Die Probe hält bei der
+Schrittgrenze den Stand fest (Spalte `status`: Spieler, gewähltes Geld `DS:3FDA`, Kacheln Gruppe/Index:Bündel), z. B. Fall 4
+(+0Eh = 1, 200000): 71000 gewählt, 2 × Waffe 2 und 9 × Waffe 3; Fall 9 (2, 200000): 90000, 9 × Waffe 4.
+
+**Umsetzung nach Entscheidung R4-D5 = C** (Nutzer 30.11.2026, `docs/entscheidungen.md`): Wirkt „+“ auf die gewählte Kachel nicht
+mehr (9 Bündel oder zu wenig Geld), drückt der Computer Done und kauft das bis dahin Gewählte (`Core/Computer/ComputerShopping`,
+`[APPROX]` mit Verweis auf R4-D5; im Original hängt der Einkauf). Bis zu dieser Stelle wählt der Nachbau dieselben Bündel wie das
+Original: Die Tests prüfen für die acht `hang`-Fälle den Stand der Probe beim Hängen plus Done (ausgegeben + gewähltes Geld,
+Bestand + Menge · Bündel), für alle übrigen Fälle die Bestände bitgleich. Fälle 32/33 (Strategie 2, 25000, Bestand Incinerator
+20 bzw. 19) prüfen die Grenze „< 20“ für Kachel 1 (Review P3-1).
 
 **Entscheidungsvorlage (R4, Einkauf der Computer bei viel Geld):**
 
@@ -143,7 +150,7 @@ Entscheidung des Nutzers (`AGENTS.md` §2.10). Bis dahin meldet `Core/Computer/C
 | C: Wird „+“ abgelehnt, drückt der Computer Done (kauft das Gewählte) | kleinste Abweichung, Ergebnis wie ein Mensch an dieser Stelle | Verhalten nicht aus dem Original belegt |
 | D: Die volle Kachel überspringen und die nächste passende wählen | kauft mehr | weicht stärker ab, eigene Regel |
 
-Empfehlung: **C**, mit `[APPROX]` und Test gegen die Probe für alle Fälle ohne Hängen.
+Empfehlung: **C**, mit `[APPROX]` und Test gegen die Probe für alle Fälle ohne Hängen. **Entschieden: C** (R4-D5, 30.11.2026).
 
 ## 8. Offen
 
