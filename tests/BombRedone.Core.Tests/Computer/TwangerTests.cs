@@ -53,6 +53,20 @@ public sealed class TwangerTests
     }
 
     [Fact]
+    public void Of_two_equally_near_and_ranked_opponents_the_first_is_the_target()
+    {
+        // #237: [ORIGINAL] U129:28CF jng – only a larger value replaces the target, so a tie keeps the lower number.
+        var (tanks, screen) = Field(3, (160, 100), (100, 100), (220, 100));
+        var t = new Twanger(1, new TurboPascalRandom(0));
+        t.NextCommand(new ComputerContext(tanks, WallKind.Elastic, new TurboPascalRandom(0), screen: screen));
+
+        Assert.Equal(t.Ranks[2], t.Ranks[3]);
+        Assert.NotEqual(0, t.Ranks[2]);
+        Assert.Equal(2, t.Target);
+        Assert.Equal((1000, 940), (t.Values[2], t.Values[3]));   // the target redrawn, the other 1000 − 60
+    }
+
+    [Fact]
     public void Terrain_on_the_way_up_costs_three_per_pixel()
     {
         var (tanks, screen) = Field(2, (100, 100), (200, 100));
