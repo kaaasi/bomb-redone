@@ -498,7 +498,7 @@ Rifleman. Ohne Wand 1–3 plant er mit einem Hilfsobjekt Rifleman (wie C6). Einz
 Sichtlinien; Befund [computer.md](computer.md) §2, §9.4, §10.4, Zuordnung auf die Spuren §10.5 und R4-D7.)
 
 **Zufall der Computer:** jede Planung verbraucht `Random`-Aufrufe (Mr. Stupid ab 2, Lobber 0–2, Rifleman 0–2, Windless Wit und
-Wind Master je Versuch einen bzw. zwei plus die Zielwahl, Lob & Shoot und Twanger zusätzlich das `Random(4)` im Init des
+Wind Master je Versuch einen plus die Zielwahl, Lob & Shoot und Twanger zusätzlich das `Random(4)` im Init des
 Hilfsobjekts). Für das Suchwerkzeug (R2-D3) reichen Partien mit Menschen; mit Computern muss die Planung bitgleich nachgebaut werden.
 
 ### 6.6 Offen in Teil 3

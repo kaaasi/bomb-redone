@@ -14,9 +14,15 @@ Leitstelle und Nutzer per PR); gemergt wird vom Nutzer.
 1. **Zugriff:** `add_repo` für `kaaasi/bomb-redone` (access `read`) und `kaaasi/bomb-referenz` (access `push`; ggf. erst per
    `ToolSearch` mit `select:mcp__claude-code-remote__add_repo` laden). Scheitert das, dem Nutzer melden.
 2. **Vorhandenes lesen:** im Referenz-Repo `original/spielstaende/README.md` und `bilder/README.md` (Tabellen, SHA-256).
-3. **DOSBox-Einstellungen zuerst:** Variante, Version, `machine`, `cycles`, Skalierung und Aufnahmeweg (Bildschirmfoto als PNG
-   in 320 × 200, unskaliert) erfragen bzw. die in `docs/entscheidungen.md` festgelegte Referenz nennen; in die README der
-   Aufnahme schreiben. Ohne feste Einstellungen keine Aufnahme.
+3. **DOSBox-Einstellungen zuerst:** Gibt es für die Aufnahme schon eine festgelegte Konfiguration im Referenz-Repo (z. B.
+   `bilder/runde-1/dosbox-0.74-3.conf`), dem Nutzer **zu Beginn die vollständige `dosbox.conf` als Codeblock** geben, unverändert
+   bis auf die Zeile `MOUNT` in `[autoexec]` (Pfad des Nutzers erfragen oder als Platzhalter markieren), dazu Aufnahmeweg (Strg+F5
+   Bild, Strg+Alt+F5 Video, Ordner `capture`). Sonst Variante, Version, `machine`, `cycles`, Skalierung und Aufnahmeweg erfragen bzw.
+   die in `docs/entscheidungen.md` festgelegte Referenz nennen und in die README der Aufnahme schreiben. Ohne feste Einstellungen
+   keine Aufnahme.
+3a. **Auswahl der Blöcke:** Hat die Sitzung mehrere Blöcke, dem Nutzer vor dem ersten und nach jedem fertigen Block die offenen
+   Blöcke zur Auswahl geben (Fragewerkzeug, sonst nummerierte Liste), **je Block mit der Zeitschätzung** aus dem Plan und dem Zweck in
+   einem Halbsatz; die Empfehlung (Reihenfolge des Plans) zuerst. Abbrechen ist jederzeit möglich; Offenes in der README vermerken.
 4. **Je Sitzung:** dem Nutzer nur den nächsten Schritt nennen (kurz, nummeriert), auf Dateien und Bilder warten. Jede
    hochgeladene Datei in einem Ordner **außerhalb des Code-Repos** ablegen und sofort prüfen: Größe, SHA-256, bei Bildern Format und Maße (320 × 200 bzw. das ungeschnittene Fenster);
    passt etwas nicht zum Schritt, den Nutzer bitten, ihn zu wiederholen. Dateien und Bilder unverändert übernehmen.
@@ -96,3 +102,40 @@ die Waffe notieren (Sitzung 4: Incinerator statt Lead Ball).
 12. **Tod, Blitz, Rundenende:** je Todesart (sieben) ein Tod als Video – so viele Tode, bis jede vorkam; eine lange Runde ohne Treffer bis über Durchgang 11 (Blitz,
     Video); Wertung nach einer Runde mit Toten (Punkte) und Einkauf danach (Reihenfolge der Spieler).
 13. **Spielstände Nr. 2–8** nach `formate/spielstand.md` „Benötigte Originalstände“, je mit Notiz; Nr. 8 je Stand laden und das erste Bild.
+
+### Sitzung 5 – Spielstände und Rest von Sitzung 4 (Plan Leitstelle 01.12.2026; Runde 4, R4-D2)
+
+Kurzaufruf: `Aufnahme: runde-1, Sitzung 5`. Konfiguration: `bilder/runde-1/dosbox-0.74-3.conf` (Schritt 3), Spiel mit `BOMB PT`
+starten (Palette läuft, Sitzung 4). Bilder `s5_<nn>_<inhalt>.png`, Videos `s5_<nn>_<inhalt>.avi` (Strg+Alt+F5, je höchstens etwa
+30 s; Datei über 50 MB vor der Ablage nachfragen), Spielstände nach `original/spielstaende/` (`s5-<nr>-<zweck>.TWS`, dazu die
+verwendete `BOMB.CFG` als `s5-<nr>-<zweck>.CFG`, wenn sie von `standard.CFG` abweicht). Je Schuss Winkel, Kraft, Wind, Waffe notieren;
+Winkel/Kraft der Kopfzeile sind das Ziel des **nächsten** Schusses. Schummeltaste wie Sitzung 4 (Einfg + Entf des Ziffernblocks,
+NumLock aus); fehlt sie, Waffen aus dem normalen Einkauf.
+
+Blöcke zur Auswahl (Reihenfolge = Empfehlung; Zeiten grob, mit Hochladen):
+
+| Block | Inhalt | Zweck | Zeit |
+|---|---|---|---|
+| **A – Spielstände I** | Nr. 1–2, 5, 6, 7 unten | `tws-abgleich`, Speichern/Laden (blockiert Runde 4) | ca. 45 min |
+| **B – Spielstände II** | Nr. 3, 4, 8 unten | dito, mit Computern und Teams; Laden | ca. 50 min |
+| **C – Waffenbilder** | Sitzung 4 Punkte 6–10 (Krater, Erdrutsch, übrige Waffen, Laser, MIRV) | Bildvergleich der Waffen (Folgespur) | ca. 75 min |
+| **D – Lenkung, Tod, Blitz** | Sitzung 4 Punkte 11–12 | Bildvergleich, Videos | ca. 60 min |
+| **E – Kleinkram** | Hintergrund None (Auswahl „N“) neu; Wand NO mit Schuss nach links bei Wind < 0 | zwei offene Bilder aus Sitzung 4 | ca. 10 min |
+
+**Spielstände** (`formate/spielstand.md` „Benötigte Originalstände“; Speichern im Statusbildschirm „SAVE“, Name je Stand notieren;
+`*.TWS` aus dem Spielordner hochladen):
+
+1. **Grundfall** (für Nr. 2): zwei Menschen, kein Team Play, Voreinstellungen (`standard.CFG`); Spiel 1 spielen, **vor** der
+   Wertung nichts sichern; nach Spiel 1 im Dialog sichern (`s5-1-grundfall`). Schüsse notieren, damit Nr. 2 gleich verläuft.
+2. **Autosave:** Autosave einschalten (Option notieren), denselben Spielverlauf wie Nr. 1 so gut es geht; Autosave-Datei und
+   Dialog-Stand nach Spiel 1 hochladen (`s5-2-autosave`, `s5-2-dialog`).
+3. **Zehn Spieler mit Computern:** je eine der sieben Arten (Mr. Stupid … Wind Master), dazu ein Random und zwei Menschen; nach
+   Spiel 1 sichern (`s5-3-computer`); Spielerauswahl fotografieren.
+4. **Team Play mit drei Teams**, gemischt Mensch/Computer; Teamauswahl fotografieren; nach Spiel 1 sichern (`s5-4-teams`).
+5. **Nach einem Einkauf** mit Waffen, Lenksystem (Herb oder Vick) und Abwehr; Einkauf fotografieren; danach sichern (`s5-5-einkauf`).
+6. **Optionen abweichend:** Wind Random, Wände Random, Hintergrund per Auswahl, Crumble ≠ 10, Inviso an, Trail aus; Game Options
+   fotografieren; nach Spiel 1 sichern (`s5-6-optionen`).
+7. **Boss-Taste:** mitten in einer Runde **F10**, Bild der Schein-DOS-Eingabe, **ESC** sichert als `BOSS`; Lage von `BOSS.TWS`
+   notieren und hochladen (`s5-7-boss`). Leertaste statt ESC kehrt ohne Sichern zurück.
+8. **Laden:** jeden Stand Nr. 1–7 einmal laden, erstes Bild danach fotografieren (`s5_<nn>_laden-<nr>`).
+
