@@ -116,19 +116,23 @@ Blöcke zur Auswahl (Reihenfolge = Empfehlung; Zeiten grob, mit Hochladen):
 
 | Block | Inhalt | Zweck | Zeit |
 |---|---|---|---|
-| **A – Spielstände I** | Nr. 1–2, 5, 6, 7 unten | `tws-abgleich`, Speichern/Laden (blockiert Runde 4) | ca. 45 min |
-| **B – Spielstände II** | Nr. 3, 4, 8 unten | dito, mit Computern und Teams; Laden | ca. 50 min |
+| **A – Spielstände I** | Nr. 1–2, 5, 6, 7 unten, je Stand gleich Nr. 8 (Laden) | `tws-abgleich`, Speichern/Laden (blockiert Runde 4) | ca. 75 min |
+| **B – Spielstände II** | Nr. 3, 4 unten, je Stand gleich Nr. 8 (Laden) | dito, mit Computern und Teams | ca. 50 min |
 | **C – Waffenbilder** | Sitzung 4 Punkte 6–10 (Krater, Erdrutsch, übrige Waffen, Laser, MIRV) | Bildvergleich der Waffen (Folgespur) | ca. 75 min |
 | **D – Lenkung, Tod, Blitz** | Sitzung 4 Punkte 11–12 | Bildvergleich, Videos | ca. 60 min |
 | **E – Kleinkram** | Hintergrund None (Auswahl „N“) neu; Wand NO mit Schuss nach links bei Wind < 0 | zwei offene Bilder aus Sitzung 4 | ca. 10 min |
 
-**Spielstände** (`formate/spielstand.md` „Benötigte Originalstände“; Speichern im Statusbildschirm „SAVE“, Name je Stand notieren;
-`*.TWS` aus dem Spielordner hochladen):
+**Spielstände** (`formate/spielstand.md` „Benötigte Originalstände“; Speichern im Statusbildschirm „SAVE“). **Im Spiel** den
+vorgeschlagenen Namen `GAMEn` bzw. einen kurzen Namen (höchstens 8 Zeichen, DOS-Dateiname) verwenden und notieren; die Namen
+`s5-<nr>-<zweck>` unten sind nur die Namen der Ablage im Referenz-Repo (der Agent benennt um). Die `*.TWS` aus dem Spielordner
+hochladen, sobald der Stand gesichert ist:
 
 1. **Grundfall** (für Nr. 2): zwei Menschen, kein Team Play, Voreinstellungen (`standard.CFG`); Spiel 1 spielen, **vor** der
    Wertung nichts sichern; nach Spiel 1 im Dialog sichern (`s5-1-grundfall`). Schüsse notieren, damit Nr. 2 gleich verläuft.
-2. **Autosave:** Autosave einschalten (Option notieren), denselben Spielverlauf wie Nr. 1 so gut es geht; Autosave-Datei und
-   Dialog-Stand nach Spiel 1 hochladen (`s5-2-autosave`, `s5-2-dialog`).
+2. **Autosave:** Autosave einschalten (Option fotografieren und notieren), denselben Spielverlauf wie Nr. 1 so gut es geht. Die
+   Autosave-Datei wird nach **jedem** Spiel überschrieben: nach Spiel 1, **vor** dem Weiterspielen, im Spielordner die neue bzw.
+   geänderte `*.TWS` suchen (Name und Uhrzeit notieren), kopieren und hochladen (`s5-2-autosave`); dann im Dialog sichern und
+   hochladen (`s5-2-dialog`).
 3. **Zehn Spieler mit Computern:** je eine der sieben Arten (Mr. Stupid … Wind Master), dazu ein Random und zwei Menschen; nach
    Spiel 1 sichern (`s5-3-computer`); Spielerauswahl fotografieren.
 4. **Team Play mit drei Teams**, gemischt Mensch/Computer; Teamauswahl fotografieren; nach Spiel 1 sichern (`s5-4-teams`).
@@ -137,5 +141,6 @@ Blöcke zur Auswahl (Reihenfolge = Empfehlung; Zeiten grob, mit Hochladen):
    fotografieren; nach Spiel 1 sichern (`s5-6-optionen`).
 7. **Boss-Taste:** mitten in einer Runde **F10**, Bild der Schein-DOS-Eingabe, **ESC** sichert als `BOSS`; Lage von `BOSS.TWS`
    notieren und hochladen (`s5-7-boss`). Leertaste statt ESC kehrt ohne Sichern zurück.
-8. **Laden:** jeden Stand Nr. 1–7 einmal laden, erstes Bild danach fotografieren (`s5_<nn>_laden-<nr>`).
+8. **Laden** (im Block des jeweiligen Stands, direkt nach dem Hochladen): Spiel neu starten, den Stand laden, erstes Bild danach
+   fotografieren (`s5_<nn>_laden-<nr>`).
 
