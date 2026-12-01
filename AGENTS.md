@@ -36,8 +36,8 @@ originalgetreu (Pixel, Regeln, Abläufe), danach Erweiterungen. Grundsatzentsche
    (Datei und Dateioffset `BOMB.EXE 0x…`/`BOMB.OVR 0x…`, Abschnitt der Anleitung oder Referenzbild). Keine ungeprüfte Originaltreue
    behaupten.
 8. **Spuren starten erst nach dem Go des Nutzers.** Die Leitstelle legt Plan und Startaufrufe vor und startet nichts ohne Go;
-   nach dem Go legt sie den geplanten Lauf selbst an; Reviews, Fortsetzungen und Fixläufe freigegebener Spuren legt sie ohne neues Go
-   an (Nutzer 30.11.2026,
+   nach dem Go legt sie den geplanten Lauf selbst an. Reviews, Nachprüfungen, Fortsetzungen und Fixläufe legt sie ohne neues Go an
+   (Spuren: nur nach Go; Nutzer 30.11.2026,
    `docs/prozess/anhang.md` F).
 9. **Entscheidungen gesammelt vorlegen:** je Entscheidung das Problem, 3–5 Optionen mit Vor- und Nachteilen und eine Empfehlung;
    die Leitstelle bündelt offene Fragen, statt einzeln nachzufragen. Ergebnis mit Datum in `docs/entscheidungen.md`.
