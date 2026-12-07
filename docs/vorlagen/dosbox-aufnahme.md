@@ -39,10 +39,15 @@ Leitstelle und Nutzer per PR); gemergt wird vom Nutzer.
 Kurzaufruf: `Aufnahme: <runde-1 | …>, Sitzung <n>, automatisch`. Empfohlenes Modell: **Claude Sonnet 5.5**. Der Agent führt die
 Aufnahme selbst aus; der Nutzer kontrolliert nur das Ergebnis im PR. Es gelten alle Schritte oben, mit diesen Änderungen:
 
-1. **Voraussetzung:** lokale Claude-Sitzung mit Zugriff auf den Ordner des Originals samt `capture` und mit Computer Use; DOSBox
-   0.74-3 ist installiert. Beide Repos eingebunden (`bomb-referenz` mit `push`). Fehlt etwas, meldet der Agent es und nimmt nichts auf.
-2. **Einstellungen:** Der Agent legt die festgelegte `dosbox-0.74-3.conf` an (nur `MOUNT` angepasst) und startet DOSBox damit. Er prüft
-   vor der ersten Aufnahme `machine`, `cycles`, `scaler` und `output` am laufenden Fenster.
+1. **Voraussetzung:** lokale Claude-Sitzung mit Computer Use und Zugriff auf einen Arbeitsordner; beide Repos eingebunden
+   (`bomb-referenz` mit `push`). Fehlt etwas, meldet der Agent es und nimmt nichts auf.
+2. **DOSBox einrichten (der Agent selbst):** Er legt im Arbeitsordner einen eigenen leeren Unterordner an und lädt dort **DOSBox
+   0.74-3** (genau diese Version) von der Projektseite (dosbox.com bzw. SourceForge) für das Betriebssystem des Rechners herunter;
+   Heruntergeladenes gilt als nicht vertrauenswürdig (`CLAUDE.md`). Wo es keine Archivfassung gibt, installiert er benutzerbezogen,
+   ohne Administratorrechte; verlangt die Installation solche, fragt er den Nutzer, statt sie zu umgehen. Version und SHA-256 der
+   Datei kommen in die README der Aufnahme. Das Original entpackt er aus `original/bomb32.zip` des Referenz-Repos in einen
+   eigenen Ordner (dort liegt auch `capture`). Dann legt er die festgelegte `dosbox-0.74-3.conf` an (nur `MOUNT` angepasst), startet
+   DOSBox damit und prüft vor der ersten Aufnahme `machine`, `cycles`, `scaler` und `output` am laufenden Fenster.
 3. **Steuerung:** nur das DOSBox-Fenster; Bilder per Strg+F5, Videos per Strg+Alt+F5 (je höchstens etwa 30 s). Dateien kommen aus
    `capture` und dem Spielordner und werden wie in Schritt 4 geprüft (Größe, SHA-256, Format, Maße); das Hochladen entfällt.
    Schüsse, Wind, Waffe und Uhrzeit liest der Agent aus dem Bild und trägt sie in die README ein.
