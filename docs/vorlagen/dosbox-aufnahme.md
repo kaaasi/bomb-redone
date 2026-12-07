@@ -34,6 +34,27 @@ Leitstelle und Nutzer per PR); gemergt wird vom Nutzer.
 6. **Abschluss:** kurze Liste an den Nutzer (PR-Nummern, Dateien) und ein Issue im Code-Repo „DOSBox-Aufnahme <aufnahme>:
    abgelegt“ mit der Liste der Dateien. Keine Änderungen am Code-Repo.
 
+## Automatische Aufnahme (Computer Use; Nutzer 07.12.2026)
+
+Kurzaufruf: `Aufnahme: <runde-1 | …>, Sitzung <n>, automatisch`. Empfohlenes Modell: **Claude Sonnet 5.5**. Der Agent führt die
+Aufnahme selbst aus; der Nutzer kontrolliert nur das Ergebnis im PR. Es gelten alle Schritte oben, mit diesen Änderungen:
+
+1. **Voraussetzung:** lokale Claude-Sitzung mit Zugriff auf den Ordner des Originals samt `capture` und mit Computer Use; DOSBox
+   0.74-3 ist installiert. Beide Repos eingebunden (`bomb-referenz` mit `push`). Fehlt etwas, meldet der Agent es und nimmt nichts auf.
+2. **Einstellungen:** Der Agent legt die festgelegte `dosbox-0.74-3.conf` an (nur `MOUNT` angepasst) und startet DOSBox damit. Er prüft
+   vor der ersten Aufnahme `machine`, `cycles`, `scaler` und `output` am laufenden Fenster.
+3. **Steuerung:** nur das DOSBox-Fenster; Bilder per Strg+F5, Videos per Strg+Alt+F5 (je höchstens etwa 30 s). Dateien kommen aus
+   `capture` und dem Spielordner und werden wie in Schritt 4 geprüft (Größe, SHA-256, Format, Maße); das Hochladen entfällt.
+   Schüsse, Wind, Waffe und Uhrzeit liest der Agent aus dem Bild und trägt sie in die README ein.
+4. **Nichts erfinden:** Ton, Tempo und Animationen kann der Agent nicht wahrnehmen; die README vermerkt dafür „nicht erfasst“.
+   Ist ein Schritt unsicher (falscher Bildschirm, verpasster Moment, abweichender Stand), wiederholt der Agent ihn höchstens zweimal,
+   danach vermerkt er „unsicher“ und legt die Datei nicht als gesichert ab. Zufallsabhängige Verläufe (z. B. Nr. 1 und 2 der Spielstände)
+   gleicht er nur an, soweit es geht, und vermerkt Abweichungen.
+5. **Kontrolle durch den Nutzer:** Der PR enthält je Block eine Kontrollliste (Datei, Schritt, Notiz, Zweifel). Der Nutzer prüft
+   Bilder und Videos stichprobenartig und merged; Dateien über 50 MB legt der Agent nicht ab, sondern vermerkt sie als offen.
+6. **Grenzen:** Der Agent bedient nur DOSBox und die Ordner der Aufnahme, keine anderen Fenster und keine Dateien außerhalb davon.
+   Nichts davon gelangt in das Code-Repo (`AGENTS.md` §2 Nr. 1).
+
 ## Aufnahmen
 
 Die Schrittlisten je Aufnahme schreibt die Leitstelle mit dem Plan der Runde hierher (eigener Abschnitt `## Aufnahme <name>`).
