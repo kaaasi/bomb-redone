@@ -2,7 +2,7 @@
 
 **Kurzaufruf** (der Nutzer schreibt ihn in einen neuen Chat; empfohlenes Modell: **Claude Sonnet 5.5**):
 
-> Repo kaaasi/bomb-redone. Arbeite nach `docs/vorlagen/dosbox-aufnahme.md`. Aufnahme: `<runde-1 | …>`.
+> Repo kaaasi/bomb-redone. Arbeite nach `docs/vorlagen/dosbox-aufnahme.md`. Aufnahme: `<runde-1 | …>`. Steuerung: `<Nutzer | Claude>`.
 
 Zweck: Der Agent führt den Nutzer Schritt für Schritt durch Aufnahmen des Originals unter DOSBox, prüft jede Datei und legt
 Spielstände, Konfigurationen und Bilder im Referenz-Repo ab. **Keine Auswertung, keine Codeänderung**; die Auswertung macht
@@ -59,6 +59,25 @@ Aufnahme selbst aus; der Nutzer kontrolliert nur das Ergebnis im PR. Es gelten a
    Bilder und Videos stichprobenartig und merged; Dateien über 50 MB legt der Agent nicht ab, sondern vermerkt sie als offen.
 6. **Grenzen:** Der Agent bedient nur DOSBox und die Ordner der Aufnahme, keine anderen Fenster und keine Dateien außerhalb davon.
    Nichts davon gelangt in das Code-Repo (`AGENTS.md` §2 Nr. 1).
+
+## Ausführung mit Computersteuerung (Nutzer 09.12.2026)
+
+Wählt der Nutzer im Kurzaufruf `Steuerung: Claude`, bedient der Agent DOSBox selbst; sonst gilt der Ablauf oben (Nutzer bedient).
+
+- **Voraussetzungen:** Sitzung in der Claude-Desktop-App auf dem Rechner mit DOSBox, Computersteuerung eingeschaltet (vorher das
+  Skill `computer-use` laden), Spielordner (z. B. `C:\DosGames`) und darin `capture` als Ordner verbunden. Fehlt etwas, dem Nutzer
+  sagen, was einzurichten ist, und auf den Ablauf oben zurückfallen.
+- **Einrichten:** Konfiguration aus Schritt 3 als eigene Datei neben das Spiel legen (vorhandene Dateien nicht überschreiben, sonst
+  nachfragen), DOSBox damit starten, `BOMB PT` eingeben. Der Nutzer schaut zu und darf jederzeit übernehmen.
+- **Bedienung nur über die Tastatur** (DOSBox fängt die Maus mit `autolock=true`; Maus nur, wo ein Schritt sie verlangt, danach
+  Strg+F10 zum Freigeben). Winkel/Kraft mit den Tasten einstellen, vor jedem Schuss Bildschirmfoto zur Kontrolle der Kopfzeile.
+- **Referenzbilder nur mit Strg+F5 in DOSBox**, Videos mit Strg+Alt+F5 (vor dem Schuss starten, nach dem Einschlag beenden); die
+  Bildschirmfotos der Computersteuerung dienen nur der Orientierung und werden nicht abgelegt. Dateien direkt aus `capture` und dem
+  Spielordner übernehmen (Schritt 4 gilt: Maße, SHA-256).
+- **Zeitkritisches** (Bild während des Fluges, Boss-Taste mitten im Zug): versuchen; gelingt es zweimal nicht, den Nutzer bitten, die
+  Taste selbst zu drücken.
+- **Grenzen:** keine anderen Programme bedienen, nichts außerhalb der verbundenen Ordner ändern oder löschen; Beobachtungen, die nur
+  der Nutzer hat (Ton), bei ihm erfragen.
 
 ## Aufnahmen
 
