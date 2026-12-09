@@ -110,7 +110,8 @@ Bildschirm rendern, mit dem Referenzbild vergleichen, Test schreiben.
 - **Status** einer Spur nur im eigenen Abschnitt von `docs/arbeitspakete.md`.
 - **Übergabe immer:** Jede Sitzung endet – fertig wie bei Abbruch – mit einem Übergabekommentar im PR (`docs/handoffs/VORLAGE.md`,
   `zusammenarbeit.md` §3).
-- **Gemergt wird nur von Leitstelle oder Nutzer** nach der Merge-Prüfung (`zusammenarbeit.md` §6).
+- **Gemergt wird nur von Leitstelle oder Nutzer** nach der Merge-Prüfung (`zusammenarbeit.md` §6). Ausnahme: Daten-PRs der
+  automatischen DOSBox-Aufnahme im Referenz-Repo merged der Aufnahme-Agent selbst (`docs/vorlagen/dosbox-aufnahme.md`; Nutzer 09.12.2026).
 
 ## 7. Sparsam arbeiten
 

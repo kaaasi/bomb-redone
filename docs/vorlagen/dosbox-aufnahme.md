@@ -7,7 +7,7 @@
 Zweck: Der Agent führt den Nutzer Schritt für Schritt durch Aufnahmen des Originals unter DOSBox, prüft jede Datei und legt
 Spielstände, Konfigurationen und Bilder im Referenz-Repo ab. **Keine Auswertung, keine Codeänderung**; die Auswertung macht
 später eine Analysespur. Die Ablage im Referenz-Repo erfolgt im Auftrag des Nutzers per PR (`AGENTS.md` §3: ablegen nur
-Leitstelle und Nutzer per PR); gemergt wird vom Nutzer.
+Leitstelle und Nutzer per PR); gemergt wird vom Nutzer, bei der automatischen Aufnahme vom Agenten selbst (unten Nr. 5).
 
 ## Ablauf für den Agenten
 
@@ -55,8 +55,12 @@ Aufnahme selbst aus; der Nutzer kontrolliert nur das Ergebnis im PR. Es gelten a
    Ist ein Schritt unsicher (falscher Bildschirm, verpasster Moment, abweichender Stand), wiederholt der Agent ihn höchstens zweimal,
    danach vermerkt er „unsicher“ und legt die Datei nicht als gesichert ab. Zufallsabhängige Verläufe (z. B. Nr. 1 und 2 der Spielstände)
    gleicht er nur an, soweit es geht, und vermerkt Abweichungen.
-5. **Kontrolle durch den Nutzer:** Der PR enthält je Block eine Kontrollliste (Datei, Schritt, Notiz, Zweifel). Der Nutzer prüft
-   Bilder und Videos stichprobenartig und merged; Dateien über 50 MB legt der Agent nicht ab, sondern vermerkt sie als offen.
+5. **Merge durch den Agenten (Nutzer 09.12.2026):** Der PR enthält je Block eine Kontrollliste (Datei, Schritt, Notiz, Zweifel).
+   Der Agent merged ihn selbst (`gh api -X PUT repos/kaaasi/bomb-referenz/pulls/<nr>/merge -f sha=<head> -f merge_method=merge`), wenn
+   alle Dateien die Prüfung aus Schritt 4 bestanden haben, der PR nur Dateien unter `original/spielstaende/`, `bilder/` und deren
+   README ändert und `main` des Referenz-Repos seit dem Branch unverändert ist (sonst erst Rebase). Als „unsicher“ vermerkte Dateien und
+   Dateien über 50 MB legt er nicht ab, sondern vermerkt sie als offen. Danach Issue im Code-Repo nach Schritt 6; der Nutzer prüft
+   stichprobenartig nachträglich und meldet Fehler dort.
 6. **Grenzen:** Der Agent bedient nur DOSBox und die Ordner der Aufnahme, keine anderen Fenster und keine Dateien außerhalb davon.
    Nichts davon gelangt in das Code-Repo (`AGENTS.md` §2 Nr. 1).
 
