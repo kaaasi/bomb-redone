@@ -27,7 +27,7 @@ originalgetreu (Pixel, Regeln, Abläufe), danach Erweiterungen. Grundsatzentsche
 3. **Ein Branch – ein Agent.** Wer an einem Branch arbeitet, öffnet sofort einen Draft-PR und trägt sich als Bearbeiter ein.
    Fremde Branches nur nach dokumentierter Übergabe weiterführen.
 4. **Keine Freigabe der eigenen Arbeit;** dafür gibt es ein unabhängiges Review (anderer Agent oder frische Sitzung ohne
-   Implementierungskontext).
+   Implementierungskontext). Ausnahme: Daten-PRs der automatischen DOSBox-Aufnahme (§6, `docs/entscheidungen.md` P-0912).
 5. **Nur die eigenen Dateien ändern** (Dateigrenzen der Spur in `docs/arbeitspakete.md`). Gemeinsame Dateien (`BombRedone.slnx`,
    `Directory.Build.props`, `README.md`, `tests/**/Support/`, weitere laut `docs/arbeitspakete.md`) höchstens minimal und mit
    Begründung im PR.
@@ -110,7 +110,8 @@ Bildschirm rendern, mit dem Referenzbild vergleichen, Test schreiben.
 - **Status** einer Spur nur im eigenen Abschnitt von `docs/arbeitspakete.md`.
 - **Übergabe immer:** Jede Sitzung endet – fertig wie bei Abbruch – mit einem Übergabekommentar im PR (`docs/handoffs/VORLAGE.md`,
   `zusammenarbeit.md` §3).
-- **Gemergt wird nur von Leitstelle oder Nutzer** nach der Merge-Prüfung (`zusammenarbeit.md` §6).
+- **Gemergt wird nur von Leitstelle oder Nutzer** nach der Merge-Prüfung (`zusammenarbeit.md` §6). Ausnahme: Daten-PRs der
+  automatischen DOSBox-Aufnahme im Referenz-Repo merged der Aufnahme-Agent selbst (`docs/vorlagen/dosbox-aufnahme.md`; Nutzer 09.12.2026).
 
 ## 7. Sparsam arbeiten
 
