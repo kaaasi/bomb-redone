@@ -170,3 +170,24 @@ hochladen, sobald der Stand gesichert ist:
 8. **Laden** (im Block des jeweiligen Stands, direkt nach dem Hochladen): Spiel neu starten, den Stand laden, erstes Bild danach
    fotografieren (`s5_<nn>_laden-<nr>`).
 
+
+### Sitzung 6 – Spielstände Nr. 3 und 4 neu, mit echt gespielten Runden (Plan Leitstelle 09.12.2026)
+
+Kurzaufruf: `Aufnahme: runde-1, Sitzung 6, automatisch`. Grund: In Sitzung 5 (kaaasi/bomb-referenz#16) wurden die Runden für
+`s5-3-computer.TWS` und `s5-4-teams.TWS` mit Strg+M beendet; Siege und Punkte stehen auf 0 (`s5_31`), die Stände taugen für
+`tws-abgleich` nur eingeschränkt. Konfiguration, Einrichtung und Regeln wie Sitzung 5 und „Automatische Aufnahme“. Bilder
+`s6_<nn>_<inhalt>.png`; Spielstände nach `original/spielstaende/` als `s6-3-computer.TWS` und `s6-4-teams.TWS`. Die `s5-`-Dateien
+bleiben liegen; die README vermerkt „ersetzt durch `s6-…`“.
+
+Für beide Stände gilt: **Spiel 1 wird bis zum natürlichen Rundenende gespielt, ohne Strg+M.** Die Menschen schießen selbst (Lead
+Ball auf den nächsten Gegner, Winkel, Kraft, Wind und Waffe je Schuss notieren). Die Runde endet, wenn höchstens ein Panzer bzw.
+Team übrig ist. Der Stand wird erst gesichert, wenn der Statusbildschirm **mindestens einen Sieg** zeigt. Je Stand höchstens
+etwa 45 min Spielzeit und zwei Versuche; hängt ein Computer oder endet die Runde nicht, vermerkt der Agent den Befund und legt den
+Stand als „offen“ ab, nicht als Strg+M-Stand.
+
+1. **Zehn Spieler mit Computern** (`s6-3-computer`): je eine der sieben Arten (Mr. Stupid … Wind Master), dazu ein Random und zwei
+   Menschen; Spielerauswahl fotografieren; Statusbildschirm nach Spiel 1 fotografieren; sichern als `GAME5`; neu starten, laden,
+   erstes Bild danach.
+2. **Team Play mit drei Teams** (`s6-4-teams`): 6 Spieler, je ein Mensch und ein Computer je Team; Game Options, Spieler- und
+   Teamauswahl fotografieren; Statusbildschirm einzeln und nach Teams fotografieren; sichern als `GAME6`; neu starten, laden, erstes
+   Bild danach.
