@@ -30,7 +30,7 @@ Leitstelle und Nutzer per PR); gemergt wird vom Nutzer, bei der automatischen Au
    nach `original/spielstaende/` (`BOMB.CFG` umbenannt nach `<zweck>.CFG`), Bilder nach `bilder/<aufnahme>/`
    (Namen `<sitzung>_<nn>_<inhalt>.png`). README: je Datei eine Tabellenzeile (Herkunft, Stand im Spiel, Beobachtungen des
    Nutzers wörtlich knapp, Bilder), SHA-256 in den Block. Commit mit Agenten-Trailer, PR gegen `main` des Referenz-Repos;
-   **nicht mergen**. Ein PR je Sitzung (oder einer am Ende, wenn der Nutzer es so will).
+   **nicht mergen** (Ausnahme automatische Aufnahme: unten Nr. 5). Ein PR je Sitzung (oder einer am Ende, wenn der Nutzer es so will).
 6. **Abschluss:** kurze Liste an den Nutzer (PR-Nummern, Dateien) und ein Issue im Code-Repo „DOSBox-Aufnahme <aufnahme>:
    abgelegt“ mit der Liste der Dateien. Keine Änderungen am Code-Repo.
 
@@ -58,8 +58,8 @@ Aufnahme selbst aus; der Nutzer kontrolliert nur das Ergebnis im PR. Es gelten a
 5. **Merge durch den Agenten (Nutzer 09.12.2026):** Der PR enthält je Block eine Kontrollliste (Datei, Schritt, Notiz, Zweifel).
    Der Agent merged ihn selbst (`gh api -X PUT repos/kaaasi/bomb-referenz/pulls/<nr>/merge -f sha=<head> -f merge_method=merge`), wenn
    alle Dateien die Prüfung aus Schritt 4 bestanden haben, der PR nur Dateien unter `original/spielstaende/`, `bilder/` und deren
-   README ändert und `main` des Referenz-Repos seit dem Branch unverändert ist (sonst erst Rebase). Als „unsicher“ vermerkte Dateien und
-   Dateien über 50 MB legt er nicht ab, sondern vermerkt sie als offen. Danach Issue im Code-Repo nach Schritt 6; der Nutzer prüft
+   README der Aufnahme (`original/spielstaende/README.md`, `bilder/<aufnahme>/README.md`) ändert und `main` des Referenz-Repos seit dem Branch unverändert ist (sonst erst Rebase). Als „unsicher“ vermerkte Dateien und
+   Dateien über 50 MB legt er nicht ab, sondern vermerkt sie als offen. Statt der Merge-Prüfung `zusammenarbeit.md` §6. Danach Issue im Code-Repo nach Schritt 6 des Ablaufs oben; der Nutzer prüft
    stichprobenartig nachträglich und meldet Fehler dort.
 6. **Grenzen:** Der Agent bedient nur DOSBox und die Ordner der Aufnahme, keine anderen Fenster und keine Dateien außerhalb davon.
    Nichts davon gelangt in das Code-Repo (`AGENTS.md` §2 Nr. 1).

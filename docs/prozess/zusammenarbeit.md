@@ -107,6 +107,9 @@ gepushte Stand; der Nachfolger schreibt zuerst einen Übernahmekommentar („üb
 
 ## 6. Merge-Prüfung (vor jedem Merge, von Leitstelle oder Nutzer)
 
+Ausnahme: Daten-PRs der automatischen DOSBox-Aufnahme im Referenz-Repo merged der Aufnahme-Agent selbst nach den Bedingungen in
+`vorlagen/dosbox-aufnahme.md` „Automatische Aufnahme“ Nr. 5, statt dieser Prüfung (Nutzer 09.12.2026, `entscheidungen.md` P-0912).
+
 GitHub Free erzwingt nichts davon ([anhang.md](anhang.md) B); die Liste ist verbindlich und wird im Merge-Kommentar abgehakt:
 
 1. [ ] **Head-SHA** = vom Review freigegebener SHA (sonst Nachprüfung; Ausnahmen mit Delta-Prüfung der Leitstelle nach §5 Punkt 4:

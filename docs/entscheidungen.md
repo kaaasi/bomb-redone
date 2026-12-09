@@ -66,6 +66,7 @@ und Nachteilen, Empfehlung); hier steht nur das Ergebnis mit der gewählten Opti
 | R4-D5 | Einkauf der Computer bei viel Geld (30.11.2026) | **C:** Wirkt „+“ nicht mehr (9 Bündel), drückt der Computer Done und kauft das Gewählte; `[APPROX]`, im Original hängt der Einkauf (`docs/analyse/computer.md` §7). |
 | R4-D6 | Zuschnitt der übrigen sechs Computerarten (30.11.2026) | **A:** `computer-wurf` (Lobber, Windless Wit, Twanger) und `computer-sicht` (Rifleman, Wind Master, zuletzt Lob & Shoot nach Merge von `computer-wurf`). |
 | R4-D7 | Twanger/Wind Master in `runde.md` vertauscht (30.11.2026) | **A:** Tausch der Spuren – Wind Master (`0129:1B60`, Wurfgleichung mit Wind) zu `computer-wurf`, Twanger (`0129:2200`, Sichtlinien, Hilfsobjekt Rifleman) zu `computer-sicht` (`computer.md` §9.4/§10.5). |
+| P-0912 | Merge der automatischen DOSBox-Aufnahme (09.12.2026) | Der Aufnahme-Agent merged seinen Daten-PR im Referenz-Repo selbst, ohne unabhängiges Review, unter den Bedingungen in `vorlagen/dosbox-aufnahme.md` „Automatische Aufnahme“ Nr. 5 (statt der Merge-Prüfung `zusammenarbeit.md` §6); Ausnahme zu `AGENTS.md` §2 Nr. 4 und §6. |
 
 Arbeitsweise (Nutzer 11.11.2026): `main` nur über Branch und PR; Deutsch in Doku und Commits, Quelltext und Kommentare englisch;
 knappe Antworten; je Aufgabe ein Claude-Modell; ChatGPT nur für Reviews; Spuren erst nach Go; Entscheidungen gesammelt.
