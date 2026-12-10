@@ -187,6 +187,32 @@ Wurfgleichung samt Wind (Text C8); Optionen in `computer.md` §9.4/§10.5. **Tau
 - **Leitstelle (in diesem Plan-PR erledigt):** #210 (Archiv Runde 3), #214 (`AGENTS.md` §2.8), #102 (Hinweis für Welle 2 von Runde 2,
   erledigt).
 
+### Spur `tws-abgleich` – Leser gegen die neuen Originalstände (R4-D2 = A; Go Nutzer 10.12.2026)
+
+Grundlage: DOSBox-Sitzungen 5 und 6 im Referenz-Repo (kaaasi/bomb-referenz#16, #17, #18; `original/spielstaende/README.md`,
+`bilder/runde-1/README.md`): Stände `s5-1` … `s5-7` (Nr. 1, 2, 5, 6, 7 der Liste in `formate/spielstand.md`), `s6-3-computer`,
+`s6-4-teams` (Nr. 3, 4; ersetzen `s5-3`/`s5-4`), Laden (Nr. 8) als Bilder.
+
+- **Ziel:** `SavedGame` liest alle Originalstände; Abschnitt „Abgleich mit Originalständen“ in `formate/spielstand.md` deckt Nr. 1–8
+  ab; belegte Felder sind typisiert, Unbelegtes bleibt roh. Grundlage für die Speichern-Spur.
+- **Inhalt:** (1) Rundreise bytegleich und Länge nach der Formel für jeden neuen Stand, auch zehn Spieler, Computer (Steuerart 3,
+  Intelligenzblock) und Team Play; `BOSS.TWS`. (2) Typisierte Werte je Stand gegen Bilder und README der Aufnahme (Tabelle wie Sitzung 3).
+  (3) Beobachtungen klären, je mit Beleg (Bild, Stand, Disassembly): Satzreihenfolge Autosave/Dialog (Nr. 2), Intelligenzblock je Art
+  gegen `Core/Computer` (`ComputerKind`, `SavedGameIntelligence`), Teamtabelle und Satz +66h (Nr. 4), Einkauf +2Ah..+5Dh, +13h/+17h
+  (Nr. 5), globale Werte gegen abweichende Optionen (Nr. 6), Rundenwerte in `BOSS.TWS` (Nr. 7), Kandidaten +1Bh, +23h, `DS:47D8`,
+  `DS:47E6`/`DS:47E8`. Was sich nicht belegen lässt, bleibt als Beobachtung stehen. Laden selbst (`O3:7847`, Verhalten nach dem Laden)
+  gehört in die Speichern-Spur; die Bilder Nr. 8 hier nur zuordnen.
+- **Teile:** 1. Rundreise und Länge aller Stände, Tests; 2. Werte gegen Bilder (Nr. 1, 2, 5, 6, 7); 3. Computer und Teams (Nr. 3, 4),
+  `BOSS.TWS`; 4. Beobachtungen typisieren bzw. dokumentieren.
+- **Branch / Base:** `paket/tws-abgleich` von `main` nach Merge dieses Plans.
+- **Dateien:** `src/BombRedone.Formats/SavedGame*.cs`, `tests/BombRedone.Formats.Tests/SavedGame*.cs`, `docs/formate/spielstand.md`;
+  lesend `Core/Computer/*` (Änderungen dort nur mit Begründung im PR, Abgleich der Arten). Keine Originaldaten ins Repo (Tests nur mit
+  `[GameDataFact]` und dem Suchweg von `SavedGameOriginalTests`).
+- **Abnahme:** alle neuen Stände bytegleich gelesen und geschrieben; je Stand mindestens die in der README der Aufnahme notierten
+  Werte (Spielerzahl, Namen, Geld, Siege, Wind, Teams) als Test gegen den Leser; jede neu typisierte Größe mit Beleg und `[ORIGINAL]`;
+  synthetische Tests ohne Originaldaten für neue Typen.
+- **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
+
 ### Zuständigkeit für gemeinsame Dateien (Runde 4)
 
 - `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*`, `docs/entscheidungen.md`, `tools/pruefen*.sh`,
@@ -202,6 +228,11 @@ Wurfgleichung samt Wind (Text C8); Optionen in `computer.md` §9.4/§10.5. **Tau
 - 30.11.2026: R4-D5 = C (Nutzer); `computer-grund` gemergt (#215, Reviews #217, #220). Welle 2 geschnitten; R4-D6 = A und Go für Welle 2 (Nutzer).
 - 30.11.2026: R4-D7 = A (Nutzer): Wind Master zu `computer-wurf`, Twanger zu `computer-sicht`.
 - 30.11.2026: `computer-wurf` (#225) und `computer-sicht` (#226) gemergt; alle sieben Arten fertig. P3-Lauf `p3-runde-4a` vorgezogen (Nutzer); `tws-abgleich`, Speichern/Laden nach DOSBox-Sitzung 5.
+- 10.12.2026: DOSBox-Sitzungen 5 und 6 abgelegt (bomb-referenz#16–#18); `tws-abgleich` geplant, Go Nutzer.
+
+### Status tws-abgleich
+
+- 10.12.2026: geplant (Go Nutzer, keine Entscheidung nötig).
 
 ### Status p3-runde-4a
 
