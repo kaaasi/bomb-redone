@@ -107,6 +107,9 @@ Bildschirm rendern, mit dem Referenzbild vergleichen, Test schreiben.
   Agenten schreiben über dasselbe GitHub-Konto.
 - **Kleine PRs gegen `main`**, Beschreibung nach `.github/pull_request_template.md`; per Weboberfläche oder REST
   (`POST /repos/kaaasi/bomb-redone/pulls`), GraphQL ist nicht überall erreichbar.
+- **Namen von Läufen, Spuren und Sitzungen** (geplant, lokal oder im Chat; auch Reviews, Fortsetzungen, Aufnahmen):
+  `Bomb R<runde> <name>`, z. B. `Bomb R4 computer-sicht – Erstreview`, `Bomb R4 DOSBox Sitzung 5` (Nutzer 10.12.2026). Wer den Namen
+  seiner Sitzung selbst setzen kann, setzt ihn zu Beginn; sonst nennt er ihn dem Nutzer.
 - **Status** einer Spur nur im eigenen Abschnitt von `docs/arbeitspakete.md`.
 - **Übergabe immer:** Jede Sitzung endet – fertig wie bei Abbruch – mit einem Übergabekommentar im PR (`docs/handoffs/VORLAGE.md`,
   `zusammenarbeit.md` §3).

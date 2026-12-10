@@ -50,6 +50,9 @@ cd bomb-redone
 - **Geplante Läufe** (Anlegen nur nach Einbinden beider Repos in der anlegenden Sitzung – der Lauf erbt nur diese, `add_repo`
   fehlt dort meist; Warten, Laufende, Codex mit Netzzugang) und **Git im flachen Klon**: `docs/prozess/anhang.md` D, F, G.
 
+- **Name der Sitzung:** zu Beginn mit dem Werkzeug zum Umbenennen des Chats (z. B. `rename_conversation`) auf `Bomb R<runde> <name>`
+  setzen (`AGENTS.md` §6); fehlt es, den Namen in der ersten Antwort nennen.
+
 ## Rolle in diesem Projekt
 
 Claude Code ist die **Leitstelle** (siehe `docs/prozess/zusammenarbeit.md`, Ablauf `docs/vorlagen/leitstelle-start.md`):
