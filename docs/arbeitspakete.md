@@ -233,6 +233,8 @@ Grundlage: DOSBox-Sitzungen 5 und 6 im Referenz-Repo (kaaasi/bomb-referenz#16, #
 ### Status tws-abgleich
 
 - 10.12.2026: geplant (Go Nutzer, keine Entscheidung nötig).
+- 10.12.2026: Teil 1 begonnen (Claude Code, geplanter Lauf), Branch `paket/tws-abgleich`.
+- 10.12.2026: Teile 1–4 fertig (#264, ein Lauf, Fortsetzungen 0 von 3); Ready for review.
 
 ### Status p3-runde-4a
 

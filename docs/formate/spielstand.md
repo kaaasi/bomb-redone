@@ -2,7 +2,8 @@
 
 Spur `tws-format`, Runde 1 (GR1-1 = C: nur Analyse und Doku, R1-D3 = A: Ziel ist Lesen). Stand 11.11.2026, Claude Opus 5.5.
 Leser: `BombRedone.Formats.SavedGame` (Spur `tws-leser`, Runde 2), Ausgabe `bombtool tws <datei>`. Abgleich mit den vier
-Originalständen von Sitzung 3: Abschnitt „Abgleich mit Originalständen“ unten.
+Originalständen von Sitzung 3 und den zehn Ständen der Sitzungen 5 und 6 (Nr. 1–8, Spur `tws-abgleich`, Runde 4): Abschnitte
+„Abgleich mit Originalständen“ unten.
 
 **Beleg für jede Aussage:** `python3 tools/reverse-engineering/tws.py befunde` leitet den Aufbau aus der Schreib- und der
 Leseroutine ab und prüft die Befunde T1–T7 gegen `gamedata/` (Ergebnis zum Head: **29 von 29 bestätigt**). Die Nummer steht hinter
@@ -45,7 +46,7 @@ steht hier **ohne** ihr Längenbyte, also als 4 Zeichen `3.2` + NUL.
 
 | Offset | Byte | Variable | Bedeutung | Beleg |
 |---:|---:|---|---|---|
-| 30 | 2 | `DS:47D8` | unbelegt; nur in O6 benutzt (gesetzt auf 2, 4, 10, 15, 30, 60, als Teiler) | `xref 47D8` |
+| 30 | 2 | `DS:47D8` | Größe des letzten Einschlags (O6): Explosionsradius, Radius der Erdkugeln oder Zweige der CRI; nur in O6 benutzt | `xref 47D8`, `analyse/runde.md` §5.6, §5.7 (`O6:01A4`, `O6:0FE2`, `O6:0942`); Stände: Teil 4 |
 | 32 | 2 | `DS:47DA` | Spielerzahl, Obergrenze der Spielerschleife | T2c |
 | 34 | 2 | `DS:47E2` | laufendes Spiel der Schlacht; Einkauf nur, solange ≠ `DS:E8A6` | T6a (`O3:79A5`), `wertung-einkauf.md` |
 | 36 | 2 | `DS:47E4` | Wind dieser Runde: Option `DS:E8A8`, bei 5 (Random) `Random(5)` | T7a |
@@ -92,7 +93,7 @@ Satz 0 (Tauschpuffer der Wertung) und die Sätze über der Spielerzahl werden ni
 |---:|---|---|---|
 | 2 | Self+00h | Art 1..7: Mr. Stupid, Lobber, Rifleman, Lob & Shoot, Windless Wit, Twanger, Wind Master | T5b, T5d |
 | 1 | Self+0Bh | unbelegt (Init setzt 0) | T5a |
-| 2 | Self+0Eh | beim Anlegen `Random(4)+1`, wiederholt bis in der Menge der Art (Art 3 und 6: {1..4}, sonst {1, 2, 4}); Zweck unbelegt | T5c |
+| 2 | Self+0Eh | Entscheidung für den Einkauf; beim Anlegen `Random(4)+1`, wiederholt bis in der Menge der Art (Art 3 und 6: {1..4}, sonst {1, 2, 4}) | T5c, `U129:018D` → `O3:0E1F` (`analyse/computer.md`) |
 | 2 | Self+10h | Spielernummer (Index des Satzes, den die Intelligenz liest) | T5b |
 
 Laden liest zuerst die Art in eine lokale Variable, ruft den Konstruktor der Art (dieser ruft `Init` und verbraucht dabei
@@ -114,29 +115,33 @@ als zwei Wörter). Alles andere: unbelegt.
 |---|---|---|---|
 | 00h | Byte | Spielernummer | `spielerauswahl.md` §1 (`O2:0216`) |
 | 01h | `String[13]` | Name; bei Computern zugleich Name der Intelligenz (`O2:0078`) | `spielerauswahl.md` §1, T5d |
-| 0Fh, 11h | Word | unbelegt (über 100 Zugriffe, meist `U129`) | `satz` |
+| 0Fh, 11h | Word | Panzer: x der Mitte und y der unteren Zeile | `analyse/runde.md` §3.6 P11–P13 (`O8:0984`); `s5_01` |
 | 13h | LongInt | Punkte | `wertung-einkauf.md` §2 |
 | 17h | LongInt | ausgegebenes Geld (Geld = Punkte − ausgegeben) | `wertung-einkauf.md` §2 |
-| 1Bh | Word | unbelegt | `satz` |
+| 1Bh | Word | Kraft (200 beim Aufbau, höchstens 10 · Energie, im Schussprotokoll) | `analyse/runde.md` §3.6, §6.1 Z1 (`O4:479A`), §5.9 (`O4:4A0B`); `s3_05`, README `s5-1`, `s5-2` |
 | 1Dh, 1Fh | Word | Rohrwinkel und Richtungsfaktor (Zeichnen des Panzers) | `spielerauswahl.md` §7 |
-| 21h | Word | unbelegt | `satz` |
+| 21h | Word | Energie in Prozent („Men“) | `O10:0171`, `analyse/runde.md` §3.6, §5.5 |
 | 23h | Byte | ≠ 0: Spieler kommt an die Reihe (im Spiel) | T7c |
-| 24h, 26h | Byte/Word | unbelegt | `satz` |
-| 28h | Word | Nummer eines anderen Spielers | T7f |
+| 24h | Byte | gewählte Waffe (`ItemCatalog.WeaponTable`; 1 bei neuem Satz) | `analyse/runde.md` §5 (`O4:01B7`), `O2:0216` |
+| 26h | Word | Lenkung: Bit 0 Herb, Bit 1 Vick | `analyse/runde.md` §5, §5.12, `O7:069C` |
+| 28h | Word | Ziel der Lenkung (Nummer eines anderen Spielers) | T7f, `analyse/runde.md` §6.4 I2 (`O9:092E`) |
 | 2Ah | Word[2] | Lenksysteme (Reihenfolge `Core/Economy/ItemCatalog.GuidanceTable`) | `wertung-einkauf.md` §2 |
 | 2Eh | Word[18] | Waffen (`ItemCatalog.WeaponTable`) | `wertung-einkauf.md` §2 |
 | 52h | LongInt[3] | Abwehr (`ItemCatalog.DefenseTable`) | `wertung-einkauf.md` §2 |
-| 5Eh | Word | unbelegt | `satz` |
+| 5Eh | Word | Schüsse in dieser Runde (0 beim Aufbau, +1 je Zugbeginn; Index ins Schussprotokoll) | `analyse/runde.md` §3.6, §6.1 Z1 (`O4:479A`), §5.9 |
 | 60h, 62h, 64h | Word | Farbteiler der Spielerfarbe | `spielerauswahl.md` §1–2 |
 | 66h | Word | Team | `spielerauswahl.md` §6 |
-| 68h | Word | unbelegt | `satz` |
+| 68h | Word | Summe je Runde von 100 − Energie am Rundenende (100 außerhalb 0..100) | `O4:4E6B`, `analyse/runde.md` §5.9; Teamwertung `O3:6713` |
 | 6Ah | Word | gewonnene Spiele | `Core/Economy/PlayerAccount` |
-| 6Ch, 6Eh, 70h | Word | unbelegt (u. a. `O3:68E4`, `O4`) | `satz` |
-| 72h | Word | unbelegt; +1 in `O4:4766` | `satz` |
+| 6Ch | Word | Treffer auf Panzer anderer Teams | `analyse/runde.md` §5.4 (`O4:01B7`), §5.10 |
+| 6Eh | Word | getötete Panzer anderer Teams (+1500 Punkte) | `analyse/runde.md` §5.9 K11 (`O4:4CEF`) |
+| 70h | Word | Züge in der Schlacht (+1 je Zugbeginn, nicht je Runde zurückgesetzt) | `analyse/runde.md` §6.1 Z1 (`O4:479A`) |
+| 72h | Word | Runden als Startspieler | `analyse/runde.md` §2 R4 (`O4:44A7`) |
 
 Bezug zu #71: Die Wertung sortiert die Sätze dauerhaft um (`O3:0000`). Das Autosave schreibt **vor** der Wertung, der Dialog
-**danach** (T6a) – die Satzreihenfolge der beiden Stände kann sich also unterscheiden. Ob `O3:0000` auch `DS:E5A6` und
-`DS:3BE8` mittauscht (sonst passen Steuerart und Intelligenz nicht mehr zum Satz), ist unbelegt und gehört zu #71.
+**danach** (T6a) – die Satzreihenfolge der beiden Stände kann sich also unterscheiden (bestätigt an `s5-2`, unten). `O3:0000`
+tauscht Steuerart `DS:E5A6` und Zeiger `DS:3BE8` mit und setzt +00h und Self+10h auf den neuen Index (`analyse/runde.md`
+„Satzreihenfolge“, S4); Steuerart und Intelligenz bleiben also beim Satz (an den Ständen bestätigt, Teil 3 unten).
 
 ## Verhalten
 
@@ -184,14 +189,90 @@ gleich der Option (Normal, keine Wand).
 
 - **Satzreihenfolge (#71):** In allen vier Ständen steht „Player 2“ (höhere Punkte) vorn. Satz +00h ist dabei die Position in der
   Datei (1, 2), nicht die Nummer im Namen; Teamwort +66h (Anfangswert Spielernummer n, `spielerauswahl.md` §6) und Farbteiler +60h..+64h
-  sind mit dem Spieler mitgewandert. Die Wertung tauscht die Sätze also, +00h wird danach neu gesetzt oder nicht mitgetauscht – unbelegt.
-- **+1Bh** = 272 bei „Player 2“ in `ablauf1-GAME1` gleich „Power: 272“ in `s3_05` (Kandidat: Schusskraft).
+  sind mit dem Spieler mitgewandert. Die Wertung tauscht die Sätze also; +00h setzt `O3:0000` auf den neuen Index (`analyse/runde.md`, S4).
+- **+1Bh** = 272 bei „Player 2“ in `ablauf1-GAME1` gleich „Power: 272“ in `s3_05` – Kraft, inzwischen belegt (Satztabelle oben).
 - **+23h** ist nach dem Spiel beim Sieger ≠ 0 (`ablauf1-GAME1`: „Player 2“ 1, „Player 1“ 0; `ablauf1-GAME2` umgekehrt, passend zu den
   Siegen in `s3_12`).
 - **Fremdtext:** In `ablauf1-*` stehen nicht nur in der Teamtabelle (ab Offset 307) Speicherreste eines anderen Programms, sondern
   auch in `DS:47E6`/`DS:47E8` (Offset 38–41, Text statt Zahl); diese beiden Variablen wurden in der Schlacht also nicht beschrieben.
   In `frisch-*` sind sie 0, die Teamtabelle ist dort ganz 0.
 - `DS:47D8` = 10 in drei Ständen, 2 in `frisch-GAME2`; Bedeutung weiter unbelegt.
+
+## Abgleich mit Originalständen (Sitzungen 5 und 6, Spur `tws-abgleich`)
+
+Zehn Stände im Referenz-Repo (`original/spielstaende/`, README dort; Bilder `bilder/runde-1/`), Nr. wie in der Liste unten.
+Tests: `SavedGameSessionTests`.
+
+**Rundreise und Länge (Teil 1).** Alle zehn Stände lesen sich mit der in der README notierten Spieler- und Computerzahl, haben
+die Länge nach der Formel, keine Byte hinter der Teamtabelle und werden bytegleich zurückgeschrieben. Menschen haben Steuerart 1
+(Tastatur), Computer 3 mit Intelligenzblock.
+
+| Stand | Nr. | Spieler | Computer | Team Play | Länge |
+|---|---:|---:|---:|---|---:|
+| `s5-1-grundfall` | 1 | 2 | 0 | nein | 890 |
+| `s5-2-autosave`, `s5-2-dialog` | 2 | 2 | 0 | nein | 890 |
+| `s5-3-computer` (ersetzt), `s6-3-computer` | 3 | 10 | 8 | nein | 1.890 |
+| `s5-4-teams` (ersetzt), `s6-4-teams` | 4 | 6 | 3 | ja | 1.383 |
+| `s5-5-einkauf` | 5 | 2 | 1 | nein | 897 |
+| `s5-6-optionen` | 6 | 2 | 0 | nein | 890 |
+| `s5-7-boss` (`BOSS.TWS`) | 7 | 2 | 0 | nein | 890 |
+
+**Werte gegen Bilder (Teil 2, Nr. 1, 2, 5, 6, 7).** Bilder `bilder/runde-1/s5_*`, Spielverlauf aus der README der Aufnahme:
+
+| Stand | Bild | Übereinstimmung |
+|---|---|---|
+| `s5-1-grundfall` | `s5_02` | `DS:47E2` = 1, `DS:E8A6` = 10; Satz 1 „Player 1“ 1 Sieg, 4500; Satz 2 „Player 2“ 0, 0 |
+| `s5-1-grundfall` | `s5_01`, README | `DS:E8A2` = 37 zu „Wind: 37 →“; „Player 1“ +1Fh = −1 zu „Direction (←)“, +1Dh = 44 und +1Bh = 271 zum Treffer (Winkel 44, Kraft 271) |
+| `s5-2-dialog`, `s5-2-autosave` | `s5_07`, `s5_09`, `s5_06`, README | `DS:47E2` = 2, `DS:E8A2` = 45 („Wind: 45 →“); „Player 1“ 1 Sieg, 4490, +1Dh = 45, +1Bh = 239 (Treffer 45, 239); „Player 2“ 0, 0. Reihenfolge wie `s5_07` nur im Dialog-Stand, im Autosave „Player 2“ vorn |
+| `s5-5-einkauf` | `s5_21`, `s5_16` | `DS:47E2` = 14, `DS:E8A6` = 15 (Add +5); „Player 1“ 10 Siege, 37480; „Mr. Stupid“ 1 Sieg, 1500 (README der Aufnahme nennt bei `s5_16` 1900, das Bild zeigt 1500) |
+| `s5-5-einkauf` | `s5_22`, `s5_19` | Geld 3480 (+13h 37480 − +17h 34000); Incinerator (Waffe 1) 0, Mark II (Waffe 2) 10, Herb's Guide (Lenksystem 0) 5, Inertia Damp. (Abwehr 1) 100 |
+| `s5-6-optionen` | `s5_11` | Crumble 30, Wände 5 (RND), Trail aus, Inviso an („Ball Visible: NO“), Tanks Fall an, Computer kaufen an, Hintergrund 0 (None), Wind 5 (RND), Team Play aus |
+| `s5-6-optionen` | `s5_12`, `s5_15` | `DS:47EC` = 2 (ELASTIC), `DS:4814` = 1, `DS:4815` = 0; `DS:E8A2` = 45; `DS:47EE` = 2 → Satz 2 „Player 2“ am Zug, +1Fh = −1 („Direction (←)“); `DS:47E2` = 1, beide 0, 0 |
+| `s5-7-boss` | `s5_14` | `DS:47E2` = 2 („2 Games Played“, die unterbrochene Runde zählt); „Player 2“ vor „Player 1“, beide 0, 0; Optionen ab `DS:E8A4` gleich `s5-6`; +23h bei beiden ≠ 0 (mitten in der Runde) |
+
+`s5-1` und `s5-2` haben die Voreinstellungen von `BOMBCFG.EXE` (`BOMB.CFG` der Aufnahme: `standard.CFG`).
+
+**Computer und Teams (Teil 3, Nr. 3, 4, 7).**
+
+| Stand | Bild | Übereinstimmung |
+|---|---|---|
+| `s6-3-computer` | `s6_05`, `s6_08`, `s6_02` | `DS:47E2` = 1; Reihenfolge und Werte wie die Wertung: „Player 1“ 1 Sieg, 10100; Rifleman 5830; Wind Master 5790; Windless Wit 2870; „Player 2“ 2280 (README der Aufnahme: 2200); Lob & Shoot 370; Lob & Shoot, Lobber, Mr. Stupid, Twanger 0; `DS:E8A2` = −38 („Wind: 38 ←“). Random wurde ein zweiter Lob & Shoot; alle Arten 1..7 kommen vor |
+| `s6-4-teams` | `s6_17`, `s6_21`, `s6_15` | Einzelwertung: „Player 2“ 1 Sieg, 9410; Lobber 0, 3000 (README: „Lobber 1 Win“, das Bild zeigt 0); „Player 3“ 2470; „Player 1“ 2290; Rifleman 30; Mr. Stupid 0; `DS:E8A2` = −46 („Wind: 46 ←“) |
+| `s6-4-teams` | `s6_11`–`s6_14`, `s6_19` | Satz +66h: Team 1 = „Player 1“ + Mr. Stupid, Team 2 = „Player 2“ + Lobber, Team 3 = „Player 3“ + Rifleman; Teamtabelle Einträge 1–3 „Team 1“ … „Team 3“, +0Eh = 0, +0Fh = 2; Teamwertung = Summen der Mitglieder: Team 2 12410 und 1 Sieg / 2 = 0.50, Team 3 2500, Team 1 2290 |
+
+- **Intelligenz gehört zum Satz** (alle Stände mit Computern, auch die ersetzten `s5-3`, `s5-4`): die Art nennt den Namen des
+  Satzes, Self+10h ist die Position in der Datei wie +00h, +0Bh ist 0, +0Eh liegt in der Menge der Art (T5c). Steuerart und
+  Intelligenz stehen also beim Satz – wie `O3:0000` sie tauscht (`analyse/runde.md` „Satzreihenfolge“; #71 damit auch am Stand
+  bestätigt).
+- **Teamtabelle** (`s6-4`, `s5-4`): genau wie der Aufbau `O2:35D6–374C` (`spielerauswahl.md` §8, `Core/Setup/TeamPlay.CreateTeams`):
+  gelöscht, dann für t = 1..Spielerzahl Mitglieder gezählt, „alle Computer“ aus den Steuerarten, Name „Team “ + Zahl der Teams mit
+  Mitgliedern bis t. Teams 4–6 ohne Mitglied behalten daher „alle Computer“ = 1 und den Namen „Team 3“; Team 0 und 7–10 bleiben 0,
+  ebenso +11h..+34h jedes Eintrags.
+- **Satzreihenfolge:** Autosave (`s5-2-autosave`) und Boss-Taste (`s5-7-boss`) haben die Reihenfolge des Spielfelds (links … rechts,
+  gemischt von `O3:2417` vor jeder Runde; `s5_06`: „Player 2“ links), der Dialog (`s5-2-dialog`) die der Wertung (`O3:5AEF`).
+- **`BOSS.TWS`** (mitten in Spiel 2, Optionen Wind und Wände RND): Wind der Runde 0 (None) mit `DS:E8A2` = 0, Wand der Runde 2
+  (Elastic) mit `DS:4814` = 1, `DS:47EA` = 2, `DS:47EE` = 1, +23h bei beiden ≠ 0 – stimmig mit T7a–T7c; ein Bild des Spielfelds
+  fehlt (der Boss-Bildschirm verdeckt es).
+
+**Beobachtungen (Teil 4).** Typisiert sind jetzt die Satzfelder, die die Analyse der Runde (`analyse/runde.md`) mit Fundstelle
+belegt (Satztabelle oben), und `DS:47D8`; die Stände bestätigen sie:
+
+- **Zähler:** `s5-1` (11 Schüsse, „Player 1“ beginnt, trifft und tötet mit Schuss 11): +5Eh und +70h 6 / 5, +72h 1 / 0, +6Ch und +6Eh
+  bei „Player 1“ 1 / 1. `s5-2` (Vorrunde mit Strg+M, dann 8 Schüsse, „Player 2“ beginnt): +5Eh 4 / 4, +70h „Player 1“ 5 (einer aus der
+  Vorrunde), „Player 2“ 4, +72h je 1. `s6-4`: +70h und +5Eh der drei Menschen ergeben je 26 (README: 26 Schüsse der Menschen).
+- **Panzer:** „Player 1“ in `s5-1` +0Fh = 292, +11h = 112 – gemessen in `s5_01` (Mitte der unteren Zeile des roten Panzers).
+- **Energie +21h und +68h:** Das Autosave `s5-2` hat bei „Player 1“ noch die Energie des Rundenendes (99, +68h = 1), der Dialog-Stand
+  100 bei beiden; zwischen Autosave und Dialog wird die Energie also zurückgesetzt – wo, ist nicht untersucht (Beobachtung).
+- **`DS:47D8`:** 10 (Radius der Incinerator-Explosion) in allen Ständen, in denen alle Spieler Waffe 1 gewählt haben; 2 (Hand
+  Grenade) in `s5-5`, wo beide +24h = 11 haben. In `frisch-GAME2` 2, sonst 10 (Sitzung 3).
+- **Nicht belegt, bleiben roh:** `DS:47E6` (0 in allen neuen Ständen, Fremdtext in `ablauf1-*`), `DS:47E8` (kein Zugriff im Code;
+  0 bzw. Fremdtext), Satz +0Bh der Intelligenz (immer 0). +1Dh/+1Fh (Rohrwinkel, Richtung) und +23h (im Spiel) waren schon typisiert;
+  die Stände passen dazu (Treffer-Winkel 44 und 45, „Direction“ der Bilder, +23h ≠ 0 beim Sieger bzw. in `BOSS.TWS` bei beiden).
+
+**Laden (Nr. 8, nur zugeordnet; Verhalten nach dem Laden `O3:7847` gehört in die Speichern-Spur).** Erstes Bild nach dem Laden:
+`s5_04` → `s5-1`; `s5_09` → `s5-2-dialog` (beide hießen `GAME2`, der Dialog schrieb zuletzt); `s5_25` → `s5-3`, `s6_07`/`s6_08` →
+`s6-3`; `s5_32` → `s5-4`, `s6_20`/`s6_21` → `s6-4`; `s5_21`, `s5_22` → `s5-5`; `s5_15` → `s5-6`; `s5_14` → `s5-7-boss`. Jedes zeigt
+die Wertung in der Reihenfolge der Sätze im Stand mit dessen Werten (Tests der Teile 2 und 3 nutzen diese Bilder).
 
 ## Benötigte Originalstände (DOSBox-Aufnahme)
 
