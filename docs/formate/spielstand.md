@@ -135,8 +135,9 @@ als zwei Wörter). Alles andere: unbelegt.
 | 72h | Word | unbelegt; +1 in `O4:4766` | `satz` |
 
 Bezug zu #71: Die Wertung sortiert die Sätze dauerhaft um (`O3:0000`). Das Autosave schreibt **vor** der Wertung, der Dialog
-**danach** (T6a) – die Satzreihenfolge der beiden Stände kann sich also unterscheiden. Ob `O3:0000` auch `DS:E5A6` und
-`DS:3BE8` mittauscht (sonst passen Steuerart und Intelligenz nicht mehr zum Satz), ist unbelegt und gehört zu #71.
+**danach** (T6a) – die Satzreihenfolge der beiden Stände kann sich also unterscheiden (bestätigt an `s5-2`, unten). `O3:0000`
+tauscht Steuerart `DS:E5A6` und Zeiger `DS:3BE8` mit und setzt +00h und Self+10h auf den neuen Index (`analyse/runde.md`
+„Satzreihenfolge“, S4); Steuerart und Intelligenz bleiben also beim Satz (an den Ständen bestätigt, Teil 3 unten).
 
 ## Verhalten
 
@@ -184,7 +185,7 @@ gleich der Option (Normal, keine Wand).
 
 - **Satzreihenfolge (#71):** In allen vier Ständen steht „Player 2“ (höhere Punkte) vorn. Satz +00h ist dabei die Position in der
   Datei (1, 2), nicht die Nummer im Namen; Teamwort +66h (Anfangswert Spielernummer n, `spielerauswahl.md` §6) und Farbteiler +60h..+64h
-  sind mit dem Spieler mitgewandert. Die Wertung tauscht die Sätze also, +00h wird danach neu gesetzt oder nicht mitgetauscht – unbelegt.
+  sind mit dem Spieler mitgewandert. Die Wertung tauscht die Sätze also; +00h setzt `O3:0000` auf den neuen Index (`analyse/runde.md`, S4).
 - **+1Bh** = 272 bei „Player 2“ in `ablauf1-GAME1` gleich „Power: 272“ in `s3_05` (Kandidat: Schusskraft).
 - **+23h** ist nach dem Spiel beim Sieger ≠ 0 (`ablauf1-GAME1`: „Player 2“ 1, „Player 1“ 0; `ablauf1-GAME2` umgekehrt, passend zu den
   Siegen in `s3_12`).
@@ -226,6 +227,28 @@ die Länge nach der Formel, keine Byte hinter der Teamtabelle und werden bytegle
 | `s5-7-boss` | `s5_14` | `DS:47E2` = 2 („2 Games Played“, die unterbrochene Runde zählt); „Player 2“ vor „Player 1“, beide 0, 0; Optionen ab `DS:E8A4` gleich `s5-6`; +23h bei beiden ≠ 0 (mitten in der Runde) |
 
 `s5-1` und `s5-2` haben die Voreinstellungen von `BOMBCFG.EXE` (`BOMB.CFG` der Aufnahme: `standard.CFG`).
+
+**Computer und Teams (Teil 3, Nr. 3, 4, 7).**
+
+| Stand | Bild | Übereinstimmung |
+|---|---|---|
+| `s6-3-computer` | `s6_05`, `s6_08`, `s6_02` | `DS:47E2` = 1; Reihenfolge und Werte wie die Wertung: „Player 1“ 1 Sieg, 10100; Rifleman 5830; Wind Master 5790; Windless Wit 2870; „Player 2“ 2280 (README der Aufnahme: 2200); Lob & Shoot 370; Lob & Shoot, Lobber, Mr. Stupid, Twanger 0; `DS:E8A2` = −38 („Wind: 38 ←“). Random wurde ein zweiter Lob & Shoot; alle Arten 1..7 kommen vor |
+| `s6-4-teams` | `s6_17`, `s6_21`, `s6_15` | Einzelwertung: „Player 2“ 1 Sieg, 9410; Lobber 0, 3000 (README: „Lobber 1 Win“, das Bild zeigt 0); „Player 3“ 2470; „Player 1“ 2290; Rifleman 30; Mr. Stupid 0; `DS:E8A2` = −46 („Wind: 46 ←“) |
+| `s6-4-teams` | `s6_11`–`s6_14`, `s6_19` | Satz +66h: Team 1 = „Player 1“ + Mr. Stupid, Team 2 = „Player 2“ + Lobber, Team 3 = „Player 3“ + Rifleman; Teamtabelle Einträge 1–3 „Team 1“ … „Team 3“, +0Eh = 0, +0Fh = 2; Teamwertung = Summen der Mitglieder: Team 2 12410 und 1 Sieg / 2 = 0.50, Team 3 2500, Team 1 2290 |
+
+- **Intelligenz gehört zum Satz** (alle Stände mit Computern, auch die ersetzten `s5-3`, `s5-4`): die Art nennt den Namen des
+  Satzes, Self+10h ist die Position in der Datei wie +00h, +0Bh ist 0, +0Eh liegt in der Menge der Art (T5c). Steuerart und
+  Intelligenz stehen also beim Satz – wie `O3:0000` sie tauscht (`analyse/runde.md` „Satzreihenfolge“; #71 damit auch am Stand
+  bestätigt).
+- **Teamtabelle** (`s6-4`, `s5-4`): genau wie der Aufbau `O2:35D6–374C` (`spielerauswahl.md` §8, `Core/Setup/TeamPlay.CreateTeams`):
+  gelöscht, dann für t = 1..Spielerzahl Mitglieder gezählt, „alle Computer“ aus den Steuerarten, Name „Team “ + Zahl der Teams mit
+  Mitgliedern bis t. Teams 4–6 ohne Mitglied behalten daher „alle Computer“ = 1 und den Namen „Team 3“; Team 0 und 7–10 bleiben 0,
+  ebenso +11h..+34h jedes Eintrags.
+- **Satzreihenfolge:** Autosave (`s5-2-autosave`) und Boss-Taste (`s5-7-boss`) haben die Reihenfolge des Spielfelds (links … rechts,
+  gemischt von `O3:2417` vor jeder Runde; `s5_06`: „Player 2“ links), der Dialog (`s5-2-dialog`) die der Wertung (`O3:5AEF`).
+- **`BOSS.TWS`** (mitten in Spiel 2, Optionen Wind und Wände RND): Wind der Runde 0 (None) mit `DS:E8A2` = 0, Wand der Runde 2
+  (Elastic) mit `DS:4814` = 1, `DS:47EA` = 2, `DS:47EE` = 1, +23h bei beiden ≠ 0 – stimmig mit T7a–T7c; ein Bild des Spielfelds
+  fehlt (der Boss-Bildschirm verdeckt es).
 
 ## Benötigte Originalstände (DOSBox-Aufnahme)
 
