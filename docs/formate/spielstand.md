@@ -193,6 +193,25 @@ gleich der Option (Normal, keine Wand).
   In `frisch-*` sind sie 0, die Teamtabelle ist dort ganz 0.
 - `DS:47D8` = 10 in drei Ständen, 2 in `frisch-GAME2`; Bedeutung weiter unbelegt.
 
+## Abgleich mit Originalständen (Sitzungen 5 und 6, Spur `tws-abgleich`)
+
+Zehn Stände im Referenz-Repo (`original/spielstaende/`, README dort; Bilder `bilder/runde-1/`), Nr. wie in der Liste unten.
+Tests: `SavedGameSessionTests`.
+
+**Rundreise und Länge (Teil 1).** Alle zehn Stände lesen sich mit der in der README notierten Spieler- und Computerzahl, haben
+die Länge nach der Formel, keine Byte hinter der Teamtabelle und werden bytegleich zurückgeschrieben. Menschen haben Steuerart 1
+(Tastatur), Computer 3 mit Intelligenzblock.
+
+| Stand | Nr. | Spieler | Computer | Team Play | Länge |
+|---|---:|---:|---:|---|---:|
+| `s5-1-grundfall` | 1 | 2 | 0 | nein | 890 |
+| `s5-2-autosave`, `s5-2-dialog` | 2 | 2 | 0 | nein | 890 |
+| `s5-3-computer` (ersetzt), `s6-3-computer` | 3 | 10 | 8 | nein | 1.890 |
+| `s5-4-teams` (ersetzt), `s6-4-teams` | 4 | 6 | 3 | ja | 1.383 |
+| `s5-5-einkauf` | 5 | 2 | 1 | nein | 897 |
+| `s5-6-optionen` | 6 | 2 | 0 | nein | 890 |
+| `s5-7-boss` (`BOSS.TWS`) | 7 | 2 | 0 | nein | 890 |
+
 ## Benötigte Originalstände (DOSBox-Aufnahme)
 
 Vorhanden: vier Stände von Sitzung 3 (oben), sie decken Nr. 1 ab. Nr. 1–8 aufgenommen in den Sitzungen 5 und 6 (10.12.2026,

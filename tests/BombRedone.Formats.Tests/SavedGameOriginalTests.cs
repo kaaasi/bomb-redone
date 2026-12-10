@@ -23,7 +23,7 @@ public class SavedGameOriginalTests
     /// Finds a file of the reference repository: <c>BOMB_SPIELSTAENDE</c>, the folder <c>spielstaende</c> next to the
     /// (resolved) <c>gamedata</c> folder, or <c>~/referenz/original/spielstaende</c> (as GameConfigOriginalTests).
     /// </summary>
-    private static string PathOf(string name)
+    internal static string PathOf(string name)
     {
         var gamedata = new DirectoryInfo(TestGameData.Load().RootDirectory);
         var resolved = gamedata.ResolveLinkTarget(returnFinalTarget: true) as DirectoryInfo ?? gamedata;
