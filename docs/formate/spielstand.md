@@ -195,8 +195,8 @@ gleich der Option (Normal, keine Wand).
 
 ## Benötigte Originalstände (DOSBox-Aufnahme)
 
-Vorhanden: vier Stände von Sitzung 3 (oben), sie decken Nr. 1 ab. **Restlücke (R2-D10 = A): Nr. 2–8 fehlen**, Aufnahme in
-Sitzung 5 (Runde 4, R4-D2; `vorlagen/dosbox-aufnahme.md`). Je Stand die Einstellungen und den Spielverlauf notieren (`docs/vorlagen/dosbox-aufnahme.md`):
+Vorhanden: vier Stände von Sitzung 3 (oben), sie decken Nr. 1 ab. Nr. 1–8 aufgenommen in den Sitzungen 5 und 6 (10.12.2026,
+Nr. 3 und 4 aus Sitzung 6); Abgleich in Spur `tws-abgleich` (Runde 4). Je Stand die Einstellungen und den Spielverlauf notieren (`docs/vorlagen/dosbox-aufnahme.md`):
 
 1. **Zwei Menschen, kein Team Play**, Voreinstellungen, nach Spiel 1 mit dem Dialog gesichert (Name merken) – Grundfall, Länge 890.
 2. **Derselbe Spielverlauf mit Autosave** – Vergleich Autosave (vor der Wertung) und Dialog (danach): Satzreihenfolge (#71).
