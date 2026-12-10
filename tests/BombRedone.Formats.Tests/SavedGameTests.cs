@@ -105,6 +105,7 @@ public class SavedGameTests
         var g = SavedGame.Read(data).Globals;
 
         Assert.Equal(10, g.Unknown47D8);
+        Assert.Equal(10, g.LastImpactSize);
         Assert.Equal(2, g.CurrentGame);
         Assert.Equal(WindSetting.Random, g.RoundWind);
         Assert.Equal(21280, g.RoundPlayerHelper);
@@ -168,6 +169,43 @@ public class SavedGameTests
         Assert.Equal(6, r.GamesWon);
         Assert.Throws<ArgumentOutOfRangeException>(() => r.Weapon(18));
         Assert.Throws<ArgumentOutOfRangeException>(() => r.Guidance(-1));
+    }
+
+    /// <summary>Fields typed by spur tws-abgleich (evidence in the properties and docs/formate/spielstand.md).</summary>
+    [Fact]
+    public void RoundFieldsAtDocumentedOffsets()
+    {
+        // Player 2 is a computer, so the record of player 3 starts 7 bytes later.
+        var data = Build(3, 2);
+        int At(int field) => RecordOffset(3, field, computersBefore: 1);
+        WriteInt16(data, At(0x0F), 292);
+        WriteInt16(data, At(0x11), 112);
+        WriteInt16(data, At(0x1B), 271);
+        WriteInt16(data, At(0x21), 99);
+        data[At(0x24)] = 11;
+        WriteInt16(data, At(0x26), 3);
+        WriteInt16(data, At(0x28), 2);
+        WriteInt16(data, At(0x5E), 6);
+        WriteInt16(data, At(0x68), 100);
+        WriteInt16(data, At(0x6C), 4);
+        WriteInt16(data, At(0x6E), 5);
+        WriteInt16(data, At(0x70), 42);
+        WriteInt16(data, At(0x72), 7);
+
+        var r = SavedGame.Read(data).Players[2].Record;
+
+        Assert.Equal((292, 112), ((int)r.TankX, (int)r.TankY));
+        Assert.Equal(271, r.Power);
+        Assert.Equal(99, r.Energy);
+        Assert.Equal(11, r.SelectedWeapon);
+        Assert.Equal(3, r.GuidanceMode);
+        Assert.Equal(2, r.GuidanceTarget);
+        Assert.Equal(r.OtherPlayer, r.GuidanceTarget);
+        Assert.Equal(6, r.ShotsThisRound);
+        Assert.Equal(100, r.RoundSum);
+        Assert.Equal((4, 5), ((int)r.Hits, (int)r.Kills));
+        Assert.Equal(42, r.Turns);
+        Assert.Equal(7, r.RoundsStarted);
     }
 
     [Fact]

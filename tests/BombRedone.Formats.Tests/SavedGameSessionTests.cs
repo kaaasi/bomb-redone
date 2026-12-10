@@ -382,4 +382,86 @@ public class SavedGameSessionTests
         Assert.Equal(2, g.RoundPass);
         Assert.Equal(1, g.PlayerToMove);
     }
+
+    // ---- Part 4: fields typed from the analysis of the round (analyse/runde.md), checked against the recordings ----
+
+    /// <summary>
+    /// No. 1: README – 11 shots, Player 1 first, Player 1 hits with shot 11 and kills Player 2. So Player 1 took 6 turns,
+    /// Player 2 5 (+5Eh this round, +70h in the battle, equal in game 1), Player 1 started the round (+72h) and has one
+    /// hit and one kill (+6Ch, +6Eh). Player 1's tank stands where s5_01 shows it before the first shot (middle of the
+    /// bottom row x = 292, y = 112, measured in the picture). Round sum +68h: 100 − 99 for Player 1, 100 for the dead
+    /// Player 2.
+    /// </summary>
+    [GameDataFact]
+    public void No1RoundCounters()
+    {
+        var players = SavedGame.Load(PathOf("s5-1-grundfall.TWS")).Players;
+        var (p1, p2) = (players[0].Record, players[1].Record);
+
+        Assert.Equal(("Player 1", "Player 2"), (p1.Name, p2.Name));
+        Assert.Equal((6, 5), ((int)p1.ShotsThisRound, (int)p2.ShotsThisRound));
+        Assert.Equal((6, 5), ((int)p1.Turns, (int)p2.Turns));
+        Assert.Equal((1, 0), ((int)p1.RoundsStarted, (int)p2.RoundsStarted));
+        Assert.Equal((1, 1), ((int)p1.Hits, (int)p1.Kills));
+        Assert.Equal((0, 0), ((int)p2.Hits, (int)p2.Kills));
+        Assert.Equal((292, 112), ((int)p1.TankX, (int)p1.TankY));
+        Assert.Equal(271, p1.Power);
+        Assert.Equal((1, 100), ((int)p1.RoundSum, (int)p2.RoundSum));
+    }
+
+    /// <summary>
+    /// No. 2: a first game ended with Strg+M (Player 1 took one turn), then game 2 with 8 shots, Player 2 first (s5_06).
+    /// Shots this round 4 / 4, turns in the battle Player 1 5, Player 2 4; each started one round. The autosave, written
+    /// before the status screen, still has Player 1's energy of the round end (99, round sum 1); the dialog file, written
+    /// after the status screen, has 100 for both – observation: something between the two resets the energy (not traced).
+    /// </summary>
+    [GameDataFact]
+    public void No2RoundCountersAndEnergy()
+    {
+        var autosave = SavedGame.Load(PathOf("s5-2-autosave.TWS")).Players.ToDictionary(p => p.Record.Name, p => p.Record);
+        var dialog = SavedGame.Load(PathOf("s5-2-dialog.TWS")).Players.ToDictionary(p => p.Record.Name, p => p.Record);
+
+        foreach (var file in new[] { autosave, dialog })
+        {
+            Assert.Equal((4, 4), ((int)file["Player 1"].ShotsThisRound, (int)file["Player 2"].ShotsThisRound));
+            Assert.Equal((5, 4), ((int)file["Player 1"].Turns, (int)file["Player 2"].Turns));
+            Assert.Equal((1, 1), ((int)file["Player 1"].RoundsStarted, (int)file["Player 2"].RoundsStarted));
+            Assert.Equal((1, 100), ((int)file["Player 1"].RoundSum, (int)file["Player 2"].RoundSum));
+        }
+
+        Assert.Equal(99, autosave["Player 1"].Energy);
+        Assert.Equal((100, 100), ((int)dialog["Player 1"].Energy, (int)dialog["Player 2"].Energy));
+    }
+
+    /// <summary>
+    /// No. 4: README – 26 shots of the three humans in game 1; their turn counters (+70h) and shot counters (+5Eh) add up
+    /// to 26 each.
+    /// </summary>
+    [GameDataFact]
+    public void No4HumanTurnsAddUp()
+    {
+        var humans = SavedGame.Load(PathOf("s6-4-teams.TWS")).Players.Where(p => !p.IsComputer).Select(p => p.Record).ToArray();
+
+        Assert.Equal(3, humans.Length);
+        Assert.Equal(26, humans.Sum(r => r.Turns));
+        Assert.Equal(26, humans.Sum(r => r.ShotsThisRound));
+    }
+
+    /// <summary>
+    /// DS:47D8 holds the size parameter of the last impact (O6): 10 is the explosion radius of the Incinerator (weapon 1),
+    /// 2 that of the Hand Grenade (weapon 11). In no. 5 both players have the Hand Grenade chosen (+24h = 11) and the value
+    /// is 2; in the other recordings every player has weapon 1 chosen and the value is 10.
+    /// </summary>
+    [GameDataTheory]
+    [MemberData(nameof(Files))]
+    public void LastImpactSizeFitsTheChosenWeapon(string name, int players, int computers, bool teamPlay)
+    {
+        _ = (players, computers, teamPlay);
+        var game = SavedGame.Load(PathOf(name));
+        var weapons = game.Players.Select(p => (int)p.Record.SelectedWeapon).Distinct().ToArray();
+
+        var expected = name == "s5-5-einkauf.TWS" ? (11, 2) : (1, 10);
+        Assert.Equal([expected.Item1], weapons);
+        Assert.Equal(expected.Item2, game.Globals.LastImpactSize);
+    }
 }

@@ -24,6 +24,17 @@ public sealed class SavedGameGlobals
     /// <summary>DS:47D8, file offset 30: meaning not traced (used only in O6, set to 2, 4, 10, 15, 30, 60). Raw value.</summary>
     public short Unknown47D8 => SavedGame.Int16(_raw, 0);
 
+    /// <summary>
+    /// DS:47D8, offset 30: size parameter of the last impact, written by the impact overlay O6 – explosion radius
+    /// 10, 15, 30, 60 or 2 (O6:01A4–01E6, BOMB.OVR 0x190D0), radius of the dirt balls (O6:0FE2–1011, BOMB.OVR 0x19F0E) or
+    /// branches of the chain reaction inducers (O6:0942–0999, BOMB.OVR 0x1986E). Same value as <see cref="Unknown47D8"/>.
+    /// </summary>
+    /// <remarks>
+    /// [ORIGINAL] Writers as listed (analyse/runde.md §5.6, §5.7; <c>Core/Shot/Impact</c>). Only O6 accesses the variable
+    /// (<c>tws.py xref 47D8</c>), so a saved game holds the value of the last impact that set it.
+    /// </remarks>
+    public short LastImpactSize => SavedGame.Int16(_raw, 0);
+
     /// <summary>DS:47DA, offset 32: number of players, bound of the player loop. [ORIGINAL] T2c.</summary>
     public short PlayerCount => SavedGame.Int16(_raw, 2);
 

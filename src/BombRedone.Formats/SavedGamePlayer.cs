@@ -88,6 +88,24 @@ public sealed class SavedGamePlayerRecord
     /// <summary>Money = score − spent, 32 bit wrapping as in the shop (O3:0F65).</summary>
     public int Money => unchecked(Score - Spent);
 
+    /// <summary>
+    /// +0Fh, Word: x of the middle of the tank's bottom row. [ORIGINAL] playfield set-up O8:0984 (BOMB.OVR 0x1CA44),
+    /// analyse/runde.md §3.6 P11; trajectory start §5.2.
+    /// </summary>
+    public short TankX => SavedGame.Int16(_raw, 0x0F);
+
+    /// <summary>
+    /// +11h, Word: y of the tank's bottom row (32 at the set-up, then the tank falls). [ORIGINAL] analyse/runde.md §3.6
+    /// P12, P13 (O8:0984, BOMB.OVR 0x1CA44).
+    /// </summary>
+    public short TankY => SavedGame.Int16(_raw, 0x11);
+
+    /// <summary>
+    /// +1Bh, Word: power of the barrel (200 at the set-up, at most 10 · energy at the turn start, stored in the shot log).
+    /// [ORIGINAL] analyse/runde.md §3.6 P12, §6.1 Z1 (O4:479A, BOMB.OVR 0x1549F), shot log O4:4A0B (BOMB.OVR 0x15710).
+    /// </summary>
+    public short Power => SavedGame.Int16(_raw, 0x1B);
+
     /// <summary>+1Dh, Word: turret angle used to draw the tank. spielerauswahl.md §7.</summary>
     /// <remarks>[APPROX] Read signed; the sign handling of the field is not traced.</remarks>
     public short TurretAngle => SavedGame.Int16(_raw, 0x1D);
@@ -96,11 +114,34 @@ public sealed class SavedGamePlayerRecord
     /// <remarks>[APPROX] Read signed; the sign handling of the field is not traced.</remarks>
     public short TurretDirection => SavedGame.Int16(_raw, 0x1F);
 
+    /// <summary>
+    /// +21h, Word: energy in percent ("Men" in the header; 100 at the set-up, reduced by damage).
+    /// [ORIGINAL] O10:0171 (BOMB.OVR 0x1F294) sets it, analyse/runde.md §3.6 P12, §5.5, §6.1 (header).
+    /// </summary>
+    public short Energy => SavedGame.Int16(_raw, 0x21);
+
     /// <summary>+23h, byte: ≠ 0 while the player takes turns in the game. [ORIGINAL] T7c.</summary>
     public byte TakesTurns => _raw[0x23];
 
-    /// <summary>+28h, Word: number of another player (copied to DS:47E6). [ORIGINAL] T7f.</summary>
+    /// <summary>
+    /// +24h, byte: weapon chosen for the next shot, index into ItemCatalog.WeaponTable (1 for a new record).
+    /// [ORIGINAL] analyse/runde.md §5 (O4:01B7, BOMB.OVR 0x10EBC), record set-up O2:0216 (BOMB.OVR 0x007FE).
+    /// </summary>
+    public byte SelectedWeapon => _raw[0x24];
+
+    /// <summary>
+    /// +26h, Word: guidance of the shot, bit 0 Herb, bit 1 Vick (0 none … 3 both). [ORIGINAL] analyse/runde.md §5, §5.12,
+    /// O7:069C–07C7 (toggles only with stock).
+    /// </summary>
+    public short GuidanceMode => SavedGame.Int16(_raw, 0x26);
+
+    /// <summary>+28h, Word: number of another player (copied to DS:47E6). [ORIGINAL] T7f. Same field as <see cref="GuidanceTarget"/>.</summary>
     public short OtherPlayer => SavedGame.Int16(_raw, 0x28);
+
+    /// <summary>
+    /// +28h, Word: target player of the guidance, chosen after firing. [ORIGINAL] analyse/runde.md §5, §6.4 I2 (O9:092E).
+    /// </summary>
+    public short GuidanceTarget => SavedGame.Int16(_raw, 0x28);
 
     /// <summary>+2Ah + 2k: guidance stock k (signed 16 bit as in <c>PlayerAccount</c>).</summary>
     public short Guidance(int index) => SavedGame.Int16(_raw, 0x2A + 2 * Check(index, GuidanceCount));
@@ -115,11 +156,49 @@ public sealed class SavedGamePlayerRecord
     /// <remarks>[APPROX] Read signed; the sign handling of the field is not traced.</remarks>
     public short ColorDivisor(int index) => SavedGame.Int16(_raw, 0x60 + 2 * Check(index, 3));
 
+    /// <summary>
+    /// +5Eh, Word: shots of the player in the current round (0 at the set-up, + 1 at each turn start; index into the shot
+    /// log DS:4A80). [ORIGINAL] analyse/runde.md §3.6 P12, §6.1 Z1 (O4:479A, BOMB.OVR 0x1549F), §5.9 (O4:4A0B,
+    /// BOMB.OVR 0x15710). The Lobber may set its own back to 1 (U129, analyse/runde.md §6.5).
+    /// </summary>
+    public short ShotsThisRound => SavedGame.Int16(_raw, 0x5E);
+
     /// <summary>+66h, Word: team. spielerauswahl.md §6.</summary>
     public short Team => SavedGame.Int16(_raw, 0x66);
 
+    /// <summary>
+    /// +68h, Word: sum over the rounds of 100 − energy at the round end (100 for energy outside 0..100); the team standings
+    /// divide it by the member count. [ORIGINAL] O4:4E6B–4EEA (BOMB.OVR 0x15B70), analyse/runde.md §5.9;
+    /// <c>Core/Economy/TeamStandings</c> (O3:6713).
+    /// </summary>
+    public short RoundSum => SavedGame.Int16(_raw, 0x68);
+
     /// <summary>+6Ah, Word: games won. <c>Core/Economy/PlayerAccount.Wins</c> (status screen O3:5B9D).</summary>
     public short GamesWon => SavedGame.Int16(_raw, 0x6A);
+
+    /// <summary>
+    /// +6Ch, Word: hits of the player's shots on tanks of other teams. [ORIGINAL] analyse/runde.md §5.4 Q8 (O4:01B7,
+    /// BOMB.OVR 0x10EBC), §5.10 (laser O4:3426).
+    /// </summary>
+    public short Hits => SavedGame.Int16(_raw, 0x6C);
+
+    /// <summary>
+    /// +6Eh, Word: tanks of other teams killed by the player (with +1500 points). [ORIGINAL] analyse/runde.md §5.9 K11
+    /// (O4:4CEF, BOMB.OVR 0x159F4).
+    /// </summary>
+    public short Kills => SavedGame.Int16(_raw, 0x6E);
+
+    /// <summary>
+    /// +70h, Word: turns taken in the battle (+ 1 at each turn start, not reset per round). [ORIGINAL] analyse/runde.md
+    /// §6.1 Z1 (O4:479A, BOMB.OVR 0x1549F).
+    /// </summary>
+    public short Turns => SavedGame.Int16(_raw, 0x70);
+
+    /// <summary>
+    /// +72h, Word: rounds the player started (start player chosen among the records with the smallest value, then + 1).
+    /// [ORIGINAL] analyse/runde.md §2 R4 (O4:44A7, BOMB.OVR 0x151AC).
+    /// </summary>
+    public short RoundsStarted => SavedGame.Int16(_raw, 0x72);
 
     private static int Check(int index, int count)
     {
@@ -167,8 +246,9 @@ public sealed class SavedGameIntelligence
     public byte Unknown0B => _raw[2];
 
     /// <summary>
-    /// Self+0Eh: drawn on creation as Random(4)+1 until it is in the set of the kind (kinds 3 and 6: 1..4, others 1, 2, 4);
-    /// purpose not traced. [ORIGINAL] T5c.
+    /// Self+0Eh: decision for the shop, drawn on creation as Random(4)+1 until it is in the set of the kind (kinds 3 and 6:
+    /// 1..4, others 1, 2, 4). [ORIGINAL] T5c; U129:018D hands it to the shop of the computers O3:0E1F (analyse/computer.md,
+    /// <c>Core/Computer/Intelligence.Decision</c>).
     /// </summary>
     public short Choice => SavedGame.Int16(_raw, 3);
 
