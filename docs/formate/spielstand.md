@@ -212,6 +212,21 @@ die Länge nach der Formel, keine Byte hinter der Teamtabelle und werden bytegle
 | `s5-6-optionen` | 6 | 2 | 0 | nein | 890 |
 | `s5-7-boss` (`BOSS.TWS`) | 7 | 2 | 0 | nein | 890 |
 
+**Werte gegen Bilder (Teil 2, Nr. 1, 2, 5, 6, 7).** Bilder `bilder/runde-1/s5_*`, Spielverlauf aus der README der Aufnahme:
+
+| Stand | Bild | Übereinstimmung |
+|---|---|---|
+| `s5-1-grundfall` | `s5_02` | `DS:47E2` = 1, `DS:E8A6` = 10; Satz 1 „Player 1“ 1 Sieg, 4500; Satz 2 „Player 2“ 0, 0 |
+| `s5-1-grundfall` | `s5_01`, README | `DS:E8A2` = 37 zu „Wind: 37 →“; „Player 1“ +1Fh = −1 zu „Direction (←)“, +1Dh = 44 und +1Bh = 271 zum Treffer (Winkel 44, Kraft 271) |
+| `s5-2-dialog`, `s5-2-autosave` | `s5_07`, `s5_09`, `s5_06`, README | `DS:47E2` = 2, `DS:E8A2` = 45 („Wind: 45 →“); „Player 1“ 1 Sieg, 4490, +1Dh = 45, +1Bh = 239 (Treffer 45, 239); „Player 2“ 0, 0. Reihenfolge wie `s5_07` nur im Dialog-Stand, im Autosave „Player 2“ vorn |
+| `s5-5-einkauf` | `s5_21`, `s5_16` | `DS:47E2` = 14, `DS:E8A6` = 15 (Add +5); „Player 1“ 10 Siege, 37480; „Mr. Stupid“ 1 Sieg, 1500 (README der Aufnahme nennt bei `s5_16` 1900, das Bild zeigt 1500) |
+| `s5-5-einkauf` | `s5_22`, `s5_19` | Geld 3480 (+13h 37480 − +17h 34000); Incinerator (Waffe 1) 0, Mark II (Waffe 2) 10, Herb's Guide (Lenksystem 0) 5, Inertia Damp. (Abwehr 1) 100 |
+| `s5-6-optionen` | `s5_11` | Crumble 30, Wände 5 (RND), Trail aus, Inviso an („Ball Visible: NO“), Tanks Fall an, Computer kaufen an, Hintergrund 0 (None), Wind 5 (RND), Team Play aus |
+| `s5-6-optionen` | `s5_12`, `s5_15` | `DS:47EC` = 2 (ELASTIC), `DS:4814` = 1, `DS:4815` = 0; `DS:E8A2` = 45; `DS:47EE` = 2 → Satz 2 „Player 2“ am Zug, +1Fh = −1 („Direction (←)“); `DS:47E2` = 1, beide 0, 0 |
+| `s5-7-boss` | `s5_14` | `DS:47E2` = 2 („2 Games Played“, die unterbrochene Runde zählt); „Player 2“ vor „Player 1“, beide 0, 0; Optionen ab `DS:E8A4` gleich `s5-6`; +23h bei beiden ≠ 0 (mitten in der Runde) |
+
+`s5-1` und `s5-2` haben die Voreinstellungen von `BOMBCFG.EXE` (`BOMB.CFG` der Aufnahme: `standard.CFG`).
+
 ## Benötigte Originalstände (DOSBox-Aufnahme)
 
 Vorhanden: vier Stände von Sitzung 3 (oben), sie decken Nr. 1 ab. Nr. 1–8 aufgenommen in den Sitzungen 5 und 6 (10.12.2026,
