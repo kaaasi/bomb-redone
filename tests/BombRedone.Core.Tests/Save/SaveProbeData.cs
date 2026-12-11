@@ -38,4 +38,28 @@ internal static class SaveProbeData
         (38, "s6-3-computer", 0x12345678, 0x5A7018B1, 9, "GAME1"),
         (39, "s6-4-teams", 0x12345678, 0xF25CF394, 4, "GAME1"),
     ];
+
+    /// <summary>File operations of the dialog, sequence and boss cases: op:NAME[:sha-256 of the bytes written], joined by '|'.</summary>
+    public static readonly (int Case, string Kind, string Files, string Name, bool Autosave, int? Halt)[] FileCases =
+    [
+        (18, "load_dialog", "open:BOSS.TWS", "BOSS", false, null),
+        (19, "load_dialog", "open:GAME1.TWS", "GAME1", false, null),
+        (20, "load_dialog", "open:GAME2.TWS", "GAME2", false, null),
+        (21, "load_dialog", "open:BOSS.TWS", "BOSS", false, null),
+        (22, "load_dialog", "open:GAME1.TWS", "GAME1", false, null),
+        (23, "load_dialog", "", "QWERTYUI", false, 0),
+        (24, "load_dialog", "open:GAME1.TWS", "GAME1", false, 0),
+        (25, "dialog", "write:GAME2.TWS:0a8c5a1ad64fb70ad191dbcc2e7566864ea3617f83760cbdf2faf691fd08e407", "GAME2", false, null),
+        (26, "dialog", "write:GAME1.TWS:0a8c5a1ad64fb70ad191dbcc2e7566864ea3617f83760cbdf2faf691fd08e407", "GAME1", false, null),
+        (27, "dialog", "", "GAME1", true, null),
+        (28, "dialog", "write:GAME1.TWS:0a8c5a1ad64fb70ad191dbcc2e7566864ea3617f83760cbdf2faf691fd08e407", "GAME1", false, null),
+        (29, "dialog", "write:XYZ.TWS:0a8c5a1ad64fb70ad191dbcc2e7566864ea3617f83760cbdf2faf691fd08e407", "XYZ", false, null),
+        (30, "dialog", "write:GAME3.TWS:332052a952a5eb3d557186e1ef26193e4cf87a8dec6722912102a099318e5eac", "GAME3", false, 0),
+        (31, "boss", "write:BOSS.TWS:e9b820ee3eacb4cbb4cb786ca170ff242f2353c976765dccb20be86274c08bf6", "QWERTYUI", false, 0),
+        (32, "boss", "", "QWERTYUI", false, null),
+        (33, "boss", "write:BOSS.TWS:e9b820ee3eacb4cbb4cb786ca170ff242f2353c976765dccb20be86274c08bf6", "QWERTYUI", false, 0),
+        (34, "boss", "write:BOSS.TWS:de97f34d9d340a31d8dc4aa5b0ae72bccdbf2b2407443a06bbc64b49ea4d246b", "QWERTYUI", false, 0),
+        (40, "sequence", "write:GAME2.TWS:647bce537cb82a022c3a2b47ef0bf9203155323aa3fc4100b2a10b9d9b32c7c2|write:GAME2.TWS:9aa5d74665a3a01681784b96a22cc5ad5bdb0b92b77f7ef81d0774b8b7ee069e|delete:GAME2.TWS", "GAME2", true, null),
+        (41, "sequence", "write:GAME1.TWS:647bce537cb82a022c3a2b47ef0bf9203155323aa3fc4100b2a10b9d9b32c7c2|delete:GAME1.TWS", "GAME1", false, null),
+    ];
 }

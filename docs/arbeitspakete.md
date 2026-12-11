@@ -291,6 +291,7 @@ Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O
 - 11.12.2026: geplant (Go Nutzer).
 - 11.12.2026: Teil 1 fertig (Probe `speichern.py`, `analyse/speichern.md` SP1–SP14), PR #273 (Draft).
 - 11.12.2026: Teil 2 fertig (`Core/Save/SaveImage`, `SaveGlobals`; #266, #267 erledigt).
+- 11.12.2026: Teil 3 fertig (`SaveSession`, Autosave und Dialog in `BattleSequence`, Löschen am Schlachtende).
 
 ### Status bilder-s5
 

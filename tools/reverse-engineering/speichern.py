@@ -704,6 +704,26 @@ def cmd_csharp(p, args):
         print('        (%d, "%s", 0x%08X, 0x%s, %d, "%s"),' % (r["index"], list(c["files"].values())[0], c["seed"],
                                                            e["randseed"], e["random_n"], e["name"]))
     print("    ];")
+    print()
+    print("    /// <summary>File operations of the dialog, sequence and boss cases: op:NAME[:sha-256 of the bytes written], joined by '|'.</summary>")
+    print("    public static readonly (int Case, string Kind, string Files, string Name, bool Autosave, int? Halt)[] FileCases =")
+    print("    [")
+    for r in results:
+        c = r["case"]
+        if c["kind"] not in ("dialog", "sequence", "boss", "load_dialog"):
+            continue
+        ops = []
+        for e in r["files"]:
+            if e["op"] == "write":
+                ops.append("write:%s:%s" % (e["name"].upper(), e["sha"]))
+            elif e["op"] in ("create", "find", "chdir"):
+                continue
+            else:
+                ops.append("%s:%s" % (e["op"], Files.base(e["name"])))
+        print('        (%d, "%s", "%s", "%s", %s, %s),' % (r["index"], c["kind"], "|".join(ops), r["name_4822"],
+                                                       "true" if r["flags"]["4818"] else "false",
+                                                       "null" if r["halt"] is None else r["halt"]))
+    print("    ];")
     print("}")
     return 0
 
