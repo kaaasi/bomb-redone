@@ -1,0 +1,44 @@
+# Review PR #315 – Sitzung 7, Dialog „SAVE GAME“ (N-1)
+
+Reviewer: Claude Code (geplanter Lauf „Bomb R5 Sitzung 7 Dialog – Review“, Claude Sonnet 5.5), frische Sitzung ohne Implementierungskontext.
+Geprüft: PR #315 (`prozess/sitzung7-dialog`), Base `eccea8ecdf0ab9e7d584c28416eb7423cb70d0b2`, Head `6e35772968d64415634095b16bbc50dcbea2629a`
+(`git rev-parse HEAD` = Head, `git status --porcelain` leer; Merge-Base = Base). Diff: 1 Datei (`docs/vorlagen/dosbox-aufnahme.md`), 5 Zeilen, nur Doku.
+
+## 1. Merge-Empfehlung
+
+**Nein** für Head `6e35772` (Label `review-nein`). N-1 ist inhaltlich behoben (Dialog nur nach S, nach dem Laden kein S). Die neu
+eingefügte Tastenfolge liefert aber nicht den Namen, den die Vorlage verspricht (P2-1): Nach **N** steht der Vorschlag `GAME1` im Feld und
+Tippen hängt an. Ein Zeilenfix genügt; danach Nachprüfung nur des Deltas.
+
+## 2. Befunde
+
+**N-1 aus `2026-12-11-r5-d4-sitzung7.md` – behoben.**
+- Vorlage Z. 222–223: „Dialog ‚SAVE GAME‘ nur, wenn in der Wertung S gedrückt wird“ ↔ `runde.md` §1 Nr. 2 (Dialog bei `DS:4816`) und `speichern.md` SP7
+  (S in der Wertung setzt `DS:4816`, `O3:624A`) ✓. Nach dem Laden kein Dialog: `DS:4816` steht nicht im Feldverzeichnis (`spielstand.md`), Laden setzt es nicht ✓.
+- Schritt 2 (Z. 233–234): „Wertung und Einkauf nach dem Laden je als Bild; in der Wertung **kein** S“ ✓ (SP4, SP9: S würde unter dem geladenen Namen neu sichern).
+- Weitere Stellen mit „Dialog“ in der Vorlage (Z. 134, 165, 168, 177) betreffen andere Abläufe und bleiben richtig. Team Play: S in der Einzelwertung genügt, ein zweiter Dialog nach der Teamwertung braucht erneutes S (SP7) – hier unkritisch.
+- Tastenfolge **S → N → … → Enter → S** (Z. 229) stimmt in der Reihenfolge mit SP6 überein (S der Wertung öffnet den Dialog, **N** öffnet die Namenseingabe `O3:37FF` und bleibt im Dialog, Enter übernimmt, **S** sichert und schließt) – **bis auf P2-1**.
+
+**P2-1 – „Namen eingeben“ ergibt nicht `VORB`, sondern `GAME1VOR`.**
+Datei [`docs/vorlagen/dosbox-aufnahme.md` Z. 229](https://github.com/kaaasi/bomb-redone/blob/6e35772968d64415634095b16bbc50dcbea2629a/docs/vorlagen/dosbox-aufnahme.md?plain=1#L229):
+„im Dialog ‚SAVE GAME‘ **N** (neuer Name), Namen eingeben, Enter, dann **S** … kurzer Name (… höchstens 8 Zeichen, z. B. `VORB`)“.
+Beleg (Original): `speichern.md` SP5: Steht `DS:4822` auf `QWERTYUI` (Programmstart), setzt der Dialog beim Öffnen den ersten freien `GAMEn` ein – ein neuer Spielstart hat im Dialog also immer `GAME1` (o. ä.).
+Teil 5 „Namenseingabe“ und Bild `s3_14_save-dateiname-game1.png`: **N öffnet das Feld mit dem Vorschlag und dem Cursor dahinter**; Tippen hängt an, höchstens 8 Zeichen.
+Beleg (Probe, Quelltext/Test): `SaveDialog.OpenName()` (`src/BombRedone.UI/Screens/SaveDialog.cs` Z. 305–328) kopiert den Namen ins Feld, `_cursor = _length + 1`; Test
+`SaveDialogPictureTests.Name_editor_is_pixel_equal_to_the_pictures_of_session_3` (Z. 77–94, Bilder `s3_14`–`s3_16`) und `SaveDialogTests.Del_and_Home_leave_blanks_and_Esc_finishes_like_Enter`
+(Z. 142–150: `N`, Pos1 (`0x4700`), `B`, Enter → Name `"B"`). Rechnung: `GAME1` (5) + `V`,`O`,`R` = 8 Zeichen, `B` entfällt → Datei `GAME1VOR.TWS`.
+Folge: Ein unbeaufsichtigter Agent befolgt die Anleitung wörtlich, die Datei heißt nicht `VORB.TWS`; beim Laden wählt er in der alphabetisch sortierten Ladeauswahl (SP8) einen anderen Eintrag als erwartet; die Ablage-Namen (`s7-<nr>-<zweck>-vorlauf.TWS`) stimmen nicht mit dem Spielordner überein.
+(Daten bleiben unberührt, daher kein P1.) Fix: nach **N** zuerst **Pos1** (löscht das Feld, `O3:3A04`–`3A48`; Test s. o.) oder Rücktaste je Zeichen, dann Namen tippen; alternativ ganz ohne N den Vorschlag `GAMEn` behalten und den
+tatsächlichen Namen aus dem Dialogbild notieren. Ich habe die Probe nicht im Original (DOSBox) ausgeführt; Beleg sind Bild `s3_14` laut Testkommentar, Quelltext und Test (kein `dotnet` in dieser Sitzung, Tests nicht ausgeführt).
+
+**P3-1 – Zeilenlänge/Lesbarkeit (Hinweis).** Z. 222–223, 229, 233–234 sind sehr lange Zeilen; die Vorlage bricht sonst bei ≈ 150 Zeichen um. Nur Form.
+
+**Offen aus früheren Reviews (nur bestätigt, nicht erneut geprüft):** P3-3 (Go-Uhrzeit „11.12.2026 22:28“, Quelle durch die Leitstelle zu bestätigen); N-2 (90 min knapp für Block B, Verdacht).
+
+## 3. Ausgeführte Prüfungen
+
+- `git rev-parse HEAD`, `git status --porcelain` (leer), `git diff origin/main...origin/prozess/sitzung7-dialog` (+ `--stat`).
+- Lesen gegen `docs/analyse/speichern.md` SP4–SP9, Teil 5, `docs/analyse/runde.md` §1, `docs/formate/spielstand.md`, `SaveDialog.cs`, `SaveDialogTests.cs`, `SaveDialogPictureTests.cs`.
+- `python3 -I .github/scripts/originalschutz_pruefen.py`: „Keine Originaldateien eingecheckt“.
+- `tools/pruefen.sh`: **nicht ausgeführt** – kein `dotnet`, Netz gesperrt (`docs/prozess/umgebung.md`); für reine Doku nicht nötig, kein Testnachweis nach `zusammenarbeit.md` §6 Nr. 4 (nur Codelesen).
+- Keine `[APPROX]` betroffen. Annahme: Bild `s3_14` zeigt `GAME1` mit Cursor dahinter (laut Testkommentar; Bild selbst nicht geöffnet).
