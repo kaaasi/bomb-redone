@@ -270,15 +270,19 @@ Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O
 ### Spur `p3-runde-4b` – gesammelte P3 zum Rundenende
 
 - **Inhalt:** #277 (Probefälle Autosave vor Sortierung, Energie 100 nach der Wertung, `speichern.py`), #278 (`DesktopGame.Load`:
-  `IOException`/`FileNotFoundException` wie das Original melden, mit Beleg), #283 (Test vorderer `Restore` in `PlayfieldRoundScreen`),
-  #284 (Test rechte Strg für Mass Kill), #285 (veraltete Commit-Hashes in `analyse/bildvergleich-s5.md`, `arbeitspakete.md` Status
-  `bilder-s5`), #236 (zwei Zeichenwege der Computer `ComputerContext.Drawings`/`ISightLines`: nach R4-B3 vereinheitlichen, wenn ohne neue
+  `IOException`/`FileNotFoundException` wie das Original melden, mit Beleg; ohne Desktop-Testprojekt Test über `Core`/`UI` – Auswahl →
+  Lesefehler als Meldung – oder Begründung im PR, warum keiner möglich ist; lässt das Original den Weg offen, `AGENTS.md` §2.10), #283 (Test vorderer `Restore` in `PlayfieldRoundScreen`),
+  #284 (Test rechte Strg für Mass Kill), #285 (veraltete Commit-Hashes in `analyse/bildvergleich-s5.md` und im Abschnitt „Status bilder-s5“ von `arbeitspakete.md`, dort
+  auch die Reihenfolge „Teil 3 begonnen“; P3-5 – PR-Text von #272 – ist nach dem Merge nicht mehr behebbar und gilt als begründet
+  erledigt), #236 (zwei Zeichenwege der Computer `ComputerContext.Drawings`/`ISightLines`: nach R4-B3 vereinheitlichen, wenn ohne neue
   `[APPROX]` möglich, sonst begründet schließen). Je Befund roter Test bzw. Mutation vor dem Fix, `Fixes #<nr>` im PR-Text.
 - **Teile:** 1. #277, #278; 2. #283, #284, #285; 3. #236.
 - **Branch / Base:** `paket/p3-runde-4b` von `main` nach Merge dieses Plans.
 - **Dateien:** die von den Befunden genannten Dateien samt Tests; `tools/reverse-engineering/speichern*.py` und generierte Testdaten;
-  `docs/analyse/speichern.md`, `bildvergleich-s5.md`, `computer.md`; `src/BombRedone.Desktop/*`; keine Prozessdateien.
-- **Abnahme:** jeder Befund mit rotem Test oder Mutation vor dem Fix belegt; Probe-Daten bytegleich neu erzeugt; alle Probe- und
+  `docs/analyse/speichern.md`, `bildvergleich-s5.md`, `computer.md`; `src/BombRedone.Desktop/*`; in `docs/arbeitspakete.md` nur die
+  Abschnitte „Status p3-runde-4b“ und (für #285) „Status bilder-s5“; sonst keine Prozessdateien.
+- **Abnahme:** jeder Befund mit rotem Test oder Mutation vor dem Fix belegt (#278 ggf. begründet, s. o.); `tools/pruefen.sh --schnell`
+  mit Originaldaten (`BOMB_REQUIRE_GAMEDATA=1`); Probe-Daten bytegleich neu erzeugt; alle Probe- und
   Bildtests der Runde unverändert grün.
 - **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
 - **Leitstelle (in diesem Plan-PR):** #282 (`AGENTS.md` §4, Ausnahme R4-B3), #259 (Namensregel: `<name>`, `<runde>`, Hinweis in den
