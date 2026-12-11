@@ -30,6 +30,8 @@ namespace BombRedone.UI.Tests.Screens;
 /// Shield +4Eh left from earlier rounds for these account numbers (the cheat set 1000; hits of the earlier rounds took
 /// an unknown part, the pictures bound it).
 /// </param>
+/// <param name="WeaponStocks">Weapon stocks (account number, weapon index) left from earlier rounds (shots fired).</param>
+/// <param name="Scores">Score +06h of these account numbers from earlier rounds (status screen of the game; nothing spent).</param>
 internal sealed record S5Round(
     uint SeedBeforeField,
     int[] Accounts,
@@ -40,7 +42,9 @@ internal sealed record S5Round(
     int[] CheatedStock,
     GameConfig? Options = null,
     IReadOnlyDictionary<int, int>? Shields = null,
-    IReadOnlyDictionary<int, int>? Repulsers = null)
+    IReadOnlyDictionary<int, int>? Repulsers = null,
+    IReadOnlyDictionary<int, int>? Scores = null,
+    IReadOnlyDictionary<(int Account, int Weapon), int>? WeaponStocks = null)
 {
     public GameConfig Config => Options ?? GameConfig.BombCfgDefaults;
 
@@ -91,6 +95,13 @@ internal sealed class S5Session
                 r.Account.SetStock(ItemKind.Defense, Damage.Shield, shield);
             if (round.Repulsers?.TryGetValue(round.Accounts[i], out var repulser) == true)
                 r.Account.SetStock(ItemKind.Defense, Damage.Repulser, repulser);
+            if (round.Scores?.TryGetValue(round.Accounts[i], out var score) == true)
+                r.Account.Score = score;
+            foreach (var ((account, weapon), stock) in round.WeaponStocks ?? new Dictionary<(int, int), int>())
+            {
+                if (account == round.Accounts[i])
+                    r.Account.SetStock(ItemKind.Weapon, weapon, stock);
+            }
         }
 
         _random = new TurboPascalRandom(round.SeedBeforeField);

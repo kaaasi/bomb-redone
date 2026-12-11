@@ -137,11 +137,19 @@ Test `PlayfieldLaserMirvS5SessionTests`; Partie A, Runde 3 nach den Schüssen vo
   das Feld ist nicht nachstellbar. Verglichen wird nur der Dialog: Kasten 100..220 × 65..135 und DAC 130..134 von `s5_81` (Vertical),
   `s5_83` (+ 4 Way), `s5_85` (X 4 Way), `s5_87` (Simultaneous), `s5_89` (None) gleich. Die Einschläge `s5_82`, `s5_84`, `s5_86`,
   `s5_88`, `s5_90` sind nicht verglichen (Gelände unbekannt).
-- **Offen in Teil 3:** Laser ohne Schild `s5_119`–`s5_124` (Partie B, Runde nach den Mass-Kill-Runden; braucht Mass Kill bzw. die
-  Vorgeschichte von Partie B).
+- **Laser ohne Schild** (Test `PlayfieldLaserB3S5SessionTests`): Partie B, Runde 3 nach den zwei Mass-Kill-Runden. Startwert
+  **`ED8D14C0`** aus dem Farbverlauf von `s5_121` (RND → `Random(9)` = 4, Spreading; nur das Rohr von Player 5 weicht vom frischen
+  Feld ab). Sätze aus DAC 20..29: Player 10, 2, 5, 4, 3, 8, 7, 1, 6, 9. Vorgeschichte ohne Mass Kill nachgestellt: Punkte aus `s5_118`
+  (nichts ausgegeben, Cash = Score in `s5_119`/`s5_120`), Incinerator 29 bei Player 4, 5, 9 (je ein Schuss in Runde 1), Waffe aller
+  Sätze Incinerator, Startzähler Player 6 = 1 aus Runde 1; wer Runde 2 begann, ist unbekannt, ändert den Start aber für jeden
+  Satz außer Player 5 nicht (Theorie im Test). Wind 18 →, Player 5 beginnt. Player 5 schummelt im Zug nur W. **`s5_119`–`s5_121`,
+  `s5_123`, `s5_124` pixelgleich** (Panzerinfo Player 5 und 4, Laser 49° → 900, nach dem Strahl: Player 4 tot, linker Hang
+  abgerutscht, Player 3 am Zug; Panzerinfo Player 4 „Men: XXX“). Video `s5_122`: beginnt mit `s5_121`, endet mit `s5_123`, 502
+  von 700 Videobildern gleichen Bildschirmen des Remakes in Reihenfolge, bis zum Ende des Todesbilds von Player 4. Was Player 9
+  in `s5_115` kaufte, zeigen diese Bilder nicht. Kein Befund.
 
 ## 6. Offen (folgende Teile)
 
 - `s5_60`: Feld nach dem Todesbild (Crumble/Fallen, 180 Pixel) – Restlücke, siehe Abschnitt 2.
-- C9 `s5_119`–`s5_124` (Teil 3, Abschnitt 5), D11, D12 (Teil 4); Mass Kill fehlt im Remake (Abschnitt 4); Kopfzeilenpixel
+- D11, D12 (Teil 4); Mass Kill fehlt im Remake (Abschnitt 4); Kopfzeilenpixel
   des MIRV (Abschnitt 5).

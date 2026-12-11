@@ -304,6 +304,8 @@ Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O
   ZMBV-Leser verglichen; Restlücke `s5_60` nach dem Todesbild (Bericht §2).
 - 11.12.2026: Teil 2 fertig (Fortsetzung 1): C8 `s5_36`–`s5_50`, `s5_62`–`s5_70` pixelgleich, Videos CRI und Sonic verglichen; Befund:
   Mass Kill (Strg+M, `s5_51`) fehlt im Remake (für Teil 4).
+- 11.12.2026: Teil 3 fertig (Fortsetzungen 1 und 2): C9/C10 `s5_71`–`s5_80`, `s5_119`–`s5_124` pixelgleich (Video `s5_122` verglichen),
+  MIRV-Dialog `s5_81`–`s5_89`; Befund DAC bei offenem Fenster behoben; offen: Kopfzeilenpixel `s5_80`.
 - 11.12.2026: Teil 3 begonnen (Fortsetzung 1): C9/C10 `s5_71`–`s5_80` pixelgleich (bis auf 1 Kopfzeilenpixel in `s5_80`, offener Befund),
   MIRV-Dialog `s5_81`–`s5_89`; Befund DAC bei offenem Fenster behoben. Offen: `s5_119`–`s5_124`.
 
