@@ -18,10 +18,10 @@ originalgetreu (Pixel, Regeln, Abläufe), danach Erweiterungen. Grundsatzentsche
 1. **Originaldateien, Spielstände, Bildschirmfotos und Ausschnitte daraus niemals committen** – auch nicht in Tests, Doku oder
    PR-Texten als Bild. Alles Originale liegt nur im privaten Repo `kaaasi/bomb-referenz` und wird nie in dieses Repo kopiert.
    **Ablage im Arbeitsverzeichnis nur in den Schutzordnern** `gamedata/`, `aufnahmen/`, `capture/`, `bilder/`, `videos/`,
-   `analyse/`, `referenz/`, `original/`, `export/` (alle im Stamm, per `.gitignore` gesperrt; `export/` auch tiefer) oder außerhalb des Repos (`~/referenz`) –
+   `analyse/`, `referenz/`, `original/`, `ton/`, `export/` (alle im Stamm, per `.gitignore` gesperrt; `export/` auch tiefer) oder außerhalb des Repos (`~/referenz`) –
    Dateinamen schützen nicht, umbenannte Konfigurationen und Bildschirmfotos sehen aus wie eigene Dateien. Die CI prüft
    zusätzlich die eingecheckten Dateien (`.github/scripts/originalschutz_pruefen.py`: Prüfsummen der Originale, gesperrte
-   Dateitypen wie `.png`, `.cfg`, `.tws`); eigene Dateien solcher Typen brauchen einen Eintrag in
+   Dateitypen wie `.png`, `.cfg`, `.tws`, `.wav`); eigene Dateien solcher Typen brauchen einen Eintrag in
    `.github/originalschutz-erlaubt.txt` mit Begründung im PR. Tests ohne Originaldaten arbeiten mit synthetischen Daten.
 2. **Nie direkt auf `main` schreiben.** Jede Änderung über Branch und Pull Request – in beiden Repos.
 3. **Ein Branch – ein Agent.** Wer an einem Branch arbeitet, öffnet sofort einen Draft-PR und trägt sich als Bearbeiter ein.
@@ -61,17 +61,20 @@ Blockierte Läufe sind keine Testergebnisse und werden als blockiert dokumentier
 ## 4. Aufbau
 
 `Desktop (MonoGame) → UI (Bildschirme, 320×200-Palettenpuffer) → Core (Spielzustand, Regeln) → Formats (Originaldateien)`
+und `Desktop → Audio (Tonausgabe) → Core`
 
 - `src/BombRedone.Formats` – Originaldateien finden und lesen (`GameData`); Formate in `docs/formate/`.
 - `src/BombRedone.Core` – Spielzustand und Regeln, ohne Fenster, Zeit und Dateizugriff von außen steuerbar.
 - `src/BombRedone.UI` – Bildschirme zeichnen in `Surface` (Palettenindizes + Palette; Größe als Parameter, Original 320 × 200);
   `Presentation` rechnet die Darstellung im Fenster (ganzzahlig, optional 4:3).
-- `src/BombRedone.Audio` – Tonfolgen (bis nach Runde 1 nur Gerüst), `src/BombRedone.Tools` (`bombtool`: Untersuchen, Export),
+- `src/BombRedone.Audio` – Tonausgabe: übersetzt die Tonbefehle aus Core in PCM (verweist auf `Core`, nur der Desktop kennt
+  `Audio`; R5-D2, 11.12.2026), `src/BombRedone.Tools` (`bombtool`: Untersuchen, Export),
   `src/BombRedone.Desktop` (Fenster); `tests/` – xUnit, je Schicht ein Projekt.
 
 **Verbindliche Architekturregeln:**
 
-- **Abhängigkeiten nur in Pfeilrichtung.** `Core` kennt weder `UI` noch MonoGame; `UI` kennt MonoGame nicht.
+- **Abhängigkeiten nur in Pfeilrichtung.** `Core` kennt weder `UI` noch MonoGame; `UI` kennt MonoGame nicht. Daneben
+  `Desktop → Audio → Core` (R5-D2, 11.12.2026): `Core` und `UI` kennen `Audio` nicht.
 - **Zufall und Zeit sind Eingaben des Spielkerns** (Zufallsgenerator und Takt werden übergeben, nie `Random.Shared`, nie die
   Systemuhr), damit Abläufe wiederholbar und gegen das Original prüfbar sind.
 - **Bildschirme verändern keinen Spielzustand durch bloßes Zeichnen** (`Draw` liest nur). Ausnahme R4-B3 (11.12.2026): Der

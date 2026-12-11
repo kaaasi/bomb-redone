@@ -136,25 +136,42 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 
 - **Ziel:** Aktueller Überblick, welche Teile von `BOMB.EXE`/`BOMB.OVR` im Remake belegt, angenähert oder offen sind – Grundlage für den
   Gesamtabschluss nach Runde 5 und die Abschlussprüfung vor v1.0 (`docs/prozess/anhang.md` C).
-- **Inhalt:** Branch `prozess/abdeckung-grafik` (#183, Stand 26.11.2026, Base `af4ad17`) nach Übergabe der Leitstelle übernehmen, auf `main`
-  rebasen; `funktionskarte.py`, `markerliste.py`, `abdeckung_grafik.py` gegen den aktuellen Stand laufen lassen (seit 26.11. neue
-  `[ORIGINAL]`/`[APPROX]` aus Runden 3/4); Restliste `docs/analyse/restliste-v1.md` und Klassen neu; rote und graue Bereiche den offenen
-  Punkten zuordnen (Runde 5 `ton`/`abgleich-s7`, bekannte Restlücken, nicht geplant).
-- **Teile:** 1. Übernahme, Rebase, Werkzeuge lauffähig; 2. Neu erzeugen, Restliste und Klassen aktualisieren; 3. Zuordnung der offenen
-  Bereiche, Bericht im README des Überblicks.
-- **Dateien:** die Dateien von #183 (`docs/analyse/abdeckung-grafik/*`, `docs/analyse/restliste-v1*`, `docs/analyse/README.md` (Verweis),
+- **Übernahme:** Vor dem Go schreibt die Leitstelle in #183 einen Übergabekommentar (`docs/handoffs/VORLAGE.md`, Head `aa1341b`,
+  `Bearbeiter: frei`, Übernahme durch Spur `abdeckung`). Die Spur prüft Head = `aa1341b`, legt wie jede Spur `paket/abdeckung` von aktuellem
+  `main` an und übernimmt die 11 Dateien von #183 per `git checkout aa1341b -- <dateien>` (kein Rebase des alten Branches, kein Force-Push).
+  #183 bleibt Draft; die Leitstelle schließt ihn mit Verweis, wenn der PR der Spur gemergt ist.
+- **Inhalt:** `funktionskarte.py`, `markerliste.py`, `abdeckung_grafik.py` gegen den aktuellen Stand laufen lassen (seit 26.11. neue
+  `[ORIGINAL]`/`[APPROX]` aus Runden 3/4); Restliste `docs/analyse/restliste-v1.md` und Klassen neu (`markerliste.py --write`); rote und graue
+  Bereiche den offenen Punkten zuordnen (Runde 5 `ton`/`abgleich-s7`, bekannte Restlücken, nicht geplant). **Keine Texte aus dem Original
+  in Ergebnisdateien** (`AGENTS.md` §2.1; Review #301 P1): die Spalte „Hinweis“ in `abdeckung.html` und alle übrigen Ausgaben nennen nur
+  Adresse, Größe, Aufrufer und Fundstelle im Remake, keine Zeichenketten aus `BOMB.EXE`/`BOMB.OVR`; die Vorlage
+  `docs/vorlagen/abdeckung-grafik.md` wird entsprechend geändert (Schritt 6 „kurze Texte“ streichen), dazu Modell (Opus), Schreibmodus
+  (`--write` für die Restliste) und Stand (aktueller Base-SHA statt `af4ad17`) in Vorlage, README und HTML nachziehen.
+- **Teile:** 1. Übernahme, Werkzeuge lauffähig, Originaltexte aus den Ausgaben entfernt; 2. Neu erzeugen, Restliste und Klassen
+  aktualisieren; 3. Zuordnung der offenen Bereiche, Bericht im README des Überblicks.
+- **Dateien:** die 11 Dateien von #183 (`docs/analyse/abdeckung-grafik/*`, `docs/analyse/restliste-v1.md`, `docs/analyse/restliste-v1-klassen.csv`,
   `tools/reverse-engineering/{funktionskarte,markerliste,abdeckung_grafik}.py`, `tools/reverse-engineering/README.md` (Abschnitt),
-  `docs/vorlagen/abdeckung-grafik.md` – hier ausnahmsweise die Spur). Kein C#-Code; Marker im Quelltext nur lesen.
-- **Abnahme:** Werkzeuge deterministisch (zweimal hintereinander gleicher Inhalt); Summen der Farben = Größe der Dateien; Stichprobe je
-  Farbe gegen Quelltext und Disassembly im Bericht; keine Bytes des Originals in eingecheckten Dateien (Originalschutz grün);
-  `tools/pruefen.sh --schnell` grün (keine Codeänderung, nur Nachweis).
-- **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen. Läuft parallel zu `ton`; keine gemeinsamen Dateien.
+  `docs/vorlagen/abdeckung-grafik.md` – neue Vorlage, hier ausnahmsweise die Spur) sowie eine eigene Zeile in `docs/analyse/README.md`
+  (gemeinsam mit `ton` und `abgleich-s7`, je eine eigene Zeile; wer später mergt, rebased). Kein C#-Code; Marker im Quelltext nur lesen.
+- **Abnahme:** (1) Werkzeuge deterministisch (zweimal hintereinander gleicher Inhalt); (2) Summen der Farben = Größe der Dateien;
+  (3) Stichprobe je Farbe gegen Quelltext und Disassembly im Bericht; (4) **Probe auf Originaltexte:** jede Zeichenfolge aus druckbaren
+  Zeichen mit mindestens 8 Zeichen aus allen eingecheckten Ergebnisdateien (`docs/analyse/abdeckung-grafik/*`, `restliste-v1*`) in
+  `BOMB.EXE`/`BOMB.OVR` (cp437) suchen – 0 Treffer, Befehl und Ergebnis im PR; (5) Originalschutz grün; `tools/pruefen.sh --schnell` grün
+  (keine Codeänderung, nur Nachweis).
+- **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen. Läuft parallel zu `ton`; gemeinsam nur
+  `docs/analyse/README.md` (s. o.).
 
 ### Zuständigkeit für gemeinsame Dateien (Runde 5)
 
-- `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*`, `docs/entscheidungen.md`, `tools/pruefen*.sh`,
+<<<<<<< HEAD
+- `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*` (außer der neuen `abdeckung-grafik.md`, Spur `abdeckung`), `docs/entscheidungen.md`, `tools/pruefen*.sh`,
   `tools/originalschutz-selbsttest.sh`, `.gitignore`, `.github/*`, `tests/**/Support/`: allein die Leitstelle.
 - Welle 1: Bereiche unter „Dateien“ nur `ton`; Welle 2 nur `abgleich-s7`; Nebenspur nur `abdeckung`.
+=======
+- `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*`, `docs/entscheidungen.md`, `docs/originaldateien.md`, `tools/pruefen*.sh`,
+  `tools/originalschutz-selbsttest.sh`, `tools/claude/*`, `.gitignore`, `.github/*`, `tests/**/Support/`: allein die Leitstelle.
+- Welle 1: Bereiche unter „Dateien“ nur `ton`; Welle 2 nur `abgleich-s7`.
+>>>>>>> origin/main
 - `docs/arbeitspakete.md`: jede Spur nur ihr eigener Statusabschnitt.
 
 ### Übernommenes und Aufräumen
@@ -168,6 +185,7 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 
 - 11.12.2026: Runde 4 archiviert; Entwurf Runde 5 (Leitstelle).
 - 11.12.2026: R5-D1 = A, R5-D2 = B, R5-D3 = A (Nutzer). Welle 1 `ton`, DOSBox-Sitzung 7 und Welle 2 `abgleich-s7` geplant (Leitstelle).
+- 11.12.2026: Plan gemergt (#294, Review #295). Schutz der Tonaufnahmen (`ton/`, `.wav`) per Leitstellen-PR; Sitzung 7 erst danach.
 
 ### Status ton
 
