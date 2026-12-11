@@ -216,43 +216,61 @@ Probeaufnahme von 3 s muss eine WAV mit Länge > 0 ergeben, sonst Block A „off
 in DOSBox ebenfalls den Ton; die README vermerkt das je Video.
 
 **Ausgangsstand und vollständige Vorgeschichte (gilt für B–E; R5-D4 = A, Nutzer 11.12.2026):** Einkäufe brauchen Geld (Geld = Punkte −
-ausgegeben, Einkauf ab 3000 Dollar, `anforderungen/wertung-einkauf.md`). Jeder Block hat deshalb einen **Vorlauf**: neuer Spielstart aus
-`standard.CFG` mit den Spielern des Blocks, Hintergrund per Auswahl **Stars**, ausreichend viele Spiele einstellen (mindestens 10); normal
-spielen (ohne Schummeltaste und ohne Strg+M, die Runde soll Sieger und Geld bringen), bis jeder Mensch des Blocks den Einkauf des Blocks
-bezahlen kann; im Einkauf das Nötige kaufen (Bild, Bestände notieren); am Statusbildschirm sichern (`s7-<nr>-<zweck>-vorlauf`). Der Vorlauf
-selbst braucht keine Videos. Dann DOSBox und Spiel neu starten, den Vorlauf-Stand **laden** (erstes Bild danach als Bild): Laden stellt den
-Zustand samt `RandSeed` exakt her, die Vorgeschichte beginnt hier. Ab dem Laden wird **jeder** Schuss als Video aufgenommen und abgelegt (kein Schuss ohne Video, keine verworfenen Videos; über 30 s in mehrere Videos teilen).
-Einkäufe als Bild, Bestände notieren. Fehlt ein Schuss, wird der Vorlauf-Stand erneut geladen (höchstens zwei Versuche, dann „offen“). Ohne
-Schummeltaste und ohne Strg+M. Je Block etwa 20–40 min mehr für den Vorlauf.
+ausgegeben; in den Einkauf kommt nur, wer mindestens 3000 hat; Preise: Energy Shield 20000, Repulser 15000, Herb's bzw. Vick's Guide je
+20000; Einnahmen: Sieg 1000 · Spielerzahl, Abschuss 1500, Schaden 10 je Energie; `anforderungen/wertung-einkauf.md`). Was ein Spielstand
+enthält und was nicht (`formate/spielstand.md`, `analyse/speichern.md` SP3/SP4/SP11): Punkte, Geld, Bestände, Satzreihenfolge und Optionen
+(auch Hintergrund und Spielzahl) stellt das Laden exakt her, **nicht** `RandSeed`, Gelände und Wind. Nach dem Laden kommen Wertung,
+Dialog „SAVE GAME“ und gegebenenfalls Einkauf, dann ein **neues** Spiel mit neuem Gelände; dessen Startwert ergibt sich aus den Sternen des
+ersten Rundenbilds (Hintergrund Stars, `analyse/bildvergleich-s5.md` §1). Ablauf je Block:
+
+1. **Vorlauf** (ohne Videos): neuer Spielstart aus `standard.CFG` mit den Spielern des Blocks, Hintergrund per Auswahl **Stars**, **20 Spiele**
+   einstellen. Normal spielen (ohne Schummeltaste, ohne Strg+M), bis der Einkauf des Blocks bezahlbar ist; dann im Einkauf kaufen (Bild,
+   Bestände notieren) und **noch ein Spiel** bis zum nächsten Statusbild spielen – der Statusbildschirm eines Spiels kommt vor dessen Einkauf
+   (`analyse/runde.md` §1). Dort **S** (Sichern) unter einem kurzen Namen (nur Buchstaben und Ziffern, höchstens 8 Zeichen, z. B. `VORB`;
+   Ablage-Name `s7-<nr>-<zweck>-vorlauf.TWS`) und die Datei **sofort** aus dem Spielordner kopieren (das Spiel löscht sie am regulären Ende
+   der Schlacht, SP11). Es müssen danach noch so viele Spiele übrig sein, wie der Block braucht (sonst in der Wertung mit **A** Spiele
+   hinzufügen). Bestände vor dem Sichern aus dem Bild notieren (ein Treffer kann den Kauf verbrauchen).
+2. **Laden:** DOSBox und Spiel neu starten, den Stand laden. Wertung, Dialog und Einkauf nach dem Laden je als Bild; im Einkauf nichts
+   kaufen, nur **Done** (auch Computer kaufen dort, wenn „Computers Can Buy“ an ist – Bild). Dann das **erste Rundenbild** (Sterne sichtbar)
+   als Bild ablegen – es bestimmt den Startwert.
+3. **Aufnahme:** Ab dem ersten Rundenbild wird **jeder** Schuss als Video aufgenommen und abgelegt (kein Schuss ohne Video, keine verworfenen
+   Videos; über 30 s in mehrere Videos teilen). Fehlt ein Schuss, den kopierten Vorlauf-Stand erneut laden (höchstens zwei Versuche, dann
+   „offen“). Ohne Schummeltaste und ohne Strg+M.
+
+Zeit: Der Vorlauf braucht je nach Betrag viele Runden (eine Runde mit zwei Menschen etwa 5–8 min; 20000 Dollar etwa 5–8 Runden). Erreicht ein
+Vorlauf den Betrag nicht in 90 min, ist der Block „offen“.
 
 Blöcke zur Auswahl (Reihenfolge = Empfehlung; Zeiten grob):
 
 | Block | Inhalt | Zweck | Zeit |
 |---|---|---|---|
 | **A – Ton** | Sound Options fotografieren, Effect und Flying an; je Ereignis eine WAV (unten) | Gegenprobe der Spur `ton` | ca. 45 min |
-| **B – Schild, Repulser und Todesbild** | Fall von `s5_60` mit bekanntem Schild und Repulser | Restlücke `s5_60` | ca. 50 min |
-| **C – Todesexplosionen und Lenkung** | mehrere Tode, Herb/Vick mit Kopfzeile und Spur | Zuordnung der Todesbilder, D11 vollständig | ca. 45 min |
-| **D – Maus-Zielwahl** | Ziel des Lenksystems per Maus | Maus-Zielwahl (#260), Klick auf den Namen (R3-G2) | ca. 15 min |
-| **E – Blitz** | Partie bis zum ersten Blitz | Blitz nachstellbar, Blitz-Ton | ca. 60 min |
+| **B – Schild, Repulser und Todesbild** | Fall von `s5_60` mit bekanntem Schild und Repulser | Restlücke `s5_60` | ca. 50 min + Vorlauf (35000) |
+| **C – Todesexplosionen und Lenkung** | mehrere Tode, Herb/Vick mit Kopfzeile und Spur | Zuordnung der Todesbilder, D11 vollständig | ca. 45 min + Vorlauf (2 × 20000) |
+| **D – Maus-Zielwahl** | Ziel des Lenksystems per Maus | Maus-Zielwahl (#260), Klick auf den Namen (R3-G2) | ca. 15 min + Vorlauf (20000); entfällt, wenn C Herb/Vick schon hat (dann im Anschluss an C) |
+| **E – Blitz** | Partie bis zum ersten Blitz | Blitz nachstellbar, Blitz-Ton | ca. 60 min + kurzer Vorlauf |
 
 **A – Ton** (Sound Options: Effect ON, Flying ON; Bild davor und danach). Je Ereignis Strg+F6 kurz davor starten und danach stoppen,
 eine WAV je Ereignis, dazu ein Bild des Moments: Titel/Menü (falls Ton), Winkel und Kraft ändern (je drei Tastendrücke), Schuss mit Baby
 Missile (Flug mit Flugton und Einschlag), Nuke, Laser, MIRV, eine Waffe mit Erdreich (Dirt o. ä.), Tod eines Panzers, Einkauf (Kauf und
 Done), Rundenende/Wertung; dann Flying OFF und derselbe Baby-Missile-Schuss noch einmal. Spielstand vor dem ersten Schuss (`s7-1-ton`).
 
-**B – Schild, Repulser und Todesbild:** zwei Menschen; Player 1 kauft im Vorlauf einen Schild **und** einen Repulser (Einkauf als Bild,
+**B – Schild, Repulser und Todesbild:** zwei Menschen; Player 1 kauft im Vorlauf einen Schild **und** einen Repulser (35000, auch in zwei
+Einkäufen); mindestens zwei Spiele nach dem Laden übrig (Einkauf als Bild,
 Bestände notieren). Ziel ist der Fall von `s5_60`: Player 1 nimmt in Runde 1 und 2 eigene Treffer neben sich, bis sein Schild laut Kopfzeile
 auf etwa 600–800 steht, dann tötet ihn die 20 Kiloton Nuke neben sich. Die Schüsse plant der Agent nach dem Gelände dieses Starts (die
 Folge aus Sitzung 5 gilt nur für deren Gelände). Men, Schild und Repulser vor jedem Schuss aus der Kopfzeile notieren. Ende der Runde bis
-zum Statusbild aufnehmen. Spielstände `s7-2-schild-vorlauf` (Vorlauf) und `s7-3-schild` (vor der zweiten Runde nach dem Laden).
+zum Statusbild aufnehmen. Spielstand `s7-2-schild-vorlauf` (Vorlauf); vor der zweiten Runde nach dem Laden nur Bilder (Wertung, erstes Rundenbild).
 
-**C – Todesexplosionen und Lenkung:** vier Menschen, im Vorlauf je ein Kauf von Herb bzw. Vick (Einkauf als Bild). Mindestens vier Tode durch
+**C – Todesexplosionen und Lenkung:** vier Menschen, im Vorlauf kauft ein Spieler Herb und ein anderer Vick (je 20000; Einkauf als Bild);
+„beide“ nur, wenn ein Spieler beides bezahlen kann. Mindestens vier Tode durch
 direkte Treffer, jeder Tod als eigenes Video bis zum Ende des Todesbilds. Dazu je ein Schuss mit Herb, Vick und beiden, Video vom Zielen
 (Kopfzeile, Zielwahlleiste per Tastatur) bis zum Einschlag. Spielstand `s7-4-lenkung-vorlauf`.
 
-**D – Maus-Zielwahl:** zwei Menschen, Lenksystem im Vorlauf kaufen; beim Zielen einmal den Zielpanzer und einmal den Namen in der Leiste mit der
+**D – Maus-Zielwahl:** im Anschluss an C mit dessen Lenksystemen; sonst zwei Menschen, Lenksystem im Vorlauf kaufen; beim Zielen einmal den Zielpanzer und einmal den Namen in der Leiste mit der
 Maus anklicken (je Bild vor und nach dem Klick, Video des Schusses). Mauszeiger-Position im Bild notieren. Spielstand `s7-5-maus-vorlauf`.
 
 **E – Blitz:** sechs Computer (Arten notieren) und zwei Menschen; spielen, bis der erste Blitz erscheint (Game Options vorher fotografieren).
-Kein Einkauf nötig: Vorlauf nur bis zum ersten Statusbildschirm, dort sichern (`s7-6-blitz-vorlauf`), laden. Alle Schüsse ab dem Laden als
+Kein Kauf nötig: Vorlauf nur ein Spiel bis zum ersten Statusbildschirm, dort sichern (`s7-6-blitz-vorlauf`), laden; erscheint ein Einkauf,
+nur Done (Computer kaufen dort ggf. selbst – Bild). Alle Schüsse ab dem Laden als
 Video (Computerschüsse ebenfalls), höchstens 45 min Spielzeit; ohne Blitz „offen“.
