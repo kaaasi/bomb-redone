@@ -70,26 +70,39 @@ Originalmaterial (auch Tonaufnahmen) nur in Schutzordnern bzw. im Referenz-Repo 
 
 #### Spur `ton` – Tonfolgen und Ausgabe (R5-D2 = B)
 
-- **Ziel:** Jeder Ton des Originals entsteht im Remake als gleiche Folge aus Frequenz und Dauer; der Desktop gibt ihn als
-  Rechteckwelle aus. Ton-Option wie im Original (aus: keine Töne, keine zusätzlichen `Random`, `RoundSettings.Sound`).
-- **Inhalt:** Probe `tools/reverse-engineering/ton.py` (Emulator wie `computer.py`/`speichern.py`): `Crt.Sound` `11F8:02C7` (Hz),
-  `Crt.NoSound` `11F8:02F4` und `Crt.Delay` `11F8:029C` (ms) mitschreiben statt überspringen, je Aufrufstelle; Verzeichnis aller 105
-  `Sound`-Aufrufe nach Ereignis (Menü, Winkel/Kraft, Flug, Einschlag je Waffe, Laser, Tod, Blitz, Einkauf, …) in `docs/analyse/ton.md`.
-  Core gibt die Tonfolge als Ausgabe der Abläufe aus (Ereignis mit `Tone`-Folge; Zeit bleibt Eingabe, `AGENTS.md` §4), unabhängig
-  von `Delay`-Wartezeiten, die schon gezählt werden. `BombRedone.Audio`: Synthese als PCM-Puffer (Rechteckwelle, Frequenz und Dauer
-  ganzzahlig, deterministisch; Klangfarbe `[APPROX]`). Desktop: Ausgabe über MonoGame (`DynamicSoundEffectInstance` o. ä.), Menü
-  „Sound Options“ wie im Original (Bildschirm gegen vorhandene Bilder, sonst `[APPROX]`). Auswerter für Tonaufnahmen
-  `tools/reverse-engineering/ton_wav.py` (Frequenz und Dauer je Ton aus einer WAV, synthetisch getestet) für Welle 2.
-- **Teile:** 1. Probe und Verzeichnis (`ton.md`); 2. Tonfolgen in Core, bitgleich zur Probe; 3. Synthese in `Audio`; 4. Desktop-Ausgabe
-  und „Sound Options“; 5. WAV-Auswerter (nur synthetisch, die Gegenprobe macht Welle 2).
-- **Dateien:** `tools/reverse-engineering/ton*.py` (neu), `docs/analyse/ton.md` (neu), `src/BombRedone.Audio/**`,
-  `tests/BombRedone.Audio.Tests/**`, `src/BombRedone.Core/Sound/*` (neu), `tests/BombRedone.Core.Tests/Sound/*` (neu), UI
-  `UI/Screens/SoundOptions*` (neu), `src/BombRedone.Desktop/*` (Ausgabe, Menüeintrag). **Minimal, Begründung im PR:** Aufrufstellen in
-  `Core/Shot/*`, `Core/Round/*`, `Core/Computer/*`, `Core/Economy/*` (Ereignis melden, sonst nichts ändern), `UI/Screens/MenuScreen.cs`.
-- **Abnahme:** (1) je Ereignisart die Tonfolge bitgleich zur Probe samt `RandSeed` (mit Ton an; mit Ton aus keine Töne und Ablauf wie
-  bisher); (2) alle 105 Aufrufstellen im Verzeichnis zugeordnet oder begründet offen; (3) Synthese: Puffer für feste Folgen bytegleich zu
-  erwarteten Werten (synthetisch); (4) Desktop: Ton hörbar, abschaltbar; (5) WAV-Auswerter erkennt synthetische Folgen exakt;
-  (6) `tools/pruefen.sh --schnell` grün mit Originaldaten.
+- **Ziel:** Jeder Ton des Originals entsteht im Remake als gleiche Folge von Tonbefehlen; der Desktop gibt sie als Rechteckwelle aus.
+  Ton-Optionen wie im Original: „Effect“ (`DS:E8B3`, `RoundSettings.Sound`/`TurnSettings.Sound`) und „Flying“ (`DS:E8B2`, Flugton nur bei
+  beiden an, `runde.md` §5; bisher nur in `Save/SaveGlobals.cs`), Voreinstellung Effect ON, Flying OFF (`anforderungen/bildschirme.md` B2a).
+- **Ereignismodell:** Ein Ton ist **kein** Paar aus Frequenz und Dauer: er läuft von `Sound(Hz)` bis zum nächsten `Sound` oder `NoSound`,
+  dazwischen liegen `Delay(ms)` und Zeichenzeit (Flug: `Sound(600 − 2·iy)` je Schritt, `runde.md` §5). Core gibt deshalb die
+  **Befehlsfolge** `Sound(Hz)` / `NoSound` / `Delay(ms)` aus (wie die Probe sie mitschreibt); Dauern rechnet erst die Ausgabe. `Delay` ist
+  im Original kein festes Millisekundenmaß (`DelayCnt` `DS:EC44` sättigt, `re-grundlagen.md` §5); Abspieldauer im Desktop = ms
+  (`[APPROX]`).
+- **Architektur (`AGENTS.md` §4):** Core definiert den Befehlstyp selbst (`Core/Sound/*`) und kennt `Audio` nicht. `Audio` bekommt eine
+  Referenz auf `Core` und übersetzt die Befehlsfolge in PCM; der vorhandene `Tone` wird dabei ersetzt oder zum Ausgabetyp von `Audio`.
+  Nur der Desktop kennt `Audio`. Neue Projektreferenz `Audio → Core` (in `BombRedone.Audio.csproj`) ist erlaubt; die Pfeilliste in
+  `AGENTS.md` §4 ergänzt die Leitstelle mit dem Merge.
+- **Inhalt:** Probe `tools/reverse-engineering/ton.py` (Emulator wie `computer.py`/`speichern.py`): `Crt.Sound` `11F8:02C7` (Hz aus dem
+  Argument), `Crt.NoSound` `11F8:02F4` und `Crt.Delay` `11F8:029C` (ms) mitschreiben statt überspringen, je Aufrufstelle; Verzeichnis
+  aller 105 `Sound`-Aufrufe nach Ereignis (Menü, Winkel/Kraft, Flug, Einschlag je Waffe, Laser, Tod, Blitz, Einkauf, …) und **je Stelle
+  ihre Bedingung** (Effect, Flying, keine) in `docs/analyse/ton.md`. Dass alle Stellen an `DS:E8B3` hängen, ist eine Annahme, die die
+  Probe prüft (Sitzung 1: im Titel kein Ton gehört). `BombRedone.Audio`: PCM-Puffer (Rechteckwelle, deterministisch; Klangfarbe
+  `[APPROX]`). Desktop: Ausgabe über MonoGame (`DynamicSoundEffectInstance` o. ä.), Menü „Sound Options“ (B2a: zwei Zeilen Effect/Flying,
+  Bilder `00011`–`00014`). Auswerter `tools/reverse-engineering/ton_wav.py` für Welle 2: Frequenzfolge und Reihenfolge der Töne aus einer
+  WAV, toleriert führende und endende Stille.
+- **Teile:** 1. Probe und Verzeichnis (`ton.md`); 2. Befehlsfolgen in Core, bitgleich zur Probe; 3. Synthese in `Audio`; 4. Weitergabe an
+  den Desktop, Ausgabe und „Sound Options“; 5. WAV-Auswerter (synthetisch getestet).
+- **Dateien:** `tools/reverse-engineering/ton*.py` (neu), `docs/analyse/ton.md` (neu), `docs/analyse/README.md` (Eintrag),
+  `docs/anforderungen/menue.md` (Sound Options), `src/BombRedone.Audio/**`, `tests/BombRedone.Audio.Tests/**`, `src/BombRedone.Core/Sound/*`
+  (neu), `tests/BombRedone.Core.Tests/Sound/*` (neu), UI `UI/Screens/SoundOptions*` (neu) mit Tests `tests/BombRedone.UI.Tests/**/SoundOptions*`,
+  `src/BombRedone.Desktop/*`. **Minimal, Begründung im PR:** Aufrufstellen und Einstellungen in `Core/Turn/*` (Winkel/Kraft,
+  `TurnTypes.cs`, `TurnSession.cs`), `Core/Shot/*`, `Core/Round/*`, `Core/Computer/*`, `Core/Economy/*`, `Core/Save/*` (Flying aus dem
+  Spielstand); Weitergabe der Befehle in `UI/Screens/PlayfieldTurnScreen.cs`, `PlayfieldRoundScreen.cs`, `PlayfieldTurnDriver.cs`,
+  `MenuScreen.cs` samt deren Tests (nur neue Fälle).
+- **Abnahme:** (1) je Ereignisart die Befehlsfolge bitgleich zur Probe samt `RandSeed`, für Effect/Flying an und aus (je Stelle wie im
+  Verzeichnis; aus = Ablauf wie bisher); (2) alle 105 Aufrufstellen zugeordnet oder begründet offen; (3) Synthese: Puffer für feste Folgen
+  bytegleich zu erwarteten Werten (synthetisch); (4) „Sound Options“ pixelgleich zu den Bildern B2a; Desktop: Ton hörbar, abschaltbar;
+  (5) WAV-Auswerter erkennt synthetische Folgen samt Stille am Rand; (6) `tools/pruefen.sh --schnell` grün mit Originaldaten.
 - **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
 
 ### DOSBox-Sitzung 7 (R5-D2 = B, R5-D3 = A)
@@ -97,19 +110,25 @@ Originalmaterial (auch Tonaufnahmen) nur in Schutzordnern bzw. im Referenz-Repo 
 Plan und Blöcke in `docs/vorlagen/dosbox-aufnahme.md` („Sitzung 7“). Ablage im Referenz-Repo durch den Aufnahme-Agenten (P-0912);
 Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Leitstelle danach.
 
-### Welle 2 (nach Merge von `ton` und Ablage der Sitzung 7)
+**Vorher (Leitstelle, eigener PR mit `tools/originalschutz-selbsttest.sh`):** Tonaufnahmen schützen und abrufbar machen – Schutzordner
+`ton/` in `AGENTS.md` §2.1 und `.gitignore`, `.wav` in `GUARDED_SUFFIXES` (`.github/scripts/originalschutz_pruefen.py`),
+`tools/claude/fetch-reference.sh ton`, `docs/originaldateien.md`. Sitzung 7 startet erst nach diesem Merge.
+
+### Welle 2 (nach Ablage der Sitzung 7; Teil Ton zusätzlich nach Merge von `ton`)
 
 #### Spur `abgleich-s7` – Bildvergleich und Gegenprobe Ton
 
 - **Ziel:** Restlücken aus Sitzung 5 schließen und die Tonfolgen gegen die Aufnahme belegen.
-- **Inhalt:** (a) Ton: Auswerter `ton_wav.py` auf die WAV-Aufnahmen der Sitzung 7 anwenden, Frequenz und Dauer je Ton gegen die Folge
-  aus Core vergleichen (Toleranz aus PIT-Teiler und Abtastrate begründen); (b) Bildvergleich der Sitzung-7-Bilder und -Videos wie
+- **Inhalt:** (a) Ton: Auswerter `ton_wav.py` auf die WAV-Aufnahmen der Sitzung 7 anwenden, Frequenzfolge und Reihenfolge gegen die
+  Befehlsfolge aus Core vergleichen (Frequenztoleranz aus PIT-Teiler `1234DDh / Hz` und Abtastrate; Dauern nur grob, da Zeichenzeit und
+  `DelayCnt` unter DOSBox nicht belegt sind); (b) Bildvergleich der Sitzung-7-Bilder und -Videos wie
   `bilder-s5`: Partie mit bekanntem Schild (`s5_60`-Fall), Blitz mit vollständiger Vorgeschichte, Lenkung (Kopfzeilen, Lenkspuren, Men),
-  Maus-Zielwahl (Panzer und Name in der Leiste, #207), Zuordnung der Todesexplosionen.
-- **Dateien:** Tests `tests/**/*S7*` (neu), Bericht `docs/analyse/bildvergleich-s7.md` (neu), Abschnitt „Gegenprobe“ in `docs/analyse/ton.md`;
+  Maus-Zielwahl (Panzer und Name in der Leiste; Klick auf den Namen ohne eigenen Fall, R3-G2/#207), Zuordnung der Todesexplosionen.
+- **Dateien:** Tests `tests/**/*S7*` (neu), Bericht `docs/analyse/bildvergleich-s7.md` (neu), `docs/analyse/README.md` (Eintrag), Abschnitt „Gegenprobe“ in `docs/analyse/ton.md`;
   Fixes in den Dateien der Befunde mit rotem Test (Begründung im PR).
-- **Abnahme:** je Bild bzw. Video ein Test (pixelgleich oder begründete Abweichung mit `[APPROX]`/Issue); je aufgenommenem Ton die Folge
-  innerhalb der Toleranz; jeder Befund mit rotem Test; `tools/pruefen.sh --schnell` grün mit Originaldaten.
+- **Teile:** 1. Bildvergleich (startet nach Ablage der Sitzung 7); 2. Gegenprobe Ton (nach Merge von `ton`).
+- **Abnahme:** je abgelegtem Bild bzw. Video ein Test (pixelgleich oder begründete Abweichung mit `[APPROX]`/Issue); als „offen“ oder
+  „unsicher“ vermerkte Blöcke mit Issue; je aufgenommenem Ton Frequenzfolge und Reihenfolge wie aus Core; jeder Befund mit rotem Test; `tools/pruefen.sh --schnell` grün mit Originaldaten.
 - **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
 
 ### Zuständigkeit für gemeinsame Dateien (Runde 5)
