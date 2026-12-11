@@ -129,8 +129,27 @@ Phase. Der frühere Platzhalter `Tone` (Frequenz und Dauer) entfällt. Tests: `t
   `[APPROX]` Bild und Ton laufen nebeneinander (die Befehle eines Schusses entstehen beim Rechnen, die Bilder folgen danach);
   über 20 s Rückstand werden weitere Delays verworfen. Ohne Audiogerät bleibt das Spiel stumm.
 
-## 8. Offen (Teil 5 der Spur)
+## 8. WAV-Auswerter (Teil 5)
 
-- Teil 5: Auswerter `ton_wav.py` (synthetisch getestet).
+`tools/reverse-engineering/ton_wav.py` (nur Standardbibliothek; Aufnahmen nur im Schutzordner `ton/` bzw. im Referenz-Repo) für
+die Gegenprobe der Spur `abgleich-s7`:
+
+| Aufruf | Ergebnis |
+|---|---|
+| `python3 -I tools/reverse-engineering/ton_wav.py analyse WAV` | Töne der Aufnahme: Beginn, Dauer, Frequenz, Perioden |
+| `… erwartet FOLGE` | Töne einer Befehlsfolge (`analyse/ton/folgen/<nr>.txt` oder aus Core) mit Sichtbarkeit `ja`/`evtl.`/`nein` |
+| `… vergleich WAV FOLGE [--tolerance 3] [--min-periods 3]` | Reihenfolge und Frequenz; Rückgabe 0 bei Gleichheit |
+| `… selbsttest` | synthetische Aufnahmen (Stille am Anfang und Ende, Gleichanteil, Rauschen, 8 Bit Stereo, 22,05 und 44,1 kHz; fehlender, vertauschter, verstimmter Ton); 9/9 ok |
+
+Verfahren: gleitender Mittelwert (20 ms) gegen Gleichanteil, Hysterese ±25 % der Spitze gegen Rauschen und Stille, steigende
+Flanken → Perioden; ein Ton endet, wenn das Mittel der nächsten k Perioden (mindestens 4 ms) außerhalb der Toleranz liegt
+(zuzüglich eines Samples Quantisierung) oder eine Lücke über 1/18 s folgt. Erwartete Frequenz `1193181 / (1234DDh div Hz)`;
+Töne unter einer Periode sind nicht zu sehen (`nein`), unter 2 · `--min-periods` dürfen fehlen (`evtl.`), kurze Stücke beim
+Wechsel zweier Töne gelten als Übergang. `[APPROX]` Dauern werden nicht verglichen (`Delay` unter DOSBox nicht belegt); Töne ohne
+`Delay` (Flugton, Ringe der Explosion) haben im Modell die Dauer 0 und werden nicht erwartet.
+
+## 9. Offen
+
+- Gegenprobe mit den Aufnahmen der Sitzung 7 (Spur `abgleich-s7`, Welle 2).
 - `[APPROX]` Dauer: `Delay` ist im Original kein festes Millisekundenmaß (`DelayCnt` `DS:EC44` sättigt, `re-grundlagen.md` §5);
   die Rechen- und Zeichenzeit zwischen zwei `Sound` (Flugton, Ringe) ist im Remake nicht belegt.
