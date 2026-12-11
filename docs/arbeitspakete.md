@@ -64,7 +64,8 @@ Originalmaterial (auch Tonaufnahmen) nur in Schutzordnern bzw. im Referenz-Repo 
 | Welle 1 | Spur `ton` | Go Nutzer |
 | Sitzung 7 | DOSBox-Aufnahme `runde-1`, Sitzung 7, automatisch (lokale Sitzung, `docs/vorlagen/dosbox-aufnahme.md`) | Go Nutzer, Start durch den Nutzer |
 | Welle 2 | Spur `abgleich-s7` (Bildvergleich und Gegenprobe Ton) | Merge `ton`, Ablage Sitzung 7 |
-| Nebenspur | `abdeckung` (Draft-PR #183 übernehmen, Nutzer 11.12.2026: B) | Go Nutzer |
+| Nebenspur | `abdeckung` Teile 1–3 (Draft-PR #183 übernehmen, Nutzer 11.12.2026: B) | Go Nutzer |
+| Nebenspur | `abdeckung` Teil 4 (Schlusslauf, einzelner Folgeteil) | Merge `abgleich-s7` |
 | Rundenende | P3-Lauf `p3-runde-5` (mit #291), Gesamtabschluss | Welle 2 |
 
 ### Welle 1
@@ -138,7 +139,9 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
   Gesamtabschluss nach Runde 5 und die Abschlussprüfung vor v1.0 (`docs/prozess/anhang.md` C).
 - **Übernahme:** Vor dem Go schreibt die Leitstelle in #183 einen Übergabekommentar (`docs/handoffs/VORLAGE.md`, Head `aa1341b`,
   `Bearbeiter: frei`, Übernahme durch Spur `abdeckung`). Die Spur prüft Head = `aa1341b`, legt wie jede Spur `paket/abdeckung` von aktuellem
-  `main` an und übernimmt die 11 Dateien von #183 per `git checkout aa1341b -- <dateien>` (kein Rebase des alten Branches, kein Force-Push).
+  `main` an und übernimmt die Dateien von #183 per `git checkout aa1341b -- <dateien>` (kein Rebase des alten Branches, kein Force-Push); für die gemeinsamen
+  `docs/analyse/README.md` und `tools/reverse-engineering/README.md` nur die Zeile bzw. den Abschnitt aus #183 auf den aktuellen Stand
+  anwenden, nicht die ganze Datei.
   #183 bleibt Draft; die Leitstelle schließt ihn mit Verweis, wenn der PR der Spur gemergt ist.
 - **Inhalt:** `funktionskarte.py`, `markerliste.py`, `abdeckung_grafik.py` gegen den aktuellen Stand laufen lassen (seit 26.11. neue
   `[ORIGINAL]`/`[APPROX]` aus Runden 3/4); Restliste `docs/analyse/restliste-v1.md` und Klassen neu (`markerliste.py --write`); rote und graue
@@ -148,15 +151,19 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
   `docs/vorlagen/abdeckung-grafik.md` wird entsprechend geändert (Schritt 6 „kurze Texte“ streichen), dazu Modell (Opus), Schreibmodus
   (`--write` für die Restliste) und Stand (aktueller Base-SHA statt `af4ad17`) in Vorlage, README und HTML nachziehen.
 - **Teile:** 1. Übernahme, Werkzeuge lauffähig, Originaltexte aus den Ausgaben entfernt; 2. Neu erzeugen, Restliste und Klassen
-  aktualisieren; 3. Zuordnung der offenen Bereiche, Bericht im README des Überblicks.
+  aktualisieren; 3. Zuordnung der offenen Bereiche, Bericht im README des Überblicks – damit PR fertig und Review; 4. **Schlusslauf** nach
+  Merge von `abgleich-s7` (einzelner Folgeteil, eigener kleiner PR): Werkzeuge erneut laufen lassen, Ergebnis und Zuordnung auf den Stand
+  am Rundenende bringen (Grundlage für den Gesamtabschluss).
 - **Dateien:** die 11 Dateien von #183 (`docs/analyse/abdeckung-grafik/*`, `docs/analyse/restliste-v1.md`, `docs/analyse/restliste-v1-klassen.csv`,
   `tools/reverse-engineering/{funktionskarte,markerliste,abdeckung_grafik}.py`, `tools/reverse-engineering/README.md` (Abschnitt),
   `docs/vorlagen/abdeckung-grafik.md` – neue Vorlage, hier ausnahmsweise die Spur) sowie eine eigene Zeile in `docs/analyse/README.md`
   (gemeinsam mit `ton` und `abgleich-s7`, je eine eigene Zeile; wer später mergt, rebased). Kein C#-Code; Marker im Quelltext nur lesen.
-- **Abnahme:** (1) Werkzeuge deterministisch (zweimal hintereinander gleicher Inhalt); (2) Summen der Farben = Größe der Dateien;
-  (3) Stichprobe je Farbe gegen Quelltext und Disassembly im Bericht; (4) **Probe auf Originaltexte:** jede Zeichenfolge aus druckbaren
-  Zeichen mit mindestens 8 Zeichen aus allen eingecheckten Ergebnisdateien (`docs/analyse/abdeckung-grafik/*`, `restliste-v1*`) in
-  `BOMB.EXE`/`BOMB.OVR` (cp437) suchen – 0 Treffer, Befehl und Ergebnis im PR; (5) Originalschutz grün; `tools/pruefen.sh --schnell` grün
+- **Abnahme:** (1) Werkzeuge deterministisch (zweimal hintereinander gleicher Inhalt; das Erzeugungsdatum ist ausgenommen oder kommt
+  aus dem Base-Commit); (2) Summe der Farben = Summe der Funktionsgrößen der Karte (Ausgabe „Probe“ wahr), nicht erfasste Bytes von
+  `BOMB.EXE`/`BOMB.OVR` im Bericht benannt;
+  (3) Stichprobe je Farbe gegen Quelltext und Disassembly im Bericht; (4) **Probe auf Originaltexte:** jeder maximale Lauf aus druckbaren
+  Zeichen (getrennt an Trennzeichen der Ausgabe wie Komma, Tabulator, Tags) mit mindestens 8 Zeichen aus allen eingecheckten Ergebnisdateien (`docs/analyse/abdeckung-grafik/*`, `restliste-v1*`) in
+  `BOMB.EXE`/`BOMB.OVR` (cp437) suchen – 0 Treffer oder jeder Treffer einzeln als eigenes Wort begründet, Befehl und Ergebnis im PR; (5) Originalschutz grün; `tools/pruefen.sh --schnell` grün
   (keine Codeänderung, nur Nachweis).
 - **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen. Läuft parallel zu `ton`; gemeinsam nur
   `docs/analyse/README.md` (s. o.).
