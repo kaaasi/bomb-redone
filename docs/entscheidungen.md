@@ -67,6 +67,8 @@ und Nachteilen, Empfehlung); hier steht nur das Ergebnis mit der gewählten Opti
 | R4-D6 | Zuschnitt der übrigen sechs Computerarten (30.11.2026) | **A:** `computer-wurf` (Lobber, Windless Wit, Twanger) und `computer-sicht` (Rifleman, Wind Master, zuletzt Lob & Shoot nach Merge von `computer-wurf`). |
 | R4-D7 | Twanger/Wind Master in `runde.md` vertauscht (30.11.2026) | **A:** Tausch der Spuren – Wind Master (`0129:1B60`, Wurfgleichung mit Wind) zu `computer-wurf`, Twanger (`0129:2200`, Sichtlinien, Hilfsobjekt Rifleman) zu `computer-sicht` (`computer.md` §9.4/§10.5). |
 | P-0912 | Merge der automatischen DOSBox-Aufnahme (09.12.2026) | Der Aufnahme-Agent merged seinen Daten-PR im Referenz-Repo selbst, ohne unabhängiges Review, unter den Bedingungen in `vorlagen/dosbox-aufnahme.md` „Automatische Aufnahme“ Nr. 5 (statt der Merge-Prüfung `zusammenarbeit.md` §6); Ausnahme zu `AGENTS.md` §2 Nr. 4 und §6. |
+| R4-B1 | Boss-Taste F10 im Desktop (11.12.2026, Spur `speichern`) | **A:** F10 = Boss-Bildschirm wie im Original; die 4:3-Umschaltung liegt auf F12 (`analyse/speichern.md` „Offene Entscheidungen“). |
+| R4-B2 | Schrift des Boss-Bildschirms (11.12.2026) | **A:** 8×16-Schrift `int10_font_16` aus DOSBox 0.74-3 im Referenz-Repo (`schriften/dosbox-0.74-3-vga-8x16.bin`, kaaasi/bomb-referenz#19), Boss pixelgleich zu `s5_13`. |
 
 Arbeitsweise (Nutzer 11.11.2026): `main` nur über Branch und PR; Deutsch in Doku und Commits, Quelltext und Kommentare englisch;
 knappe Antworten; je Aufgabe ein Claude-Modell; ChatGPT nur für Reviews; Spuren erst nach Go; Entscheidungen gesammelt.
