@@ -115,6 +115,21 @@ Aus der Disassembly (`ovl_O3` der Listings von `runde.py`), mit den Bildern gepr
 - **Erstes Bild nach dem Laden** (SP4): die Wertung des gesicherten Spiels, gleich `s5_04`, `s5_09`, `s5_14`, `s5_15`, `s5_21`,
   `s5_25`, `s5_32`, `s6_08`, `s6_21`.
 
+## Offene Entscheidungen (Teil 5, Boss-Bildschirm)
+
+Belegt und umgesetzt ist die Notsicherung (`SaveSession.SaveBoss`, SP13/SP14). Für Bildschirm und Taste fehlt ein Entscheid (AGENTS.md
+Regel 2.10):
+
+- **B1 – Taste F10:** Im Desktop schaltet F10 die 4:3-Korrektur (`DesktopGame.WindowKeys`), im Original ruft F10 jederzeit den
+  Boss-Bildschirm. Optionen: **A** F10 = Boss wie im Original, 4:3 auf eine Taste, die das Original nicht auswertet (z. B. F12);
+  **B** F10 bleibt 4:3, Boss auf F12 (Abweichung); **C** F10 = Boss, 4:3 nur als Startoption; **D** keine Boss-Taste im Desktop
+  (nur dokumentierte Abweichung). Empfehlung **A** (originalgetreu, die 4:3-Umschaltung ist eine Erweiterung).
+- **B2 – Schrift des Textmodus:** Der Schein-DOS-Bildschirm (`s5_13`, 640 × 400) braucht die 8×16-Zeichen des VGA-BIOS; im
+  Referenz-Repo liegt nur die 8×8-Schrift (`schriften/`), `int10_font_16` steht nicht in `quelle/int10_memory.cpp`. Optionen:
+  **A** die Leitstelle legt die DOSBox-0.74-3-Schrift `int10_font_16` (4096 Byte, Herkunft wie die 8×8-Schrift) in `schriften/`
+  ab, Boss pixelgleich zu `s5_13`; **B** eigene gemeinfreie 8×16-Ersatzschrift, nur Lage geprüft (`[APPROX]`); **C** 8×8 doppelt
+  hoch (`[APPROX]`). Empfehlung **A**.
+
 ## Befehle
 
 Einzelfall mit Details (Dateiereignisse, Abfragen mit Bildschirm-Hash, Text im Textmodus, Phasen der Spielfolge):
