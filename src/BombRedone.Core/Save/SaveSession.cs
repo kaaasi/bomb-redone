@@ -123,16 +123,17 @@ public sealed class SaveSession
     public void ToggleAutosave() => Autosave = !Autosave;
 
     /// <summary>
-    /// "N": the name from the name editor. [ORIGINAL] O3:37FF: at most 8 characters, upper case (UpCase O3:39CD), trailing
-    /// blanks of the edit field dropped. [APPROX] Which characters the editor accepts is not traced here; the remake takes
-    /// letters, digits and the characters DOS allows in a name.
+    /// "N": the name as the name editor O3:37FF leaves it. [ORIGINAL] The editor takes letters and digits (set O3:37BC) in
+    /// upper case (UpCase O3:39CD), at most 8 characters; Backspace and Del leave blanks inside the name; at the end the
+    /// trailing blanks and NULs are dropped (set O3:37DF). An empty name stays empty (the file is then ".TWS").
     /// </summary>
+    /// <exception cref="ArgumentException">A character the editor does not accept.</exception>
     public void Rename(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        var clean = new string([.. name.ToUpperInvariant().Where(IsNameChar)]).TrimEnd();
-        if (clean.Length == 0)
-            throw new ArgumentException("A save name needs a character.", nameof(name));
+        var clean = name.ToUpperInvariant().TrimEnd(' ', '\0');
+        if (clean.Any(c => !IsNameChar(c)))
+            throw new ArgumentException("The name editor takes letters, digits and blanks only.", nameof(name));
         Name = clean.Length > MaxNameLength ? clean[..MaxNameLength] : clean;
     }
 
@@ -179,6 +180,5 @@ public sealed class SaveSession
         Autosave = false;
     }
 
-    private static bool IsNameChar(char c) => c is (>= 'A' and <= 'Z') or (>= '0' and <= '9') or '_' or '-' or '!' or '#'
-        or '$' or '%' or '&' or '(' or ')' or '@' or '^' or '{' or '}' or '~' or '\'';
+    private static bool IsNameChar(char c) => c is (>= 'A' and <= 'Z') or (>= '0' and <= '9') or ' ';
 }

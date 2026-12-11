@@ -31,7 +31,11 @@ public sealed class SaveSessionTests
         session.Rename("schlacht12");
 
         Assert.Equal("SCHLACHT", session.Name);
-        Assert.Throws<ArgumentException>(() => session.Rename("  "));
+        session.Rename("ga me  ");
+        Assert.Equal("GA ME", session.Name);
+        session.Rename("  ");
+        Assert.Equal("", session.Name);
+        Assert.Throws<ArgumentException>(() => session.Rename("game_1"));
     }
 
     [Fact]

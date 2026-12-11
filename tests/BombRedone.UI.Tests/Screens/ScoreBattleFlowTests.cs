@@ -1,7 +1,9 @@
 using BombRedone.Core.Battle;
 using BombRedone.Core.Economy;
 using BombRedone.Core.Numerics;
+using BombRedone.Core.Save;
 using BombRedone.Core.Setup;
+using BombRedone.Formats;
 using BombRedone.UI.Screens;
 
 namespace BombRedone.UI.Tests.Screens;
@@ -101,5 +103,51 @@ public sealed class ScoreBattleFlowTests
 
         Assert.Same(screen, Press(screen!, 0x1E61)); // 'a'
         Assert.Equal(BattleStepKind.Rating, battle.Current.Kind);
+    }
+    private static (ScoreBattleFlow Flow, BattleSequence Battle, MemorySaveStorage Files) SavingFlow(int games)
+    {
+        var records = new BattleRecords(Enumerable.Range(1, 3).Select(i =>
+            new BattlePlayer(new PlayerAccount(i, PlayerSlot.DefaultName(i)), PlayerControl.Keyboard, null, i)));
+        var files = new MemorySaveStorage();
+        var image = SaveImage.ForBattle(records, new SaveGlobals { GamesToPlay = games }, new byte[SaveImage.TeamTableSize]);
+        var battle = new BattleSequence(records, games, false, new TurboPascalRandom(0x12345678), new DoubleRound(),
+            ItemCatalog.Original) { Saving = new SaveSession(files), Image = image };
+        var flow = new ScoreBattleFlow(ShopScreenTests.Fonts, battle, ItemCatalog.Original, false, _ => (63, 0, 0),
+            t => $"Team {t}", () => null);
+        return (flow, battle, files);
+    }
+
+    [Fact]
+    public void Save_on_the_status_screen_opens_the_dialog_and_S_writes_GAME1_before_the_shop()
+    {
+        var (flow, battle, files) = SavingFlow(2);
+
+        var screen = flow.Start();
+        var dialog = Assert.IsType<SaveDialog>(Press(screen!, BiosKey.Char('s')));
+        Assert.Equal(BattleStepKind.SaveDialog, battle.Current.Kind);
+        Assert.IsType<ShopScreen>(Press(dialog, BiosKey.Char('s')));
+        Assert.Equal(["write:GAME1"], files.Log);
+        var saved = SavedGame.Read(files.Read("GAME1"));
+        Assert.Equal(1, saved.Globals.CurrentGame);
+        Assert.Equal(2, saved.Globals.GamesToPlay);
+    }
+
+    [Fact]
+    public void Save_and_Quit_ends_the_program_and_keeps_the_file()
+    {
+        var (flow, _, files) = SavingFlow(2);
+
+        var dialog = Press(flow.Start()!, BiosKey.Char('S'));
+        Assert.Null(Press(dialog!, BiosKey.Char('q')));
+        Assert.Equal(["write:GAME1"], files.Log);
+    }
+
+    [Fact]
+    public void Without_a_save_session_Save_continues_like_Continue()
+    {
+        var (flow, battle, _) = Flow(2, teamPlay: false);
+
+        Assert.IsType<ShopScreen>(Press(flow.Start()!, BiosKey.Char('s')));
+        Assert.Equal(BattleStepKind.Shop, battle.Current.Kind);
     }
 }

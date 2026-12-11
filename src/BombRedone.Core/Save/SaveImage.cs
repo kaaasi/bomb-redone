@@ -143,6 +143,42 @@ public sealed class SaveImage
         return image;
     }
 
+    /// <summary>Name of team <paramref name="team"/> (0..10) in <see cref="TeamTable"/>: String[13] at +0.</summary>
+    public string TeamName(int team)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(team);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(team, SavedGameTeamTable.Count - 1);
+        var at = team * SavedGameTeam.Size;
+        var length = Math.Min((int)TeamTable[at], 13);
+        return Encoding.Latin1.GetString(TeamTable, at + 1, length);
+    }
+
+    /// <summary>
+    /// The team table DS:4838 after the team set-up of a new battle: per team of <paramref name="setup"/> the name
+    /// (String[13] at +0), +0Eh "all computers" and the member count at +0Fh (fields as TeamRecord, O2:35CF).
+    /// [APPROX] The other bytes of an entry and the entries of teams without members are 0; the original keeps whatever
+    /// its memory held there (spielstand.md "Beobachtungen"), nothing reads them.
+    /// </summary>
+    public static byte[] TeamTableFor(GameSetup setup)
+    {
+        ArgumentNullException.ThrowIfNull(setup);
+        var table = new byte[TeamTableSize];
+        foreach (var team in setup.Teams)
+        {
+            if (team.Number is < 0 or >= SavedGameTeamTable.Count)
+                throw new ArgumentException($"Team {team.Number} lies outside the table.", nameof(setup));
+            var at = team.Number * SavedGameTeam.Size;
+            var name = Encoding.Latin1.GetBytes(team.Name.Length > 13 ? team.Name[..13] : team.Name);
+            table[at] = (byte)name.Length;
+            name.CopyTo(table, at + 1);
+            var computers = team.Members.All(m => setup.Players.Any(p => p.Number == m && p.Control == PlayerControl.Computer));
+            table[at + 0x0E] = computers ? (byte)1 : (byte)0;
+            BinaryPrimitives.WriteInt16LittleEndian(table.AsSpan(at + 0x0F), (short)team.Members.Count);
+        }
+
+        return table;
+    }
+
     /// <summary>The remains of the round of <paramref name="player"/> as they will be saved.</summary>
     public SaveRoundFields RoundFields(BattlePlayer player)
     {

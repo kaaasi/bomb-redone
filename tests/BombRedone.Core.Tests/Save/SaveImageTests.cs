@@ -155,4 +155,27 @@ public sealed class SaveImageTests
         Assert.Equal(4, game.Globals.CurrentGame);
         Assert.All(game.Players, p => Assert.Equal(100, p.Record.Energy));
     }
+    [Fact]
+    public void The_team_table_of_a_new_battle_holds_names_flags_and_member_counts()
+    {
+        var setup = new GameSetup(
+        [
+            new PlayerSetup(1, "Anna", PlayerControl.Keyboard, null, 1),
+            new PlayerSetup(2, "Lobber", PlayerControl.Computer, 2, 2),
+            new PlayerSetup(3, "Shooter", PlayerControl.Computer, 1, 2),
+        ], AllComputers: false)
+        {
+            Teams = [new TeamSetup(1, "Humans", [1]), new TeamSetup(2, "Crazy CPUs and more", [2, 3])],
+        };
+
+        var table = SaveImage.TeamTableFor(setup);
+        var image = SaveImage.ForBattle(BattleRecords.FromSetup(setup), new SaveGlobals { TeamPlay = true }, table);
+        var read = image.ToSavedGame().Teams.Teams;
+
+        Assert.Equal("Humans", image.TeamName(1));
+        Assert.Equal("Crazy CPUs an", image.TeamName(2));
+        Assert.Equal("", image.TeamName(3));
+        Assert.Equal((false, (short)1), (read[1].AllComputers, read[1].MemberCount));
+        Assert.Equal((true, (short)2), (read[2].AllComputers, read[2].MemberCount));
+    }
 }
