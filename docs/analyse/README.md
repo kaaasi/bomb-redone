@@ -6,3 +6,5 @@ dahin kommen keine Listings und keine Auszüge aus den Originaldateien in dieses
 
 - [ton.md](ton.md) – Tonfolgen: alle 108 Aufrufe von `Crt.Sound` mit Bedingung (Effect, Flying) und Ereignis, Probe
   `tools/reverse-engineering/ton.py` (Spur `ton`, Runde 5).
+- [abdeckung-grafik/](abdeckung-grafik/README.md) – Abdeckungsüberblick `BOMB.EXE`/`BOMB.OVR` (belegt, angenähert, offen) und
+  [restliste-v1.md](restliste-v1.md) mit allen `[APPROX]`-Markern (Spur `abdeckung`, Runde 5).
