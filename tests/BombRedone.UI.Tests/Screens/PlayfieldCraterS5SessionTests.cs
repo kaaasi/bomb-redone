@@ -15,7 +15,7 @@ public sealed class PlayfieldCraterS5SessionTests
     /// both players used the cheat W, G, D in round 1 (all weapons 999, Player 2 shot all of them). Player 2 still holds
     /// CRI 20/D (index 10) from round 1, Player 1 the Incinerator. Start counters: Player 1 began round 1.
     /// </summary>
-    internal static S5Round Round(int shieldOfPlayer1 = 600) =>
+    internal static S5Round Round(int shieldOfPlayer1 = 700) =>
         new(0x9809F9FE, [2, 1], [10, 1], [0, 1], 12, 1, [1, 2], Shields: new Dictionary<int, int> { [1] = shieldOfPlayer1 });
 
     /// <summary>The five shots up to s5_54: Player 2 Incinerator 45° → with 200, 300, 400; Player 1 45° and 60° ← with 300.</summary>
@@ -26,6 +26,16 @@ public sealed class PlayfieldCraterS5SessionTests
         session.Fire(new S4Shot(1, 45, 1, secondPower, 1));
         session.Fire(new S4Shot(2, 60, -1, 300, 1));
         session.Fire(new S4Shot(1, 45, 1, thirdPower, 1));
+    }
+
+    /// <summary>All shots before the 20 Kiloton Nuke of Player 1 (s5_59), as in <see cref="Shots_match_s5_54_to_s5_59"/>.</summary>
+    internal static void ShotsUpToS5_59(S5Session session)
+    {
+        ShotsUpToS5_54(session);
+        session.Fire(new S4Shot(2, 70, -1, 300, 1));
+        session.Fire(new S4Shot(1, 70, 1, 300, 1));
+        session.Fire(new S4Shot(2, 88, -1, 100, 1));
+        session.Fire(new S4Shot(1, 88, 1, 100, 11));
     }
 
     [GameDataFact]

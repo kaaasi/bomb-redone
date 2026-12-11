@@ -20,6 +20,13 @@ Punkte 6–12 der Sitzung 4. Bilder und Videos liegen nur im Referenz-Repo (`AGE
   sich in der Aufnahme nur um 100, README) mit `BallisticShot.Fire` auf frischem Feld fliegen lassen und die Flugpunkte gegen die
   Spurfarben 98/99 des Bildes zählen; neue Spuren gegenüber dem vorigen Bild bestimmen den Schuss. Die gefundene Folge wird dann
   im Test über Tasten gespielt und mit dem ganzen Bild verglichen.
+- **Videos** (`tests/BombRedone.UI.Tests/Screens/S5Video.cs`): eigener Leser für AVI/ZMBV (8 Bit, zlib, ein Strom je
+  Schlüsselbild, Palette als XOR-Delta, leerer Block = Bild wiederholt), geprüft gegen `ffmpeg -i <avi> -pix_fmt pal8` an allen
+  903 Bildern von `s5_111` (Indizes und Palette gleich); synthetischer Test ohne Originaldaten `S5VideoTests`. Vergleich
+  (`S5VideoMatch`): Rahmen und Feld (8..312 × 28..192, nur Indizes) jedes Videobilds gegen die Bildschirme, die das Remake an
+  jedem Bildpunkt von Core (`ShotFrame`) und jedem Punkt der Rundenschleife durchläuft, in Reihenfolge. Videobilder ohne Partner
+  entstanden, während das Original zwischen zwei solchen Punkten zeichnete (Teilschritte eines Flugtakts, Todesbilder, die
+  zwischen zwei Bildpunkten viel zeichnen).
 - **Vergleich:** alle 64 000 Bildindizes und der DAC aller benutzten Farben; DAC 30..49 (Stars rotieren) nur als Drehung des
   Remake-Puffers, weil das Bild die Stellung des Rotors nicht festlegt.
 
@@ -39,12 +46,16 @@ Partie A, Runde 2, zwei Menschen. Satz 1 = „Player 2“ (links, grün), Satz 2
   Treffer); Player 2 Hand Grenade 88° → 100 neben sich (`s5_58`); Player 1 zielt die 20 Kiloton Nuke (`s5_59`). **`s5_54` bis
   `s5_59` pixelgleich** (ganzer Bildschirm, DAC). Die Reihenfolge 300 vor 400 legt `s5_54` fest (spätere Spur überdeckt die frühere).
 - **Schild von Player 1:** unbekannter Rest aus Runde 1, von den Bildern auf **401..808** eingegrenzt (≥ 401: Men 100 nach dem
-  Incinerator in `s5_57`; ≤ 808: die Nuke tötet, `s5_60`/`s5_61`). Test `The_shield_of_Player_1_is_bounded_by_the_pictures`.
-- **`s5_60` (Video, nur außerhalb der Tests geprüft):** Die Bilder des Videos lassen sich mit `ffmpeg` (ZMBV → `pal8`, Indizes
-  unverändert; Bild 0 = `s5_59`) entnehmen. 20 Videobilder während Flug und Explosion der Nuke stimmen **exakt** mit Bildern des
-  Remakes überein (Rahmen `ShotFrame`), die übrigen fallen zwischen zwei Rahmen. Der Tod von Player 1 kommt wie im Original; das
-  **Bild nach dem Tod weicht ab** (180 Pixel in x 237..308, y 91..132: im Original bleiben Erdbrocken der Todesexplosion stehen).
-  Ursache offen: Die Todesexplosion (`Random(7)`) und der Erdrutsch danach hängen am `RandSeed`, und der hängt an der Zahl der
+  Incinerator in `s5_57`; ≤ 808: die Nuke tötet, `s5_60`/`s5_61`). Test `The_shield_of_Player_1_is_bounded_by_the_pictures`;
+  das Todesbild im Video engt auf **601..808** ein (nächster Punkt). Die Tests der Standbilder laufen mit 700 (alle Bilder bis
+  `s5_59` sind für 401..808 gleich).
+- **`s5_60` (Video, Test `Video_s5_60_shows_the_death_picture_for_a_shield_of_601_to_808`):** Bild 0 = `s5_59`. Flug,
+  Explosion und **Todesbild** von Player 1 gleichen dem Remake (343 Videobilder mit Partner, das letzte am Ende des Todesbilds),
+  aber nur mit einem Schildrest **≥ 601**: darunter verschieben die `Random:Real` der Repulser-Probe in `Damage.Apply` den
+  `RandSeed`, `Random(7)` wählt ein anderes Todesbild. Der Schild ist damit auf **601..808** eingegrenzt. Das **Feld nach dem
+  Todesbild weicht ab** (Videobild 435, letztes vor der Wertung: 180 Pixel in x 237..308, y 91..132; im Original bleiben Erdbrocken
+  der Todesexplosion stehen).
+  Ursache offen: Crumble und Fallen danach hängen am `RandSeed`, und der hängt an der Zahl der
   `Random:Real` in `Damage.Apply` (Repulser-Probe bei aufgebrauchtem Schild) und damit an den unbekannten Resten von Schild und
   Repulser aus Runde 1. Schild 601..807 gibt 180 Pixel, 401..599 rund 860; eine Suche über Repulser 1..400 (Schild 700) fand
   höchstens 28 Pixel Abstand, keinen Gleichstand. Kein Befund am Remake belegt; Restlücke.
@@ -71,10 +82,13 @@ Voreinstellung). Test `PlayfieldLandslideS5SessionTests`.
   Video belegt das nicht mehr. Kein Befund am Remake.
 - **`s5_102`, `s5_103`:** nur Belege für Optionen und Spielerauswahl (Mauszeiger im Bild), nicht verglichen; die Bildschirme
   selbst prüfen `OptionsScreenOriginalTests` und `PlayerSelectScreenOriginalTests`.
-- **Videos `s5_106`, `s5_108`, `s5_111`:** noch nicht als Test (ZMBV-Leser, siehe unten).
+- **Videos** (`PlayfieldVideoS5SessionTests`): jedes beginnt mit dem Bild davor (`s5_105`, `s5_107`, `s5_110`), `s5_108` endet
+  mit `s5_109`. `s5_106`: 736 von 762 Videobildern gleichen Bildschirmen des Remakes in Reihenfolge, bis zum letzten (Flug,
+  Krater, Todesbild von Player 4). `s5_108`: 465 von 902 (Flug, Erdrutsch, Todesbilder von Player 5 und Player 10, Ende =
+  Zugbeginn Player 9). `s5_111`: 348 von 903 (Flug, Todesbilder von Player 3 und Player 8, Video endet im Todesbild von Player 7).
+  Videobilder ohne Partner liegen zwischen zwei Bildpunkten (Abschnitt 1). Kein Befund.
 
 ## 4. Offen (folgende Teile)
 
-- `s5_60` als Test: braucht einen ZMBV-Leser für die Tests (die CI hat kein `ffmpeg`, Bilder nur lokal); mit ihm auch die Videos
-  von C7, C8 (CRI, Sonic) und D12.
+- `s5_60`: Feld nach dem Todesbild (Crumble/Fallen, 180 Pixel) – Restlücke, siehe Abschnitt 2.
 - C8–C10, D11, D12.
