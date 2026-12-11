@@ -64,6 +64,7 @@ Originalmaterial (auch Tonaufnahmen) nur in Schutzordnern bzw. im Referenz-Repo 
 | Welle 1 | Spur `ton` | Go Nutzer |
 | Sitzung 7 | DOSBox-Aufnahme `runde-1`, Sitzung 7, automatisch (lokale Sitzung, `docs/vorlagen/dosbox-aufnahme.md`) | Go Nutzer, Start durch den Nutzer |
 | Welle 2 | Spur `abgleich-s7` (Bildvergleich und Gegenprobe Ton) | Merge `ton`, Ablage Sitzung 7 |
+| Nebenspur | `abdeckung` (Draft-PR #183 übernehmen, Nutzer 11.12.2026: B) | Go Nutzer |
 | Rundenende | P3-Lauf `p3-runde-5` (mit #291), Gesamtabschluss | Welle 2 |
 
 ### Welle 1
@@ -131,11 +132,29 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
   „unsicher“ vermerkte Blöcke mit Issue; je aufgenommenem Ton Frequenzfolge und Reihenfolge wie aus Core; jeder Befund mit rotem Test; `tools/pruefen.sh --schnell` grün mit Originaldaten.
 - **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
 
+### Nebenspur `abdeckung` – Abdeckungsüberblick BOMB.EXE/BOMB.OVR (Draft-PR #183; Nutzer 11.12.2026: B)
+
+- **Ziel:** Aktueller Überblick, welche Teile von `BOMB.EXE`/`BOMB.OVR` im Remake belegt, angenähert oder offen sind – Grundlage für den
+  Gesamtabschluss nach Runde 5 und die Abschlussprüfung vor v1.0 (`docs/prozess/anhang.md` C).
+- **Inhalt:** Branch `prozess/abdeckung-grafik` (#183, Stand 26.11.2026, Base `af4ad17`) nach Übergabe der Leitstelle übernehmen, auf `main`
+  rebasen; `funktionskarte.py`, `markerliste.py`, `abdeckung_grafik.py` gegen den aktuellen Stand laufen lassen (seit 26.11. neue
+  `[ORIGINAL]`/`[APPROX]` aus Runden 3/4); Restliste `docs/analyse/restliste-v1.md` und Klassen neu; rote und graue Bereiche den offenen
+  Punkten zuordnen (Runde 5 `ton`/`abgleich-s7`, bekannte Restlücken, nicht geplant).
+- **Teile:** 1. Übernahme, Rebase, Werkzeuge lauffähig; 2. Neu erzeugen, Restliste und Klassen aktualisieren; 3. Zuordnung der offenen
+  Bereiche, Bericht im README des Überblicks.
+- **Dateien:** die Dateien von #183 (`docs/analyse/abdeckung-grafik/*`, `docs/analyse/restliste-v1*`, `docs/analyse/README.md` (Verweis),
+  `tools/reverse-engineering/{funktionskarte,markerliste,abdeckung_grafik}.py`, `tools/reverse-engineering/README.md` (Abschnitt),
+  `docs/vorlagen/abdeckung-grafik.md` – hier ausnahmsweise die Spur). Kein C#-Code; Marker im Quelltext nur lesen.
+- **Abnahme:** Werkzeuge deterministisch (zweimal hintereinander gleicher Inhalt); Summen der Farben = Größe der Dateien; Stichprobe je
+  Farbe gegen Quelltext und Disassembly im Bericht; keine Bytes des Originals in eingecheckten Dateien (Originalschutz grün);
+  `tools/pruefen.sh --schnell` grün (keine Codeänderung, nur Nachweis).
+- **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen. Läuft parallel zu `ton`; keine gemeinsamen Dateien.
+
 ### Zuständigkeit für gemeinsame Dateien (Runde 5)
 
 - `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*`, `docs/entscheidungen.md`, `tools/pruefen*.sh`,
   `tools/originalschutz-selbsttest.sh`, `.gitignore`, `.github/*`, `tests/**/Support/`: allein die Leitstelle.
-- Welle 1: Bereiche unter „Dateien“ nur `ton`; Welle 2 nur `abgleich-s7`.
+- Welle 1: Bereiche unter „Dateien“ nur `ton`; Welle 2 nur `abgleich-s7`; Nebenspur nur `abdeckung`.
 - `docs/arbeitspakete.md`: jede Spur nur ihr eigener Statusabschnitt.
 
 ### Übernommenes und Aufräumen
@@ -143,8 +162,7 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 - #291 (P3, Leerzeile im Test) kommt in den P3-Lauf der Runde 5.
 - Issues „DOSBox-Aufnahme … abgelegt“ #89, #120, #121, #184, #250, #252: am 11.12.2026 mit Beleg je Issue geschlossen (Leitstelle);
   #260 bleibt offen bis zur Ablage der Sitzung 7.
-- Draft-PR #183 (`prozess/abdeckung-grafik`, 26.11.2026): kein Teil von Runde 5; bleibt offen, die Leitstelle legt dem Nutzer Schließen
-  oder Wiederaufnahme vor.
+- Draft-PR #183 (`prozess/abdeckung-grafik`, 26.11.2026): Nutzer 11.12.2026 = B, Nebenspur `abdeckung` (oben).
 
 ### Status
 
@@ -158,3 +176,7 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 ### Status abgleich-s7
 
 - 11.12.2026: geplant (Welle 2).
+
+### Status abdeckung
+
+- 11.12.2026: geplant (Übernahme von #183; Nutzer 11.12.2026: B). Go für `ton` und DOSBox-Sitzung 7 am selben Tag (Nutzer).
