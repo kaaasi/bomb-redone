@@ -1,5 +1,7 @@
 # Vorlage: Leitstelle (neuer Chat je Runde oder Vertretung)
 
+> Name der Sitzung: `Bomb R<runde> <name>` (`AGENTS.md` §6), zu Beginn setzen bzw. nennen.
+
 **Kurzaufruf:**
 
 > Repo kaaasi/bomb-redone. Du bist die Leitstelle nach `docs/vorlagen/leitstelle-start.md`.
