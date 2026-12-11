@@ -105,12 +105,16 @@ public static partial class Impact
         var radius = ExplosionRadius(shooter.Weapon);
         if (radius == 0)
             throw new NotSupportedException($"Impact of weapon {shooter.Weapon} is not ported.");
-        Explode(field, shooter, color, x, y, radius, settings.Sound, random, settings.Frame);
+        Explode(field, shooter, color, x, y, radius, settings, random);
     }
 
     private static void Explode(Playfield.Playfield field, PlayfieldTank shooter, int color, Real48 x, Real48 y,
-        int radius, bool sound, TurboPascalRandom random, Action<ShotFrame>? frame)
+        int radius, ShotSettings settings, TurboPascalRandom random)
     {
+        var sound = settings.Sound;
+        var frame = settings.Frame;
+        var tone = settings.Tone;
+        var delay = settings.Speed.Explosion;
         var screen = field.Screen.Pixels.AsSpan();
         var step = 63 / radius;
 
@@ -128,7 +132,7 @@ public static partial class Impact
         for (var i = 0; i <= radius; i++)
         {
             if (sound)
-                random.Next(500);
+                tone.Sound(random.Next(500) + 500);  // O6:0305
             var c = (byte)(ExplosionColor + i);
             VgaDraw.Ellipse(screen, Field, cx + 1, cy, i, i, c);
             VgaDraw.Ellipse(screen, Field, cx - 1, cy, i, i, c);
@@ -143,12 +147,13 @@ public static partial class Impact
             for (var j = i; j <= radius; j++)
             {
                 if (sound)
-                    random.Next(500);
+                    tone.Sound(random.Next(500) + 250);  // O6:03AF
                 ramp[j] = (byte)((radius - j + i) * step);
             }
 
             SetPal(field, ramp);
             frame?.Invoke(ShotFrame.Palette);
+            tone.Delay(delay);  // O6:03EB
         }
 
         for (var i = 0; i <= radius; i++)
@@ -156,12 +161,13 @@ public static partial class Impact
             for (var j = i; j >= 0; j--)
             {
                 if (sound)
-                    random.Next(500);
+                    tone.Sound(random.Next(500) + 3);  // O6:0442
                 ramp[j] = (byte)((radius - i + j) * step);
             }
 
             SetPal(field, ramp);
             frame?.Invoke(ShotFrame.Palette);
+            tone.Delay(delay);  // O6:047C
         }
 
         for (var i = 0; i <= radius; i++)
@@ -169,13 +175,16 @@ public static partial class Impact
             for (var j = i; j <= radius; j++)
             {
                 if (sound)
-                    random.Next(250);
+                    tone.Sound(random.Next(250) + 3);  // O6:04D7
                 ramp[j] = (byte)((j - i) * step);
             }
 
             SetPal(field, ramp);
             frame?.Invoke(ShotFrame.Palette);
+            tone.Delay(delay);  // O6:0510
         }
+
+        tone.NoSound();  // O6:051D
 
         // O6:0522–058C (K2): crater, the same rings copied from the background buffer.
         var background = field.Background.Pixels;
@@ -268,9 +277,11 @@ public static partial class Impact
             {
                 BgiDraw.PutPixel(screen, IndexBuffer.Width, IndexBuffer.Height, Field, px[i, j], py[i, j], Terrain);
                 if (settings.Sound)
-                    random.Next(200);
+                    settings.Tone.Sound(random.Next(200) + 100 * i);  // O6:140B
             }
         }
+
+        settings.Tone.NoSound();  // O6:1423
 
         settings.Frame?.Invoke(ShotFrame.Explosion);
         if (Real48.Compare(random.NextReal() * Hundred, Real48.FromInt32(2 * settings.Crumble)) < 0)

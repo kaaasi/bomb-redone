@@ -1,6 +1,7 @@
 using BombRedone.Core.Graphics;
 using BombRedone.Core.Numerics;
 using BombRedone.Core.Playfield;
+using BombRedone.Core.Sound;
 
 namespace BombRedone.Core.Shot;
 
@@ -14,8 +15,18 @@ namespace BombRedone.Core.Shot;
 /// it must not change the playfield.
 /// </param>
 /// <param name="Crumble">Option Crumble DS:E8A4 in percent: Xplosive Dirt decides its landslide with it (runde.md 5.7 K8).</param>
+/// <param name="Output">Optional: receives Crt.Sound / NoSound / Delay in the order of the original (docs/analyse/ton.md).</param>
+/// <param name="FlySound">Fly sound, DS:E8B2: the flight tone plays only with <paramref name="Sound"/> on as well.</param>
+/// <param name="Speeds">TS, FS, ES, LS for the delays (null: the example configuration).</param>
 public sealed record ShotSettings(int SubSteps, int Wind, bool Trail = false, bool Sound = false, Action<ShotFrame>? Frame = null,
-    int Crumble = 0);
+    int Crumble = 0, ISoundOutput? Output = null, bool FlySound = false, SpeedOptions? Speeds = null)
+{
+    internal SoundOut Tone => new(Output);
+
+    internal SpeedOptions Speed => Speeds ?? DefaultSpeeds;
+
+    private static readonly SpeedOptions DefaultSpeeds = new();
+}
 
 /// <summary>Kind of picture passed to <see cref="ShotSettings.Frame"/>.</summary>
 public enum ShotFrame
@@ -51,7 +62,8 @@ public sealed record ShotResult(Real48 X, Real48 Y, Real48 Vx, Real48 Vy, int Ix
 /// </summary>
 /// <remarks>
 /// Every weapon of O4:01B7 (all but laser 5 and MIRV 7, <see cref="WeaponShot"/>) with repulsers (Q5) and guidance (G1);
-/// bit-identical to the probe <c>feld_schuss.py waffen</c> (WeaponProbeTests). Tones are not played.
+/// bit-identical to the probe <c>feld_schuss.py waffen</c> (WeaponProbeTests). Tones go to <see cref="ShotSettings.Output"/>
+/// (bit-identical to <c>ton.py folgen</c>, SoundProbeTests).
 /// </remarks>
 public static class BallisticShot
 {
@@ -92,6 +104,9 @@ public static class BallisticShot
         // O4:01BD–0350: hit colour, M = 3 · energy + 643 (G2); stock − 1, Herb / Vick − 1 for the guidance (Q1); Q2.
         var hit = 0;
         var throughPower = unchecked((short)(3 * shooter.Energy + 643));
+        var tone = settings.Tone;
+        if (settings.Sound)
+            Tones.Launch(tone);
         shooter.Stock[shooter.Weapon] = unchecked((short)(shooter.Stock[shooter.Weapon] - 1));
         if (shooter.Guidance is 1 or 3)
             shooter.Herbs = unchecked((short)(shooter.Herbs - 1));
@@ -166,6 +181,8 @@ public static class BallisticShot
                 Repel(tanks, shooter, leftShooter, ix, iy, subStepsReal, ref vx, ref vy);
             if (shooter.Guidance > 0)
                 Guide(field, shooter, ix, iy, ref y, ref vx, ref vy);
+            if (settings.FlySound && settings.Sound)
+                tone.Sound(Tones.Flight(iy));
 
             // O4:0C34–0CEF: restore the old point, trail, clear the marks on the frame.
             if (ox > 11 && oy > 31 && ox < 309)
@@ -280,6 +297,8 @@ public static class BallisticShot
                 if (iy < -5000)
                 {
                     stop = true;
+                    if (settings.Sound)
+                        Tones.Lost(tone);
                     explode = false;
                 }
 
@@ -318,11 +337,13 @@ public static class BallisticShot
         // O4:12DD–1369: restore, hit counter, impact O6:00E0.
         RestorePoint(background, screen, ix, iy);
         RestorePoint(background, screen, ox, oy);
+        tone.NoSound();  // O4:1303
         if (hit is >= 20 and <= 29 && tanks[hit - 20].Team != shooter.Team)
             shooter.Hits++;
         var result = new ShotResult(x, y, vx, vy, ix, iy, hit, explode, steps);
         if (explode)
             Impact.Run(field, shooter, hit, x, y, settings, random);
+        tone.NoSound();  // O4:136E
         return result;
     }
 

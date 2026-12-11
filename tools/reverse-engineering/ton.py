@@ -14,8 +14,10 @@ Usage:
   ton.py [...] verzeichnis                       every Sound call: block, procedure, site, file offset, guard, argument,
                                                  event -> analyse/ton/verzeichnis.tsv (with the hits of folgen.tsv)
   ton.py [...] folgen [--only I ...] [--jobs N]  fixed case list -> analyse/ton/folgen.tsv (one line per case) and
-                                                 analyse/ton/folgen/<nr>.txt (the whole command sequence)
+                                                 analyse/ton/folgen/<nr>.txt (the whole command sequence); with
+                                                 --only the other lines of folgen.tsv are kept
   ton.py [...] run --case I                      one case of the list, command sequence on stdout
+  ton.py [...] csharp                            C# test data (SoundProbeData.cs) from folgen.tsv
 
 The command sequence of a case is the text of its Sound/NoSound/Delay calls in call order, joined by single spaces:
 "S<hz>", "N", "D<ms>" (decimal). Its SHA-256 (UTF-8) and its length are what the C# tests compare (part 2 of the spur).
@@ -373,7 +375,7 @@ def cases():
     t.append(S(A, weapon=0, angle=89, power=300, tank_y=-4980, fly=True, note="oben aus dem Feld mit Flugton"))
     t.append(S(A, weapon=7, angle=60, power=300, pattern=0, detonation=0, note="MIRV"))
     t.append(S(A, weapon=7, angle=60, power=300, pattern=0, detonation=0, fly=True, note="MIRV mit Flugton"))
-    t.append(S(A, weapon=7, angle=89, power=300, pattern=0, detonation=0, tank_y=-4980, note="MIRV oben aus dem Feld"))
+    t.append(S(A, weapon=7, angle=89, power=300, pattern=0, detonation=2, tank_y=-4980, note="MIRV oben aus dem Feld"))
     t.append(S(A, weapon=5, angle=4, power=500, note="Laser auf Panzer 2"))
     t.append(S(A, weapon=5, angle=3, power=500, note="Laser durch das Gelände"))
     t.append(S(A, weapon=5, angle=4, power=500, defense={2: (50, 0, 0)}, note="Laser auf Schild"))
@@ -476,8 +478,58 @@ def cmd_folgen(p, args):
     for i, (text, _r) in res.items():
         with open(os.path.join(args.out, "folgen", "%02d.txt" % i), "w") as f:
             f.write(text + "\n")
-    if args.only is None:
-        write(args, "folgen.tsv", [HEADER] + [res[i][1] for i in selected])
+    rows = {}
+    path = os.path.join(args.out, "folgen.tsv")
+    if args.only is not None and os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            for line in f.read().splitlines()[1:]:
+                rows[int(line.split("\t")[0])] = line
+    rows.update({i: r for i, (_t, r) in res.items()})
+    if all(i in rows for i in range(len(CASES))):
+        write(args, "folgen.tsv", [HEADER] + [rows[i] for i in range(len(CASES))])
+    return 0
+
+
+def cmd_csharp(p, args):
+    """analyse/ton/folgen.tsv -> tests/BombRedone.Core.Tests/Sound/SoundProbeData.cs (numbers and hashes only)."""
+    root = os.path.normpath(os.path.join(HERE, "..", ".."))
+    with open(os.path.join(args.out, "folgen.tsv"), encoding="utf-8") as f:
+        head = f.readline().rstrip("\n").split("\t")
+        rows = [dict(zip(head, line.rstrip("\n").split("\t"))) for line in f if line.strip()]
+    lines = []
+    for r in rows:
+        c = CASES[int(r["nr"])]
+        shot = "null"
+        if c["kind"] == "schuss":
+            sp = c["spec"]
+            defense = " ".join("%d:%d,%d,%d" % ((k,) + v) for k, v in sorted((sp.get("defense") or {}).items()))
+            shot = 'new(0x%08X, %d, %d, %d, %d, %s, %s, %d, %d, %d, %d, %d, %d, %s, %s)' % (
+                c["case"][0], c["case"][1], c["case"][2], c["case"][3], c["case"][5], str(c["case"][6]).lower(),
+                str(c["case"][7]).lower(), sp["shooter"], sp["angle"], sp["power"], sp["weapon"], sp.get("pattern", 0),
+                sp.get("detonation", 0), '"%s"' % defense if defense else "null",
+                "null" if c.get("tank_y") is None else str(c["tank_y"]))
+        lines.append('        new(%s, "%s", %s, %s, %s, "%s", %s, "%s", "%s", %s),' % (
+            r["nr"], c["kind"], -1 if r["index"] == "-" else r["index"], str(c["sound"]).lower(), str(c["fly"]).lower(),
+            c["note"], r["commands"], r["sha"], r["randseed"], shot))
+    text = """namespace BombRedone.Core.Tests.Sound;
+
+/// <summary>
+/// Generated from analyse/ton/folgen.tsv (<c>python3 -I tools/reverse-engineering/ton.py folgen</c>, then <c>csharp</c>); the
+/// cases are listed in cases() of that script. Numbers and hashes only, no bytes of the originals.
+/// </summary>
+internal static class SoundProbeData
+{
+    public static readonly SoundProbeTests.SoundCase[] All =
+    [
+%s
+    ];
+}
+""" % "\n".join(lines)
+    out = os.path.join(root, "tests", "BombRedone.Core.Tests", "Sound", "SoundProbeData.cs")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(text)
+    print(out)
     return 0
 
 
@@ -504,6 +556,7 @@ def main():
     f.add_argument("--jobs", type=int, default=1)
     r = sub.add_parser("run")
     r.add_argument("--case", type=int, required=True)
+    sub.add_parser("csharp", help="folgen.tsv -> tests/BombRedone.Core.Tests/Sound/SoundProbeData.cs")
     args = ap.parse_args()
     args.tmp = os.path.join(args.out, ".tmp")
     font = None
@@ -513,7 +566,8 @@ def main():
     p = feld.Probe(args.gamedata, font)
     p.font = font
     try:
-        return {"befunde": cmd_befunde, "verzeichnis": cmd_verzeichnis, "folgen": cmd_folgen, "run": cmd_run}[args.cmd](
+        return {"befunde": cmd_befunde, "verzeichnis": cmd_verzeichnis, "folgen": cmd_folgen, "run": cmd_run,
+                "csharp": cmd_csharp}[args.cmd](
             p, args)
     finally:
         shutil.rmtree(args.tmp, ignore_errors=True)

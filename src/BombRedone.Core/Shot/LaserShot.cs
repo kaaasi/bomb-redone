@@ -1,6 +1,7 @@
 using BombRedone.Core.Graphics;
 using BombRedone.Core.Numerics;
 using BombRedone.Core.Playfield;
+using BombRedone.Core.Sound;
 
 namespace BombRedone.Core.Shot;
 
@@ -76,6 +77,7 @@ public static class LaserShot
         var stepG = Real48.FromInt32(63 - green) / Hundred;
         var stepB = Real48.FromInt32(-blue) / Hundred;
         var ramp = new (int R, int G, int B)[101];
+        var tone = settings.Tone;
         for (var i = 1; i <= 100; i++)
         {
             var fi = Real48.FromInt32(i);
@@ -83,19 +85,43 @@ public static class LaserShot
                 (byte)(Real48.FromInt32(red) + fi * stepR).Trunc(),
                 (byte)(Real48.FromInt32(green) + fi * stepG).Trunc(),
                 (byte)(Real48.FromInt32(blue) + fi * stepB).Trunc());
+            if (settings.Sound)
+                tone.Sound(50 * i);  // O4:371E
         }
 
-        // O4:372D–388D: twice up and down, then once up (only SetPal, Delay and tones; no Random).
+        // O4:372D–388D: twice up and down, then once up (only SetPal, Delay and tones; no Random). Each step SetRGB,
+        // Delay(LS div k) and the tone 50 · i (O4:3789/379D, 37F9/380D); the last run plays the tone before the delay
+        // (O4:3879/3887, k is 2 after the loop).
+        var laserDelay = settings.Speed.Laser;
         for (var k = 1; k <= 2; k++)
         {
             for (var i = 1; i <= 100; i++)
+            {
                 SetRamp(field, ramp[i], settings);
+                tone.Delay(laserDelay / k);
+                if (settings.Sound)
+                    tone.Sound(50 * i);
+            }
+
             for (var i = 100; i >= 1; i--)
+            {
                 SetRamp(field, ramp[i], settings);
+                tone.Delay(laserDelay / k);
+                if (settings.Sound)
+                    tone.Sound(50 * i);
+            }
         }
 
         for (var i = 1; i <= 100; i++)
+        {
             SetRamp(field, ramp[i], settings);
+            if (settings.Sound)
+                tone.Sound(50 * i);
+            tone.Delay(laserDelay / 2);
+        }
+
+        if (settings.Sound)
+            Tones.Launch(tone, laser: true);  // O4:389D–3987
 
         var energy = (short)(10 * shooter.Power);
         var direction = shooter.Direction > 0 ? shooter.Angle : 90 - shooter.Angle + 90;
@@ -122,6 +148,7 @@ public static class LaserShot
         field.Palette.Set(BeamColor, 0, 0, 0);
         RestoreColor(screen, field.Background.Pixels, BeamColor, BeamColor);
         settings.Frame?.Invoke(ShotFrame.Crater);
+        tone.NoSound();  // O4:4413
         return end;
     }
 
@@ -164,7 +191,7 @@ public static class LaserShot
                     var sx = (short)(x - Real48.FromInt32(random.Next(20)) * vx).Trunc();
                     var sy = (short)(y - Real48.FromInt32(random.Next(20)) * vy).Trunc();
                     if (settings.Sound)
-                        random.Next((ushort)(500 * k));
+                        settings.Tone.Sound(random.Next((ushort)(500 * k)) + 500);  // O4:3D24
                     var g = GetPixel(screen, sx, sy);
                     if (InWindow(sx, sy) && g != BeamColor && g is < 20 or > 29)
                         CopyPixel(background, screen, sx, sy);
@@ -191,8 +218,9 @@ public static class LaserShot
                         }
 
                         if (settings.Sound)
-                            random.Next((ushort)(500 * k));
+                            settings.Tone.Sound(random.Next((ushort)(500 * k)) + 500);  // O4:3F3D
                         settings.Frame?.Invoke(ShotFrame.Palette);
+                        settings.Tone.Delay(settings.Speed.Laser);  // O4:3F46
                         if (InWindow(sparkX[k], sparkY[k]))
                             PutPixel(screen, sparkX[k], sparkY[k], (byte)color);
                     }
@@ -200,7 +228,7 @@ public static class LaserShot
                     for (var k = 1; k <= Sparks; k++)
                     {
                         if (settings.Sound)
-                            random.Next((ushort)(500 * k));
+                            settings.Tone.Sound(random.Next((ushort)(500 * k)) + 500);  // O4:3FDA
                         if (InWindow(sparkX[k], sparkY[k]))
                             CopyPixel(background, screen, sparkX[k], sparkY[k]);
                     }
@@ -212,8 +240,9 @@ public static class LaserShot
             }
 
             settings.Frame?.Invoke(ShotFrame.Flight);
+            settings.Tone.Delay(settings.Speed.Laser);  // O4:40C9
             if (settings.Sound)
-                random.Next((ushort)(12 * energy));
+                settings.Tone.Sound(random.Next((ushort)(12 * energy)) + 100);  // O4:40F1
             if (energy <= 0)
                 stop = true;
 
