@@ -88,6 +88,14 @@ wird nur `analyse/speichern/cases.json` (Schutzordner). Eingaben: BIOS-Tasten (`
 - **SP14 – Notsicherung bei Speichermangel.** Ließ sich das Bild nicht retten, schreibt die Leertaste drei Zeilen („There was not
   enough free memory to save your current playing board.“, „Your game has thus been saved as 'BOSS' and Tank Wars has been
   removed from memory.“, „Sorry....“), sichert als `BOSS` und beendet mit `Halt(0)`; Esc wie SP13 ohne Meldung [33, 34].
+- **SP15 – Datei beim Laden nicht lesbar (#278).** `O3:3FE4` öffnet mit `Reset(f, 1)` (`O3:402F`, `BOMB.OVR 0x0CABB`) im Modus
+  `{$I-}`: weder danach noch sonst in der Prozedur folgt eine I/O-Prüfung oder `IOResult`. Schlägt das Öffnen fehl (Datei zwischen
+  Auswahl und Lesen verschwunden: DOS-Fehler 2; gesperrt: 5 – ungeprüft, also gleich behandelt), entfallen alle `BlockRead`; der Kopfvergleich (`O3:4126`,
+  `BOMB.OVR 0x0CBB2`) vergleicht dann die vorbelegte Soll-Kennung mit sich selbst und besteht, `Halt` (`O3:41CF`) wird nicht
+  erreicht. Ergebnis in der Probe (Menü „L“, Datei gelistet, aber nicht zu öffnen; Option `vanish`, Befehl unten): **keine
+  Meldung, kein Abbruch**; `DS:4822` = gewählter Name, `DS:4817` = 1, Sätze und globale Werte bleiben, wie sie im Speicher stehen
+  (hier die Vorbelegung nach dem Start: Player 1, Player 2), und die Spielfolge `O3:7847` beginnt mit der Wertung dieses Stands.
+  Das Original meldet den Lesefehler also nicht, sondern spielt mit dem alten Speicherinhalt weiter.
 
 ## Folgen für die Umsetzung
 
@@ -146,9 +154,12 @@ python3 -I tools/reverse-engineering/speichern.py cases --case '{"kind":"boss","
 python3 -I tools/reverse-engineering/speichern.py cases --case '{"kind":"sequence","stand":"s5-1-grundfall","seed":305419896,
   "name":"AUTO","set":[[18456,1,1],[59558,2,1],[18402,2,1],[16579,2,50],[16695,2,60]],"keys":["S","S","Enter"],
   "rounds":[{"winner":2,"players":{"Player 2":[1,1500,1]}}]}'   # SP12: Energie im Autosave und im Dialog-Stand
+python3 -I tools/reverse-engineering/speichern.py cases --case '{"kind":"menu","seed":305419896,"files":{},"vanish":["GAME1"],
+  "keys":["L"],"steps":["Enter"]}'                                # SP15: gelistete Datei lässt sich nicht öffnen
 ```
 
 Arten: `load`, `save` (mit `stand`), `dialog`, `load_dialog`, `boss` (`short`: `MaxAvail` klein), `menu` (ab Hauptmenü bis
 `O3:7847`, mit `rounds` weiter bis zum Ende der Schlacht), `sequence` (`O3:7847` mit Testdouble der Runde wie `folge.py`).
+Option `vanish` (Namen ohne Endung): FindFirst/FindNext listen sie, `Reset` findet sie nicht (SP15).
 Einschränkung der Probe: `feld.py` hinterlässt nach dem Start `InOutRes` = 5 (abgelehnter DOS-Aufruf); die Probe setzt es auf 0,
 sonst entfiele jede Textausgabe des Boss-Bildschirms.

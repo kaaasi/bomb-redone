@@ -110,9 +110,11 @@ def lin(seg, ofs):
 class Files:
     """Virtual directory for *.TWS: answers INT 21h before feld_machine does."""
 
-    def __init__(self, m, files):
+    def __init__(self, m, files, vanish=()):
         self.m = m
         self.dir = {k.upper(): bytes(v) for k, v in (files or {}).items()}
+        # names FindFirst/FindNext list but Reset does not find (file removed between the list and the open)
+        self.vanish = [n.upper() + ".TWS" for n in vanish]
         self.handles = {}
         self.events = []
         self.finds = []
@@ -166,7 +168,7 @@ class Files:
             else:
                 import fnmatch
                 pat = key
-                self.finds = [k for k in self.dir if fnmatch.fnmatchcase(k, pat)]   # directory order
+                self.finds = [k for k in list(self.dir) + self.vanish if fnmatch.fnmatchcase(k, pat)]   # directory order
                 self.events.append({"op": "find", "pattern": name, "names": list(self.finds)})
                 self.find_next(m)
             return True
@@ -210,7 +212,7 @@ class Files:
         a = m.lin(*m.dta)
         rec = bytearray(43)
         rec[0x15] = 0x20
-        struct.pack_into("<HHI", rec, 0x16, 0, 0x1821, len(self.dir[name]))
+        struct.pack_into("<HHI", rec, 0x16, 0, 0x1821, len(self.dir.get(name, b"")))
         nm = name.encode()[:12]
         rec[0x1E:0x1E + len(nm)] = nm
         m.mem[a:a + 43] = rec
@@ -352,7 +354,7 @@ class Speichern:
         # The boot of feld.py leaves InOutRes (DS:3AD4) at 5 from a refused DOS call; in the real game it is 0 here,
         # and with it set every Write to Output (boss key text) would be skipped.
         self.wds(m, IN_OUT_RES, 0)
-        fs = Files(m, files)
+        fs = Files(m, files, case.get("vanish", ()))
         if "stand" in case:
             seg, ofs = self.put_string(m, "STAND", 1)
             fs.dir["STAND.TWS"] = files[case["stand_key"]]
