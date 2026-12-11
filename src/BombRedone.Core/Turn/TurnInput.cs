@@ -11,12 +11,19 @@ public static class Scancode
         PadUp = 0x48, PadPageUp = 0x49, PadLeft = 0x4B, PadRight = 0x4D, PadDown = 0x50, PadPageDown = 0x51,
         PadInsert = 0x52, PadDelete = 0x53;
 
+    /// <summary>
+    /// Keys of the any-time handler UC02:0349 (BOMB.EXE 0x0DA09, called by the keyboard handler for every key): Ctrl
+    /// (DS:4547 and DS:4647) with M opens the Mass Kill query U431:0A6F, which reads Y and N (DS:453F, DS:455B).
+    /// </summary>
+    public const int Ctrl = 0x1D, Y = 0x15, N = 0x31, M = 0x32;
+
     /// <summary>Offset of the keys with the E0 prefix (grey keys, right Alt, keypad Enter).</summary>
     public const int Extended = 0x100;
 
     public const int PadEnter = Extended + Enter, RightAlt = Extended + Alt, Up = Extended + PadUp,
         PageUp = Extended + PadPageUp, Left = Extended + PadLeft, Right = Extended + PadRight, Down = Extended + PadDown,
-        PageDown = Extended + PadPageDown, Insert = Extended + PadInsert, Delete = Extended + PadDelete;
+        PageDown = Extended + PadPageDown, Insert = Extended + PadInsert, Delete = Extended + PadDelete,
+        RightCtrl = Extended + Ctrl;
 
     /// <summary>Size of the table (DS:452A..472A).</summary>
     public const int Count = 0x200;

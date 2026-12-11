@@ -51,16 +51,24 @@ public sealed class PlayfieldComputerSichtTests
         IScreen? current = screen;
         var shown = 0;
         List<(int Address, byte Color)>? previous = null;
+        byte[]? last = null;
         for (var i = 0; i < 100_000 && current is not null && shown < 8; i++)
         {
             current = current.Update(Frame, default);
             if (screen.PlayingBack)
+            {
+                last = null;
                 continue;
+            }
+
+            // The screen is Core's buffer (decision R4-B3): in the next frame the lines are gone from the field, unless
+            // the next drawing covers them; that Core alone ends the same round: PlayfieldRoundScreenTests.
+            var before = last;
             screen.Draw(surface);
+            last = [.. surface.Pixels];
             if (previous is not null)
             {
-                Assert.All(previous.Where(p => InField(p.Address)), p =>
-                    Assert.Equal(game.Field.Screen.Pixels[p.Address], surface.Pixels[p.Address]));
+                Assert.Contains(previous, p => InField(p.Address) && surface.Pixels[p.Address] != p.Color);
                 previous = null;
             }
 
@@ -71,7 +79,8 @@ public sealed class PlayfieldComputerSichtTests
             plans[planned] = r.Plans;
             Assert.NotEmpty(r.SightLines);
             Assert.All(r.SightLines, p => Assert.Equal(p.Color, surface.Pixels[p.Address]));
-            Assert.Contains(r.SightLines, p => game.Field.Screen.Pixels[p.Address] != p.Color);
+            if (before is not null)
+                Assert.Contains(r.SightLines, p => InField(p.Address) && before[p.Address] != p.Color);
             previous = r.SightLines.ToList();
             shown++;
         }

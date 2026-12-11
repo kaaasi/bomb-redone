@@ -8,7 +8,8 @@ namespace BombRedone.UI.Screens;
 /// The Rifleman (U129:0F0A) and the Twanger (U129:2200) draw them into video memory while they plan and copy the whole
 /// screen back from the save buffer DS:E5BC (Rifleman once, Twanger with wall 1–3 twice: all lines, then the target's
 /// line); Core computes them on a copy (<see cref="ISightLines.Drawings"/>), this helper shows each drawing for one frame,
-/// starting with the frame in which the plan was made.
+/// starting with the frame in which the plan was made. The screen is Core's buffer (decision R4-B3), so every covered
+/// pixel goes back (<see cref="Restore"/>) before Core goes on, as the copy from DS:E5BC does in the original.
 /// </summary>
 /// <remarks>
 /// [APPROX] How long the lines stay visible in the original is the computing time of the plan (no Delay in U129:0F0A or
@@ -19,7 +20,7 @@ internal sealed class PlayfieldComputerSicht
     private readonly IReadOnlyList<TurnPlayer> _players;
     private readonly Dictionary<ISightLines, int> _plans = new(ReferenceEqualityComparer.Instance);
     private readonly Queue<IReadOnlyList<(int Address, byte Color)>> _pending = new();
-    private readonly List<(int Address, byte Old)> _outside = [];
+    private readonly List<(int Address, byte Old)> _covered = [];
 
     public PlayfieldComputerSicht(IReadOnlyList<TurnPlayer> players)
     {
@@ -35,17 +36,23 @@ internal sealed class PlayfieldComputerSicht
     /// <summary>Pixels drawn by the last call (address, colour).</summary>
     public List<(int Address, byte Color)> Shown { get; } = [];
 
+    /// <summary>Puts back the pixels the last <see cref="Overlay"/> covered; call before Core changes the screen.</summary>
+    public void Restore(Surface screen)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        for (var i = _covered.Count - 1; i >= 0; i--)
+            screen.Pixels[_covered[i].Address] = _covered[i].Old;
+        _covered.Clear();
+    }
+
     /// <summary>
-    /// Call after the field of the frame was taken from Core: puts back the pixels outside the field that the previous
-    /// call covered (the field itself is fresh), queues the drawings of every plan made since the previous call and draws
-    /// the next one. True when it drew lines (the caller keeps them for this frame).
+    /// Puts back what the previous call covered (<see cref="Restore"/>), queues the drawings of every plan made since the
+    /// previous call and draws the next one. True when it drew lines (the caller keeps them for this frame and calls
+    /// <see cref="Restore"/> before Core goes on).
     /// </summary>
     public bool Overlay(Surface screen)
     {
-        ArgumentNullException.ThrowIfNull(screen);
-        foreach (var (a, old) in _outside)
-            screen.Pixels[a] = old;
-        _outside.Clear();
+        Restore(screen);
         Shown.Clear();
         foreach (var p in _players)
         {
@@ -65,19 +72,11 @@ internal sealed class PlayfieldComputerSicht
             return false;
         foreach (var (a, color) in _pending.Dequeue())
         {
-            if (!InField(a))
-                _outside.Add((a, screen.Pixels[a]));
+            _covered.Add((a, screen.Pixels[a]));
             screen.Pixels[a] = color;
             Shown.Add((a, color));
         }
 
         return Shown.Count > 0;
-    }
-
-    private static bool InField(int address)
-    {
-        var (y, x) = Math.DivRem(address, Surface.OriginalWidth);
-        return x is >= PlayfieldScreen.FieldLeft and <= PlayfieldScreen.FieldRight
-            && y is >= PlayfieldScreen.FieldTop and <= PlayfieldScreen.FieldBottom;
     }
 }

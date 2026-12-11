@@ -26,6 +26,21 @@ public sealed class Surface
         Palette = new uint[PaletteSize];
     }
 
+    /// <summary>
+    /// A surface over an existing 320 x 200 buffer (no copy): the playfield draws into Core's screen buffer, the one
+    /// screen memory of the original (decision R4-B3).
+    /// </summary>
+    internal Surface(byte[] pixels)
+    {
+        ArgumentNullException.ThrowIfNull(pixels);
+        if (pixels.Length != OriginalWidth * OriginalHeight)
+            throw new ArgumentException("A shared buffer has 320 x 200 pixels.", nameof(pixels));
+        Width = OriginalWidth;
+        Height = OriginalHeight;
+        Pixels = pixels;
+        Palette = new uint[PaletteSize];
+    }
+
     public int Width { get; }
 
     public int Height { get; }

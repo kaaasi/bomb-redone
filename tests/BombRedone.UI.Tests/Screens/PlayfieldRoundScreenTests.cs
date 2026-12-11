@@ -27,13 +27,14 @@ public sealed class PlayfieldRoundScreenTests
     private static readonly TimeSpan Frame = TimeSpan.FromMilliseconds(16);
     private const int Nuke = 4;
 
-    private static RoundGame Game(TurboPascalRandom random)
+    private static RoundGame Game(TurboPascalRandom random, bool riflemen = false)
     {
-        // Two Mr. Stupid (Core/Computer) with nukes: they plan and aim themselves.
+        // Two Mr. Stupid (Core/Computer) with nukes: they plan and aim themselves. Riflemen draw sight lines into the
+        // screen while they plan (spur computer-sicht), which is Core's buffer (decision R4-B3).
         var records = new BattleRecords(Enumerable.Range(1, 2).Select(i =>
             new BattlePlayer(new PlayerAccount(i, PlayerSlot.DefaultName(i)), PlayerControl.Computer, 1, i)
             {
-                Computer = new MrStupid(i, new TurboPascalRandom(0)),
+                Computer = riflemen ? new Rifleman(i, new TurboPascalRandom(0)) : new MrStupid(i, new TurboPascalRandom(0)),
             }));
         RoundGame.InitializeRecords(records);
         foreach (var r in records.InOrder)
@@ -46,6 +47,11 @@ public sealed class PlayfieldRoundScreenTests
     }
 
     private static string Sha(ReadOnlySpan<byte> bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
+
+    private static byte[] FieldOf(byte[] screen) =>
+        [.. Enumerable.Range(PlayfieldScreen.FieldTop, PlayfieldScreen.FieldBottom - PlayfieldScreen.FieldTop + 1)
+            .SelectMany(y => screen.Skip(y * 320 + PlayfieldScreen.FieldLeft)
+                .Take(PlayfieldScreen.FieldRight - PlayfieldScreen.FieldLeft + 1))];
 
     [Fact]
     public void The_battle_flow_hands_each_round_to_the_round_screen()
@@ -72,11 +78,13 @@ public sealed class PlayfieldRoundScreenTests
         Assert.Equal(2000, records.InOrder.Single(r => r.Team == 2).Account.Score);  // team bonus 1000 · N for the winner
     }
 
-    [Fact]
-    public void A_round_of_computers_plays_back_and_ends_like_core_alone()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_round_of_computers_plays_back_and_ends_like_core_alone(bool riflemen)
     {
         var random = new TurboPascalRandom(0x12345678);
-        var game = Game(random);
+        var game = Game(random, riflemen);
         var playfield = new PlayfieldScreen(Fonts, game.Field, game.Wind, game.Players.Select(p => p.Name).ToArray());
         var view = new PlayfieldTurnView(playfield, Fonts, game.Wind);
         var settings = new RoundSettings(10, game.Wind.Value, 0, true);
@@ -101,7 +109,7 @@ public sealed class PlayfieldRoundScreenTests
         }
 
         var coreRandom = new TurboPascalRandom(0x12345678);
-        var core = Game(coreRandom);
+        var core = Game(coreRandom, riflemen);
         var session = new TurnSession(core.Field, core.Players, new TurnInput(), new TurnSettings(), null, coreRandom);
         var round = new RoundPlay(core.Field, core.Players, session, settings, coreRandom, core.Start);
         var points = round.Play(p =>
@@ -119,6 +127,8 @@ public sealed class PlayfieldRoundScreenTests
         Assert.Equal(round.WinnerTeam, winner);
         Assert.NotEqual(0, winner);
         Assert.Equal(coreRandom.Seed, random.Seed);
-        Assert.Equal(Sha(core.Field.Screen.Pixels), Sha(game.Field.Screen.Pixels));
+        // The screen shares Core's buffer (decision R4-B3): header and weapon bar are only in it, the field is the same.
+        Assert.Equal(Sha(FieldOf(core.Field.Screen.Pixels)), Sha(FieldOf(game.Field.Screen.Pixels)));
+        Assert.Equal(Sha(core.Field.Background.Pixels), Sha(game.Field.Background.Pixels));
     }
 }

@@ -385,7 +385,8 @@ public sealed class DesktopGame : Game
     /// (KeyboardUtil: SDLK_KP_0 → NumPad0, SDLK_KP_PERIOD → Decimal, SDLK_INSERT/SDLK_DELETE → Insert/Delete; read by
     /// reflection, docs/analyse/zug.md section 7, #160). Whether SDL reports the keypad keys with NumLock off as SDLK_KP_* or
     /// as SDLK_INSERT/SDLK_DELETE is up to SDL: in the latter case the cheat key (keypad Ins + Del, 52h/53h) does not work,
-    /// like the grey keys in the original.
+    /// like the grey keys in the original. Mass Kill (Ctrl+M, then Y or N; UC02:0349, U431:0A6F) reads the letters by key
+    /// code as well: on a German layout Y is the key labelled Y, where the original's scancode 15h is the one labelled Z.
     /// </summary>
     private static bool[] HeldScancodes()
     {
@@ -410,7 +411,11 @@ public sealed class DesktopGame : Game
         Keys.W => Scancode.W,
         Keys.I => Scancode.I,
         Keys.Enter => Scancode.Enter,
-        Keys.LeftControl => 0x1D,
+        Keys.LeftControl => Scancode.Ctrl,
+        Keys.RightControl => Scancode.RightCtrl,
+        Keys.M => Scancode.M,
+        Keys.Y => Scancode.Y,
+        Keys.N => Scancode.N,
         Keys.D => Scancode.D,
         Keys.G => Scancode.G,
         Keys.H => Scancode.H,

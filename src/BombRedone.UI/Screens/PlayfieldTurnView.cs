@@ -9,7 +9,8 @@ namespace BombRedone.UI.Screens;
 /// <summary>
 /// The BGI side of a turn on a <see cref="PlayfieldScreen"/> (docs/analyse/runde.md section 6, docs/analyse/zug.md):
 /// header fields, tank info window, target bar and MIRV dialog. Windows save the screen and restore it when they close,
-/// like the original (buffer DS:E5BC). Field pixels and DAC come from Core (<see cref="Refresh"/>).
+/// like the original (buffer DS:E5BC). The screen is Core's buffer (one screen memory, decision R4-B3); the DAC comes from
+/// Core (<see cref="Refresh"/>).
 /// </summary>
 public sealed class PlayfieldTurnView : ITurnView
 {
@@ -22,6 +23,7 @@ public sealed class PlayfieldTurnView : ITurnView
     private readonly ItemCatalog _catalog;
     private readonly bool _teamPlay;
     private byte[]? _saved;
+    private byte[]? _massKillSaved;
 
     /// <param name="fonts">DefaultFont of the turn (O4:44B4 SetTextStyle(DefaultFont, HorizDir, 1)).</param>
     public PlayfieldTurnView(PlayfieldScreen screen, MenuFonts fonts, Wind wind, ItemCatalog? catalog = null,
@@ -42,10 +44,15 @@ public sealed class PlayfieldTurnView : ITurnView
     /// <summary>A window (tank info, MIRV dialog) covers the field.</summary>
     public bool WindowOpen { get; private set; }
 
-    /// <summary>Takes field and DAC from Core unless a window covers the field.</summary>
+    /// <summary>
+    /// Takes field and DAC from Core; while a window covers the field only the DAC (the window keeps its pixels, the DAC
+    /// entries the turn writes – MIRV lines, tank colour – show at once as on the VGA).
+    /// </summary>
     public void Refresh()
     {
-        if (!WindowOpen)
+        if (WindowOpen || MassKillOpen)
+            _screen.RefreshDac();
+        else
             _screen.RefreshField();
     }
 
@@ -57,10 +64,9 @@ public sealed class PlayfieldTurnView : ITurnView
     /// [APPROX] All calls of one planning are drawn within one update, so nothing of them becomes visible; in the original
     /// they show for the time the planning takes. The save buffer DS:E5BC is a buffer of its own here: the view saves the
     /// screen anew before every window, so the copy the planning leaves there has no reader. The points the Wind Master
-    /// leaves outside the viewport (computer.md section 9.7) reach only this screen, not <c>Playfield.Screen</c> (A000h for
-    /// the shot and ShownPixel): with tanks at x 16..305 they fall into column 0 or, over 16 bits, rows 0..5, both outside
-    /// the field (FieldLeft 8, FieldTop 28), where ShownPixel reads this screen anyway. Tanks that move sideways would need
-    /// the calls on <c>Playfield.Screen</c> (#234).
+    /// leaves outside the viewport (computer.md section 9.7) stay in the screen, which is <c>Playfield.Screen</c> (A000h,
+    /// decision R4-B3); with tanks at x 16..305 they fall into column 0 or, over 16 bits, rows 0..5, outside the field
+    /// (FieldLeft 8, FieldTop 28).
     /// </remarks>
     public void ComputerDrew(TurnPlayer player, IReadOnlyList<Core.Computer.ComputerDrawing> drawings)
     {
@@ -187,7 +193,7 @@ public sealed class PlayfieldTurnView : ITurnView
 
     /// <summary>
     /// The pixel of this screen outside the field area (header with the name and the fields, weapon bar) and while a
-    /// window covers the field; inside the field Core's buffer is what <see cref="Refresh"/> shows (null).
+    /// window covers the field, else null; the screen is Core's buffer (decision R4-B3), so both give the same value.
     /// </summary>
     public byte? ShownPixel(int x, int y)
     {
@@ -196,6 +202,30 @@ public sealed class PlayfieldTurnView : ITurnView
         var inField = x is >= PlayfieldScreen.FieldLeft and <= PlayfieldScreen.FieldRight
             && y is >= PlayfieldScreen.FieldTop and <= PlayfieldScreen.FieldBottom;
         return WindowOpen || !inField ? Target[x, y] : null;
+    }
+
+    /// <summary>The Mass Kill query covers the screen (<see cref="PlayfieldMassKillQuery"/>).</summary>
+    public bool MassKillOpen => _massKillSaved is not null;
+
+    /// <summary>
+    /// Opens the Mass Kill query over whatever the screen shows (turn, tank info, target bar). [ORIGINAL] U431:0A7F–0A91
+    /// copies the screen to DS:E5BC; here into a buffer of its own, so a window under the query keeps its saved screen.
+    /// </summary>
+    public void ShowMassKill()
+    {
+        if (MassKillOpen)
+            return;
+        _massKillSaved = (byte[])Target.Pixels.Clone();
+        PlayfieldMassKillQuery.Draw(Target, _text);
+    }
+
+    /// <summary>[ORIGINAL] U431:0C03–0C15: the saved screen back.</summary>
+    public void CloseMassKill()
+    {
+        if (_massKillSaved is null)
+            return;
+        _massKillSaved.CopyTo(Target.Pixels, 0);
+        _massKillSaved = null;
     }
 
     private void Save() => _saved = (byte[])Target.Pixels.Clone();
