@@ -1,6 +1,7 @@
 using BombRedone.Core.Graphics;
 using BombRedone.Core.Numerics;
 using BombRedone.Core.Playfield;
+using BombRedone.Core.Sound;
 
 namespace BombRedone.Core.Shot;
 
@@ -65,9 +66,16 @@ public static class MirvShot
         var background = field.Background.Pixels.AsSpan();
         var tanks = field.Tanks;
         var invisible = field.Options.InvisibleShots;
+        var tone = settings.Tone;
+
+        // [ORIGINAL] O4:13DB–13EB / 3419: ES (DS:E8C6) is ES div 5 while the MIRV runs, so its explosions are faster.
+        var impact = settings with { Speeds = settings.Speed with { Explosion = settings.Speed.Explosion / 5 } };
+        tone.NoSound();  // O4:13EE, at the start of O4:13D4 (before the dialog of the turn)
 
         shooter.Stock[shooter.Weapon] = unchecked((short)(shooter.Stock[shooter.Weapon] - 1));
         shooter.Guidance = 0;
+        if (settings.Sound)
+            Tones.Launch(tone);  // O4:1B0D–1BF7
 
         var x = new Real48[Parts + 1];
         var y = new Real48[Parts + 1];
@@ -135,6 +143,8 @@ public static class MirvShot
                     leftShooter = true;
                 if (repulsers)
                     BallisticShot.Repel(tanks, shooter, leftShooter, ix[i], iy[i], ss, ref vx[i], ref vy[i]);
+                if (settings.FlySound && settings.Sound)
+                    tone.Sound(Tones.Flight(iy[i]));  // O4:24C5
 
                 // O4:24CA–25E4: old point, trail, marks.
                 if (ox[i] > 11 && oy[i] > 31 && ox[i] < 309)
@@ -240,7 +250,12 @@ public static class MirvShot
                 if (!field.WallBounces)
                 {
                     if (iy[i] < -5000)
+                    {
                         done[i] = true;
+                        if (settings.Sound)
+                            Tones.Lost(tone);  // O4:2C90–2CD8
+                    }
+
                     if (iy[i] >= 190)
                         done[i] = true;
                 }
@@ -274,7 +289,7 @@ public static class MirvShot
                 if (detonation == MirvDetonation.Impact && split && done[i] && !exploded[i])
                 {
                     exploded[i] = true;
-                    Impact.Run(field, shooter, color[i], x[i], y[i], settings, random);
+                    Impact.Run(field, shooter, color[i], x[i], y[i], impact, random);
                     foreach (var tank in tanks)
                         field.DrawTank(tank);
                     screen = field.Screen.Pixels.AsSpan();
@@ -353,10 +368,12 @@ public static class MirvShot
         {
             for (var i = 1; i <= Parts; i++)
             {
-                Impact.Run(field, shooter, color[i], x[i], y[i], settings, random);
+                Impact.Run(field, shooter, color[i], x[i], y[i], impact, random);
                 foreach (var tank in tanks)
                     field.DrawTank(tank);
             }
         }
+
+        tone.NoSound();  // O4:3414
     }
 }

@@ -1,15 +1,22 @@
 using BombRedone.Core.Shot;
+using BombRedone.Core.Sound;
 
 namespace BombRedone.Core.Round;
 
 /// <summary>
 /// Options of the round loop. <paramref name="Crumble"/> is the option Crumble (DS:E8A4, percent), <paramref name="FallDown"/>
 /// the option "Fall down" (DS:E8B8), <paramref name="Sound"/> DS:E8B3 (the pictures then draw extra Random numbers).
+/// <paramref name="Output"/> receives Crt.Sound / NoSound / Delay in the order of the original, <paramref name="FlySound"/>
+/// is DS:E8B2, <paramref name="Speeds"/> TS, FS, ES, LS (null: the example configuration; docs/analyse/ton.md).
 /// </summary>
 public sealed record RoundSettings(int SubSteps, int Wind, int Crumble, bool FallDown, bool Sound = false, bool Trail = false,
-    Action<ShotFrame>? Frame = null)
+    Action<ShotFrame>? Frame = null, ISoundOutput? Output = null, bool FlySound = false, SpeedOptions? Speeds = null)
 {
-    internal ShotSettings Shot => new(SubSteps, Wind, Trail, Sound, Frame, Crumble);
+    internal ShotSettings Shot => new(SubSteps, Wind, Trail, Sound, Frame, Crumble, Output, FlySound, Speeds);
+
+    internal SoundOut Tone => new(Output);
+
+    internal SpeedOptions Speed => Shot.Speed;
 }
 
 /// <summary>What the turn decided beyond the record fields of the tank (angle, power, weapon, guidance, target).</summary>

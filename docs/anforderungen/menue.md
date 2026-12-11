@@ -17,7 +17,7 @@ Umsetzung: `src/BombRedone.UI/Screens/Menu*`, `Options*`. Standardschrift: `docs
    Überschrift `O2:0909`, Menü und Schleife `O2:1E7F` (§3, §4).
 4. Danach Übergänge (`UCC8:0687`, `UCC8:0AC0`, `UCC8:09E4`) und je nach Wahl Laden (`O3[2]`) oder Spielerauswahl `O2:52DD`.
    **Nicht umgesetzt:** Übergänge; START und Load Game führen vorerst auf einen Platzhalter (Stufe 2c). Game Options: §6;
-   Sound Options (`O2:09E7`) ist nicht Teil der Spur – der Eintrag lässt das Menü stehen.
+   Sound Options (`O2:09E7`): §7 (Spur `ton`, Runde 5).
 
 ## 2. Hintergrund `O2:3B96(0)` (`BOMB.OVR 0x0417E`)
 
@@ -72,7 +72,7 @@ Umsetzung: `src/BombRedone.UI/Screens/Menu*`, `Options*`. Standardschrift: `docs
   `BOMB.EXE` und Ersatzschrift; Lage der Texte); Game Options §6.
 - `[APPROX]` Kein DOSBox-Bild des Menüs: Abgleich mit Longplay 00010 nach Lage und Form (Kopfzeile, Tafel, Einträge, Load Game,
   Marken an „Sound Options“, Hintergrund mit Mittelbalken = Muster 1) stimmt; pixelgleich erst mit der Aufnahme `runde-1`.
-- Offen: Mauszeiger (zeichnet der Treiber, nicht nachgebildet), Übergänge nach dem Menü, Sonderweg `DS:E8BF`, Sound Options.
+- Offen: Mauszeiger (zeichnet der Treiber, nicht nachgebildet), Übergänge nach dem Menü, Sonderweg `DS:E8BF`; Sound Options in §7.
 
 ## 6. Game Options `O2:11CC` (`BOMB.OVR 0x017B4`, `[ORIGINAL]`)
 
@@ -127,3 +127,21 @@ an Texten falsch ausgerichtet).
 - **Abgleich:** Longplay 00017 (Werte wie im Bild) nach Lage und Form: Kasten, Zeilen, Werte, Marken an Zeile 0, verdeckte
   Menümarken – stimmt. Tests: `OptionsScreenTests` (Regeln je Zeile, Tasten, Maus, Warten, Rückweg; synthetisch),
   `OptionsScreenOriginalTests` (Prüfsumme mit EURO/LITT und Ersatzschrift, Farben, Neuzeichnen).
+
+## 7. Sound Options `O2:09E7` (`BOMB.OVR 0x00FCF`, `[ORIGINAL]`)
+
+Spur `ton` (Runde 5); B2a in `bildschirme.md`. Aufruf aus der Menüschleife (`O2:247B`, Eintrag 0 mit Enter oder Maustaste),
+zeichnet über das Hauptmenü und stellt beim Verlassen den verdeckten Bereich wieder her (wie §6). Umsetzung:
+`src/BombRedone.UI/Screens/SoundOptions*`; pixelgleich zu `s2_02`, `s2_03`, `s2_04` (Sitzung 2, `SoundOptionsPictureTests`).
+
+- **Aufbau:** `GetMem(748)`, `GetImage(33, 53, 107, 87)`; Knopf (35,55)–(105,85) (`U431:02A7`, Fläche 18, hell 15, dunkel 17);
+  `SetTextJustify(LeftText, CenterText)`; „Effect: “ und „Flying: “ Farbe 0 bei (40, 62) und (40, 76); Werte Farbe 14 bei (85, 62)
+  und (85, 76), Text aus `O2:0043`: ≠ 0 „ON“, sonst „OFF“. Variablen: Effect `DS:E8B3`, Flying `DS:E8B2`. Marken bei x = 29 und
+  111, y = 62 + 14·Zeile. `[APPROX]` wie §6: 748 Byte sind weniger als das Bild (75 × 35); hergestellt wird der ganze Bereich.
+- **Tasten** (`O2:0B2A–0BB7`): Leertaste (Menge `O2:0987` = [32]) kippt die gewählte Zeile, Enter/Esc (`O2:09A7` = [13, 27])
+  verlassen; Pfeil hoch nur in Zeile 1, runter nur in Zeile 0 (kein Umlauf); rechts setzt ON, links OFF (`DS:3716..3719` =
+  48h, 50h, 4Dh, 4Bh).
+- **Maus** (`O2:0BBA–0C66`): bei gedrückter Taste Zeile 0 für 35 < x < 105 und 57 < y ≤ 70, Zeile 1 für 70 < y < 83, sonst
+  verlassen; dann Warten auf das Loslassen. Rechte Taste setzt ON, linke OFF (Beobachtung Sitzung 2 bestätigt).
+- **Ändern** (`O2:0CC8–0DAE`): `SetFillStyle(SolidFill, 18)`, Bar (85, y − 4)–(101, y + 4), neuer Wert bei (85, y).
+

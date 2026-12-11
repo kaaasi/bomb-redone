@@ -4,5 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\BombRedone.Formats\BombRedone.Formats.csproj" />
+    <!-- The sound commands of the game (Core/Sound); Core does not know Audio (AGENTS.md section 4). -->
+    <ProjectReference Include="..\BombRedone.Core\BombRedone.Core.csproj" />
   </ItemGroup>
 </Project>

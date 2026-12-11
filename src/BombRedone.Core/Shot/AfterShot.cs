@@ -1,6 +1,7 @@
 using BombRedone.Core.Graphics;
 using BombRedone.Core.Numerics;
 using BombRedone.Core.Playfield;
+using BombRedone.Core.Sound;
 
 namespace BombRedone.Core.Shot;
 
@@ -18,7 +19,7 @@ public static class AfterShot
     /// (DS:E8B8) → O7:0020. The shot protocol and the death loop that follow belong to the turn (round 3).
     /// </summary>
     public static void Run(Playfield.Playfield field, int crumble, bool fallDown, TurboPascalRandom random,
-        Action<ShotFrame>? frame = null)
+        Action<ShotFrame>? frame = null, ISoundOutput? output = null, int fallDelay = 5)
     {
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(random);
@@ -27,7 +28,7 @@ public static class AfterShot
         if (crumble > 0)
             Crumble(field, crumble, random, frame);
         if (fallDown)
-            Fall(field, random, frame);
+            Fall(field, random, frame, output, fallDelay);
     }
 
     /// <summary>
@@ -114,7 +115,8 @@ public static class AfterShot
     /// y + 1, slide away from a solid (x ± 4, y + 1), done when all nine pixels below are solid, Random(3) + 1 damage on
     /// inertia (O10:0000 with defence 1), Delay(FS), old body from the buffer. Every tank is drawn anew (U431:07BA).
     /// </summary>
-    public static void Fall(Playfield.Playfield field, TurboPascalRandom random, Action<ShotFrame>? frame = null)
+    public static void Fall(Playfield.Playfield field, TurboPascalRandom random, Action<ShotFrame>? frame = null,
+        ISoundOutput? output = null, int fallDelay = 5)
     {
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(random);
@@ -156,6 +158,7 @@ public static class AfterShot
 
                     Damage.Apply(field, tank, random.Next(3) + 1, Damage.Inertia, random);
                     frame?.Invoke(ShotFrame.Fall);
+                    output?.Play(SoundCommand.Delay(fallDelay));  // O7:030C: Delay(FS)
                     VgaDraw.CopyTankBody(background, screen, ox, oy);
                 }
                 while (!landed);

@@ -54,6 +54,16 @@ public static partial class Impact
         {
             var amount = random.Next((ushort)(6 * weapon)) + 1;
             HitTank(field, shooter, field.Tanks[color - 20], amount, random);
+            if (settings.Sound)
+            {
+                // O6:0905–0931: siren, every value 1000..30000 and back
+                for (var hz = 1000; hz <= 30000; hz++)
+                    settings.Tone.Sound(hz);
+                for (var hz = 30000; hz >= 1000; hz--)
+                    settings.Tone.Sound(hz);
+                settings.Tone.NoSound();
+            }
+
             return;
         }
 
@@ -101,7 +111,7 @@ public static partial class Impact
                     var (dx, dy) = Step(directions[random.Next(n) + 1]);
                     list[k] = ((short)(bx + dx), (short)(by + dy));
                     if (settings.Sound)
-                        random.Next(500);
+                        settings.Tone.Sound(random.Next(500) + 1);  // O6:0D42
                     CopyPixel(background, screen, list[k].X, list[k].Y);
                 }
                 else
@@ -128,6 +138,8 @@ public static partial class Impact
             if (dead == branches)
                 branches = 0;
         }
+
+        settings.Tone.NoSound();  // O6:0E42
     }
 
     // Directions of the CRI: 1 up, 2 up right, 3 right, 4 down right, 5 down, 6 down left, 7 left, 8 up left.
@@ -159,8 +171,9 @@ public static partial class Impact
         {
             field.Palette.Set(Playfield.Playfield.ShotColor, random.Next(64), 0, 0);
             if (settings.Sound)
-                random.Next(1000);
+                settings.Tone.Sound(random.Next(1000) + 3000);  // O6:0EBF
             settings.Frame?.Invoke(ShotFrame.Palette);
+            settings.Tone.Delay(settings.Speed.Explosion);  // O6:0EC8
         }
 
         for (var i = 1; i <= 100; i++)
@@ -171,9 +184,12 @@ public static partial class Impact
             var b = random.Next(32) + 32;
             field.Palette.Set(Terrain, r, g, b);
             if (settings.Sound)
-                random.Next(1000);
+                settings.Tone.Sound(random.Next(1000) + 3500);  // O6:0F38
             settings.Frame?.Invoke(ShotFrame.Palette);
+            settings.Tone.Delay(settings.Speed.Explosion);  // O6:0F41
         }
+
+        settings.Tone.NoSound();  // O6:0F77
 
         BallisticShot.RestorePoint(field.Background.Pixels, screen, px, py);
         field.Palette.Set(Playfield.Playfield.ShotColor, 63, 63, 63);

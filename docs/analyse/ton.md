@@ -1,0 +1,155 @@
+# Analyse `ton` – Tonfolgen (Runde 5)
+
+Spur `ton` (R5-D2 = B), Teil 1: Probe und Verzeichnis. Grundlage: [re-grundlagen.md](re-grundlagen.md) §5 (Ton nur über
+`Crt.Sound`/`NoSound`, PIT-Kanal 2), [runde.md](runde.md) §5 und §6 (Schuss, Bilder, Zug), [feld.md](feld.md) §9 (Todesbilder).
+Hier stehen nur eigene Beschreibungen mit Dateioffsets; Folgen und Listen der Probe liegen in `analyse/ton/` (Schutzordner).
+
+## 1. Ton im Original
+
+- **Befehle:** `Crt.Sound(Hz)` `11F8:02C7` (PIT-Teiler `1234DDh / Hz`, Lautsprecher an), `Crt.NoSound` `11F8:02F4` (Lautsprecher
+  aus), `Crt.Delay(ms)` `11F8:029C`. Ein Ton ist kein Paar aus Frequenz und Dauer: er klingt von `Sound` bis zum nächsten `Sound`
+  oder `NoSound`; dazwischen liegen `Delay` und die Rechen- und Zeichenzeit (Flugton, Explosionsringe ohne `Delay`).
+- **Zahl der Aufrufe** (`ton.py befunde` T1, T5, eigene Disassembly mit `ndisasm`): **108** `Sound` (O4 57, O5 30, O6 11, O7 10),
+  43 `NoSound` (O4 12, O5 12, O6 6, O7 6, `U431` 5, `UC02` 2), 84 `Delay`. **Korrektur zu `re-grundlagen.md` §5 (H4: 105):** die
+  Bytesuche von `bombre.py` liest das Muster `9A` in `mov ax,029Ah` (666 Hz) vor `O4:0253`, `O4:1B6B` und `O4:38FB` als Fernaufruf
+  und überspringt dabei den echten Aufruf dahinter. Die Probe trifft alle drei Stellen (§4). Außerhalb von O4–O7 gibt es keinen
+  `Sound` (im Titel O1 kein Ton, wie in Sitzung 1 gehört).
+- **Bedingung** (T2, T3): **jeder** `Sound`-Aufruf liegt hinter `cmp byte [DS:E8B3],0` mit Sprung über den Aufruf („Effect“,
+  `RoundSettings.Sound`/`TurnSettings.Sound`). Nur die beiden Flugtöne `O4:0C2F` und `O4:24C5` hängen zusätzlich an
+  `DS:E8B2` („Flying“): Flugton nur bei **beiden** an. Die Annahme der Spurbeschreibung ist damit belegt. Die Probe bestätigt es
+  (§4): ohne Effect kein `Sound`, auch nicht bei Flying an.
+- **Ohne Ton** bleiben die `NoSound`-Aufrufe und die `Delay(ES/FS/TS/LS)` der Bilder (ungeprüft durch `DS:E8B3`); die `Delay`
+  **innerhalb** der Tonblöcke (Abschuss, Zug, Laser) entfallen mit dem Ton. Der Zufall ändert sich: viele Frequenzen ziehen
+  `Random` (§3), mit Ton ist `RandSeed` nach Schuss oder Bild ein anderer (`folgen.tsv` 1 und 34: `78E86653` mit, `DD9548FA` ohne
+  Ton). Core bildet diese Zufallsaufrufe schon nach (`settings.Sound` in `Core/Shot`, `Core/Round`).
+
+## 2. Probe `tools/reverse-engineering/ton.py`
+
+| Aufruf | Ergebnis |
+|---|---|
+| `python3 -I tools/reverse-engineering/ton.py befunde` | SHA-256 von Crt `029C–02FA` und O4–O7 ganz; Behauptungen T1–T5 (Zahl, Bedingung, Ereignis je Stelle); 10/10 ok |
+| `… verzeichnis` | `analyse/ton/verzeichnis.tsv`: je `Sound`-Aufruf Block, Prozedur, Stelle, Dateioffset, Bedingung, Argument, Ereignis, Treffer der Probe |
+| `… folgen [--only I …] [--jobs N]` | feste Fallliste → `analyse/ton/folgen.tsv` (Zahl der Befehle, SHA-256 der Folge, `RandSeed`, Treffer je Stelle) und `analyse/ton/folgen/<nr>.txt` (ganze Folge) |
+| `… run --case I` | ein Fall, Befehle mit Aufrufstelle |
+
+Die Probe startet die Fälle von `feld_schuss.py` (Schuss), `tod.py` (Runde mit Todesbildern und Blitz) und `zug.py` (Zug) und
+schreibt jeden Aufruf von `Sound`, `NoSound` und `Delay` mit Rücksprungstelle mit (Fallen an den Einsprüngen in `11F8`; `Delay` wird
+übersprungen, `Sound`/`NoSound` laufen). Effect und Flying setzt sie an den Waffeneinsprüngen `O4:01B7`, `O4:13D4`, `O4:3426` und
+am Zug `O7:040C` (die anderen Proben schalten Flying fest aus). **Folge als Text:** `S<Hz>`, `N`, `D<ms>` dezimal, mit einem
+Leerzeichen getrennt; die C#-Tests (Teil 2) vergleichen Länge und SHA-256 (UTF-8) dieses Texts.
+
+Fall 24, 25 und 28 („oben aus dem Feld“): `iy < −5000` ist vom Feld aus nicht erreichbar (|vy| ≤ 30 erlaubt höchstens 4500 Pixel
+Höhe, §5.4 `runde.md`); die Probe stellt den Schützen dafür auf y = −4980 (Satz +11h, beim Waffeneinsprung geschrieben).
+
+## 3. Verzeichnis der 108 Tonstellen
+
+Alle Stellen: Bedingung Effect (Flugton: Effect und Flying). Frequenzen ohne Einheit in Hz, `Random(n)` = `System.Random(Word)`,
+`Delay` in ms. Treffer = Zahl der `Sound`-Aufrufe an diesen Stellen in allen Fällen von `folgen.tsv` (jede Stelle ≥ 1).
+
+| Ereignis | Stellen (`BOMB.OVR`) | Töne | Fälle |
+|---|---|---|---|
+| Abschuss ballistisch | `O4:01F9–02D1` (`0x10EFE–0x10FD6`), 13 Stellen | 111, 222, 333, 444, 555, 666, 777, 888, 999, 1111, 1333, 1777, 2111 mit `Delay` 3, 3, 5, 5, 5, 5, 5, 5, 5, 9, 13, 17, 20, dann `NoSound` | 0–4, 6, 8–25, 35–43 |
+| Flugton ballistisch | `O4:0C2F` (`0x11934`), Effect + Flying | `600 − 2·iy` je Teilschritt (`runde.md` §5.3), ohne `Delay` | 18, 25 |
+| Schuss oben aus dem Feld | `O4:1194–11CA` (`0x11E99–0x11ECF`), 4 | 1525/15, 4674/5, 222/10, 121/14 (Hz/`Delay`), `NoSound`; nur Wand 0 und Warp (`DS:4814` = 0), iy < −5000 | 24, 25 |
+| Abschuss MIRV | `O4:1B11–1BE9` (`0x12816–0x128EE`), 13 | wie ballistisch | 7, 26–28 |
+| Flugton MIRV | `O4:24C5` (`0x131CA`), Effect + Flying | wie ballistisch | 27 |
+| MIRV oben aus dem Feld | `O4:2C94–2CCA` (`0x13999–0x139CF`), 4 | wie ballistisch, je Teil | 28 |
+| Laser: Aufladen | `O4:371E`, `379D`, `380D`, `3879` (`0x14423–0x1457E`) | `50 · DS:4740` in vier Schleifen über den Zähler `DS:4740` (100, 200, 200, 100 Töne), teils mit `Delay` | 5, 29–32 |
+| Abschuss Laser | `O4:38A1–3979` (`0x145A6–0x1467E`), 13 | wie ballistisch | 5, 29–32 |
+| Laser: Strahl | `O4:3D24`, `3F3D`, `3FDA` (Funken: `Random(500·k) + 500`, k = `DS:4742`), `O4:40F1` (je Schritt `Random(12·E) + 100`, E Strahlenergie) | – | 5, 29–32 |
+| Todesbild 0 `O5:001F` | `O5:009C–07F7` (`0x161D8–0x16933`), 11 | `Random(500)` je Splitter, Real-Formel (`O5:043A`), `Random(2500)` in den Ringen, `Random(1300 − 40·n)`, `Random(100·i + 600)` | 35 |
+| Todesbilder 1, 3 `O5:0DA0` | `O5:0A1F`, `0AFA`, `0CAC` | `Random(500·k) + 100` je Teilchen | 36, 38 |
+| Todesbild 2 `O5:1BDE` | `O5:1C5C–246F`, 11 | wie Bild 0, zuletzt `Random(200)` | 37 |
+| Todesbild 4 `O5:2662` | `O5:288A` | `Random(1000) + 100·DS:474C` (LongInt) je Ring | 39, 43 |
+| Todesbild 5 `O5:28DE` | `O5:291D`, `2962` | `100·i + 2000` | 40 |
+| Todesbild 6 `O5:29A0` | `O5:2A02`, `2A4C` | `100·i + 2000` (Flackern) | 41 |
+| Explosion: Ringe | `O6:0305` (`0x19231`) | `Random(500) + 500` je Ring (`runde.md` §5.6 K1) | 1–4, 7, 11, 19, 26–28, 35–43 |
+| Explosion: Palettenläufe | `O6:03AF`, `0442`, `04D7` | `Random(500) + 250`, `Random(500) + 3`, `Random(250) + 3` je Schritt mit `Delay(ES)` | wie Ringe |
+| CRI: Sirene | `O6:090C`, `0925` | jeder Wert 1000 → 30000 und 30000 → 1000 einzeln (58.000 Töne), dann `NoSound` | 20–23 |
+| CRI: Gelände | `O6:0D42` | `Random(500) + 1` je Ast und Schritt (`runde.md` §5.7 K5) | 6, 8–10 |
+| Sonic Blaster | `O6:0EBF`, `0F38` | `Random(…) + 3000` (100 Takte) und `Random(…) + 3500` (100 Takte), je `Delay(ES)` | 12 |
+| Xplosive Dirt | `O6:140B` | `Random(200) + 100·i` je Korn (`runde.md` §5.7 K8) | 17 |
+| Blitz `O6:14C5` | `O6:181F` | `Random(600) + 600` je Bahnpunkt (`runde.md` §5.9 K13) | 42, 43 |
+| Zug: Winkel | `O7:0A3E` 1750 (+), `0A57` 2000 (−) | Ton, `Delay(10)`, `NoSound` | 45, 48 |
+| Zug: Kraft | `O7:0B7F` 1500 (−), `0B98` 2500 (+) | wie Winkel | 46, 47 |
+| Zug: Laserkraft begrenzt | `O7:0C59` 1500, `0C6B` 2500 | je `Delay(10)`, `NoSound` | 47 |
+| Zug: Richtung | `O7:0DDF–0E15` | 1750, 2000, 1500, 1250 je `Delay(5)`, `NoSound` | 45, 49 |
+
+`[APPROX]` Die Formeln der Todesbilder 0, 2 und des Lasers sind aus den Argumentrechnungen vor dem Aufruf gelesen, nicht im
+Einzelnen geprüft; belegt ist die Folge je Fall (Länge und SHA-256 der Probe). Teil 2 vergleicht dagegen (§5).
+
+## 4. Folgen der Probe (Stand 11.12.2026)
+
+51 Fälle (`ton.py` `CASES`): jede Waffe 0..17 mit Ton ins Gelände neben Panzer 2, Flugton, Volltreffer, CRI auf Panzer 2, „oben aus
+dem Feld“, MIRV (auch mit Flugton), Laser (Panzer, Gelände, Schild, Elastic), jedes Todesbild 0..6 (`tod.py` Runden 1..7), Blitz
+(Runden 17 und 18), Zugbefehle (`zug.py` Züge 3, 8, 10, 16, 39) und Gegenfälle ohne Ton. Ergebnis:
+
+- **Alle 108 Stellen getroffen** (`verzeichnis.tsv`, keine Stelle mit 0 Treffern).
+- **Ohne Effect kein `Sound`**, auch bei Flying an (Fall 33: nur `N N`); Baby Missile ohne Ton (34) und Todesbild 0 ohne Ton
+  (44): nur `NoSound` und `Delay`; Zug ohne Ton (50): nur `Delay(TS)`.
+- Dirt 13..16 und Lead Ball ohne Treffer klingen nur beim Abschuss (29 Befehle); Lead Ball hat kein Einschlaggeräusch.
+- Nach dem Schuss ruft O4 immer `NoSound` (`O4:1303`, `O4:136E`), auch ohne Ton.
+
+## 5. Befehlsfolgen in Core (Teil 2)
+
+`Core/Sound`: `SoundCommand` (`Sound`/`NoSound`/`Delay`), `ISoundOutput`, `SoundRecorder`, `SpeedOptions` (TS, FS, ES, LS; Voreinstellung
+der Beispielkonfiguration 8, 5, 8, 5). `ShotSettings` und `RoundSettings` haben `Output`, `FlySound` und `Speeds`; der Zug gibt seine
+Töne wie bisher als `TurnWait` aus. Alle 51 Fälle von `folgen.tsv` sind bitgleich (Länge, SHA-256, `RandSeed`;
+`tests/BombRedone.Core.Tests/Sound/SoundProbeTests.cs`, Daten aus `ton.py csharp`). Belege, die dabei dazukamen:
+
+- **MIRV:** `O4:13DB–13EB` setzt ES für die Dauer des MIRV auf ES div 5 und `O4:3419` zurück; die Explosionen der Teile warten
+  kürzer (`Delay(1)` bei ES 8).
+- **Laser:** das Aufladen spielt schon in der Rampenrechnung `O4:35E4–372A` je Stufe `50·i`, dann je Schritt `SetRGB`,
+  `Delay(LS div k)`, Ton; im letzten Lauf Ton vor `Delay(LS div 2)`. Funken am Panzer je `Delay(LS)` (`O4:3F46`), je Strahlschritt
+  `Delay(LS)` (`O4:40C9`) vor dem Ton `Random(12·E) + 100`.
+- **Todesbilder:** Flugton der Splitter `5·(y_Satz − y) + 1500` (`O5:043A`, `O5:20FB`); Teilchen und Funken je `Sound`, sofort
+  `NoSound`; Bild 6 wartet je Schritt ES oder 0 (`Random(2)`).
+- **Rundenschleife:** `NoSound` nach dem Schussprotokoll (`O4:4B52`) und nach jedem Durchgang der Todesschleife (`O4:4D67`); Fallen
+  je Zeile `Delay(FS)` (`O7:030C`).
+- Fall 28 der Probe („MIRV oben aus dem Feld“) läuft mit Detonation 2 (keine Explosion): mit Explosion zeichnet der MIRV alle Panzer
+  neu, auch den Schützen bei y = −4980 außerhalb des Bildschirmspeichers.
+
+## 6. Synthese (Teil 3)
+
+`BombRedone.Audio.SpeakerSynth` (Projektreferenz `Audio → Core`; `Core` kennt `Audio` nicht) setzt die Befehle in PCM um (16 Bit,
+mono, Abtastrate frei, Voreinstellung 44.100 Hz): `[ORIGINAL]` `Crt.Sound` `11F8:02C7` teilt `1234DDh div Hz` und ändert für
+Hz ≤ 18 nichts (`cmp dx,bx` mit DX = 12h), `NoSound` schaltet aus. `[APPROX]` ideale Rechteckwelle (⌈Teiler/2⌉ Takte hoch,
+⌊Teiler/2⌋ tief), Zeit vergeht nur mit `Delay` (Bruchteile eines Samples werden mitgezählt), neuer Teiler sofort mit fortlaufender
+Phase. Der frühere Platzhalter `Tone` (Frequenz und Dauer) entfällt. Tests: `tests/BombRedone.Audio.Tests/SpeakerSynthTests.cs`
+(feste Folgen, erwartete Samples von Hand gerechnet).
+
+## 7. Desktop und „Sound Options“ (Teil 4)
+
+- **Menü:** `SoundOptionsScreen` nach `O2:09E7` (`anforderungen/menue.md` §7), pixelgleich zu `s2_02`–`s2_04`; Werte in
+  `SoundOptionsSettings` (aus `BOMB.CFG`, ohne Datei Effect ON, Flying OFF).
+- **Weitergabe:** der Zugtreiber (`PlayfieldTurnDriver.Output`) reicht die `TurnWait` `Sound`/`NoSound`/`Delay` des Zugs weiter,
+  die Runde ihre Befehle über `RoundSettings.Output`; Reihenfolge wie Core allein (`PlayfieldRoundScreenTests`).
+- **Desktop:** `SpeakerOutput` (`DynamicSoundEffectInstance`, 44,1 kHz mono) spielt die Samples von `SpeakerSynth`; Effect/Flying aus
+  dem Menü gehen in `RoundSettings`, `TurnSettings` und den Spielstand (`SaveGlobals.FlySound`); Delays TS/FS/ES/LS aus `BOMB.CFG`.
+  `[APPROX]` Bild und Ton laufen nebeneinander (die Befehle eines Schusses entstehen beim Rechnen, die Bilder folgen danach);
+  über 20 s Rückstand werden weitere Delays verworfen. Ohne Audiogerät bleibt das Spiel stumm.
+
+## 8. WAV-Auswerter (Teil 5)
+
+`tools/reverse-engineering/ton_wav.py` (nur Standardbibliothek; Aufnahmen nur im Schutzordner `ton/` bzw. im Referenz-Repo) für
+die Gegenprobe der Spur `abgleich-s7`:
+
+| Aufruf | Ergebnis |
+|---|---|
+| `python3 -I tools/reverse-engineering/ton_wav.py analyse WAV` | Töne der Aufnahme: Beginn, Dauer, Frequenz, Perioden |
+| `… erwartet FOLGE` | Töne einer Befehlsfolge (`analyse/ton/folgen/<nr>.txt` oder aus Core) mit Sichtbarkeit `ja`/`evtl.`/`nein` |
+| `… vergleich WAV FOLGE [--tolerance 3] [--min-periods 3]` | Reihenfolge und Frequenz; Rückgabe 0 bei Gleichheit |
+| `… selbsttest` | synthetische Aufnahmen (Stille am Anfang und Ende, Gleichanteil, Rauschen, 8 Bit Stereo, 22,05 und 44,1 kHz; fehlender, vertauschter, verstimmter Ton); 9/9 ok |
+
+Verfahren: gleitender Mittelwert (20 ms) gegen Gleichanteil, Hysterese ±25 % der Spitze gegen Rauschen und Stille, steigende
+Flanken → Perioden; ein Ton endet, wenn das Mittel der nächsten k Perioden (mindestens 4 ms) außerhalb der Toleranz liegt
+(zuzüglich eines Samples Quantisierung) oder eine Lücke über 1/18 s folgt. Erwartete Frequenz `1193181 / (1234DDh div Hz)`;
+Töne unter einer Periode sind nicht zu sehen (`nein`), unter 2 · `--min-periods` dürfen fehlen (`evtl.`), kurze Stücke beim
+Wechsel zweier Töne gelten als Übergang. `[APPROX]` Dauern werden nicht verglichen (`Delay` unter DOSBox nicht belegt); Töne ohne
+`Delay` (Flugton, Ringe der Explosion) haben im Modell die Dauer 0 und werden nicht erwartet.
+
+## 9. Offen
+
+- Gegenprobe mit den Aufnahmen der Sitzung 7 (Spur `abgleich-s7`, Welle 2).
+- `[APPROX]` Dauer: `Delay` ist im Original kein festes Millisekundenmaß (`DelayCnt` `DS:EC44` sättigt, `re-grundlagen.md` §5);
+  die Rechen- und Zeichenzeit zwischen zwei `Sound` (Flugton, Ringe) ist im Remake nicht belegt.

@@ -6,6 +6,7 @@ using BombRedone.Core.Numerics;
 using BombRedone.Core.Playfield;
 using BombRedone.Core.Round;
 using BombRedone.Core.Setup;
+using BombRedone.Core.Sound;
 using BombRedone.Core.Turn;
 using BombRedone.Formats;
 using BombRedone.UI.Screens;
@@ -225,5 +226,53 @@ public sealed class PlayfieldRoundScreenTests
         // The screen shares Core's buffer (decision R4-B3): header and weapon bar are only in it, the field is the same.
         Assert.Equal(Sha(FieldOf(core.Field.Screen.Pixels)), Sha(FieldOf(game.Field.Screen.Pixels)));
         Assert.Equal(Sha(core.Field.Background.Pixels), Sha(game.Field.Background.Pixels));
+    }
+
+    /// <summary>
+    /// Spur ton: with sound on the round screen hands the tones of the turns (driver) and of the round (Core) to the output in
+    /// the order Core alone gives them.
+    /// </summary>
+    [Fact]
+    public void The_round_screen_passes_the_tones_of_turns_and_round_to_the_output()
+    {
+        var random = new TurboPascalRandom(0x12345678);
+        var game = Game(random);
+        var playfield = new PlayfieldScreen(Fonts, game.Field, game.Wind, game.Players.Select(p => p.Name).ToArray());
+        var view = new PlayfieldTurnView(playfield, Fonts, game.Wind);
+        var output = new SoundRecorder();
+        var settings = new RoundSettings(10, game.Wind.Value, 0, true, Sound: true, Output: output);
+        var screen = new PlayfieldRoundScreen(playfield, view, game.Players, [PlayerControl.Computer, PlayerControl.Computer],
+            game.Start, () => new bool[Scancode.Count], settings, random,
+            new ShotTiming(TimeSpan.FromMilliseconds(1), TimeSpan.FromMilliseconds(1), TimeSpan.FromMilliseconds(1)),
+            new TurnSettings(Sound: true), _ => null);
+        IScreen? current = screen;
+        for (var i = 0; i < 100_000 && current is not null; i++)
+            current = current.Update(Frame, default);
+
+        var coreRandom = new TurboPascalRandom(0x12345678);
+        var core = Game(coreRandom);
+        var expected = new SoundRecorder();
+        var session = new TurnSession(core.Field, core.Players, new TurnInput(), new TurnSettings(Sound: true), null, coreRandom);
+        var round = new RoundPlay(core.Field, core.Players, session, settings with { Output = expected }, coreRandom, core.Start);
+        foreach (var _ in round.Play(p =>
+        {
+            foreach (var w in session.Play(p.Number, PlayerControl.Computer))
+            {
+                if (w.Kind == TurnWaitKind.Sound)
+                    expected.Play(SoundCommand.Sound(w.Value));
+                else if (w.Kind == TurnWaitKind.NoSound)
+                    expected.Play(SoundCommand.NoSound);
+                else if (w.Kind == TurnWaitKind.Delay)
+                    expected.Play(SoundCommand.Delay(w.Value));
+            }
+
+            return new TurnOutcome();
+        }))
+        {
+        }
+
+        Assert.Null(current);
+        Assert.Contains(output.Commands, c => c.Kind == SoundCommandKind.Sound);
+        Assert.Equal(expected.Text, output.Text);
     }
 }

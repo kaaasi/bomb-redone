@@ -97,10 +97,12 @@ public static class DeathExplosion
         tank.Y -= Window.Y1;
         Real48 x = default, y = default;
         var wind = Real48.FromInt32(settings.Wind) / WindScale;
+        var tone = settings.Tone;
+        var delay = settings.Speed.Explosion;
         for (var s = 0; s <= 10; s++)
         {
             if (settings.Sound)
-                random.Next(500);
+                tone.Sound(random.Next(500));  // O5:0243
             x = Real48.FromInt32(tank.X);
             y = Real48.FromInt32(tank.Y);
             var vx = Half - random.NextReal();
@@ -123,37 +125,43 @@ public static class DeathExplosion
                     Shot.Damage.Apply(field, field.Tanks[p - 20], random.Next(10) + 5, Shot.Damage.Shield, random);
                 if (ix > 320 || ix < 0 || iy > 200 || iy < 0)
                     stop = true;
+                if (settings.Sound)
+                    tone.Sound(FlightTone(tank, iy));  // O5:043A
                 Flicker(field, c, random);
                 BgiDraw.PutPixel(screen, IndexBuffer.Width, IndexBuffer.Height, Window, ix, iy, c);
             }
             while (!stop);
 
+            tone.NoSound();  // O5:051B
             settings.Frame?.Invoke(Shot.ShotFrame.Flight);
-            var tone = (random.Next(3) + 3) * 10;
+            var shade = (random.Next(3) + 3) * 10;
             var k = BurstSize(random);
             for (var j = 0; j <= 4 * k; j++)
             {
                 if (settings.Sound)
-                    random.Next(2500);
-                var color = (byte)(tone + 100 + j / k);
+                    tone.Sound(random.Next(2500));  // O5:054E
+                var color = (byte)(shade + 100 + j / k);
                 VgaDraw.Ellipse(screen, Window, ix, iy, j, j, color);
                 VgaDraw.Ellipse(screen, Window, ix + 1, iy, j, j, color);
                 settings.Frame?.Invoke(Shot.ShotFrame.Explosion);
+                tone.Delay(delay);  // O5:059E
                 Flicker(field, c, random);
             }
 
             for (var j = 4 * k; j >= 0; j--)
             {
                 if (settings.Sound)
-                    random.Next(2500);
+                    tone.Sound(random.Next(2500));  // O5:05DF
                 VgaDraw.CopyEllipse(background, screen, Window, ix, iy, j, j);
                 VgaDraw.CopyEllipse(background, screen, Window, ix + 1, iy, j, j);
                 Flicker(field, c, random);
                 settings.Frame?.Invoke(Shot.ShotFrame.Crater);
+                tone.Delay(delay);  // O5:062A
             }
         }
 
         Rings(field, tank, settings, random, twin: true, 600, 100);
+        tone.NoSound();  // O5:0940
         Finish(field, tank, settings, 159);
         return (x, y);
     }
@@ -181,10 +189,12 @@ public static class DeathExplosion
         var done = new bool[count];
         var endX = new short[count];
         var endY = new short[count];
+        var tone = settings.Tone;
+        var delay = settings.Speed.Explosion;
         for (var s = 0; s < count; s++)
         {
             if (settings.Sound)
-                random.Next(500);
+                tone.Sound(random.Next(500));  // O5:1E03
             x[s] = Real48.FromInt32(tank.X);
             y[s] = Real48.FromInt32(tank.Y);
             vx[s] = Half - random.NextReal();
@@ -215,6 +225,8 @@ public static class DeathExplosion
                     Shot.Damage.Apply(field, field.Tanks[p - 20], random.Next(10) + 10, Shot.Damage.Shield, random);
                 if (ix > 298 || ix < 0 || iy > 158 || iy < 0)
                     done[s] = true;
+                if (settings.Sound)
+                    tone.Sound(FlightTone(tank, iy));  // O5:20FB
                 BgiDraw.PutPixel(screen, IndexBuffer.Width, IndexBuffer.Height, Window, ix, iy, c);
                 if (done[s])
                 {
@@ -229,27 +241,29 @@ public static class DeathExplosion
 
         for (var s = 0; s < count; s++)
         {
-            var tone = (random.Next(3) + 3) * 10;
+            var shade = (random.Next(3) + 3) * 10;
             var k = BurstSize(random);
             for (var j = 0; j <= 4 * k; j++)
             {
                 if (settings.Sound)
-                    random.Next(2500);
+                    tone.Sound(random.Next(2500));  // O5:222B
                 Flicker(field, c, random);
-                var color = (byte)(tone + 100 + j / k);
+                var color = (byte)(shade + 100 + j / k);
                 VgaDraw.Ellipse(screen, Window, endX[s], endY[s], j, j, color);
                 VgaDraw.Ellipse(screen, Window, endX[s] + 1, endY[s], j, j, color);
                 settings.Frame?.Invoke(Shot.ShotFrame.Explosion);
+                tone.Delay(delay);  // O5:2283
             }
 
             for (var j = 4 * k; j >= 0; j--)
             {
                 if (settings.Sound)
-                    random.Next(2500);
+                    tone.Sound(random.Next(2500));  // O5:22B6
                 Flicker(field, c, random);
                 VgaDraw.CopyEllipse(background, screen, Window, endX[s], endY[s], j, j);
                 VgaDraw.CopyEllipse(background, screen, Window, endX[s] + 1, endY[s], j, j);
                 settings.Frame?.Invoke(Shot.ShotFrame.Crater);
+                tone.Delay(delay);  // O5:2301
             }
         }
 
@@ -279,17 +293,25 @@ public static class DeathExplosion
             }
 
             if (settings.Sound)
-                random.Next(500);
+                settings.Tone.Sound(random.Next(500));  // O5:009C, 0116, 0190 (O5:1C5C, 1CD6, 1D50)
             Flicker(field, c, random);
         }
 
         for (var i = 0; i <= 100; i++)
         {
             if (settings.Sound)
-                random.Next(500);
+                settings.Tone.Sound(random.Next(500));  // O5:01B8 (O5:1D78)
             Flicker(field, c, random);
         }
+
+        settings.Tone.NoSound();  // O5:01CB (O5:1D8B)
     }
+
+    /// <summary>
+    /// [ORIGINAL] O5:0410–043A (O5:20D6–20FB): tone of a flying splinter, 5 · (y of the record − y of the splinter) + 1500 in
+    /// 16 bits (window coordinates, the record's y is moved into the window).
+    /// </summary>
+    private static int FlightTone(PlayfieldTank tank, int iy) => (short)(5 * (short)(tank.Y - iy) + 1500);
 
     /// <summary>
     /// O5:0640–08CC (O5:2317–253F): 15 ring pairs around the tank (radius n and n + 1, colours 130 + s, 140 + s, 150 + s;
@@ -317,13 +339,14 @@ public static class DeathExplosion
                     for (var q = 0; q <= 4; q++)
                     {
                         if (settings.Sound)
-                            random.Next((ushort)(1300 - 40 * n));
+                            settings.Tone.Sound(random.Next((ushort)(1300 - 40 * n)));  // O5:06EC, 077E (O5:2398, 23FD)
                         Flicker(field, c, random);
                     }
                 }
 
                 n++;
                 settings.Frame?.Invoke(Shot.ShotFrame.Explosion);
+                settings.Tone.Delay(settings.Speed.Explosion);  // O5:0799 (O5:2414)
             }
         }
 
@@ -334,7 +357,7 @@ public static class DeathExplosion
             {
                 n--;
                 if (settings.Sound)
-                    random.Next((ushort)(toneBase + toneStep * t));
+                    settings.Tone.Sound(random.Next((ushort)(toneBase + toneStep * t)));  // O5:07F7 (O5:246F)
                 var r = random.Next(63) * n / 16;
                 var g = random.Next(63) * n / 16;
                 var b = random.Next(63) * n / 16;
@@ -344,6 +367,7 @@ public static class DeathExplosion
                 palette.Set(140 + s, 0, v, 0);
                 palette.Set(150 + s, 0, 0, v);
                 settings.Frame?.Invoke(Shot.ShotFrame.Palette);
+                settings.Tone.NoSound();  // O5:0890 (O5:2508)
             }
         }
     }
@@ -475,7 +499,8 @@ public static class DeathExplosion
             for (var i = 1; i <= n; i++)
             {
                 if (settings.Sound)
-                    random.Next((ushort)(500 * k));
+                    settings.Tone.Sound(random.Next((ushort)(500 * k)) + 100);  // O5:0A1F, 0AFA
+                settings.Tone.NoSound();  // O5:0A24, 0AFF
                 HitTank(field, Pixels.Get(screen, px[k, i], py[k, i]), random);
                 Pixels.Put(screen, px[k, i], py[k, i], (byte)(random.Next(14) + 1));
                 if (k > 1)
@@ -502,7 +527,8 @@ public static class DeathExplosion
             for (var i = 1; i <= n; i++)
             {
                 if (settings.Sound)
-                    random.Next((ushort)(500 * k));
+                    settings.Tone.Sound(random.Next((ushort)(500 * k)) + 100);  // O5:0CAC
+                settings.Tone.NoSound();  // O5:0CB1
                 HitTank(field, Pixels.Get(screen, px[k, i], py[k, i]), random);
                 var color = random.Next(14) + 201;
                 if (color == 202)
@@ -570,11 +596,13 @@ public static class DeathExplosion
 
                 Pixels.Put(screen, x, y, Playfield.Playfield.TerrainColor);
                 if (settings.Sound)
-                    random.Next(1000);
+                    settings.Tone.Sound(random.Next(1000) + 100 * k);  // O5:288A
             }
 
             settings.Frame?.Invoke(Shot.ShotFrame.Explosion);
         }
+
+        settings.Tone.NoSound();  // O5:28A5
 
         foreach (var t in field.Tanks)
             field.DrawTank(t);
@@ -590,16 +618,16 @@ public static class DeathExplosion
     private static void Blast(Playfield.Playfield field, PlayfieldTank tank, PlayfieldTank record0, RoundSettings settings,
         TurboPascalRandom random)
     {
-        random.Next(2);  // only the delay (ES or 0) depends on it
+        var delay = random.Next(2) == 1 ? 0 : settings.Speed.Explosion;  // only the delay depends on it
         field.DrawTank(tank);
         for (var n = 1; n <= 3; n++)
         {
             for (var i = 0; i <= 100; i++)
-                SetEnergy(field, tank, i, settings);
+                SetEnergy(field, tank, i, settings, delay);  // O5:2A02, 2A0A
         }
 
         for (var i = 100; i >= 1; i--)
-            SetEnergy(field, tank, i, settings);
+            SetEnergy(field, tank, i, settings, delay);  // O5:2A4C, 2A54
         record0.CopyFrom(tank);
         var value = random.Next(10);
         var count = value switch
@@ -619,6 +647,7 @@ public static class DeathExplosion
                 field.DrawTank(t);
         }
 
+        settings.Tone.NoSound();  // O5:2B3E
         tank.Energy = -1;
         field.UpdateColor(tank);
     }
@@ -632,19 +661,24 @@ public static class DeathExplosion
     {
         field.DrawTank(tank);
         for (var i = 0; i <= 100; i++)
-            SetEnergy(field, tank, i, settings);
+            SetEnergy(field, tank, i, settings, settings.Speed.Explosion);  // O5:291D, 2926
         for (var i = 100; i >= 0; i--)
-            SetEnergy(field, tank, i, settings);
+            SetEnergy(field, tank, i, settings, settings.Speed.Explosion);  // O5:2962, 296B
+        settings.Tone.NoSound();  // O5:2976
         tank.Energy = -1;
         field.UpdateColor(tank);
         Erase(field, tank);
     }
 
-    private static void SetEnergy(Playfield.Playfield field, PlayfieldTank tank, int energy, RoundSettings settings)
+    /// <summary>O10:0171 (energy and colour), the tone 100 · energy + 2000 with sound and Delay(<paramref name="delay"/>).</summary>
+    private static void SetEnergy(Playfield.Playfield field, PlayfieldTank tank, int energy, RoundSettings settings, int delay)
     {
         tank.Energy = energy;
         field.UpdateColor(tank);
+        if (settings.Sound)
+            settings.Tone.Sound(100 * energy + 2000);
         settings.Frame?.Invoke(Shot.ShotFrame.Palette);
+        settings.Tone.Delay(delay);
     }
 
     /// <summary>[ORIGINAL] U431:08D7 (BOMB.EXE 0x06287): body and barrel of the tank from the background buffer.</summary>

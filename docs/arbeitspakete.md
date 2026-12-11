@@ -155,6 +155,11 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 ### Status ton
 
 - 11.12.2026: geplant.
+- 11.12.2026: begonnen (Claude Code, geplanter Lauf), Branch `paket/ton`, Base `121f089`, PR #299.
+- 11.12.2026: Teil 1 (Probe, Verzeichnis: 108 Tonstellen) und Teil 2 (Befehlsfolgen in Core, 51 Fälle bitgleich) fertig.
+- 11.12.2026: Teil 3 (Synthese `SpeakerSynth` in `Audio`, `Tone` ersetzt) fertig.
+- 11.12.2026: Teil 4 (Sound Options pixelgleich zu s2_02–s2_04, Weitergabe an den Desktop, MonoGame-Ausgabe) fertig.
+- 11.12.2026: Teil 5 (WAV-Auswerter `ton_wav.py`, Selbsttest synthetisch) fertig; Spur fertig, Review offen (PR #299).
 
 ### Status abgleich-s7
 
