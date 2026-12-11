@@ -1,0 +1,279 @@
+using BombRedone.Core.Battle;
+using BombRedone.Core.Economy;
+using BombRedone.Core.Numerics;
+using BombRedone.Core.Playfield;
+using BombRedone.Core.Round;
+using BombRedone.Core.Setup;
+using BombRedone.Core.Shot;
+using BombRedone.Core.Turn;
+using BombRedone.Formats;
+using BombRedone.Tests.Support;
+using BombRedone.UI.Screens;
+
+namespace BombRedone.UI.Tests.Screens;
+
+/// <summary>
+/// A round of DOSBox session 5, blocks C and D (spur bilder-s5, docs/analyse/bildvergleich-s5.md): options of
+/// standard.CFG (= BOMBCFG defaults), the records in the order of the round (account numbers left to right), the weapon
+/// each record holds at the round start and RandSeed before the playfield O8:0984 (found from the picture of the round
+/// start, see the report). The earlier rounds of the game are not replayed: what they leave in the records (stocks of
+/// the cheat, weapon, start counters) is set here.
+/// </summary>
+/// <param name="Accounts">Account numbers of the records 1..N (left to right on the field).</param>
+/// <param name="Weapons">Weapon of each record at the round start (0 = Lead Ball, field 1 of the weapon bar).</param>
+/// <param name="RoundsStarted">Start counters +72h of the records before the round.</param>
+/// <param name="CheatedStock">
+/// Account numbers that used the cheat O7:0FA6 with W, G and D in an earlier round: all weapons 999, Herb and Vick 10,
+/// shield, inertia and repulser 1000 (TurnSession.Cheat).
+/// </param>
+/// <param name="Shields">
+/// Shield +4Eh left from earlier rounds for these account numbers (the cheat set 1000; hits of the earlier rounds took
+/// an unknown part, the pictures bound it).
+/// </param>
+internal sealed record S5Round(
+    uint SeedBeforeField,
+    int[] Accounts,
+    int[] Weapons,
+    int[] RoundsStarted,
+    int Wind,
+    int Start,
+    int[] CheatedStock,
+    GameConfig? Options = null,
+    IReadOnlyDictionary<int, int>? Shields = null,
+    IReadOnlyDictionary<int, int>? Repulsers = null)
+{
+    public GameConfig Config => Options ?? GameConfig.BombCfgDefaults;
+
+    public string[] Names => [.. Accounts.Select(PlayerSlot.DefaultName)];
+}
+
+/// <summary>
+/// Plays a round of session 5 like <see cref="S4Session"/> (turns with keys, the rest of the round loop between them),
+/// but builds the round from <see cref="S5Round"/> instead of a new program run. Pictures are never committed
+/// (AGENTS.md 2.1).
+/// </summary>
+internal sealed class S5Session
+{
+    private readonly S5Round _round;
+    private readonly TurboPascalRandom _random;
+    private readonly RoundGame _game;
+    private readonly TurnInput _input = new();
+    private readonly TurnSession _session;
+    private readonly RoundPlay _play;
+    private readonly IEnumerator<RoundPoint> _steps;
+    private IEnumerator<TurnWait>? _turn;
+    private Action<ShotFrame>? _frame;
+
+    public S5Session(S5Round round)
+    {
+        _round = round;
+        var config = round.Config;
+        var n = round.Accounts.Length;
+        var records = new BattleRecords(round.Accounts.Select(a =>
+            new BattlePlayer(new PlayerAccount(a, PlayerSlot.DefaultName(a)), PlayerControl.Keyboard, null, a)));
+        RoundGame.InitializeRecords(records);
+        for (var i = 0; i < n; i++)
+        {
+            var r = records.InOrder[i];
+            r.Weapon = round.Weapons[i];
+            r.RoundsStarted = round.RoundsStarted[i];
+            if (round.CheatedStock.Contains(round.Accounts[i]))
+            {
+                for (var w = 0; w < TurnPlayer.Weapons; w++)
+                    r.Account.SetStock(ItemKind.Weapon, w, 999);
+                for (var g = 0; g < 2; g++)
+                    r.Account.SetStock(ItemKind.Guidance, g, 10);
+                for (var d = 0; d < ItemCatalog.DefenseTable.Count; d++)
+                    r.Account.SetStock(ItemKind.Defense, d, 1000);
+            }
+
+            if (round.Shields?.TryGetValue(round.Accounts[i], out var shield) == true)
+                r.Account.SetStock(ItemKind.Defense, Damage.Shield, shield);
+            if (round.Repulsers?.TryGetValue(round.Accounts[i], out var repulser) == true)
+                r.Account.SetStock(ItemKind.Defense, Damage.Repulser, repulser);
+        }
+
+        _random = new TurboPascalRandom(round.SeedBeforeField);
+        _game = RoundGame.Prepare(records, PlayfieldOptions.FromConfig(config, n), _random);
+        Assert.Equal(round.Wind, _game.Wind.Value);
+        Assert.Equal(round.Start, _game.Start.Player);
+        Assert.Equal(round.Names, _game.Players.Select(p => p.Name));
+
+        var fontPath = BitmapFontSource.FindReference(BitmapFontSource.DefaultSearchDirectories())
+            ?? throw new InvalidOperationException(
+                "Reference font missing (tools/claude/fetch-reference.sh fetches schriften/ to ~/referenz).");
+        var fonts = MenuFonts.Load(TestGameData.Load(), BitmapFontSource.ReadReference(fontPath));
+        Screen = new PlayfieldScreen(fonts, _game.Field, _game.Wind, _game.Players.Select(p => p.Name).ToArray());
+        View = new PlayfieldTurnView(Screen, fonts, _game.Wind);
+
+        var settings = new RoundSettings(config.ShotSpeed, _game.Wind.Value, config.CrumblePercent, config.TanksFall,
+            config.SoundEffects, config.ShotTrail, f => _frame?.Invoke(f));
+        _session = new TurnSession(_game.Field, _game.Players, _input, new TurnSettings(), View, _random);
+        _play = new RoundPlay(_game.Field, _game.Players, _session, settings, _random, _game.Start);
+        _steps = _play.Steps().GetEnumerator();
+        NextTurnStart();
+    }
+
+    public Playfield Field => _game.Field;
+
+    public PlayfieldScreen Screen { get; }
+
+    public PlayfieldTurnView View { get; }
+
+    public IReadOnlyList<TurnPlayer> Players => _game.Players;
+
+    public int ToMove => _play.ToMove;
+
+    /// <summary>RandSeed now (DS:3AD6).</summary>
+    public uint Seed => _random.Seed;
+
+    /// <summary>The whole screen now.</summary>
+    public byte[] Picture()
+    {
+        View.Refresh();
+        return Screen.Screen.Pixels.ToArray();
+    }
+
+    /// <summary>Plays the turn of <paramref name="shot"/> and the rest of the round loop up to the next turn start.</summary>
+    public void Fire(S4Shot shot, Action<ShotFrame>? frame = null)
+    {
+        Aim(shot);
+        _input[Scancode.Space] = true;
+        while (_turn!.MoveNext())
+        {
+            Assert.False(IsInputPoll(), "The turn did not fire.");
+            _input.ReleaseAll();
+        }
+
+        _turn.Dispose();
+        _turn = null;
+        _play.NextTurn = new TurnOutcome();
+        _frame = frame;
+        NextTurnStart();
+        _frame = null;
+    }
+
+    /// <summary>
+    /// Plays the turn of <paramref name="shot"/> that ends the round and the round loop up to its end; returns the points
+    /// of the loop after the shot (deaths, lightning).
+    /// </summary>
+    public List<RoundPointKind> FireToEnd(S4Shot shot, Action<ShotFrame>? frame = null)
+    {
+        Aim(shot);
+        _input[Scancode.Space] = true;
+        while (_turn!.MoveNext())
+        {
+            Assert.False(IsInputPoll(), "The turn did not fire.");
+            _input.ReleaseAll();
+        }
+
+        _turn.Dispose();
+        _turn = null;
+        _play.NextTurn = new TurnOutcome();
+        _frame = frame;
+        var points = new List<RoundPointKind>();
+        while (_steps.MoveNext())
+        {
+            points.Add(_steps.Current.Kind);
+            if (_steps.Current.Kind is RoundPointKind.End or RoundPointKind.TurnStart)
+                break;
+        }
+
+        _frame = null;
+        return points;
+    }
+
+    /// <summary>The turn of <paramref name="shot"/> without the key that fires (weapon, direction, angle, power by keys).</summary>
+    public void Aim(S4Shot shot)
+    {
+        Assert.Equal(shot.Record, _play.ToMove);
+        var tank = Players[shot.Record - 1].Tank;
+        Start();
+        for (var polls = 0; polls < 3000 && NextKey(tank, shot) is { } key; polls++)
+            Step(key);
+
+        Assert.Equal((shot.Weapon, shot.Direction, shot.Angle, shot.Power),
+            (tank.Weapon, tank.Direction, tank.Angle, tank.Power));
+    }
+
+    /// <summary>Starts the turn of the player to move up to its first poll of O7:0EF7.</summary>
+    public void StartTurn() => Start();
+
+    private void Start()
+    {
+        if (_turn is not null)
+            return;
+        _turn = _session.Play(_play.ToMove, PlayerControl.Keyboard).GetEnumerator();
+        Assert.True(_turn.MoveNext());
+        ToInputPoll();
+    }
+
+    private void Step(int scancode)
+    {
+        _input[scancode] = true;
+        Assert.True(_turn!.MoveNext());
+        ToInputPoll();
+    }
+
+    private void ToInputPoll()
+    {
+        while (!IsInputPoll())
+        {
+            _input.ReleaseAll();
+            Assert.True(_turn!.MoveNext());
+        }
+
+        _input.ReleaseAll();
+    }
+
+    private bool IsInputPoll() => _turn!.Current.Kind == TurnWaitKind.Poll && _turn.Current.Site == TurnPollSite.Input;
+
+    private static int? NextKey(PlayfieldTank tank, S4Shot shot)
+    {
+        if (tank.Weapon != shot.Weapon)
+            return Scancode.Tab;
+        if (tank.Direction != shot.Direction)
+            return Scancode.I;
+        if (tank.Angle != shot.Angle)
+            return (tank.Angle < shot.Angle) == (tank.Direction > 0) ? Scancode.Left : Scancode.Right;
+        if (Math.Abs(tank.Power - shot.Power) >= 100)
+            return tank.Power < shot.Power ? Scancode.PageUp : Scancode.PageDown;
+        if (tank.Power != shot.Power)
+            return tank.Power < shot.Power ? Scancode.Up : Scancode.Down;
+        return null;
+    }
+
+    private void NextTurnStart()
+    {
+        while (_steps.MoveNext())
+        {
+            if (_steps.Current.Kind == RoundPointKind.TurnStart)
+                return;
+            Assert.NotEqual(RoundPointKind.End, _steps.Current.Kind);
+        }
+
+        Assert.Fail("The round ended.");
+    }
+
+    /// <summary>
+    /// The colours of the picture whose DAC entry differs from ours, except the rotated entries 30..49 of Stars: those
+    /// must be a rotation of ours (the rotor runs while the picture is taken; the picture fixes no step).
+    /// </summary>
+    public static List<int> DacDifferencesStars(byte[] pixels, byte[] palette, ReadOnlySpan<byte> dac)
+    {
+        var result = new List<int>();
+        foreach (var c in pixels.Select(p => (int)p).Distinct().Order())
+        {
+            if (c is >= 30 and < 50)
+                continue;
+            if (!palette.AsSpan(3 * c, 3).SequenceEqual(PlayfieldSession.Rgb8(dac.Slice(3 * c, 3))))
+                result.Add(c);
+        }
+
+        var ours = PlayfieldSession.Rgb8(dac.Slice(3 * 30, 60));
+        var theirs = palette.AsSpan(3 * 30, 60).ToArray();
+        if (!Enumerable.Range(0, 20).Any(k => Enumerable.Range(0, 60).All(i => theirs[i] == ours[(i + 3 * k) % 60])))
+            result.Add(30);
+        return result;
+    }
+}

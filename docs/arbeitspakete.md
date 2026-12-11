@@ -299,7 +299,7 @@ Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O
 ### Status bilder-s5
 
 - 11.12.2026: geplant (Go Nutzer).
-- 11.12.2026: Teil 1 begonnen (Claude Code, geplanter Lauf), Branch `paket/bilder-s5`.
+- 11.12.2026: Teil 1 begonnen (Claude Code, geplanter Lauf), Branch `paket/bilder-s5`. C6 `s5_53`–`s5_59` pixelgleich, `s5_60` (Video) offen; C7 offen.
 
 ### Status tws-abgleich
 
