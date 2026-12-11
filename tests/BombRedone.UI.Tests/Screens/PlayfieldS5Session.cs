@@ -157,7 +157,14 @@ internal sealed class S5Session
     /// Plays the turn of <paramref name="shot"/> that ends the round and the round loop up to its end; returns the points
     /// of the loop after the shot (deaths, lightning).
     /// </summary>
-    public List<RoundPointKind> FireToEnd(S4Shot shot, Action<ShotFrame>? frame = null)
+    public List<RoundPointKind> FireToEnd(S4Shot shot, Action<ShotFrame>? frame = null) =>
+        [.. FireUntil(shot, p => p.Kind is RoundPointKind.End or RoundPointKind.TurnStart, frame).Select(p => p.Kind)];
+
+    /// <summary>
+    /// Plays the turn of <paramref name="shot"/> and the round loop after it up to the first point for which
+    /// <paramref name="stop"/> holds (included); returns the points after the shot.
+    /// </summary>
+    public List<RoundPoint> FireUntil(S4Shot shot, Func<RoundPoint, bool> stop, Action<ShotFrame>? frame = null)
     {
         Aim(shot);
         _input[Scancode.Space] = true;
@@ -171,17 +178,37 @@ internal sealed class S5Session
         _turn = null;
         _play.NextTurn = new TurnOutcome();
         _frame = frame;
-        var points = new List<RoundPointKind>();
+        var points = new List<RoundPoint>();
         while (_steps.MoveNext())
         {
-            points.Add(_steps.Current.Kind);
-            if (_steps.Current.Kind is RoundPointKind.End or RoundPointKind.TurnStart)
+            points.Add(_steps.Current);
+            if (stop(_steps.Current))
                 break;
         }
 
         _frame = null;
         return points;
     }
+
+    /// <summary>
+    /// After <see cref="FireUntil"/> stopped inside the round loop: the rest of the loop up to the next turn start or the
+    /// end of the round (included).
+    /// </summary>
+    public List<RoundPoint> Continue()
+    {
+        var points = new List<RoundPoint>();
+        while (_steps.MoveNext())
+        {
+            points.Add(_steps.Current);
+            if (_steps.Current.Kind is RoundPointKind.End or RoundPointKind.TurnStart)
+                break;
+        }
+
+        return points;
+    }
+
+    /// <summary>The whole screen now without refreshing the turn view (inside the round loop, e.g. at a death).</summary>
+    public byte[] ScreenNow() => Screen.Screen.Pixels.ToArray();
 
     /// <summary>The turn of <paramref name="shot"/> without the key that fires (weapon, direction, angle, power by keys).</summary>
     public void Aim(S4Shot shot)
@@ -273,6 +300,27 @@ internal sealed class S5Session
         var ours = PlayfieldSession.Rgb8(dac.Slice(3 * 30, 60));
         var theirs = palette.AsSpan(3 * 30, 60).ToArray();
         if (!Enumerable.Range(0, 20).Any(k => Enumerable.Range(0, 60).All(i => theirs[i] == ours[(i + 3 * k) % 60])))
+            result.Add(30);
+        return result;
+    }
+
+    /// <summary>
+    /// The colours of the picture whose DAC entry differs from ours, except the rotated entries 30..59 of a gradient
+    /// background (U431:000C): those must be a window of the buffer the round starts the rotation with
+    /// (<see cref="PlayfieldBackgroundPictureTests.Window"/>; the picture fixes no step of the rotor).
+    /// </summary>
+    public static List<int> DacDifferencesGradient(byte[] pixels, byte[] palette, ReadOnlySpan<byte> dac, byte[] buffer)
+    {
+        var result = new List<int>();
+        foreach (var c in pixels.Select(p => (int)p).Distinct().Order())
+        {
+            if (c is >= 30 and < 60)
+                continue;
+            if (!palette.AsSpan(3 * c, 3).SequenceEqual(PlayfieldSession.Rgb8(dac.Slice(3 * c, 3))))
+                result.Add(c);
+        }
+
+        if (PlayfieldBackgroundPictureTests.Window(buffer, PlayfieldBackgroundPictureTests.Entries(palette)) < 0)
             result.Add(30);
         return result;
     }

@@ -49,8 +49,32 @@ Partie A, Runde 2, zwei Menschen. Satz 1 = „Player 2“ (links, grün), Satz 2
   Repulser aus Runde 1. Schild 601..807 gibt 180 Pixel, 401..599 rund 860; eine Suche über Repulser 1..400 (Schild 700) fand
   höchstens 28 Pixel Abstand, keinen Gleichstand. Kein Befund am Remake belegt; Restlücke.
 
-## 3. Offen (folgende Teile)
+## 3. C7 Erdrutsch (`s5_102`–`s5_112`), Teil 1
+
+Partie B, Runde 1, zehn Menschen (KEYBOARD, `s5_103`), Optionen `standard.CFG` mit Crumble 100 % (`s5_102`; Tanks Fall YES ist
+Voreinstellung). Test `PlayfieldLandslideS5SessionTests`.
+
+- **Sätze:** Reihenfolge aus den Farben DAC 20..29 von `s5_104` (19 + n = 63 div Teiler des Spielers, `Playfield.ColorDivisors`):
+  Player 4, 5, 10, 9, 3, 8, 7, 2, 1, 6. Neue Partie: kein Schummeln, Startzähler 0, Waffe je Satz Standard Incinerator
+  (`RoundGame.InitializeRecords`; im Bild rot = Feld 2, Lead Ball und Hand Grenade weiß).
+- **Startwert:** Hintergrund mit Farbverlauf (RND → `Random(9)` = 2): die neun Stützwerte aus DAC 30..59 geben über
+  `SeedSearch.GradientSeeds` die unteren 22 Bit von `RandSeed` vor U431:000C; einen Schritt zurück und mit Randhöhe (x = 11) und
+  ganzem Feld gefiltert bleibt genau **`518A395D`** vor `O8:0984`. Wind 35 ←, Player 4 beginnt, Winkel 75 und Kraft 200 wie im Bild.
+- **Züge:** Player 4 zielt 88° → 100 (`s5_105`) und schießt unter sich (Video `s5_106`, Tod); Player 5 ebenso (`s5_107`, Video
+  `s5_108`: der Hang rutscht, Player 5 und Player 10 sterben, Player 9 fällt auf Men 92); `s5_109` ist der Zugbeginn von Player 9;
+  Player 9 zielt 10° → 920 (`s5_110`, höchste Kraft = 10 × Men). **`s5_104`–`s5_110` pixelgleich** (ganzer Bildschirm, DAC;
+  DAC 30..59 als Fenster des Rotorpuffers).
+- **`s5_112`:** Das Bild entstand mit dem Ende des Videos `s5_111` **mitten in der Todesschleife**: Nach dem Schuss rutscht das
+  Plateau, Player 3, Player 8 und Player 7 (Sätze 5, 6, 7) sterben in Satzreihenfolge, jeweils mit Namen in der Kopfzeile
+  (`O4:4BB8`). Das Bild ist **pixelgleich** zum Bildschirm nach dem Tod von Player 7 (Kopfzeile „Player 7“, Men 92 aus dem Zug
+  von Player 9). Player 9 (Satz 4, unten am Boden) stirbt im Remake erst im zweiten Durchgang der Schleife, nach dem Video; das
+  Video belegt das nicht mehr. Kein Befund am Remake.
+- **`s5_102`, `s5_103`:** nur Belege für Optionen und Spielerauswahl (Mauszeiger im Bild), nicht verglichen; die Bildschirme
+  selbst prüfen `OptionsScreenOriginalTests` und `PlayerSelectScreenOriginalTests`.
+- **Videos `s5_106`, `s5_108`, `s5_111`:** noch nicht als Test (ZMBV-Leser, siehe unten).
+
+## 4. Offen (folgende Teile)
 
 - `s5_60` als Test: braucht einen ZMBV-Leser für die Tests (die CI hat kein `ffmpeg`, Bilder nur lokal); mit ihm auch die Videos
   von C7, C8 (CRI, Sonic) und D12.
-- C7 Erdrutsch (`s5_102`–`s5_112`, Partie B, zehn Panzer, Crumble 100 %), C8–C10, D11, D12.
+- C8–C10, D11, D12.
