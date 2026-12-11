@@ -312,6 +312,7 @@ Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O
 ### Status p3-runde-4b
 
 - 11.12.2026: geplant (P3-Lauf zum Rundenende).
+- 11.12.2026: Teil 1 begonnen (Claude Code, geplanter Lauf), Branch `paket/p3-runde-4b`, PR (Draft).
 
 ### Status speichern
 
