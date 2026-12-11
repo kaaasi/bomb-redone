@@ -76,7 +76,7 @@ Alle Stellen: Bedingung Effect (Flugton: Effect und Flying). Frequenzen ohne Ein
 | Zug: Richtung | `O7:0DDF–0E15` | 1750, 2000, 1500, 1250 je `Delay(5)`, `NoSound` | 45, 49 |
 
 `[APPROX]` Die Formeln der Todesbilder 0, 2 und des Lasers sind aus den Argumentrechnungen vor dem Aufruf gelesen, nicht im
-Einzelnen geprüft; belegt ist die Folge je Fall (Länge und SHA-256 der Probe). Teil 2 vergleicht dagegen.
+Einzelnen geprüft; belegt ist die Folge je Fall (Länge und SHA-256 der Probe). Teil 2 vergleicht dagegen (§5).
 
 ## 4. Folgen der Probe (Stand 11.12.2026)
 
@@ -90,9 +90,27 @@ dem Feld“, MIRV (auch mit Flugton), Laser (Panzer, Gelände, Schild, Elastic),
 - Dirt 13..16 und Lead Ball ohne Treffer klingen nur beim Abschuss (29 Befehle); Lead Ball hat kein Einschlaggeräusch.
 - Nach dem Schuss ruft O4 immer `NoSound` (`O4:1303`, `O4:136E`), auch ohne Ton.
 
-## 5. Offen (Teile 2–5 der Spur)
+## 5. Befehlsfolgen in Core (Teil 2)
 
-- Teil 2: Befehlsfolgen in Core (`Core/Sound/*`), bitgleich zu `folgen.tsv` samt `RandSeed`; Effect/Flying an und aus.
+`Core/Sound`: `SoundCommand` (`Sound`/`NoSound`/`Delay`), `ISoundOutput`, `SoundRecorder`, `SpeedOptions` (TS, FS, ES, LS; Voreinstellung
+der Beispielkonfiguration 8, 5, 8, 5). `ShotSettings` und `RoundSettings` haben `Output`, `FlySound` und `Speeds`; der Zug gibt seine
+Töne wie bisher als `TurnWait` aus. Alle 51 Fälle von `folgen.tsv` sind bitgleich (Länge, SHA-256, `RandSeed`;
+`tests/BombRedone.Core.Tests/Sound/SoundProbeTests.cs`, Daten aus `ton.py csharp`). Belege, die dabei dazukamen:
+
+- **MIRV:** `O4:13DB–13EB` setzt ES für die Dauer des MIRV auf ES div 5 und `O4:3419` zurück; die Explosionen der Teile warten
+  kürzer (`Delay(1)` bei ES 8).
+- **Laser:** das Aufladen spielt schon in der Rampenrechnung `O4:35E4–372A` je Stufe `50·i`, dann je Schritt `SetRGB`,
+  `Delay(LS div k)`, Ton; im letzten Lauf Ton vor `Delay(LS div 2)`. Funken am Panzer je `Delay(LS)` (`O4:3F46`), je Strahlschritt
+  `Delay(LS)` (`O4:40C9`) vor dem Ton `Random(12·E) + 100`.
+- **Todesbilder:** Flugton der Splitter `5·(y_Satz − y) + 1500` (`O5:043A`, `O5:20FB`); Teilchen und Funken je `Sound`, sofort
+  `NoSound`; Bild 6 wartet je Schritt ES oder 0 (`Random(2)`).
+- **Rundenschleife:** `NoSound` nach dem Schussprotokoll (`O4:4B52`) und nach jedem Durchgang der Todesschleife (`O4:4D67`); Fallen
+  je Zeile `Delay(FS)` (`O7:030C`).
+- Fall 28 der Probe („MIRV oben aus dem Feld“) läuft mit Detonation 2 (keine Explosion): mit Explosion zeichnet der MIRV alle Panzer
+  neu, auch den Schützen bei y = −4980 außerhalb des Bildschirmspeichers.
+
+## 6. Offen (Teile 3–5 der Spur)
+
 - Teil 3–5: Synthese (`Audio`), Desktop und „Sound Options“, Auswerter `ton_wav.py`.
 - `[APPROX]` Dauer: `Delay` ist im Original kein festes Millisekundenmaß (`DelayCnt` `DS:EC44` sättigt, `re-grundlagen.md` §5);
   die Rechen- und Zeichenzeit zwischen zwei `Sound` (Flugton, Ringe) ist im Remake nicht belegt.

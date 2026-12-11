@@ -77,9 +77,10 @@ public static class Lightning
                 Pixels.Copy(background, screen, x + 1, y);
                 Pixels.Copy(background, screen, x - 1, y);
                 if (settings.Sound)
-                    random.Next(600);
+                    settings.Tone.Sound(random.Next(600) + 600);  // O6:181F
             }
 
+            settings.Tone.NoSound();  // O6:183A
             current = 1 - current;
         }
 
@@ -90,6 +91,6 @@ public static class Lightning
         if (settings.Crumble > 0)
             AfterShot.Crumble(field, settings.Crumble, random, settings.Frame);
         if (settings.FallDown)
-            AfterShot.Fall(field, random, settings.Frame);
+            AfterShot.Fall(field, random, settings.Frame, settings.Output, settings.Speed.Fall);
     }
 }

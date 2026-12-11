@@ -122,11 +122,13 @@ public sealed class RoundPlay
             Fire(player.Tank, outcome);
 
             // [ORIGINAL] O4:49CB–4A0A: all tanks U431:07BA, Crumble > 0 → O7:03C1, Fall down → O7:0020.
-            AfterShot.Run(_field, _settings.Crumble, _settings.FallDown, _random, _settings.Frame);
+            AfterShot.Run(_field, _settings.Crumble, _settings.FallDown, _random, _settings.Frame, _settings.Output,
+                _settings.Speed.Fall);
             yield return new RoundPoint(RoundPointKind.AfterShot, count);
 
             WriteLog(player.Tank);
             WeaponBar.SetColors(_field.Palette, player);  // O4:4B4F: O4:0000 (weapon bar colours)
+            _settings.Tone.NoSound();  // O4:4B52
 
             foreach (var point in DeathLoop(count))
                 yield return point;
@@ -219,9 +221,11 @@ public sealed class RoundPlay
                 _field.RedrawFrame();
                 AfterShot.Crumble(_field, _settings.Crumble, _random, _settings.Frame);
                 if (_settings.FallDown)
-                    AfterShot.Fall(_field, _random, _settings.Frame);
+                    AfterShot.Fall(_field, _random, _settings.Frame, _settings.Output, _settings.Speed.Fall);
                 yield return new RoundPoint(RoundPointKind.Death, count, tank.Number, choice);
             }
+
+            _settings.Tone.NoSound();  // O4:4D67, after every pass over the records
 
             if (!again && Pass > 10)
             {

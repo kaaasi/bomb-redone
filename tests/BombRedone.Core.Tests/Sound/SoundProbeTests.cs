@@ -1,8 +1,14 @@
+using System.Globalization;
 using System.Reflection;
 using BombRedone.Core.Numerics;
 using BombRedone.Core.Playfield;
+using BombRedone.Core.Round;
+using BombRedone.Core.Setup;
 using BombRedone.Core.Shot;
 using BombRedone.Core.Sound;
+using BombRedone.Core.Tests.Round;
+using BombRedone.Core.Tests.Turn;
+using BombRedone.Core.Turn;
 
 namespace BombRedone.Core.Tests.Sound;
 
@@ -46,6 +52,86 @@ public sealed class SoundProbeTests
         Assert.Equal(c.RandSeed, random.Seed.ToString("X8"));
     }
 
+    public static TheoryData<SoundCase> RoundCases
+    {
+        get
+        {
+            var data = new TheoryData<SoundCase>();
+            foreach (var c in SoundProbeData.All.Where(c => c.Kind == "runde"))
+                data.Add(c);
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(RoundCases))]
+    public void Round_plays_the_commands_of_the_original(SoundCase c)
+    {
+        var recorder = new SoundRecorder();
+        var random = PlayRound(RoundProbeData.Cases[c.Index], c.Sound, recorder);
+
+        AssertSequence(c, recorder);
+        Assert.Equal(c.RandSeed, random.Seed.ToString("X8"));
+    }
+
+    public static TheoryData<SoundCase> TurnCases
+    {
+        get
+        {
+            var data = new TheoryData<SoundCase>();
+            foreach (var c in SoundProbeData.All.Where(c => c.Kind == "zug"))
+                data.Add(c);
+            return data;
+        }
+    }
+
+    /// <summary>The turn yields Crt.Sound / NoSound / Delay itself (<see cref="TurnWait"/>); they are the commands of O7:040C.</summary>
+    [Theory]
+    [MemberData(nameof(TurnCases))]
+    public void Turn_plays_the_commands_of_the_original(SoundCase c)
+    {
+        var t = TurnProbeData.All[c.Index];
+        var random = new TurboPascalRandom(Convert.ToUInt32(t.Seed, 16));
+        var field = Core.Playfield.Playfield.Build(
+            new PlayfieldOptions(t.Players, t.Wall, t.Background, 0xFFFF, t.WindOption, false), random);
+        Wind.Choose(t.WindOption, random);
+        StartPlayer.Choose(new int[t.Players], Enumerable.Repeat(true, t.Players).ToArray(), random);
+        var players = field.Tanks.Select(x => new TurnPlayer(x)).ToList();
+        foreach (var p in players)
+            p.SetDefaultStocks();
+        foreach (var set in t.Sets == "-" ? [] : t.Sets.Split(' '))
+            TurnHarness.Apply(players, t.Shooter, set);
+        var control = (PlayerControl)t.Control;
+        var input = new TurnInput { MousePresent = control == PlayerControl.Mouse, MouseX = 160, MouseY = 100 };
+        var session = new TurnSession(field, players, input, new TurnSettings(Sound: c.Sound));
+        var steps = t.Steps.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var applyStep = typeof(TurnHarness).GetMethod("ApplyStep", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var recorder = new SoundRecorder();
+        var used = 0;
+        session.Begin(t.Shooter);
+        foreach (var w in session.Play(t.Shooter, control))
+        {
+            switch (w.Kind)
+            {
+                case TurnWaitKind.Sound:
+                    recorder.Play(SoundCommand.Sound(w.Value));
+                    break;
+                case TurnWaitKind.NoSound:
+                    recorder.Play(SoundCommand.NoSound);
+                    break;
+                case TurnWaitKind.Delay:
+                    recorder.Play(SoundCommand.Delay(w.Value));
+                    break;
+                case TurnWaitKind.Poll when used < steps.Length:
+                    applyStep.Invoke(null, [input, steps[used++]]);
+                    break;
+            }
+        }
+
+        AssertSequence(c, recorder);
+        Assert.Equal(c.RandSeed, random.Seed.ToString("X8"));
+    }
+
     [Fact]
     public void Every_case_of_the_probe_is_listed()
     {
@@ -79,6 +165,76 @@ public sealed class SoundProbeTests
             SetInternal(shooter, nameof(shooter.Y), y);  // ton.py writes +11h at the weapon entry
         var settings = new ShotSettings(10, wind.Value, Sound: sound, Crumble: 75, Output: output, FlySound: fly);
         WeaponShot.Fire(field, shooter, settings, random, (MirvPattern)s.Pattern, (MirvDetonation)s.Detonation);
+        return random;
+    }
+
+    /// <summary>
+    /// A round of tod.py like RoundProbeTests.Run (same input, the turn results of the script), with the sound option of the
+    /// case and the output; returns the generator at the end (the probe's RandSeed at its last measuring point).
+    /// </summary>
+    internal static TurboPascalRandom PlayRound(RoundProbeTests.RoundCase c, bool sound, ISoundOutput output)
+    {
+        var random = new TurboPascalRandom(Convert.ToUInt32(c.Seed, 16));
+        var field = Core.Playfield.Playfield.Build(
+            new PlayfieldOptions(c.Players, c.Wall, c.Background, 0xFFFF, c.WindOption, c.Invisible), random);
+        var wind = Wind.Choose(c.WindOption, random);
+        var start = StartPlayer.Choose(new int[c.Players], Enumerable.Repeat(true, c.Players).ToArray(), random);
+        var players = field.Tanks.Select(t => new TurnPlayer(t)).ToList();
+        foreach (var p in players)
+            p.SetDefaultStocks();
+        foreach (var set in (c.Sets ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var name = set[(set.IndexOf(':', StringComparison.Ordinal) + 1)..set.IndexOf('=', StringComparison.Ordinal)];
+            var who = set.Contains(':', StringComparison.Ordinal)
+                ? int.Parse(set[..set.IndexOf(':', StringComparison.Ordinal)], CultureInfo.InvariantCulture)
+                : start.Player;
+            var value = int.Parse(set[(set.IndexOf('=', StringComparison.Ordinal) + 1)..], CultureInfo.InvariantCulture);
+            var tank = players[who - 1].Tank;
+            if (name == "team")
+                tank.Team = value;
+            else if (name is "x" or "y")
+                SetInternal(tank, name == "x" ? nameof(tank.X) : nameof(tank.Y), value);
+            else
+                TurnHarness.Apply(players, start.Player, set);
+        }
+
+        var settings = new RoundSettings(c.SubSteps, wind.Value, c.Crumble ?? 75, !c.NoFall, sound, c.Trail, Output: output);
+        var session = new TurnSession(field, players, new TurnInput(), new TurnSettings(Sound: sound));
+        var round = new RoundPlay(field, players, session, settings, random, start);
+        if (c.Pass is { } pass)
+            round.Pass = pass;
+        var turns = new Queue<string>(c.Turns.Split(';', StringSplitOptions.RemoveEmptyEntries));
+        var seeds = new Queue<uint>((c.DeathSeeds ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => Convert.ToUInt32(s, 16)));
+
+        TurnOutcome? Turn(TurnPlayer player)
+        {
+            if (turns.Count == 0)
+                return null;
+            var v = turns.Dequeue().Split(',').Select(s => int.Parse(s, CultureInfo.InvariantCulture)).ToArray();
+            var t = player.Tank;
+            t.Aim(v[0], v[1]);
+            t.Weapon = v.Length > 2 ? v[2] : 0;
+            t.Guidance = v.Length > 4 ? v[3] : 0;
+            if (t.Guidance != 0)
+            {
+                t.GuidanceTarget = v[4];
+                if ((t.Guidance & 1) != 0)
+                    t.Herbs = Math.Max(1, t.Herbs);
+                if ((t.Guidance & 2) != 0)
+                    t.Vicks = Math.Max(1, t.Vicks);
+            }
+
+            t.Stock[t.Weapon] = Math.Max(t.Weapon == TurnPlayer.Laser ? t.Power : 1, t.Stock[t.Weapon]);
+            return v.Length > 6 ? new TurnOutcome((MirvPattern)v[5], (MirvDetonation)v[6]) : new TurnOutcome();
+        }
+
+        foreach (var point in round.Play(Turn))
+        {
+            if (point.Kind == RoundPointKind.DeathStart && seeds.Count > 0)
+                random.SetSeed(seeds.Dequeue());
+        }
+
         return random;
     }
 
