@@ -309,6 +309,8 @@ Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O
 - 11.12.2026: Teil 4 fertig (Fortsetzung 2): Befund Mass Kill behoben (roter Test 2caa710); `s5_51`, `s5_52`, `s5_61`, `s5_113`–`s5_118`
   pixelgleich (Partie B Runden 1 und 2 bis zum Ende), Zielwahlleisten D11; Blitz nicht nachstellbar. Offen: Desktop-Tasten für
   Mass Kill, `s5_60`-Restlücke, Kopfzeilenpixel `s5_80`.
+- 11.12.2026: Fortsetzung 3: Rebase auf `main` nach #273; `s5_80` = B (R4-B3) umgesetzt, `s5_80` pixelgleich (gemeinsamer
+  Bildschirmspeicher); Mass-Kill-Tasten in `DesktopGame`. Spur fertig – Review; offen nur die Restlücke `s5_60`.
 - 11.12.2026: Teil 3 begonnen (Fortsetzung 1): C9/C10 `s5_71`–`s5_80` pixelgleich (bis auf 1 Kopfzeilenpixel in `s5_80`, offener Befund),
   MIRV-Dialog `s5_81`–`s5_89`; Befund DAC bei offenem Fenster behoben. Offen: `s5_119`–`s5_124`.
 

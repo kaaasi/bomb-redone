@@ -133,9 +133,13 @@ Test `PlayfieldLaserMirvS5SessionTests`; Partie A, Runde 3 nach den Schüssen vo
   Kopfzeile schwarz. Core (`MirvShot`, gleicher Zweig) schreibt das Kreuz um (228, 3) in seinen Puffer – mit einer Markierung in den
   Zeilen 0..27 nachgewiesen: genau (228, 2), (227..229, 3), (228, 4) werden 0; im Original weichen davon nur (227, 3) ab, die übrigen
   sind dort ohnehin schwarz. Das UI übernimmt aber aus Core nur das Feld (`PlayfieldScreen.RefreshField`), die Kopfzeile zeichnet es
-  selbst. **Offener Befund, Entscheidung Leitstelle/Nutzer** (Regel 2.10, mehrere Wege): (A) Core meldet Schreibzugriffe außerhalb des
-  Felds (Punkte), das UI übernimmt sie in die Kopfzeile – genau, kleine Schnittstelle; (B) Kopfzeile in Core's Puffer zeichnen – genau,
-  großer Umbau; (C) als `[APPROX]` lassen. Empfehlung A. Im Test als dokumentierte Abweichung festgehalten.
+  selbst. Optionen waren (A) Core meldet Schreibzugriffe außerhalb des Felds, (B) Kopfzeile in Core's Puffer zeichnen, (C) `[APPROX]`.
+  **Entscheidung Nutzer B (R4-B3), umgesetzt (Fortsetzung 3):** `PlayfieldScreen` zeichnet Kopfzeile, Waffenleiste, Wandbeschriftung
+  und Fenster in `Playfield.Screen` (ein gemeinsamer Bildschirmspeicher wie A000h; der Hintergrundpuffer bleibt ohne BGI-Texte),
+  `RefreshField` übernimmt nur noch den DAC. **`s5_80` pixelgleich** (roter Test 3ba1d61). Folgen: Pixel, die Core bei offenem
+  Fenster schreibt, erscheinen über dem Fenster (wie auf der VGA; `PlayfieldWindowDacS5Tests`); die Sichtlinien der Computer
+  (`PlayfieldComputerSicht`) werden vor jedem Weiterlaufen von Core vollständig zurückgeschrieben (Runde mit Riflemen endet wie
+  Core allein, `PlayfieldRoundScreenTests`).
 - **`s5_81`–`s5_90`:** Vor `s5_81` liegen nicht aufgenommene Schüsse (README: `bomb_088`–`094`, darunter zwei CRI 8/D statt MIRV);
   das Feld ist nicht nachstellbar. Verglichen wird nur der Dialog: Kasten 100..220 × 65..135 und DAC 130..134 von `s5_81` (Vertical),
   `s5_83` (+ 4 Way), `s5_85` (X 4 Way), `s5_87` (Simultaneous), `s5_89` (None) gleich. Die Einschläge `s5_82`, `s5_84`, `s5_86`,
@@ -163,8 +167,9 @@ Test `PlayfieldLaserMirvS5SessionTests`; Partie A, Runde 3 nach den Schüssen vo
   2caa710), Fix: `RoundPlay.MassKill`, `PlayfieldMassKillQuery`, `PlayfieldTurnView.ShowMassKill`/`CloseMassKill`, Abfrage in
   `PlayfieldRoundScreen` (Scancodes `Ctrl`, `RightCtrl`, `M`, `Y`, `N` in `Scancode`). `[APPROX]`: nur während eines Zugs (zwischen
   zwei Zügen hat Core die Schleife schon durchgerechnet), nicht in Menüs und Einkauf; ausgelöst beim Drücken statt über die
-  gelöschte Tabellenstelle. **Offen (Desktop, nicht Datei dieser Spur):** `DesktopGame` meldet M, Y, N und die rechte Strg noch nicht
-  als gehaltene Tasten.
+  gelöschte Tabellenstelle. **Desktop** (Fortsetzung 3, nach Merge von #273): `DesktopGame` meldet linke und rechte Strg, M, Y und
+  N als gehaltene Tasten; wie die übrigen Buchstaben nach Tastencode (deutsche Belegung: Y ist die mit Y beschriftete Taste, im
+  Original Scancode 15h = beschriftet Z).
 - **`s5_51`** (Abfrage über dem Zug von Player 2 nach den Schüssen von C8) **pixelgleich** samt DAC; mit Y und einem Schuss endet die
   Runde ohne Tod, **`s5_52`** (Status nach Spiel 1: 0 Wins, Score 0) **pixelgleich** bis auf den Mauszeiger.
 - **`s5_61`:** Runde 2 von Partie A (C6) bis zum Ende: die Nuke tötet Player 1 (−1000), Player 2 gewinnt (+2000, 1 Win);
@@ -194,5 +199,3 @@ Test `PlayfieldLaserMirvS5SessionTests`; Partie A, Runde 3 nach den Schüssen vo
 ## 7. Offen
 
 - `s5_60`: Feld nach dem Todesbild (Crumble/Fallen, 180 Pixel) – Restlücke, siehe Abschnitt 2.
-- `s5_80`: Kopfzeilenpixel des MIRV – Ursache belegt, Entscheidung A/B/C offen (Abschnitt 5).
-- Desktop: Tasten M, Y, N und rechte Strg für Mass Kill (Abschnitt 6).
