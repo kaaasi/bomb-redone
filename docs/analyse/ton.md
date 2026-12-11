@@ -109,8 +109,18 @@ Töne wie bisher als `TurnWait` aus. Alle 51 Fälle von `folgen.tsv` sind bitgle
 - Fall 28 der Probe („MIRV oben aus dem Feld“) läuft mit Detonation 2 (keine Explosion): mit Explosion zeichnet der MIRV alle Panzer
   neu, auch den Schützen bei y = −4980 außerhalb des Bildschirmspeichers.
 
-## 6. Offen (Teile 3–5 der Spur)
+## 6. Synthese (Teil 3)
 
-- Teil 3–5: Synthese (`Audio`), Desktop und „Sound Options“, Auswerter `ton_wav.py`.
+`BombRedone.Audio.SpeakerSynth` (Projektreferenz `Audio → Core`; `Core` kennt `Audio` nicht) setzt die Befehle in PCM um (16 Bit,
+mono, Abtastrate frei, Voreinstellung 44.100 Hz): `[ORIGINAL]` `Crt.Sound` `11F8:02C7` teilt `1234DDh div Hz` und ändert für
+Hz ≤ 18 nichts (`cmp dx,bx` mit DX = 12h), `NoSound` schaltet aus. `[APPROX]` ideale Rechteckwelle (⌈Teiler/2⌉ Takte hoch,
+⌊Teiler/2⌋ tief), Zeit vergeht nur mit `Delay` (Bruchteile eines Samples werden mitgezählt), neuer Teiler sofort mit fortlaufender
+Phase. Der frühere Platzhalter `Tone` (Frequenz und Dauer) entfällt. Tests: `tests/BombRedone.Audio.Tests/SpeakerSynthTests.cs`
+(feste Folgen, erwartete Samples von Hand gerechnet).
+
+## 7. Offen (Teile 4–5 der Spur)
+
+- Teil 4: Weitergabe an den Desktop, Ausgabe (MonoGame) und Menü „Sound Options“ (B2a).
+- Teil 5: Auswerter `ton_wav.py` (synthetisch getestet).
 - `[APPROX]` Dauer: `Delay` ist im Original kein festes Millisekundenmaß (`DelayCnt` `DS:EC44` sättigt, `re-grundlagen.md` §5);
   die Rechen- und Zeichenzeit zwischen zwei `Sound` (Flugton, Ringe) ist im Remake nicht belegt.

@@ -157,6 +157,7 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 - 11.12.2026: geplant.
 - 11.12.2026: begonnen (Claude Code, geplanter Lauf), Branch `paket/ton`, Base `121f089`, PR #299.
 - 11.12.2026: Teil 1 (Probe, Verzeichnis: 108 Tonstellen) und Teil 2 (Befehlsfolgen in Core, 51 Fälle bitgleich) fertig.
+- 11.12.2026: Teil 3 (Synthese `SpeakerSynth` in `Audio`, `Tone` ersetzt) fertig.
 
 ### Status abgleich-s7
 
