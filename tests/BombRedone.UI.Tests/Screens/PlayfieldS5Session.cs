@@ -137,17 +137,7 @@ internal sealed class S5Session
     /// <summary>Plays the turn of <paramref name="shot"/> and the rest of the round loop up to the next turn start.</summary>
     public void Fire(S4Shot shot, Action<ShotFrame>? frame = null)
     {
-        Aim(shot);
-        _input[Scancode.Space] = true;
-        while (_turn!.MoveNext())
-        {
-            Assert.False(IsInputPoll(), "The turn did not fire.");
-            _input.ReleaseAll();
-        }
-
-        _turn.Dispose();
-        _turn = null;
-        _play.NextTurn = new TurnOutcome();
+        Shoot(shot);
         _frame = frame;
         NextTurnStart();
         _frame = null;
@@ -166,17 +156,7 @@ internal sealed class S5Session
     /// </summary>
     public List<RoundPoint> FireUntil(S4Shot shot, Func<RoundPoint, bool> stop, Action<ShotFrame>? frame = null)
     {
-        Aim(shot);
-        _input[Scancode.Space] = true;
-        while (_turn!.MoveNext())
-        {
-            Assert.False(IsInputPoll(), "The turn did not fire.");
-            _input.ReleaseAll();
-        }
-
-        _turn.Dispose();
-        _turn = null;
-        _play.NextTurn = new TurnOutcome();
+        Shoot(shot);
         _frame = frame;
         var points = new List<RoundPoint>();
         while (_steps.MoveNext())
@@ -209,6 +189,65 @@ internal sealed class S5Session
 
     /// <summary>The whole screen now without refreshing the turn view (inside the round loop, e.g. at a death).</summary>
     public byte[] ScreenNow() => Screen.Screen.Pixels.ToArray();
+
+    /// <summary>
+    /// Pattern and detonation for the next MIRV shot (MIRV dialog O4:13D4 with ↓ and Enter on both pages); the callback
+    /// sees each page (1, 2) with the chosen line marked, before Enter.
+    /// </summary>
+    public (int Pattern, int Detonation, Action<int>? Page)? NextMirv { get; set; }
+
+    /// <summary>Aims, fires with Space, ends the turn and, for the MIRV, runs its dialog (as PlayfieldTurnDriver).</summary>
+    private void Shoot(S4Shot shot)
+    {
+        Aim(shot);
+        _input[Scancode.Space] = true;
+        while (_turn!.MoveNext())
+        {
+            Assert.False(IsInputPoll(), "The turn did not fire.");
+            _input.ReleaseAll();
+        }
+
+        _turn.Dispose();
+        _turn = null;
+        _play.NextTurn = new TurnOutcome();
+        if (shot.Weapon != TurnPlayer.Mirv)
+            return;
+
+        var (pattern, detonation, page) = NextMirv ?? throw new InvalidOperationException("MIRV without a choice.");
+        NextMirv = null;
+        using var dialog = _session.MirvSetup(shot.Record, PlayerControl.Keyboard).GetEnumerator();
+        MirvPage(dialog, TurnPollSite.MirvKey1, pattern, 1, page);
+        MirvPage(dialog, TurnPollSite.MirvKey2, detonation, 2, page);
+        Assert.False(dialog.MoveNext());
+        Assert.Equal((pattern, detonation), _session.MirvChoice);
+        _play.NextTurn = new TurnOutcome((MirvPattern)pattern, (MirvDetonation)detonation);
+    }
+
+    private void MirvPage(IEnumerator<TurnWait> dialog, TurnPollSite site, int line, int number, Action<int>? page)
+    {
+        void ToPoll()
+        {
+            Assert.True(dialog.MoveNext());
+            while (!(dialog.Current.Kind == TurnWaitKind.Poll && dialog.Current.Site == site))
+            {
+                _input.ReleaseAll();
+                Assert.True(dialog.MoveNext());
+            }
+
+            _input.ReleaseAll();
+        }
+
+        ToPoll();
+        for (var i = 0; i < line; i++)
+        {
+            _input[Scancode.Down] = true;
+            ToPoll();
+        }
+
+        ToPoll();
+        page?.Invoke(number);
+        _input[Scancode.Enter] = true;
+    }
 
     /// <summary>The turn of <paramref name="shot"/> without the key that fires (weapon, direction, angle, power by keys).</summary>
     public void Aim(S4Shot shot)

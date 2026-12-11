@@ -124,6 +124,16 @@ public sealed class PlayfieldScreen : IScreen
         for (var y = FieldTop; y <= FieldBottom; y++)
             Field.Screen.Pixels.AsSpan(y * Surface.OriginalWidth + FieldLeft, FieldRight - FieldLeft + 1)
                 .CopyTo(_screen.Pixels.AsSpan(y * Surface.OriginalWidth + FieldLeft));
+        RefreshDac();
+    }
+
+    /// <summary>
+    /// Takes only the DAC entries Core wrote (not the field pixels): the DAC is one for the whole screen, so what the turn
+    /// writes while a window covers the field shows at once ([ORIGINAL] O4:13D4 marks the MIRV lines in DAC 130..134;
+    /// spur bilder-s5, s5_76/s5_77).
+    /// </summary>
+    public void RefreshDac()
+    {
         var window = _rotation?.Window ?? new Range(0, 0);
         for (var i = 0; i < Surface.PaletteSize; i++)
         {

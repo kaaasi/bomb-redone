@@ -103,8 +103,8 @@ public sealed class PlayfieldWeaponsS5SessionTests
     /// used up the shield of Player 1 in round 2; the rest of Player 2 is unknown (taken as 1000: no shot of round 3
     /// hits a tank, so the pictures do not bound it). Start counters: each player began one round.
     /// </summary>
-    internal static S5Round RoundA3() =>
-        new(0xFE2353D8, [1, 2], [3, 11], [1, 1], -44, 1, [1, 2], Shields: new Dictionary<int, int> { [1] = 0 });
+    internal static S5Round RoundA3(int shieldOfPlayer2 = 797) =>
+        new(0xFE2353D8, [1, 2], [3, 11], [1, 1], -44, 1, [1, 2], Shields: new Dictionary<int, int> { [1] = 0, [2] = shieldOfPlayer2 });
 
     /// <summary>The shots of round 3 up to the Explosive Dirt (all 75° with 200), with the picture after each.</summary>
     internal static readonly (S4Shot Shot, string Picture)[] ShotsA3 =

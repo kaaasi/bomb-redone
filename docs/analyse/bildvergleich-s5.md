@@ -114,7 +114,34 @@ Test `PlayfieldWeaponsS5SessionTests`; `s5_58` (Hand Grenade) gehört zu C6 (Abs
   YOU SURE (Y/N)“ noch die Wirkung nach dem nächsten Schuss, README „Bedienung“). Befund für Teil 4 (D12, `s5_113`–`s5_117` nutzen
   Mass Kill); braucht die Stelle im Original (Disassembly).
 
-## 5. Offen (folgende Teile)
+## 5. C9 Laser, C10 MIRV (`s5_71`–`s5_90`), Teil 3
+
+Test `PlayfieldLaserMirvS5SessionTests`; Partie A, Runde 3 nach den Schüssen von C8. Reihenfolge der Aufnahme nach Uhrzeit: `s5_71`–`s5_73`,
+`s5_76`–`s5_78`, `s5_74`, `s5_75`, `s5_79`, `s5_80`, dann die übrigen.
+
+- **Laser 200** (Player 1, 15° →): `s5_71` pixelgleich; `s5_72` (nur Funke am Rohr) ist ein Bild der Ladefarbfolge, in dem Farbe
+  254 = (63, 45, 0) ist – pixelgleich samt DAC; `s5_73` (Erdkugel rutscht, Zug Player 2) pixelgleich. Laserbestand danach 799.
+- **MIRV-Dialog:** `S5Session.NextMirv` fährt den Dialog `O4:13D4` mit ↓ und Enter. **Befund (behoben):** Solange ein Fenster das
+  Feld deckt, übernahm `PlayfieldTurnView.Refresh` auch den DAC nicht; die Markierung der gewählten Zeile (DAC 130..134 =
+  (63, 22, 22) bzw. (0, 0, 44)) blieb schwarz. Roter Test `PlayfieldWindowDacS5Tests` (synthetisch), Fix: `PlayfieldScreen.RefreshDac`
+  auch bei offenem Fenster. Danach `s5_76`, `s5_77` (Random, Impact) und `s5_78` (Einschlag) pixelgleich samt DAC.
+- **Laser 799** (Rest): Strahl durchs Gelände auf Player 2. **Schild von Player 2** (Rest aus Runden 1 und 2) = **797**: 281
+  Schritte des Strahls am Panzer nehmen je 3, Men 100 → 54 (`s5_75`) lässt 843 − 46 (Test mit 796/797/798). `s5_74` entstand
+  während des Erdrutschs nach dem Strahl: alle Spalten, die der Erdrutsch nicht berührt, gleich dem Remake, Kopfzeile und DAC gleich;
+  `s5_75` pixelgleich.
+- **MIRV Horizontal:** `s5_79` (Auswahl) pixelgleich; `s5_80` bis auf **ein Pixel** gleich: (227, 3) im „i“ von „Direction“ ist im
+  Original schwarz. Vermutlich löscht ein Teilschuss des MIRV über dem Feld (y &lt; 28) das Pixel der Kopfzeile; das Remake zeichnet
+  Schüsse nur ins Feld. **Offener Befund**, Beleg im Disassembly noch zu suchen (Zeichnen der MIRV-Teile, `O4:13D4` ff.); im Test als
+  dokumentierte Abweichung festgehalten.
+- **`s5_81`–`s5_90`:** Vor `s5_81` liegen nicht aufgenommene Schüsse (README: `bomb_088`–`094`, darunter zwei CRI 8/D statt MIRV);
+  das Feld ist nicht nachstellbar. Verglichen wird nur der Dialog: Kasten 100..220 × 65..135 und DAC 130..134 von `s5_81` (Vertical),
+  `s5_83` (+ 4 Way), `s5_85` (X 4 Way), `s5_87` (Simultaneous), `s5_89` (None) gleich. Die Einschläge `s5_82`, `s5_84`, `s5_86`,
+  `s5_88`, `s5_90` sind nicht verglichen (Gelände unbekannt).
+- **Offen in Teil 3:** Laser ohne Schild `s5_119`–`s5_124` (Partie B, Runde nach den Mass-Kill-Runden; braucht Mass Kill bzw. die
+  Vorgeschichte von Partie B).
+
+## 6. Offen (folgende Teile)
 
 - `s5_60`: Feld nach dem Todesbild (Crumble/Fallen, 180 Pixel) – Restlücke, siehe Abschnitt 2.
-- C9, C10 (Teil 3), D11, D12 (Teil 4); Mass Kill fehlt im Remake (Abschnitt 4).
+- C9 `s5_119`–`s5_124` (Teil 3, Abschnitt 5), D11, D12 (Teil 4); Mass Kill fehlt im Remake (Abschnitt 4); Kopfzeilenpixel
+  des MIRV (Abschnitt 5).

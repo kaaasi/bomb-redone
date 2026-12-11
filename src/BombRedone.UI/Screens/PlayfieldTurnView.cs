@@ -42,10 +42,15 @@ public sealed class PlayfieldTurnView : ITurnView
     /// <summary>A window (tank info, MIRV dialog) covers the field.</summary>
     public bool WindowOpen { get; private set; }
 
-    /// <summary>Takes field and DAC from Core unless a window covers the field.</summary>
+    /// <summary>
+    /// Takes field and DAC from Core; while a window covers the field only the DAC (the window keeps its pixels, the DAC
+    /// entries the turn writes – MIRV lines, tank colour – show at once as on the VGA).
+    /// </summary>
     public void Refresh()
     {
-        if (!WindowOpen)
+        if (WindowOpen)
+            _screen.RefreshDac();
+        else
             _screen.RefreshField();
     }
 
