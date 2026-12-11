@@ -153,6 +153,25 @@ public sealed class SaveSession
             Storage.Delete(Name);
     }
 
+    /// <summary>
+    /// The names the load dialog offers. [ORIGINAL] O3:4D97 (SP8): FindFirst/FindNext <c>*.TWS</c>, the names without
+    /// extension sorted (Pascal string compare, O3:4EA1–4F3F), the first one marked; empty: "No Save Files Found".
+    /// </summary>
+    public IReadOnlyList<string> LoadChoices() =>
+        [.. Storage.Names().Select(n => n.ToUpperInvariant()).OrderBy(n => n, StringComparer.Ordinal)];
+
+    /// <summary>
+    /// Loads <paramref name="name"/>: the name becomes the save name (O3:5428, SP9), then the file is read
+    /// (<see cref="SaveImage.Load"/>, which uses <paramref name="random"/> like O3:3FE4).
+    /// </summary>
+    /// <exception cref="Formats.SavedGameException">Header differs: the original shows "Save File is not valid!" and ends.</exception>
+    public SaveImage Load(string name, Numerics.TurboPascalRandom random)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        Name = name.ToUpperInvariant();
+        return SaveImage.Load(Formats.SavedGame.Read(Storage.Read(name)), random);
+    }
+
     /// <summary>A new main menu: name and autosave as at the program start (O2:3DBA–3DD2).</summary>
     public void Reset()
     {

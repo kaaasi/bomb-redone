@@ -67,7 +67,7 @@ public readonly record struct BattleStep(BattleStepKind Kind, int Game, int Reco
 /// round and the team bonus, before the sort of the rating (O3:7970); the rating sets the energy of every record to 100
 /// (O3:5DAC); "Save" in a rating opens the dialog after it (O3:7984, O3:799A); the end of the battle deletes the file of
 /// the save name (O3:7A1E).
-/// [APPROX] A loaded game (DS:4817) is not supported yet.
+/// A loaded game (<see cref="FromSave"/>, <see cref="Resume"/>) enters at the rating of the saved game (SP4).
 /// </remarks>
 public sealed class BattleSequence
 {
@@ -164,6 +164,36 @@ public sealed class BattleSequence
         return Current;
     }
 
+    /// <summary>
+    /// The battle of a loaded saved game: games, Team Play and "Computers Can Buy" from the saved values, records and save
+    /// state from <paramref name="image"/> and <paramref name="saving"/>.
+    /// </summary>
+    public static BattleSequence FromSave(SaveImage image, SaveSession saving, TurboPascalRandom random, IBattleRound? round,
+        ItemCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        ArgumentNullException.ThrowIfNull(saving);
+        return new BattleSequence(image.Records, Math.Max(1, image.Globals.GamesToPlay), image.Globals.TeamPlay, random, round,
+            catalog, image.Globals.ComputersBuy) { Saving = saving, Image = image };
+    }
+
+    /// <summary>
+    /// Start of a loaded battle at game DS:47E2 of <see cref="Image"/>. [ORIGINAL] O3:7847 with DS:4817 ≠ 0 jumps to
+    /// O3:796B (docs/analyse/speichern.md SP4): no shuffle, no round, no team bonus; autosave, rating of the saved game,
+    /// dialog, team rating, shop (not after the last game), wipe, then the next game as usual.
+    /// </summary>
+    public BattleStep Resume()
+    {
+        if (Started)
+            throw new InvalidOperationException("The battle has started.");
+        if (Image is null)
+            throw new InvalidOperationException("A loaded battle needs its save image.");
+        Started = true;
+        Game = Math.Max(1, Image.Globals.Game);
+        Current = Rating();
+        return Current;
+    }
+
     /// <summary>The current screen is done; the sequence runs to the next screen.</summary>
     public BattleStep Continue()
     {
@@ -205,6 +235,12 @@ public sealed class BattleSequence
     {
         WinnerTeam = winnerTeam;
         Records.AddTeamBonus(WinnerTeam);
+        return Rating();
+    }
+
+    /// <summary>[ORIGINAL] O3:796B–7984: autosave, then the rating sorts the records and sets the energy.</summary>
+    private BattleStep Rating()
+    {
         UpdateImage();
         if (Image is not null)
             Saving?.AfterGame(Image);

@@ -135,4 +135,25 @@ public sealed class SaveSessionTests
 
         Assert.All(battle.Records.InOrder, p => Assert.Equal(100, battle.Image.RoundFields(p).Energy));
     }
+
+    [Fact]
+    public void A_loaded_battle_resumes_at_the_rating_without_shuffle_and_round()
+    {
+        var (battle, storage, session) = Battle(teamPlay: false, games: 3);
+        session.Autosave = false;
+        battle.Image!.Globals = battle.Image.Globals with { Game = 2, GamesToPlay = 3 };
+        var bytes = battle.Image.ToBytes();
+        storage.Write("GAME7", bytes);
+        var random = new TurboPascalRandom(99);
+        var loaded = new SaveSession(storage).Load("GAME7", random);
+        var resumed = BattleSequence.FromSave(loaded, session, random, new FixedRound(0, "P1"), ItemCatalog.Original);
+
+        var step = resumed.Resume();
+
+        Assert.Equal(new BattleStep(BattleStepKind.Rating, 2), step);
+        Assert.Equal(99u, random.Seed);
+        Assert.Equal(3, resumed.Games);
+        Assert.Throws<InvalidOperationException>(() => resumed.Resume());
+    }
 }
+

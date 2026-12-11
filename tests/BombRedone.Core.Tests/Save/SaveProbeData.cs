@@ -39,6 +39,15 @@ internal static class SaveProbeData
         (39, "s6-4-teams", 0x12345678, 0xF25CF394, 4, "GAME1"),
     ];
 
+    /// <summary>
+    /// Main menu load, then the battle on with the round test double: RandSeed and record order at the round of the next
+    /// game, SHA-256 of the records 1..N (116 bytes each) there.
+    /// </summary>
+    public static readonly (int Case, string File, uint Seed, uint RoundSeed, string Order, string RecordsSha)[] Resumes =
+    [
+        (35, "s5-5-einkauf", 0x12345678, 0xDF26FB3B, "Player 1,Mr. Stupid", "eb16de6ac0a34cfecc80faaa0b8564152881f32753c335c6e974dd6ab450d91d"),
+    ];
+
     /// <summary>File operations of the dialog, sequence and boss cases: op:NAME[:sha-256 of the bytes written], joined by '|'.</summary>
     public static readonly (int Case, string Kind, string Files, string Name, bool Autosave, int? Halt)[] FileCases =
     [

@@ -490,6 +490,8 @@ class Speichern:
                                "random_n": st["random_n"],
                                "flags": [self.rds(mm, x, 1) for x in (SAVE_DIALOG, LOADED, AUTOSAVE)],
                                "order": [self.f.name(mm, i) for i in range(1, self.rds(mm, NUM_PLAYERS) + 1)],
+                               "records_sha": sha(self.dsbytes(mm, RECORD + RECORD_SIZE,
+                                                               RECORD_SIZE * self.rds(mm, NUM_PLAYERS))),
                                "files": list(self.fs.events)})
                 return False
             return f
@@ -703,6 +705,21 @@ def cmd_csharp(p, args):
         e = r["entry"]
         print('        (%d, "%s", 0x%08X, 0x%s, %d, "%s"),' % (r["index"], list(c["files"].values())[0], c["seed"],
                                                            e["randseed"], e["random_n"], e["name"]))
+    print("    ];")
+    print()
+    print("    /// <summary>")
+    print("    /// Main menu load, then the battle on with the round test double: RandSeed and record order at the round of the next")
+    print("    /// game, SHA-256 of the records 1..N (116 bytes each) there.")
+    print("    /// </summary>")
+    print("    public static readonly (int Case, string File, uint Seed, uint RoundSeed, string Order, string RecordsSha)[] Resumes =")
+    print("    [")
+    for r in results:
+        c = r["case"]
+        if c["kind"] != "menu" or not r.get("phases"):
+            continue
+        ph = next(x for x in r["phases"] if x["after"] == "shuffle")
+        print('        (%d, "%s", 0x%08X, 0x%s, "%s", "%s"),' % (r["index"], list(c["files"].values())[0], c["seed"],
+                                                             ph["randseed"], ",".join(ph["order"]), ph["records_sha"]))
     print("    ];")
     print()
     print("    /// <summary>File operations of the dialog, sequence and boss cases: op:NAME[:sha-256 of the bytes written], joined by '|'.</summary>")
