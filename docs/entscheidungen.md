@@ -69,6 +69,7 @@ und Nachteilen, Empfehlung); hier steht nur das Ergebnis mit der gewählten Opti
 | P-0912 | Merge der automatischen DOSBox-Aufnahme (09.12.2026) | Der Aufnahme-Agent merged seinen Daten-PR im Referenz-Repo selbst, ohne unabhängiges Review, unter den Bedingungen in `vorlagen/dosbox-aufnahme.md` „Automatische Aufnahme“ Nr. 5 (statt der Merge-Prüfung `zusammenarbeit.md` §6); Ausnahme zu `AGENTS.md` §2 Nr. 4 und §6. |
 | R4-B1 | Boss-Taste F10 im Desktop (11.12.2026, Spur `speichern`) | **A:** F10 = Boss-Bildschirm wie im Original; die 4:3-Umschaltung liegt auf F12 (`analyse/speichern.md` „Offene Entscheidungen“). |
 | R4-B2 | Schrift des Boss-Bildschirms (11.12.2026) | **A:** 8×16-Schrift `int10_font_16` aus DOSBox 0.74-3 im Referenz-Repo (`schriften/dosbox-0.74-3-vga-8x16.bin`, kaaasi/bomb-referenz#19), Boss pixelgleich zu `s5_13`. |
+| R4-B3 | Kopfzeilenpixel `s5_80` (11.12.2026, Spur `bilder-s5`) | **B:** Die Kopfzeile wird in den Bildschirmpuffer des Core gezeichnet; Schreibzugriffe außerhalb des Felds (MIRV-Kreuz `O4:2D0D–2E3A`) wirken wie im Original auf den gemeinsamen Bildschirmspeicher. Gewählt, weil im Aufbau näher am Original als A (Meldung einzelner Zugriffe) und C (`[APPROX]`); `analyse/bildvergleich-s5.md` §5. |
 
 Arbeitsweise (Nutzer 11.11.2026): `main` nur über Branch und PR; Deutsch in Doku und Commits, Quelltext und Kommentare englisch;
 knappe Antworten; je Aufgabe ein Claude-Modell; ChatGPT nur für Reviews; Spuren erst nach Go; Entscheidungen gesammelt.
