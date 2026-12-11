@@ -158,3 +158,35 @@ Aussage zu gemeinsamen Dateien (P2). Alles mit wenigen Zeilen im Plan behebbar; 
 **Nein** (Label `review-nein`), nur wegen der noch unveränderten **P2-Abnahme (2)** (nicht erfüllbar) und – falls die Leitstelle es nicht bewusst anders will – der Zielreihenfolge.
 Die vier Befunde aus dem Auftrag sind behoben, `AGENTS.md`-Zeile und Konfliktauflösung sind in Ordnung. Mit einer Zeile für Abnahme (2) und einem Satz zur Reihenfolge/Datum genügt
 eine Delta-Prüfung der Leitstelle; die Anmerkungen N-1/N-2 darf die Spur umsetzen.
+
+---
+
+## Nachprüfung 2 (Head `15eadc83b947fed3c1037a6d395b6775cd5e7b59`)
+
+- Prüfer: Claude Sonnet 5.5, frische Sitzung „Bomb R5 abdeckung Plan – Nachprüfung 2“, kein Anteil an Plan oder früheren Reviews.
+- Geprüft: PR #297 Head `15eadc8` (vorher `3aaf016`). Beleg: `git diff 3aaf016 15eadc8 --stat` → nur `docs/arbeitspakete.md` (+14 −7); nur Doku,
+  kein `tools/pruefen.sh`. Konfliktmarken in `docs/arbeitspakete.md` auf `15eadc8`: keine. PR #297: `mergeable: true`, `mergeable_state: clean`.
+
+| Punkt | Ergebnis | Beleg |
+|---|---|---|
+| N-1 Probe (4) unscharf | **behoben** | Abnahme (4): „jeder maximale Lauf aus druckbaren Zeichen (getrennt an Trennzeichen der Ausgabe wie Komma, Tabulator, Tags) mit mindestens 8 Zeichen … 0 Treffer oder jeder Treffer einzeln als eigenes Wort begründet, Befehl und Ergebnis im PR“. |
+| N-2 `git checkout` bei gemeinsamen Dateien | **behoben** | Übernahme: „für die gemeinsamen `docs/analyse/README.md` und `tools/reverse-engineering/README.md` nur die Zeile bzw. den Abschnitt aus #183 auf den aktuellen Stand anwenden, nicht die ganze Datei“; „11 Dateien“ im Übernahmesatz zu „die Dateien“ geändert. |
+| P2 Abnahme (2) Summen | **behoben** | „Summe der Farben = Summe der Funktionsgrößen der Karte (Ausgabe „Probe“ wahr), nicht erfasste Bytes von `BOMB.EXE`/`BOMB.OVR` im Bericht benannt“ – erfüllbar (Erstreview: 204.655 Byte Funktionen, Probe wahr). |
+| P3 Datum | **behoben** | Abnahme (1): „das Erzeugungsdatum ist ausgenommen oder kommt aus dem Base-Commit“. |
+| P2 Ziel/Reihenfolge | **teilweise behoben, ein Rest** | Neu: Teil 4 „Schlusslauf“ nach Merge `abgleich-s7` (Teile-Liste und Ablauf-Zeile 68 „Nebenspur `abdeckung` Teil 4 … Voraussetzung Merge `abgleich-s7`“). Rest siehe unten. |
+
+### Rest zu P2 Ziel/Reihenfolge (P2, kleine Änderung)
+
+- Die Zeile „Rundenende | P3-Lauf `p3-runde-5` (mit #291), Gesamtabschluss | Welle 2“ (Z. 69) hängt weiter nur an Welle 2, nicht an Teil 4. Das Ziel (Z. 138)
+  nennt den Überblick aber „Grundlage für den Gesamtabschluss“, Teil 4 „Grundlage für den Gesamtabschluss“. Ohne Abhängigkeit kann der Gesamtabschluss
+  mit dem Stand aus Teil 3 beginnen – genau der Fall des Erstreviews (veraltet nach `ton`/`abgleich-s7`).
+  Behebung: Voraussetzung der Rundenende-Zeile „Welle 2, `abdeckung` Teil 4“.
+- Teil 4 hat in der Ablauf-Tabelle keine Go-Angabe (Zeile 67 „Go Nutzer“ nur für Teile 1–3; Zeile 68 nur „Merge `abgleich-s7`“). `AGENTS.md` §2.8: Spuren starten
+  nur nach Go; Fortsetzungen legt die Leitstelle ohne neues Go an, ein neuer Spurteil nach Merge ist keine Fortsetzung. Ein Satz genügt: entweder
+  „Go für Teile 1–4 gilt für die Spur“ oder „Teil 4 nur nach Go Nutzer“. Ebenso: Teil 4 braucht einen eigenen Branch (`paket/abdeckung` ist mit Teil 3 gemergt) und
+  einen eigenen Statuseintrag – im Plan nur „eigener kleiner PR“, Branchname offen (nicht blockierend, nur klären).
+
+### Merge-Empfehlung (Nachprüfung 2)
+
+**Nein** (Label `review-nein`), nur wegen der Rundenende-Abhängigkeit und der Go-Angabe zu Teil 4 (zwei kleine Textänderungen in `docs/arbeitspakete.md` Z. 68–69).
+Alle fünf Punkte aus dem Auftrag außer P2 Ziel/Reihenfolge sind behoben; sonst keine neuen Befunde im Delta. Danach genügt eine Delta-Prüfung der Leitstelle.
