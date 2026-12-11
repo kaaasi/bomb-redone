@@ -203,6 +203,7 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 
 - 11.12.2026: geplant (Welle 2).
 - 11.12.2026: begonnen mit Teil 2 (Claude Code, geplanter Lauf), Branch `paket/abgleich-s7`, Base `b8628b2`; Teil 1 offen, wartet auf Sitzung 7 B–E.
+- 11.12.2026: Teil 2 (Gegenprobe Ton) fertig: keine Abweichung gegen Core (`ton.md` §10), PR #310 (Draft). Teil 1 offen, wartet auf Sitzung 7 B–E.
 
 ### Status abdeckung
 

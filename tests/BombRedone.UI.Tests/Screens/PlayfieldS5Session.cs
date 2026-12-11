@@ -5,6 +5,7 @@ using BombRedone.Core.Playfield;
 using BombRedone.Core.Round;
 using BombRedone.Core.Setup;
 using BombRedone.Core.Shot;
+using BombRedone.Core.Sound;
 using BombRedone.Core.Turn;
 using BombRedone.Formats;
 using BombRedone.Tests.Support;
@@ -32,6 +33,8 @@ namespace BombRedone.UI.Tests.Screens;
 /// </param>
 /// <param name="WeaponStocks">Weapon stocks (account number, weapon index) left from earlier rounds (shots fired).</param>
 /// <param name="Scores">Score +06h of these account numbers from earlier rounds (status screen of the game; nothing spent).</param>
+/// <param name="Sound">Receives the sound commands of the round loop (session 7, sound check); none by default.</param>
+/// <param name="FlySound">Fly sound DS:E8B2 of the round (session 7); off by default.</param>
 internal sealed record S5Round(
     uint SeedBeforeField,
     int[] Accounts,
@@ -44,7 +47,9 @@ internal sealed record S5Round(
     IReadOnlyDictionary<int, int>? Shields = null,
     IReadOnlyDictionary<int, int>? Repulsers = null,
     IReadOnlyDictionary<int, int>? Scores = null,
-    IReadOnlyDictionary<(int Account, int Weapon), int>? WeaponStocks = null)
+    IReadOnlyDictionary<(int Account, int Weapon), int>? WeaponStocks = null,
+    ISoundOutput? Sound = null,
+    bool FlySound = false)
 {
     public GameConfig Config => Options ?? GameConfig.BombCfgDefaults;
 
@@ -120,8 +125,9 @@ internal sealed class S5Session
         View = new PlayfieldTurnView(Screen, fonts, _game.Wind);
 
         var settings = new RoundSettings(config.ShotSpeed, _game.Wind.Value, config.CrumblePercent, config.TanksFall,
-            config.SoundEffects, config.ShotTrail, f => _frame?.Invoke(f));
-        _session = new TurnSession(_game.Field, _game.Players, _input, new TurnSettings(), View, _random);
+            config.SoundEffects, config.ShotTrail, f => _frame?.Invoke(f), Output: round.Sound, FlySound: round.FlySound);
+        var turnSettings = new TurnSettings(Sound: round.Sound is not null && config.SoundEffects);
+        _session = new TurnSession(_game.Field, _game.Players, _input, turnSettings, View, _random);
         _play = new RoundPlay(_game.Field, _game.Players, _session, settings, _random, _game.Start);
         _steps = _play.Steps().GetEnumerator();
         NextTurnStart();
@@ -139,6 +145,9 @@ internal sealed class S5Session
 
     /// <summary>RandSeed now (DS:3AD6).</summary>
     public uint Seed => _random.Seed;
+
+    /// <summary>Sets RandSeed (session 7: the part of a shot's sound that does not depend on it).</summary>
+    public void Reseed(uint seed) => _random.SetSeed(seed);
 
     /// <summary>The whole screen now.</summary>
     public byte[] Picture()
@@ -214,7 +223,7 @@ internal sealed class S5Session
     {
         Aim(shot);
         _input[Scancode.Space] = true;
-        while (_turn!.MoveNext())
+        while (NextWait())
         {
             Assert.False(IsInputPoll(), "The turn did not fire.");
             _input.ReleaseAll();
@@ -284,20 +293,20 @@ internal sealed class S5Session
         Start();
         _input[Scancode.PadDelete] = true;
         _input[Scancode.PadInsert] = true;
-        Assert.True(_turn!.MoveNext());
+        Assert.True(NextWait());
         foreach (var letter in letters)
         {
             Assert.Equal(TurnPollSite.Cheat, _turn.Current.Site);
             _input.ReleaseAll();
             _input[letter] = true;
-            Assert.True(_turn.MoveNext());
+            Assert.True(NextWait());
         }
 
         Assert.Equal(TurnPollSite.Cheat, _turn.Current.Site);
         _input.ReleaseAll();
         _input[Scancode.PadDelete] = true;
         _input[Scancode.PadInsert] = true;
-        Assert.True(_turn.MoveNext());
+        Assert.True(NextWait());
         ToInputPoll();
     }
 
@@ -306,11 +315,11 @@ internal sealed class S5Session
     {
         Start();
         _input[number == 10 ? Scancode.Digit0 : Scancode.Digit1 + number - 1] = true;
-        Assert.True(_turn!.MoveNext());
+        Assert.True(NextWait());
         while (!(_turn.Current.Kind == TurnWaitKind.Poll && _turn.Current.Site == TurnPollSite.InfoKey))
         {
             _input.ReleaseAll();
-            Assert.True(_turn.MoveNext());
+            Assert.True(NextWait());
         }
 
         Assert.True(View.WindowOpen);
@@ -320,7 +329,7 @@ internal sealed class S5Session
     public void CloseTankInfo()
     {
         _input.TypeKey((byte)' ', Scancode.Space);
-        Assert.True(_turn!.MoveNext());
+        Assert.True(NextWait());
         ToInputPoll();
         Assert.False(View.WindowOpen);
     }
@@ -337,7 +346,7 @@ internal sealed class S5Session
             Step(key);
         _input[Scancode.Space] = true;
         var shown = false;
-        while (_turn!.MoveNext())
+        while (NextWait())
         {
             Assert.False(IsInputPoll(), "The turn did not fire.");
             _input.ReleaseAll();
@@ -389,14 +398,14 @@ internal sealed class S5Session
         if (_turn is not null)
             return;
         _turn = _session.Play(_play.ToMove, PlayerControl.Keyboard).GetEnumerator();
-        Assert.True(_turn.MoveNext());
+        Assert.True(NextWait());
         ToInputPoll();
     }
 
     private void Step(int scancode)
     {
         _input[scancode] = true;
-        Assert.True(_turn!.MoveNext());
+        Assert.True(NextWait());
         ToInputPoll();
     }
 
@@ -405,10 +414,35 @@ internal sealed class S5Session
         while (!IsInputPoll())
         {
             _input.ReleaseAll();
-            Assert.True(_turn!.MoveNext());
+            Assert.True(NextWait());
         }
 
         _input.ReleaseAll();
+    }
+
+    /// <summary>The next wait of the turn; its Sound / NoSound / Delay go to <see cref="S5Round.Sound"/> (session 7).</summary>
+    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_turn))]
+    private bool NextWait()
+    {
+        if (_turn is null)
+            throw new InvalidOperationException("No turn started.");
+        if (!_turn.MoveNext())
+            return false;
+        var w = _turn.Current;
+        switch (w.Kind)
+        {
+            case TurnWaitKind.Sound:
+                _round.Sound?.Play(SoundCommand.Sound(w.Value));
+                break;
+            case TurnWaitKind.NoSound:
+                _round.Sound?.Play(SoundCommand.NoSound);
+                break;
+            case TurnWaitKind.Delay:
+                _round.Sound?.Play(SoundCommand.Delay(w.Value));
+                break;
+        }
+
+        return true;
     }
 
     private bool IsInputPoll() => _turn!.Current.Kind == TurnWaitKind.Poll && _turn.Current.Site == TurnPollSite.Input;
