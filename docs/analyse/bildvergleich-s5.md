@@ -128,9 +128,14 @@ Test `PlayfieldLaserMirvS5SessionTests`; Partie A, Runde 3 nach den Schüssen vo
   während des Erdrutschs nach dem Strahl: alle Spalten, die der Erdrutsch nicht berührt, gleich dem Remake, Kopfzeile und DAC gleich;
   `s5_75` pixelgleich.
 - **MIRV Horizontal:** `s5_79` (Auswahl) pixelgleich; `s5_80` bis auf **ein Pixel** gleich: (227, 3) im „i“ von „Direction“ ist im
-  Original schwarz. Vermutlich löscht ein Teilschuss des MIRV über dem Feld (y &lt; 28) das Pixel der Kopfzeile; das Remake zeichnet
-  Schüsse nur ins Feld. **Offener Befund**, Beleg im Disassembly noch zu suchen (Zeichnen der MIRV-Teile, `O4:13D4` ff.); im Test als
-  dokumentierte Abweichung festgehalten.
+  Original schwarz. **Ursache belegt (Teil 4):** Ein MIRV-Teil, der über dem Feld endet, wird in `O4:2D0D–2E3A` (Zweig „Punkt
+  zurücknehmen“, `0 < x < 320`, `0 < y < 200`) aus dem Hintergrundpuffer `DS:E5C0` als Kreuz zurückgeschrieben; der Puffer ist in der
+  Kopfzeile schwarz. Core (`MirvShot`, gleicher Zweig) schreibt das Kreuz um (228, 3) in seinen Puffer – mit einer Markierung in den
+  Zeilen 0..27 nachgewiesen: genau (228, 2), (227..229, 3), (228, 4) werden 0; im Original weichen davon nur (227, 3) ab, die übrigen
+  sind dort ohnehin schwarz. Das UI übernimmt aber aus Core nur das Feld (`PlayfieldScreen.RefreshField`), die Kopfzeile zeichnet es
+  selbst. **Offener Befund, Entscheidung Leitstelle/Nutzer** (Regel 2.10, mehrere Wege): (A) Core meldet Schreibzugriffe außerhalb des
+  Felds (Punkte), das UI übernimmt sie in die Kopfzeile – genau, kleine Schnittstelle; (B) Kopfzeile in Core's Puffer zeichnen – genau,
+  großer Umbau; (C) als `[APPROX]` lassen. Empfehlung A. Im Test als dokumentierte Abweichung festgehalten.
 - **`s5_81`–`s5_90`:** Vor `s5_81` liegen nicht aufgenommene Schüsse (README: `bomb_088`–`094`, darunter zwei CRI 8/D statt MIRV);
   das Feld ist nicht nachstellbar. Verglichen wird nur der Dialog: Kasten 100..220 × 65..135 und DAC 130..134 von `s5_81` (Vertical),
   `s5_83` (+ 4 Way), `s5_85` (X 4 Way), `s5_87` (Simultaneous), `s5_89` (None) gleich. Die Einschläge `s5_82`, `s5_84`, `s5_86`,
@@ -189,5 +194,5 @@ Test `PlayfieldLaserMirvS5SessionTests`; Partie A, Runde 3 nach den Schüssen vo
 ## 7. Offen
 
 - `s5_60`: Feld nach dem Todesbild (Crumble/Fallen, 180 Pixel) – Restlücke, siehe Abschnitt 2.
-- `s5_80`: Kopfzeilenpixel des MIRV (Abschnitt 5).
+- `s5_80`: Kopfzeilenpixel des MIRV – Ursache belegt, Entscheidung A/B/C offen (Abschnitt 5).
 - Desktop: Tasten M, Y, N und rechte Strg für Mass Kill (Abschnitt 6).

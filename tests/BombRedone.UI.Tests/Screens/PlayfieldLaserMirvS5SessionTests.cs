@@ -75,8 +75,9 @@ public sealed class PlayfieldLaserMirvS5SessionTests
         });
         session.Fire(Mirv);
 
-        // s5_80: one pixel of "Direction" in the header (227, 3) is black in the original; a part of the MIRV that flies
-        // above the field takes it out, the remake draws only the field (report section 5, open finding).
+        // s5_80: one pixel of "Direction" in the header (227, 3) is black in the original: a part of the MIRV that ends
+        // above the field is taken back from the background buffer (O4:2D0D–2E3A); Core writes it into its buffer, the UI
+        // takes only the field from Core (report section 5, open finding, decision pending).
         var (pixels, palette) = Picture("s5_80_c10-mirv-horizontal-impact.png");
         session.StartTurn();
         var ours = session.Picture();
