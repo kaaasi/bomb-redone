@@ -594,6 +594,14 @@ CASES = (
         "keys": ["S", "S", "Esc", "Esc", "Enter"],
         "rounds": [{"winner": 2, "players": {"Player 2": [1, 1500, 1]}},
                    {"winner": 1, "players": {"Player 1": [1, 2000, 1]}}]}]
+    # A2: autosave with the winner on place 2 after the shuffle (the sort of the rating moves him) and energy below 100
+    # (record 1 = Player 1: 50, record 2 = Player 2: 60): binds SP10 (autosave before the sort) and SP12 (energy 100)
+    + [{"kind": "sequence", "stand": "s5-1-grundfall", "seed": S0, "name": "GAME2",
+        "set": [[AUTOSAVE, 1, 1], [GAMES, 2, 2], [GAME_NO, 2, 1], [RECORD + RECORD_SIZE + 0x21, 2, 50],
+                [RECORD + 2 * RECORD_SIZE + 0x21, 2, 60]],
+        "keys": ["Enter", "Esc", "Esc", "Enter"],
+        "rounds": [{"winner": 1, "players": {"Player 1": [1, 1500, 1]}},
+                   {"winner": 2, "players": {"Player 2": [1, 2000, 1]}}]}]
 )
 
 

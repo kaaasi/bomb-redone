@@ -9,7 +9,7 @@ aus (Kürzel SP1–SP14 unten; Fälle in `CASES` des Skripts, Nummern in eckigen
 
 ```bash
 python3 -I tools/reverse-engineering/speichern.py befunde          # 6 Codebereiche (SHA-256), Ergebnis zum Head: 6 von 6 ok
-python3 -I tools/reverse-engineering/speichern.py cases            # 42 Fälle -> analyse/speichern/cases.json (etwa 40 s)
+python3 -I tools/reverse-engineering/speichern.py cases            # 43 Fälle -> analyse/speichern/cases.json (etwa 40 s)
 python3 -I tools/reverse-engineering/speichern.py stand <datei>    # einen Spielstand laden und wieder sichern (nur Ausgabe)
 python3 -I tools/reverse-engineering/speichern.py csharp           # Testdaten (nur Werte) für Core.Tests/Save/SaveProbeData.cs
 ```
@@ -69,14 +69,16 @@ wird nur `analyse/speichern/cases.json` (Schutzordner). Eingaben: BIOS-Tasten (`
   Maus, `Halt(0)` [23]. Falscher Kopf: „Save File is not valid!“, Taste, `Halt(0)` (T3d) [24].
 - **SP9 – Laden setzt den Autosave-Namen.** `O3:5428` kopiert den gewählten Namen nach `DS:4822` und lädt dann; Autosave bleibt
   aus (`DS:4818` = 0 seit Menübeginn) [18–24, 35–39].
-- **SP10 – Autosave.** Bei `DS:4818` ≠ 0 sichert `O3:7977` nach jedem Spiel unter `DS:4822` **vor** der Wertung (T6a) [40].
+- **SP10 – Autosave.** Bei `DS:4818` ≠ 0 sichert `O3:7977` nach jedem Spiel unter `DS:4822` **vor** der Wertung (T6a) [40, 42]; in [42] steht der Sieger nach dem Mischen auf
+  Platz 2, der Autosave hält also die Reihenfolge vor der Sortierung der Wertung.
 - **SP11 – Ende der Schlacht löscht die Datei.** Nach dem letzten Spiel (`O3:7A1E`) wird `DS:4822` + `.tws` per DOS-Funktion
   41h gelöscht, wenn der Name nicht `QWERTYUI` ist – unabhängig von `DS:4818`. Betroffen ist also der zuletzt per Autosave, Dialog
   oder Laden benutzte Name: ein geladener Stand ist nach dem regulären Ende der Schlacht fort [35, 40, 41]. Wer mit Q, Boss-Taste
   oder Strg+Q aufhört, behält die Datei.
 - **SP12 – Energie nach der Wertung.** Die Wertung setzt bei allen Spielern Energie (+21h) über `O10:0171` auf 100 (`O3:5DAC`).
   Das erklärt den Unterschied Autosave/Dialog in `s5-2` (`spielstand.md` Teil 4: 99 vs. 100); Probe: Energie 50/60 im Autosave,
-  100/100 im Dialog-Stand derselben Schlacht (Fall per `cases --case`, Abschnitt „Befehle“ unten).
+  100/100 im Dialog-Stand derselben Schlacht (Fall per `cases --case`, Abschnitt „Befehle“ unten). Fall [42]: Energie Player 1 = 50, Player 2 = 60
+  vor Spiel 1; der Autosave von Spiel 1 hält diese Werte, der von Spiel 2 beide 100.
 - **SP13 – Boss-Taste.** Der Tastaturinterrupt ruft nach jedem Tastendruck den Haken `0C02:0349`; bei F10 (`DS:456E`) ruft er
   `0C02:00BC` – also jederzeit, auch mitten in einer Runde. Ablauf: Bild in den Heap retten, falls `MaxAvail − 128 > DS:4778`
   (Bildgröße), Ton aus, Textmodus, aktuelles Verzeichnis merken (`GetDir(0)`), `ChDir('/')`, Eingabe „`C:\>`“ (Laufwerk aus
