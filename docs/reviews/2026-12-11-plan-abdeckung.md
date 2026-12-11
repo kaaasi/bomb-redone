@@ -111,3 +111,50 @@ Aussage zu gemeinsamen Dateien (P2). Alles mit wenigen Zeilen im Plan behebbar; 
 | CI | Check-Runs auf `1f82f8a` | keine (nur Doku, `paths-ignore`); Plan-PR mergebar, `clean` |
 
 `tools/pruefen.sh` nicht ausgeführt (kein Code); Originaldaten für die Proben lagen vor (Referenz-Repo). Es gibt keine `[APPROX]` in diesem PR.
+
+---
+
+## Nachprüfung (Head `3aaf016a5fee86425def49e9096031a945952153`)
+
+- Prüfer: Claude Sonnet 5.5, frische Sitzung „Bomb R5 abdeckung Plan – Nachprüfung“, kein Anteil an Plan oder Erstreview-Umsetzung.
+- Geprüft: PR #297 Head `3aaf016` (vorher `1f82f8a`; dazwischen `721296a` Befundbehebung und Merge von `main` mit aufgelöstem Konflikt `3aaf016`).
+  Beleg: `git diff 1f82f8a 3aaf016 -- docs/arbeitspakete.md AGENTS.md`; Gegenprobe `git diff origin/main origin/prozess/runde-5-abdeckung --stat`
+  → nur `AGENTS.md` (+1) und `docs/arbeitspakete.md` (+40 −5), also kein fremder Anteil aus `main`. Nur Doku, kein `tools/pruefen.sh`.
+
+### 1. Die vier genannten Befunde
+
+| Befund | Ergebnis | Beleg |
+|---|---|---|
+| P1 Originaltexte in `abdeckung.html` | **behoben** (Plan), eine Nachschärfung P3 | Z. 145–149: „Keine Texte aus dem Original in Ergebnisdateien“, Spalte „Hinweis“ nur Adresse/Größe/Aufrufer/Fundstelle; Vorlage Schritt 6 „kurze Texte“ streichen; Abnahme (4) Probe auf Originaltexte mit Befehl und Ergebnis im PR (0 Treffer). |
+| P2 `docs/analyse/README.md` gemeinsam | **behoben** | Z. 154–155 und 158: „gemeinsam mit `ton` und `abgleich-s7`, je eine eigene Zeile; wer später mergt, rebased“; Modellzeile wiederholt es. Der Satz „keine gemeinsamen Dateien“ ist weg. |
+| P2 Ausnahme Vorlage | **behoben** | Zuständigkeit Z. 166: „`docs/vorlagen/*` (außer der neuen `abdeckung-grafik.md`, Spur `abdeckung`)“; Dateiliste nennt sie „neue Vorlage“; Änderungen (Schritt 6, Modell Opus, `--write`, Stand-SHA) stehen im Inhalt Z. 148–150. Zusätzlich `docs/originaldateien.md` und `tools/claude/*` der Leitstelle zugeordnet – stimmig. |
+| P2 Übernahmeweg | **behoben** | Z. 139–143: Übergabekommentar der Leitstelle in #183 vor dem Go (`docs/handoffs/VORLAGE.md`, Head `aa1341b`, `Bearbeiter: frei`); Spur prüft Head, legt `paket/abdeckung` von aktuellem `main` an, übernimmt per `git checkout aa1341b -- <dateien>`, kein Rebase, kein Force-Push; #183 bleibt Draft und wird nach Merge geschlossen. `git cat-file -t aa1341b` → `commit`. Den Kommentar in #183 gibt es noch nicht (`issues/183/comments` leer) – laut Plan erst „vor dem Go“, also noch kein Mangel; vor dem Go prüfen. |
+
+### 2. Neue Anmerkungen zur Behebung (P3, nicht blockierend)
+
+- **N-1 Probe (4) unscharf:** „jede Zeichenfolge aus druckbaren Zeichen mit mindestens 8 Zeichen“ lässt offen, ob maximale Läufe oder jede 8-Zeichen-Teilfolge gemeint sind;
+  Letzteres liefert Zufallstreffer (Wörter wie „Overlay“ in eigenem Text). Vorschlag: Befehl in der Spur festlegen (Läufe an Leerzeichen/Satzzeichen trennen, Treffer einzeln beurteilen und im PR begründen).
+- **N-2 `git checkout aa1341b -- <dateien>` bei gemeinsamen Dateien:** gilt auch für `tools/reverse-engineering/README.md` und `docs/analyse/README.md`. Bis jetzt gleich `main` (kein Diff `af4ad17..origin/main`
+  in beiden), aber wenn `ton`/`abgleich-s7` zuerst mergen, überschreibt `checkout` deren Zeilen. Besser für diese zwei Dateien nur den #183-Abschnitt/die Zeile auf `main` anwenden.
+
+### 3. Offen aus dem Erstreview (nicht im Auftrag der Behebung, im Plan unverändert)
+
+- **P2 Abnahme (2) „Summen der Farben = Größe der Dateien“** steht unverändert (Z. 156). Weiter nicht erfüllbar: 106.192 + 127.951 = 234.143 Byte gegen 204.655 Byte Funktionen (Erstreview §2).
+  Die Spur würde ihre eigene Abnahme verfehlen. Vorschlag aus dem Erstreview: „Summe der Farben = Summe der Funktionsgrößen der Karte (Ausgabe „Probe“ wahr); nicht erfasste Bytes im Bericht benennen“.
+- **P2 Ziel/Reihenfolge** unverändert (Z. 138 „Gesamtabschluss nach Runde 5“; Ablauf Z. 67–68 ohne Abhängigkeit von `abdeckung`): Ergebnis kann am Rundenende veraltet sein; Schlusslauf oder Zieleingrenzung fehlt.
+- **P3 Datum** (`datetime.date.today()` im HTML) in der Abnahme „zweimal gleicher Inhalt“ nicht ausgenommen.
+  Falls die Leitstelle diese bewusst auf den Spurlauf verschiebt, genügt ein Satz im Plan; ohne Satz bleibt Abnahme (2) falsch.
+
+### 4. `AGENTS.md` §4 und Formalia
+
+- Neue Zeile „und `Desktop → Audio (Tonausgabe) → Core`“ (Diff `1f82f8a..3aaf016`, +1) setzt **N-1 aus `docs/reviews/2026-12-11-schutz-ton.md`** um; Wortlaut deckt sich mit der Regel
+  „`Desktop → Audio → Core`“ im selben Abschnitt und mit R5-D2. Sie steht ohne Leerzeile unter der Kette und liest sich als Fortsetzung des Satzes – stimmig.
+  Hinweis (bekannt, N-2 des Tonreviews): `Audio.csproj` verweist heute nur auf `Formats`, nicht auf `Core`; die Zeile beschreibt den Plan von `ton`, nicht den Ist-Stand.
+- Konfliktmarken: `git grep -nE '^(<<<<<<<|=======|>>>>>>>)'` auf Head `3aaf016` → keine Treffer. Zuständigkeitsabschnitt Z. 164–169 ist zusammenhängend (Leitstelle, Wellen, eigener Statusabschnitt).
+- PR #297: `mergeable: true`, `mergeable_state: clean`, kein Entwurf; keine Check-Runs auf `3aaf016` (nur Doku, `paths-ignore`).
+
+## Merge-Empfehlung (Nachprüfung)
+
+**Nein** (Label `review-nein`), nur wegen der noch unveränderten **P2-Abnahme (2)** (nicht erfüllbar) und – falls die Leitstelle es nicht bewusst anders will – der Zielreihenfolge.
+Die vier Befunde aus dem Auftrag sind behoben, `AGENTS.md`-Zeile und Konfliktauflösung sind in Ordnung. Mit einer Zeile für Abnahme (2) und einem Satz zur Reihenfolge/Datum genügt
+eine Delta-Prüfung der Leitstelle; die Anmerkungen N-1/N-2 darf die Spur umsetzen.
