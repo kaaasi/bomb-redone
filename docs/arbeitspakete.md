@@ -189,6 +189,7 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 - 11.12.2026: Runde 4 archiviert; Entwurf Runde 5 (Leitstelle).
 - 11.12.2026: R5-D1 = A, R5-D2 = B, R5-D3 = A (Nutzer). Welle 1 `ton`, DOSBox-Sitzung 7 und Welle 2 `abgleich-s7` geplant (Leitstelle).
 - 11.12.2026: Plan gemergt (#294, Review #295). Schutz der Tonaufnahmen (`ton/`, `.wav`) per Leitstellen-PR; Sitzung 7 erst danach.
+- 11.12.2026: Sitzung 7 Block A abgelegt (bomb-referenz#23, #307; ohne eigene WAV für Einkauf, Titel/Menü, Tod und Wertung getrennt, Baby Missile – gibt es nicht, ersetzt durch Incinerator). B–D blockiert (kein Geld für Einkäufe), E nicht gewählt. R5-D4 = A (Nutzer 11.12.2026): Vorlauf-Stand laden, Vorlage angepasst. Go Nutzer 11.12.2026 22:28 für `abdeckung` und Welle 2 (`abgleich-s7` Teil 2 sofort, Teil 1 nach B–E).
 
 ### Status ton
 
@@ -208,3 +209,5 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 ### Status abdeckung
 
 - 11.12.2026: geplant (Übernahme von #183; Nutzer 11.12.2026: B). Go für `ton` und DOSBox-Sitzung 7 am selben Tag (Nutzer).
+- 11.12.2026: begonnen (Claude Code, geplanter Lauf), Branch `paket/abdeckung`, Base `b8628b2`, PR #309; #183 übernommen (Head `aa1341b`).
+- 11.12.2026: Teile 1–3 fertig (Werkzeuge ohne Originaltexte, Restliste A084–A127, Zuordnung rot/grau im README); Review offen (PR #309). Teil 4 nach Merge `abgleich-s7`.
