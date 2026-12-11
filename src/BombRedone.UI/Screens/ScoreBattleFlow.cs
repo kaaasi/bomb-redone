@@ -11,7 +11,10 @@ namespace BombRedone.UI.Screens;
 /// </summary>
 /// <remarks>
 /// [APPROX] "Add" (dialog "# TO ADD:" O3:5717) and the statistics (O3:2508, O3:2C8B) are not part of this package: the
-/// screen stays. "Save" continues without saving (round 4). The wipe O3:79B2 is not animated.
+/// screen stays. The wipe O3:79B2 is not animated.
+/// "Save" on a status screen opens the dialog "SAVE GAME" after it ([ORIGINAL] O3:624A sets DS:4816, O3:7984/O3:799A,
+/// docs/analyse/speichern.md SP7) when the sequence has <see cref="BattleSequence.Saving"/> and
+/// <see cref="BattleSequence.Image"/>; without them Save continues like Continue.
 /// </remarks>
 public sealed class ScoreBattleFlow
 {
@@ -81,6 +84,12 @@ public sealed class ScoreBattleFlow
     /// <summary>Plays the first round and returns its status screen.</summary>
     public IScreen? Start() => ScreenFor(_battle.Start());
 
+    /// <summary>
+    /// A loaded battle (<see cref="BattleSequence.FromSave"/>): the status screen of the saved game first
+    /// (<see cref="BattleSequence.Resume"/>, docs/analyse/speichern.md SP4).
+    /// </summary>
+    public IScreen? Resume() => ScreenFor(_battle.Resume());
+
     private IScreen? Next() => ScreenFor(_battle.Continue());
 
     private IScreen? ScreenFor(BattleStep step)
@@ -98,13 +107,16 @@ public sealed class ScoreBattleFlow
                 var teams = records.InOrder.GroupBy(r => r.Team)
                     .Select(g => new Team(g.Key, _teamName(g.Key), [.. g.Select(r => r.Account)]));
                 return new ScoreTeamScreen(_fonts, Rating.Background, Rating.Dac, teams, _battle.Game, _battle.Games,
-                    !_allComputers, (choice, _, screen) => choice is ScoreChoice.Continue or ScoreChoice.Save ? Next() : screen);
+                    !_allComputers, (choice, _, screen) => Choose(choice, screen));
             case BattleStepKind.Shop:
                 var record = records[step.Record];
                 return new ShopScreen(_fonts, Rating.Background, Rating.Dac, new Shop(record.Account, _catalog),
                     (ShopControl)record.Control, _color(record), Next, step.Record);
             case BattleStepKind.Wipe:
                 return Next();
+            case BattleStepKind.SaveDialog:
+                return new SaveDialog(_fonts, Rating.Background, Rating.Dac, _battle.Saving!, _battle.Image!,
+                    result => result == SaveDialogResult.Quit ? null : Next());
             case BattleStepKind.Finished:
                 return _finished();
             case BattleStepKind.Round when _playRound is not null:
@@ -116,6 +128,12 @@ public sealed class ScoreBattleFlow
 
     private ScoreScreen Rating => _rating ?? throw new InvalidOperationException("No status screen yet.");
 
-    private IScreen? Choose(ScoreChoice choice, int line, ScoreScreen screen) =>
-        choice is ScoreChoice.Continue or ScoreChoice.Save ? Next() : screen;
+    private IScreen? Choose(ScoreChoice choice, int line, ScoreScreen screen) => Choose(choice, screen);
+
+    private IScreen? Choose(ScoreChoice choice, IScreen screen)
+    {
+        if (choice == ScoreChoice.Save && _battle.Saving is not null && _battle.Image is not null)
+            _battle.RequestSaveDialog();
+        return choice is ScoreChoice.Continue or ScoreChoice.Save ? Next() : screen;
+    }
 }

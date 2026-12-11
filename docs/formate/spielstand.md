@@ -46,7 +46,7 @@ steht hier **ohne** ihr Längenbyte, also als 4 Zeichen `3.2` + NUL.
 
 | Offset | Byte | Variable | Bedeutung | Beleg |
 |---:|---:|---|---|---|
-| 30 | 2 | `DS:47D8` | Größe des letzten Einschlags (O6): Explosionsradius, Radius der Erdkugeln oder Zweige der CRI; nur in O6 benutzt | `xref 47D8`, `analyse/runde.md` §5.6, §5.7 (`O6:01A4`, `O6:0FE2`, `O6:0942`); Stände: Teil 4 |
+| 30 | 2 | `DS:47D8` | Größe des letzten Einschlags (O6): Explosionsradius, Radius der Erdkugeln oder Zweige der CRI; nach einer CRI im Gelände 0 (`O6:0E2A–0E38` zählt bis 0, #267); nur in O6 benutzt | `xref 47D8`, `analyse/runde.md` §5.6, §5.7 (`O6:01A4`, `O6:0FE2`, `O6:0942`); Stände: Teil 4 |
 | 32 | 2 | `DS:47DA` | Spielerzahl, Obergrenze der Spielerschleife | T2c |
 | 34 | 2 | `DS:47E2` | laufendes Spiel der Schlacht; Einkauf nur, solange ≠ `DS:E8A6` | T6a (`O3:79A5`), `wertung-einkauf.md` |
 | 36 | 2 | `DS:47E4` | Wind dieser Runde: Option `DS:E8A8`, bei 5 (Random) `Random(5)` | T7a |
@@ -122,7 +122,7 @@ als zwei Wörter). Alles andere: unbelegt.
 | 1Dh, 1Fh | Word | Rohrwinkel und Richtungsfaktor (Zeichnen des Panzers) | `spielerauswahl.md` §7 |
 | 21h | Word | Energie in Prozent („Men“) | `O10:0171`, `analyse/runde.md` §3.6, §5.5 |
 | 23h | Byte | ≠ 0: Spieler kommt an die Reihe (im Spiel) | T7c |
-| 24h | Byte | gewählte Waffe (`ItemCatalog.WeaponTable`; 1 bei neuem Satz) | `analyse/runde.md` §5 (`O4:01B7`), `O2:0216` |
+| 24h | Word | gewählte Waffe (`ItemCatalog.WeaponTable`; 1 bei neuem Satz) | `analyse/runde.md` §5 (`O4:01B7`), `O2:02AB` schreibt ein Word (#266) |
 | 26h | Word | Lenkung: Bit 0 Herb, Bit 1 Vick | `analyse/runde.md` §5, §5.12, `O7:069C` |
 | 28h | Word | Ziel der Lenkung (Nummer eines anderen Spielers) | T7f, `analyse/runde.md` §6.4 I2 (`O9:092E`) |
 | 2Ah | Word[2] | Lenksysteme (Reihenfolge `Core/Economy/ItemCatalog.GuidanceTable`) | `wertung-einkauf.md` §2 |
@@ -148,12 +148,14 @@ tauscht Steuerart `DS:E5A6` und Zeiger `DS:3BE8` mit und setzt +00h und Self+10h
 - **Wann gesichert wird** (T6a–T6c): nach jedem Spiel einer Schlacht (`O3:796B`): mit Autosave (`DS:4818`) unter dem Namen
   `DS:4822`, danach Wertung; ist „Save“ in der Wertung gewählt (`DS:4816`), Dialog `O3:46DE` nach der Einzel- und nach der
   Teamwertung. Dialog: **S** Sichern, **N** neuer Name, **C** Abbruch, **A** Autosave umschalten, **Q** Sichern und Programmende;
-  Vorschlag `GAMEn` mit dem ersten n ohne Datei. Boss-Taste (`UC02`): Sichern unter einem Pfad + `\BOSS` (also `…\BOSS.TWS`; Herkunft des Pfads nicht untersucht), dann `Halt(0)`.
+  Vorschlag `GAMEn` mit dem ersten n ohne Datei. Boss-Taste (`UC02`): Sichern unter dem beim Drücken von F10 aktuellen Verzeichnis + `\BOSS` (also `BOSS.TWS` im Spielordner), dann `Halt(0)` (`analyse/speichern.md` SP13, SP14).
   Dialog und Autosave sichern damit **zwischen zwei Spielen**; die Boss-Taste sichert jederzeit, also auch mitten in einer
   Runde (`BOMB.DOC` „Boss Key“). Gelände und Panzerlage der Runde stehen in keinem Fall in der Datei.
 - **Laden** (T6d): nur über „Load Game“ im Hauptmenü (`DS:4817`); Auswahl aus `*.TWS` im aktuellen Verzeichnis (Namen bis 10
   Zeichen), danach ohne Spielerauswahl und Teams weiter in der Spielfolge. Keine Datei: „No Save Files Found“, Taste, `Halt(0)`.
-  Wie die Spielfolge nach dem Laden fortsetzt (ab `DS:47E2`), ist in `O3:7847` nicht untersucht – unbelegt.
+  Nach dem Laden setzt `O3:7847` ohne Mischen und Runde bei der Wertung des gesicherten Spiels ein, dann wie nach jedem Spiel
+  (`analyse/speichern.md` SP4); der gewählte Name wird Autosave-Name `DS:4822` (SP9), und am regulären Ende der Schlacht löscht das
+  Spiel die Datei dieses Namens (SP11).
 - **Prüfung** (T3d): nur der Kopf (Pascal-Vergleich über die 30 Byte); ungleich → „Save File is not valid!“, Taste, `Halt(0)`.
   Sonst keine Prüfung: kein E/A-Fehlertest (`{$I-}`, T2d); eine zu kurze Datei lässt die übrigen Variablen teilweise unverändert
   (`BlockRead` ohne Ergebnisvariable setzt nur `InOutRes`, T1c), zusätzliche Byte werden nicht gelesen.
@@ -168,6 +170,12 @@ behält seine Rohbytes, `ToBytes()` setzt sie bytegleich zusammen. Typisiert sin
 roh. Abweichungen vom Original, je `[APPROX]` im Code: zu kurze Datei und Spielerzahl außerhalb 1..10 werden abgelehnt (das Original
 prüft beides nicht); ein Längenbyte über der Kapazität eines `String[13]` wird gekürzt; `RandSeed`-Verbrauch des Ladens (T5c) ist
 nicht nachgebildet.
+
+**Abbildung in Core (Runde 4, Spur `speichern`):** `Core/Save/SaveImage` baut aus einem Stand die Sätze der Schlacht
+(`BattleRecords`) und die globalen Werte (`SaveGlobals`) und verbraucht dabei `Random` wie das Original (je Computer die Auswahl
+der Art, SP3 in `analyse/speichern.md`); Sichern schreibt die Werte der Schlacht über die geladenen Bytes je Satz, unbelegte Bytes
+bleiben erhalten. Alle 14 Originalstände werden nach dem Laden bytegleich gesichert, `RandSeed` danach wie in der Probe
+(`SaveImageOriginalTests`).
 
 ## Abgleich mit Originalständen (Sitzung 3, R2-D10 = A)
 

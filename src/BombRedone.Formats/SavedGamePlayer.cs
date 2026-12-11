@@ -124,10 +124,11 @@ public sealed class SavedGamePlayerRecord
     public byte TakesTurns => _raw[0x23];
 
     /// <summary>
-    /// +24h, byte: weapon chosen for the next shot, index into ItemCatalog.WeaponTable (1 for a new record).
-    /// [ORIGINAL] analyse/runde.md §5 (O4:01B7, BOMB.OVR 0x10EBC), record set-up O2:0216 (BOMB.OVR 0x007FE).
+    /// +24h, Word: weapon chosen for the next shot, index into ItemCatalog.WeaponTable (1 for a new record).
+    /// [ORIGINAL] analyse/runde.md §5 (O4:01B7, BOMB.OVR 0x10EBC); the record set-up writes a word
+    /// (O2:02AB <c>mov word [es:di+0x24],0x1</c>, BOMB.OVR 0x00893; #266).
     /// </summary>
-    public byte SelectedWeapon => _raw[0x24];
+    public short SelectedWeapon => SavedGame.Int16(_raw, 0x24);
 
     /// <summary>
     /// +26h, Word: guidance of the shot, bit 0 Herb, bit 1 Vick (0 none … 3 both). [ORIGINAL] analyse/runde.md §5, §5.12,

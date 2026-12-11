@@ -1,6 +1,7 @@
 using BombRedone.Core.Computer;
 using BombRedone.Core.Economy;
 using BombRedone.Core.Numerics;
+using BombRedone.Core.Save;
 using BombRedone.Core.Setup;
 
 namespace BombRedone.Core.Battle;
@@ -39,6 +40,12 @@ public enum BattleStepKind
     /// team with <see cref="BattleSequence.CompleteRound"/>. Only without an <see cref="IBattleRound"/>.
     /// </summary>
     Round,
+
+    /// <summary>
+    /// Dialog "SAVE GAME" O3:46DE after the rating or the team rating that chose "Save" (DS:4816,
+    /// <see cref="BattleSequence.RequestSaveDialog"/>); the caller runs it with <see cref="BattleSequence.Saving"/>.
+    /// </summary>
+    SaveDialog,
 }
 
 /// <summary>A step of the game sequence.</summary>
@@ -56,8 +63,11 @@ public readonly record struct BattleStep(BattleStepKind Kind, int Game, int Reco
 /// rating O3:6696 with Team Play, shop O3:0E1F for records 1..N except after the last game, wipe, DS:47E2 + 1. The probe
 /// (tools/reverse-engineering/folge.py, kind "battle") shows no Random call between two shuffles for human players.
 /// Computer players shop by themselves (<see cref="ComputerShopping"/>, option <see cref="ComputersCanBuy"/>).
-/// [APPROX] Autosave O3:3B54 and the dialog "SAVE GAME" O3:46DE are not modelled (saving follows in round 4); a loaded
-/// game (DS:4817) is not supported.
+/// Saving (docs/analyse/speichern.md SP7, SP10–SP12) with <see cref="Saving"/> and <see cref="Image"/>: autosave after the
+/// round and the team bonus, before the sort of the rating (O3:7970); the rating sets the energy of every record to 100
+/// (O3:5DAC); "Save" in a rating opens the dialog after it (O3:7984, O3:799A); the end of the battle deletes the file of
+/// the save name (O3:7A1E).
+/// A loaded game (<see cref="FromSave"/>, <see cref="Resume"/>) enters at the rating of the saved game (SP4).
 /// </remarks>
 public sealed class BattleSequence
 {
@@ -91,6 +101,29 @@ public sealed class BattleSequence
 
     /// <summary>Option "Computers Can Buy" (DS:E8BA).</summary>
     public bool ComputersCanBuy { get; }
+
+    /// <summary>Save name and autosave of the program run (DS:4822, DS:4818); null: the battle never saves.</summary>
+    public SaveSession? Saving { get; init; }
+
+    /// <summary>
+    /// What a save writes (records = <see cref="Records"/>); the sequence keeps game number and games up to date, the round
+    /// its values (wind, wall, tanks). Null: the battle never saves.
+    /// </summary>
+    public SaveImage? Image { get; init; }
+
+    private bool _dialogRequested;
+    private BattleStepKind _dialogAfter;
+
+    /// <summary>
+    /// "Save" on the rating or the team rating: the dialog "SAVE GAME" follows the screen. [ORIGINAL] O3:624A (rating) sets
+    /// DS:4816; the dialog clears it again (O3:4D43), so after the team rating it comes only if chosen there again (SP7).
+    /// </summary>
+    public void RequestSaveDialog()
+    {
+        if (Current.Kind is not (BattleStepKind.Rating or BattleStepKind.TeamRating))
+            throw new InvalidOperationException("Save is chosen on a rating.");
+        _dialogRequested = true;
+    }
 
     public BattleRecords Records { get; }
 
@@ -131,6 +164,36 @@ public sealed class BattleSequence
         return Current;
     }
 
+    /// <summary>
+    /// The battle of a loaded saved game: games, Team Play and "Computers Can Buy" from the saved values, records and save
+    /// state from <paramref name="image"/> and <paramref name="saving"/>.
+    /// </summary>
+    public static BattleSequence FromSave(SaveImage image, SaveSession saving, TurboPascalRandom random, IBattleRound? round,
+        ItemCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        ArgumentNullException.ThrowIfNull(saving);
+        return new BattleSequence(image.Records, Math.Max(1, image.Globals.GamesToPlay), image.Globals.TeamPlay, random, round,
+            catalog, image.Globals.ComputersBuy) { Saving = saving, Image = image };
+    }
+
+    /// <summary>
+    /// Start of a loaded battle at game DS:47E2 of <see cref="Image"/>. [ORIGINAL] O3:7847 with DS:4817 ≠ 0 jumps to
+    /// O3:796B (docs/analyse/speichern.md SP4): no shuffle, no round, no team bonus; autosave, rating of the saved game,
+    /// dialog, team rating, shop (not after the last game), wipe, then the next game as usual.
+    /// </summary>
+    public BattleStep Resume()
+    {
+        if (Started)
+            throw new InvalidOperationException("The battle has started.");
+        if (Image is null)
+            throw new InvalidOperationException("A loaded battle needs its save image.");
+        Started = true;
+        Game = Math.Max(1, Image.Globals.Game);
+        Current = Rating();
+        return Current;
+    }
+
     /// <summary>The current screen is done; the sequence runs to the next screen.</summary>
     public BattleStep Continue()
     {
@@ -138,6 +201,10 @@ public sealed class BattleSequence
             throw new InvalidOperationException("Start the battle first.");
         Current = Current.Kind switch
         {
+            BattleStepKind.Rating or BattleStepKind.TeamRating when _dialogRequested => SaveDialog(Current.Kind),
+            BattleStepKind.SaveDialog when _dialogAfter == BattleStepKind.Rating && TeamPlay =>
+                new BattleStep(BattleStepKind.TeamRating, Game),
+            BattleStepKind.SaveDialog => ShopAfter(0),
             BattleStepKind.Rating when TeamPlay => new BattleStep(BattleStepKind.TeamRating, Game),
             BattleStepKind.Rating or BattleStepKind.TeamRating => ShopAfter(0),
             BattleStepKind.Shop => ShopAfter(Current.Record),
@@ -168,8 +235,33 @@ public sealed class BattleSequence
     {
         WinnerTeam = winnerTeam;
         Records.AddTeamBonus(WinnerTeam);
+        return Rating();
+    }
+
+    /// <summary>[ORIGINAL] O3:796B–7984: autosave, then the rating sorts the records and sets the energy.</summary>
+    private BattleStep Rating()
+    {
+        UpdateImage();
+        if (Image is not null)
+            Saving?.AfterGame(Image);
         Records.SortForRating();
+        // [ORIGINAL] O3:5DAC: the rating sets the energy of records 1..N to 100 (O10:0171), SP12.
+        Image?.SetEnergy(100);
         return new BattleStep(BattleStepKind.Rating, Game);
+    }
+
+    private BattleStep SaveDialog(BattleStepKind after)
+    {
+        _dialogRequested = false;
+        _dialogAfter = after;
+        UpdateImage();
+        return new BattleStep(BattleStepKind.SaveDialog, Game);
+    }
+
+    private void UpdateImage()
+    {
+        if (Image is not null)
+            Image.Globals = Image.Globals with { Game = Game, GamesToPlay = Games };
     }
 
     /// <summary>
@@ -196,6 +288,9 @@ public sealed class BattleSequence
     private BattleStep NextGame()
     {
         Game++;
-        return Game > Games ? new BattleStep(BattleStepKind.Finished, Game) : PlayGame();
+        if (Game <= Games)
+            return PlayGame();
+        Saving?.EndOfBattle();
+        return new BattleStep(BattleStepKind.Finished, Game);
     }
 }

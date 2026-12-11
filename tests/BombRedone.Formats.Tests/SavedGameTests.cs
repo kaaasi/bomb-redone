@@ -171,6 +171,16 @@ public class SavedGameTests
         Assert.Throws<ArgumentOutOfRangeException>(() => r.Guidance(-1));
     }
 
+    /// <summary>#266: the chosen weapon +24h is a word (O2:02AB writes a word), the high byte +25h belongs to it.</summary>
+    [Fact]
+    public void SelectedWeaponIsAWord()
+    {
+        var data = Build(2, 0);
+        WriteInt16(data, RecordOffset(1, 0x24, computersBefore: 0), 0x0103);
+
+        Assert.Equal(0x0103, SavedGame.Read(data).Players[0].Record.SelectedWeapon);
+    }
+
     /// <summary>Fields typed by spur tws-abgleich (evidence in the properties and docs/formate/spielstand.md).</summary>
     [Fact]
     public void RoundFieldsAtDocumentedOffsets()
