@@ -21,7 +21,7 @@ Erstellt nach [docs/vorlagen/abdeckung-grafik.md](../../vorlagen/abdeckung-grafi
 | rot | 29.358 | 14,3 % | 76 |
 
 Größte rote Blöcke: `0129:2200` (BOMB.EXE 0x04B30, 3.405 Byte, Computergegner), `0431:1A63` (0x07413, 2.724 Byte,
-Tastenliste „Control List“), `O3:2C8B` (BOMB.OVR 0x0B717, 2.215 Byte, Statistik). Rot ist vor allem `0129`
+Tastenliste), `O3:2C8B` (BOMB.OVR 0x0B717, 2.215 Byte, Statistik). Rot ist vor allem `0129`
 (Computergegner, Runde 4), Speichern/Laden in O3 und Teile von `0C48`, `0C79`, `0CC8`.
 
 **Einschränkung:** Die Overlays haben wenige, sehr große Prozeduren (z. B. O4: 5 Funktionen auf 20 KB). Schon eine

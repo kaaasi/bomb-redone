@@ -23,6 +23,10 @@ IDs and matching:
    (file moved). There is no older inventory to seed from (unlike the template repository).
  - Unmatched lines get new IDs from A001 on (max known ID + 1), in order of file and line.
 
+Texts in quotes are masked in the output ("…"): source comments quote screen texts of the original, which
+must not reach the result files (AGENTS.md 2.1; review docs/reviews/2026-12-11-plan-abdeckung.md, P1). The key
+is still computed from the unmasked line. The class CSV is hand-written and names no texts of the original.
+
 Classification is hand-maintained in docs/analyse/restliste-v1-klassen.csv (key: ID; columns ID, Klasse,
 Bereich, Funktion/Bildschirm, Abweichung, Beleg, Verdacht, Aufwand). Classes: V, D, E, K, X (see
 docs/analyse/restliste-v1.md). Rows with an F-ID are functions of the function map (no marker line); they
@@ -125,6 +129,14 @@ def scan(repo: Path) -> list[Marker]:
             if MARK in line:
                 out.append(Marker(short_path(rel), i, line, key_of(line)))
     return out
+
+
+QUOTED = re.compile(r'"[^"]*"|„[^“]*“')
+
+
+def mask_quotes(s: str) -> str:
+    """Replace quoted texts by an ellipsis (they may be screen texts of the original)."""
+    return QUOTED.sub("„…“", s)
 
 
 def md_cell(s: str, limit: int = 0) -> str:
@@ -312,7 +324,7 @@ def render(markers: list[Marker], gone: list[Gone], classes: dict, problems: lis
     w("|" + "---|" * (5 + len(CSV_COLUMNS) - 1))
     for m in sorted(markers, key=lambda x: (x.path, x.line)):
         c = classes.get(m.ident, {})
-        cells = [m.ident, f"`{m.path}:{m.line}`", f"`{m.key}`", md_cell(normalise(m.text), 110),
+        cells = [m.ident, f"`{m.path}:{m.line}`", f"`{m.key}`", md_cell(mask_quotes(normalise(m.text)), 110),
                  md_cell(m.origin)] + [md_cell(c.get(k, "")) for k in CSV_COLUMNS[1:]]
         w("| " + " | ".join(cells) + " |")
     all_funcs = sorted((i for i in classes if i.startswith("F")), key=id_num)

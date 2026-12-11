@@ -3,6 +3,7 @@
 
 Usage:
     python3 tools/reverse-engineering/abdeckung_grafik.py <gamedata dir> --out <dir> [--repo .] [--sample N]
+    python3 tools/reverse-engineering/abdeckung_grafik.py <gamedata dir> --textprobe <file or dir> ...
 
 Runs the function map (funktionskarte.py) and the marker list (markerliste.py), maps every hit of a function to
 the marker it belongs to (file + nearest marker line, as in funktionskarte step 3), takes the class of that marker
@@ -16,17 +17,25 @@ from docs/analyse/restliste-v1-klassen.csv and colours each function:
 
 Writes <out>/abdeckung.html (self-contained, no external scripts or fonts), <out>/farben.csv (one row per function:
 address, size, colour, class, hits) and prints the totals and a random sample per colour for the manual check.
-From the originals only addresses, sizes and short text snippets leave the script.
+From the originals only addresses and sizes leave the script, never texts (AGENTS.md 2.1; review
+docs/reviews/2026-12-11-plan-abdeckung.md, P1). The date in the page is the commit date of the checked-out
+state, so two runs on the same commit give the same bytes.
+
+--textprobe checks result files for texts of the originals (acceptance (4) in docs/arbeitspakete.md, spur
+abdeckung): every maximal run of printable ASCII characters (split at the separators of the outputs: comma, tab,
+semicolon, pipe, quotes, backtick, brackets of tags) with at least 8 characters, stripped of spaces, is searched in
+BOMB.EXE and BOMB.OVR (cp437, case-sensitive). As a second, stricter check every Pascal string of the originals
+with at least 8 characters is searched as a substring of the files. Exit code 1 if anything is found.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
-import datetime
 import html
 import json
 import random
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -49,8 +58,8 @@ RULES = {
 
 # Areas whose functions count as dropped when the remake has no [ORIGINAL]/[APPROX] hit (segment -> reason, Beleg).
 GREY = {
-    0x12CE: ("Borland-Laufzeitbibliothek (System)", "docs/analyse/re-grundlagen.md §1: Copyright-Text der TP-6-Laufzeit "
-             "„Portions Copyright (c) 1983,90 Borland“ (Befund A2), System-Init A3"),
+    0x12CE: ("Borland-Laufzeitbibliothek (System)", "docs/analyse/re-grundlagen.md §1: Copyright-Vermerk der "
+             "TP-6-Laufzeit (Befund A2), System-Init A3"),
     0x11F8: ("Borland-Laufzeitbibliothek (Crt)", "docs/analyse/re-grundlagen.md §1/§3: Borland Crt (Befunde C1–C3)"),
     0x11E6: ("Borland-Laufzeitbibliothek (Dos)", "docs/analyse/re-grundlagen.md §1/§3: Borland Dos (Befund C4)"),
     0x0E22: ("Borland-Laufzeitbibliothek (Printer)", "docs/analyse/re-grundlagen.md §1: Borland Printer (Befund C6)"),
@@ -59,7 +68,7 @@ GREY = {
     0x0E11: ("DOS-Treiber Maus", "docs/analyse/re-grundlagen.md §1: Maus über INT 33h (Befund G6)"),
     0x0DBD: ("DOS-Treiber Grafik (Anmeldung)", "docs/analyse/re-grundlagen.md §1/§4: InstallUserDriver/InstallUserFont, "
              "Fehlermeldung, PIC (Befund F6)"),
-    0x0059: ("Speicherprüfung", "docs/analyse/re-grundlagen.md §1: Speicherübersicht, EMS-/Overlay-Meldungen (Texte)"),
+    0x0059: ("Speicherprüfung", "docs/analyse/re-grundlagen.md §1: Speicherübersicht, EMS-/Overlay-Meldungen"),
 }
 GREY_BLOCK = {"BGI-Treiber VGA256": ("DOS-Treiber Grafik", "docs/analyse/re-grundlagen.md §4: eingebundener VGA256-Treiber "
                                      "2.00 (Befund F1)")}
@@ -161,7 +170,7 @@ table{{border-collapse:collapse;font-size:12px;margin-bottom:8px}} td,th{{border
 .filter label{{margin-right:12px}} .note{{color:#555;font-size:12px}}
 </style></head><body>
 <h1>Abdeckung von BOMB.EXE / BOMB.OVR im Remake</h1>
-<div class="note">Stand <code>main</code> {html.escape(sha)}, erzeugt {today} mit <code>tools/reverse-engineering/abdeckung_grafik.py</code>
+<div class="note">Stand {html.escape(sha)} vom {today}, erzeugt mit <code>tools/reverse-engineering/abdeckung_grafik.py</code>
 (Vorlage <code>docs/vorlagen/abdeckung-grafik.md</code>). {total_n} Funktionen und Datenblöcke, {total_b} Byte. Je Funktion gewichtet nach Bytes;
 schon eine Fundstelle zählt die ganze Funktion (große, dünn belegte Funktionen wirken dadurch besser, als sie sind).</div>
 <ul class="leg">{legend}</ul>
@@ -205,20 +214,73 @@ document.querySelectorAll('.filter input').forEach(i=>i.onchange=()=>{{
 """
 
 
+TEXT_SEP = re.compile(r"[^\x20-\x7E]|[,\t;|\"'`<>]")
+MIN_TEXT = 8
+# Hits that are own words of the outputs, each with its reason (acceptance (4): "jeder Treffer einzeln als eigenes
+# Wort begründet"). Everything else is a finding.
+TEXT_OK = {
+    "BOMB.EXE": "Dateiname, nötig für Dateioffsets (BOMB.EXE 0x…)",
+    "BOMB.OVR": "Dateiname, nötig für Dateioffsets (BOMB.OVR 0x…)",
+    "BOMB.CFG": "Dateiname der Konfiguration in Bereich/Funktion der Restliste",
+    "Computer": "deutsches Wort (Computergegner, Steuerart 3) und Ordner src/BombRedone.Core/Computer/ des Remakes",
+    "Rifleman": "Klassenname im Remake (src/BombRedone.Core/Computer/Rifleman.cs), nur als Fundstelle",
+    "Randomize": "Name der Turbo-Pascal-Routine (Laufzeitbibliothek), Bereich der Restliste",
+}
+
+
+def text_probe(gamedata: Path, paths: list[Path]) -> int:
+    originals = {name: (gamedata / name).read_bytes() for name in ("BOMB.EXE", "BOMB.OVR")}
+    decoded = {name: data.decode("cp437") for name, data in originals.items()}
+    pascal = sorted({t for data in originals.values() for _, t in fk.bombre.pascal_strings(data, MIN_TEXT)
+                     if len(t.strip()) >= MIN_TEXT})
+    files = sorted({q for p in paths for q in ([p] if p.is_file() else p.rglob("*")) if q.is_file()})
+    runs = hits = 0
+    for q in files:
+        text = q.read_text(encoding="utf-8")
+        seen = set()
+        for run in TEXT_SEP.split(text):
+            run = run.strip()
+            if len(run) < MIN_TEXT or run in seen:
+                continue
+            seen.add(run)
+            runs += 1
+            where = [name for name, d in decoded.items() if run in d]
+            if where:
+                ok = TEXT_OK.get(run)
+                hits += ok is None
+                print(f"{'begründet' if ok else 'Treffer'} Lauf: {q}: {run!r} in {', '.join(where)}"
+                      + (f" – {ok}" if ok else ""))
+        for t in pascal:
+            if t in text:
+                ok = TEXT_OK.get(t.strip())
+                hits += ok is None
+                print(f"{'begründet' if ok else 'Treffer'} Pascal-Text: {q}: {t!r}" + (f" – {ok}" if ok else ""))
+    print(f"Probe auf Originaltexte: {len(files)} Dateien, {runs} Läufe ab {MIN_TEXT} Zeichen, "
+          f"{len(pascal)} Pascal-Texte ab {MIN_TEXT} Zeichen, {hits} Treffer ohne Begründung")
+    return 1 if hits else 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("gamedata", type=Path)
-    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--out", type=Path)
+    ap.add_argument("--textprobe", type=Path, nargs="+", help="check result files for texts of the originals")
     ap.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[2])
     ap.add_argument("--sample", type=int, default=10)
+    ap.add_argument("--stand", default="HEAD", help="commit named in the page (SHA and date), e.g. the base on main")
     args = ap.parse_args()
+    if args.textprobe:
+        return text_probe(args.gamedata, args.textprobe)
+    if args.out is None:
+        ap.error("--out or --textprobe is required")
     repo = args.repo.resolve()
     an, _ = fk.analyse(args.gamedata, repo)
     rows = classify(an, marker_classes(repo))
-    sha = subprocess.run(["git", "-C", str(repo), "rev-parse", "--short", "HEAD"], capture_output=True,
-                         text=True).stdout.strip()
+    sha = subprocess.run(["git", "-C", str(repo), "rev-parse", "--short", args.stand], capture_output=True,
+                         text=True, check=True).stdout.strip()
     args.out.mkdir(parents=True, exist_ok=True)
-    today = datetime.date.today().isoformat()
+    today = subprocess.run(["git", "-C", str(repo), "log", "-1", "--format=%cs", args.stand],
+                           capture_output=True, text=True, check=True).stdout.strip()
     (args.out / "abdeckung.html").write_text(render_html(an, rows, sha, today), encoding="utf-8")
     with (args.out / "farben.csv").open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)

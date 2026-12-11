@@ -11,7 +11,8 @@ Usage:
 <gamedata dir> holds BOMB.EXE and BOMB.OVR. Without --write the generated Markdown is printed to stdout. With
 --write the block between the markers in docs/analyse/re-abdeckung.md is replaced (hand-written text outside the
 markers stays; the file is created if missing). Needs `ndisasm` (nasm). Reads the original files only; nothing
-from them is written except addresses, sizes and short text snippets used as hints (no code, no graphics).
+from them is written except addresses and sizes: no code, no graphics and no texts (AGENTS.md 2.1, review of
+the plan in docs/reviews/2026-12-11-plan-abdeckung.md, P1). Hints name only addresses, sizes and callers.
 
 Steps:
  1. Layout from bombre.Game (docs/analyse/re-grundlagen.md sections 1 and 2): code segments of the load image
@@ -32,7 +33,8 @@ Steps:
     counts as "genähert".
  4. Layout constants (file offsets of segment and overlay starts, header size 0x16A0, data segment 0x163F0) are
     not references, as in the template (CONSTANTS); the BGI data blocks stay addressable by their start.
- 5. Hints: Pascal strings loaded by the function (mov di,imm; push cs), callers.
+ 5. Hints: data block name (own wording) or the callers of the function by address; never strings of the
+    original files.
 
 Each hit keeps the line of the marker it belongs to (the nearest [ORIGINAL]/[APPROX] before it in the same
 comment block, otherwise the next one); tools/reverse-engineering/abdeckung_grafik.py uses that to take the class
@@ -45,7 +47,6 @@ import argparse
 import bisect
 import csv
 import re
-import struct
 import subprocess
 import sys
 import tempfile
@@ -121,7 +122,6 @@ class Function:
     reasons: set[str] = field(default_factory=set)
     refs: dict[str, list[str]] = field(default_factory=lambda: defaultdict(list))
     markers: dict[str, str] = field(default_factory=dict)  # hit "file:line" -> marker "file:line" ("" = none)
-    strings: list[str] = field(default_factory=list)
     callers: set[int] = field(default_factory=set)
     callees: set[int] = field(default_factory=set)
     call_refs: set[str] = field(default_factory=set)
@@ -296,24 +296,12 @@ class Analyzer:
             if caller and callee and caller is not callee:
                 caller.callees.add(callee.start)
                 callee.callers.add(caller.start)
-        self._strings()
 
     def func_at(self, addr: int) -> Function | None:
         i = bisect.bisect_right(self.starts, addr) - 1
         if i >= 0 and self.functions[i].start <= addr < self.functions[i].end:
             return self.functions[i]
         return None
-
-    def _strings(self) -> None:
-        """Pascal strings a function loads from its own code block (mov di,imm; push cs; push di)."""
-        for r in self.code_regions:
-            data = self.blob(r)
-            strs = dict(bombre.pascal_strings(data, 2))
-            for m in re.finditer(rb"\xbf(..)\x0e\x57", data, re.S):
-                t = struct.unpack("<H", m.group(1))[0]
-                f = self.func_at(r.start + m.start())
-                if t in strs and f is not None and strs[t] not in f.strings:
-                    f.strings.append(strs[t])
 
 
 # ---------------------------------------------------------------- references
@@ -519,16 +507,13 @@ def pct(part: int, whole: int) -> str:
 
 
 def hint(f: Function, an: Analyzer) -> str:
+    """Own wording only: data block name or callers by address (no texts from the originals)."""
     if f.region.data:
         return f.region.data
-    strs = [s for s in f.strings if sum(c.isalpha() for c in s) >= 3][:3]
-    if strs:
-        return "„" + "“, „".join(s[:28].replace("|", "/") for s in strs) + "“"
-    known = [an.func_at(c) for c in sorted(f.callers)]
-    known = [c for c in known if c and (c.status != "unbekannt" or c.strings)]
-    if known:
-        c = known[0]
-        return f"gerufen von {c.address()} ({c.strings[0][:24] if c.strings else c.status})"
+    callers = sorted({c.address() for c in (an.func_at(x) for x in f.callers) if c is not None})
+    if callers:
+        more = f" und {len(callers) - 3} weitere" if len(callers) > 3 else ""
+        return "gerufen von " + ", ".join(callers[:3]) + more
     return "–"
 
 
@@ -590,7 +575,7 @@ def write_csv(an: Analyzer, path: Path) -> None:
     with path.open("w", newline="", encoding="utf-8") as fh:
         wr = csv.writer(fh)
         wr.writerow(["datei", "bereich", "adresse", "groesse", "status", "erkannt_durch", "stub_eintrag",
-                     "aufrufer", "aufgerufene", "texte", "fundstellen", "marker"])
+                     "aufrufer", "aufgerufene", "fundstellen", "marker"])
         for f in an.functions:
             refs = "; ".join(f"{s}: {', '.join(v)}" for s, v in f.refs.items() if v)
             marks = "; ".join(f"{k}>{v}" for k, v in f.markers.items())
@@ -598,7 +583,7 @@ def write_csv(an: Analyzer, path: Path) -> None:
                          "" if f.entry is None else str(f.entry),
                          " ".join(an.func_at(c).offset() for c in sorted(f.callers)),
                          " ".join(an.func_at(c).offset() for c in sorted(f.callees)),
-                         " / ".join(f.strings[:8]), refs, marks])
+                         refs, marks])
 
 
 def analyse(gamedata: Path, repo: Path) -> tuple[Analyzer, RefCollector]:

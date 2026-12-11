@@ -1,6 +1,6 @@
 ID,Klasse,Bereich,Funktion/Bildschirm,Abweichung,Beleg,Verdacht,Aufwand
-A001,V,Computergegner,Einkauf der Computer,Computer (Steuerart 3) kaufen nicht ein; U129:018D und „Computers Can Buy“ fehlen.,Marker: Computer folgen in Runde 4 (R3-D1 = A),,M
-A002,V,Spielfolge,Sichern/Laden,"Autosave O3:3B54, Dialog „SAVE GAME“ O3:46DE und Laden fehlen; Computer kaufen nicht.",R3-D1 = A: Speichern und Laden in Runde 4,,M
+A001,V,Computergegner,Einkauf der Computer,Computer (Steuerart 3) kaufen nicht ein; U129:018D und der Hinweis auf den Einkauf der Computer fehlen.,Marker: Computer folgen in Runde 4 (R3-D1 = A),,M
+A002,V,Spielfolge,Sichern/Laden,"Autosave O3:3B54, Dialog zum Sichern O3:46DE und Laden fehlen; Computer kaufen nicht.",R3-D1 = A: Speichern und Laden in Runde 4,,M
 A003,K,Grafik,BGI Line am Viewport,Linien über den Viewport hinaus werden je Pixel abgeschnitten statt geometrisch (BOMB.EXE 0x134E6).,Randfall; Spielfeldlinien liegen im Viewport,,
 A004,K,Grafik,BGI Circle,"Überlaufprüfungen des Originals (S > 32 Bit, Radius > 6553) nicht nachgebildet; Punkte außerhalb fallen weg.",Randfall ohne Spielwirkung,,
 A005,K,Grafik,VGA-Ellipse außerhalb,Schreibzugriffe hinter 64000 Byte fallen weg statt im Rest des Segments zu landen.,Marker: Spielfeld zeichnet keine solche Ellipse,,
@@ -63,7 +63,7 @@ A061,D,Zeit,Flugtakt,"Original ohne Verzögerung (Maschinentempo), Remake mit fe
 A062,K,Bedienung/Plattform,Tastenwiederholung,Typematic-Wiederholung nicht nachgebildet.,Zug nutzt den Live-Zustand der Tasten,,
 A063,V,Spielablauf,Zug-Bildschirm: Umfang,"Kein Tod/Rundenende, nicht schießbare Waffen übersprungen, Computer sofort, kein Einkauf, kein Ton.",Marker,Marker evtl. teilweise veraltet (Tod und Rundenfolge in Core vorhanden),M
 A064,V,Computergegner,MIRV-Dialog der Computer,Computer feuern ohne Dialog mit Vorgaben von WeaponShot.,R3-D1 = A (Computer Runde 4),,S
-A065,V,Spielfolge,"Wertung: Add, Statistik, Sichern","„# TO ADD:“ O3:5717, Statistik O3:2508/O3:2C8B, Sichern fehlen; Wischen O3:79B2 nicht animiert.",R3-D1 = A (Sichern Runde 4),,M
+A065,V,Spielfolge,"Wertung: Add, Statistik, Sichern","Dialog Add O3:5717, Statistik O3:2508/O3:2C8B, Sichern fehlen; Wischen O3:79B2 nicht animiert.",R3-D1 = A (Sichern Runde 4),,M
 A066,K,Bedienung/Pixel,Wertung: lange Zeilen,Umbruch über 80 Spalten nicht nachgebildet.,nicht erreichbar bei Namenslänge 13,,
 A067,K,Darstellung/Farben,Wertung: Palettenrotation,Rotation (UC79:003D) im Wertungsbild nicht gestartet.,kosmetisch,,
 A068,K,Zahlen,Str(x:5:2),Rundung exakter Hälften weg von 0 angenommen (12CE:1BDE nicht verfolgt).,Randfall,,

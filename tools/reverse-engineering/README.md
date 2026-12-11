@@ -46,4 +46,8 @@ wie bei `bombre.py` stehen nur kurze Bildschirmtexte (z. B. „Wind: “, „Max
 |---|---|
 | `python3 tools/reverse-engineering/funktionskarte.py <gamedata> [--csv out.csv]` | Funktionskarte mit Status je Funktion (stdout; CSV nur außerhalb des Repos) |
 | `python3 tools/reverse-engineering/markerliste.py [--write \| --abweichungen]` | alle `[APPROX]`-Zeilen mit stabiler ID und Klasse (`docs/analyse/restliste-v1.md`), Rückgabe 1 bei unklassifizierten |
-| `python3 tools/reverse-engineering/abdeckung_grafik.py <gamedata> --out <dir>` | Farben je Funktion, `abdeckung.html`, `farben.csv`, Probe |
+| `python3 tools/reverse-engineering/abdeckung_grafik.py <gamedata> --out <dir> [--stand <rev>]` | Farben je Funktion, `abdeckung.html`, `farben.csv`, Probe; SHA und Datum aus `--stand` (deterministisch) |
+| `python3 tools/reverse-engineering/abdeckung_grafik.py <gamedata> --textprobe <dateien/ordner>` | Probe auf Originaltexte in Ergebnisdateien, Rückgabe 1 bei unbegründetem Treffer |
+
+Keine Texte aus dem Original in den Ausgaben (`AGENTS.md` §2.1): Hinweise nennen nur Adressen und Aufrufer, Zitate in
+Markerzeilen maskiert `markerliste.py`.

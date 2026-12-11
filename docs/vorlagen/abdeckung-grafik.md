@@ -2,16 +2,21 @@
 
 Übernommen aus `kaaasi/eishockey-manager-redone` (`docs/vorlagen/abdeckung-grafik.md`) am 26.11.2026; Farbregeln unverändert,
 Abweichungen in [../analyse/abdeckung-grafik/README.md](../analyse/abdeckung-grafik/README.md). Erzeugt eine Grafik, wie weit die
-Funktionen von `BOMB.EXE`/`BOMB.OVR` im Remake umgesetzt sind, in fünf Farben. Nur lesen: kein `--write` von `funktionskarte.py`
-oder `markerliste.py` (Ausnahme: Ablage auf Wunsch des Nutzers per Branch `prozess/…` und PR).
+Funktionen von `BOMB.EXE`/`BOMB.OVR` im Remake umgesetzt sind, in fünf Farben. Ohne Ablage im Repo nur lesen: kein `--write` von
+`funktionskarte.py` oder `markerliste.py`. Mit Ablage (Spur `abdeckung` bzw. Auftrag des Nutzers per Branch und PR) erneuert
+`markerliste.py --write` die Restliste `docs/analyse/restliste-v1.md`; `funktionskarte.py --write` bleibt ungenutzt.
+
+**Keine Texte aus dem Original** in Ergebnissen (`AGENTS.md` §2.1; Review `docs/reviews/2026-12-11-plan-abdeckung.md` P1): Seite,
+`farben.csv`, Restliste und Bericht nennen nur Adressen, Größen, Aufrufer und Fundstellen im Remake. Die Werkzeuge geben keine
+Zeichenketten aus `BOMB.EXE`/`BOMB.OVR` aus; Zitate in Quelltextkommentaren maskiert `markerliste.py` („…“).
 
 **Kurzaufruf** (der Nutzer schreibt ihn in einen neuen Chat):
 
 > Repo kaaasi/bomb-redone. Erstelle den Abdeckungsüberblick nach `docs/vorlagen/abdeckung-grafik.md`.
 > Stand: `<main | Branch/SHA>`.
 
-**Modell:** Claude Sonnet 5.5 reicht (Skripte und feste Regeln, Unklares wird rot). Claude Opus 5.5 nur mit Einordnung der roten
-Funktionen oder wenn neue `[APPROX]`-Marker einzuordnen sind.
+**Modell:** Claude Opus 5.5 (neue `[APPROX]`-Marker einordnen, rote Bereiche zuordnen). Ohne neue Marker und ohne Zuordnung reicht
+Claude Sonnet 5.5.
 
 ## Farben (je Funktion, gewichtet nach Bytes)
 
@@ -34,14 +39,17 @@ Funktionen oder wenn neue `[APPROX]`-Marker einzuordnen sind.
 2. Stand auschecken; `git rev-parse --short HEAD` notieren.
 3. `python3 tools/reverse-engineering/markerliste.py` muss mit Rückgabe 0 enden (alle Marker eingeordnet); sonst neue Marker in
    `restliste-v1-klassen.csv` einordnen (Opus).
-4. `python3 tools/reverse-engineering/abdeckung_grafik.py ~/referenz/original/gamedata --out /tmp/abdeckung/` (Arbeitsordner
-   außerhalb des Repos): Funktionskarte, Zuordnung, Farben, `abdeckung.html`, `farben.csv`, Summen und Stichprobe auf stdout.
-   Rohdaten der Karte bei Bedarf: `funktionskarte.py <gamedata> --csv /tmp/abdeckung/funktionen.csv` (enthält Textauszüge, nicht
-   ins Repo).
+4. `python3 tools/reverse-engineering/abdeckung_grafik.py ~/referenz/original/gamedata --out /tmp/abdeckung/ [--stand <rev>]`
+   (Arbeitsordner außerhalb des Repos; mit Ablage `--out docs/analyse/abdeckung-grafik/ --stand origin/main`, Stand = Base-SHA):
+   Funktionskarte, Zuordnung, Farben, `abdeckung.html`, `farben.csv`, Summen und Stichprobe auf stdout. SHA und Datum der Seite
+   kommen aus `--stand` (Commit-Datum), zwei Läufe geben dieselben Bytes. Rohdaten der Karte bei Bedarf:
+   `funktionskarte.py <gamedata> --csv /tmp/abdeckung/funktionen.csv` (nicht ins Repo).
 5. Probe: Summe der Bytes aller Farben = Summe der Größen; Anzahl Funktionen gleich (Ausgabe „Probe“); Stichprobe 10 Funktionen
    je Farbe von Hand gegen Fundstelle und Marker prüfen (im Ergebnis nennen).
 6. Grafik: wie erzeugt (Kopf mit SHA und Datum, Legende, Gesamtbalken nach Bytes und Anzahl, Karte je Bereich mit Filter und
-   Hover, Tabellen der 20 größten roten und gelben, graue mit Beleg). Aus dem Original nur Adressen, Größen und kurze Texte.
+   Hover, Tabellen der 20 größten roten und gelben, graue mit Beleg). Aus dem Original nur Adressen und Größen. Probe auf
+   Originaltexte: `abdeckung_grafik.py <gamedata> --textprobe <ergebnisdateien>` muss mit Rückgabe 0 enden (Treffer nur mit
+   Begründung in `TEXT_OK`).
 7. Ausgabe: Claude als Artifact (zuerst die Artefakttypen auflisten; passt ein Dashboard-Typ, diesen nehmen, sonst die HTML-Seite
    veröffentlichen). Andere Agenten: HTML-Datei an den Nutzer. Ins Repo nur auf Wunsch (`docs/analyse/abdeckung-grafik/`).
 8. Antwort an den Nutzer **knapp** (`AGENTS.md` §7): Link bzw. Datei, Anteil je Farbe in Bytes (Prozent), die drei größten roten
