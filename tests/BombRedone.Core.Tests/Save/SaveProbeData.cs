@@ -70,5 +70,6 @@ internal static class SaveProbeData
         (34, "boss", "write:BOSS.TWS:de97f34d9d340a31d8dc4aa5b0ae72bccdbf2b2407443a06bbc64b49ea4d246b", "QWERTYUI", false, 0),
         (40, "sequence", "write:GAME2.TWS:647bce537cb82a022c3a2b47ef0bf9203155323aa3fc4100b2a10b9d9b32c7c2|write:GAME2.TWS:9aa5d74665a3a01681784b96a22cc5ad5bdb0b92b77f7ef81d0774b8b7ee069e|delete:GAME2.TWS", "GAME2", true, null),
         (41, "sequence", "write:GAME1.TWS:647bce537cb82a022c3a2b47ef0bf9203155323aa3fc4100b2a10b9d9b32c7c2|delete:GAME1.TWS", "GAME1", false, null),
+        (42, "sequence", "write:GAME2.TWS:5ad8b08b6614cf2d334c443917269c4ecf57445686a712e287689bf54c68680d|write:GAME2.TWS:177c3f07773a71904ce065b8e0d8bafba9468758b2bb3d2e94a940ad3ec7033a|delete:GAME2.TWS", "GAME2", true, null),
     ];
 }

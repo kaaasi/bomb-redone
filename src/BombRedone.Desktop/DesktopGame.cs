@@ -253,6 +253,8 @@ public sealed class DesktopGame : Game
     /// "Load Game": the chosen file becomes the battle (<see cref="BattleSequence.FromSave"/>, docs/analyse/speichern.md
     /// SP2–SP4, SP9), which starts with the status screen of the saved game. [APPROX] A file with a wrong header ends the
     /// program like the original (T3d), the message "Save File is not valid!" goes to the console instead of the screen.
+    /// [APPROX] A file that cannot be read any more (gone or locked, SP15) shows the same message the same way and returns
+    /// to the main menu (decision R4-B4); the original reports nothing and plays on with the old memory contents.
     /// </summary>
     private static IScreen? Load(MenuFonts fonts, ShopFonts shopFonts, GameConfig cfg, TurboPascalRandom random,
         string name, MenuScreen menu, SaveSession saving)
@@ -266,6 +268,11 @@ public sealed class DesktopGame : Game
         {
             Console.Error.WriteLine("Save File is not valid! " + e.Message);
             return null;
+        }
+        catch (SaveReadException e)
+        {
+            Console.Error.WriteLine("Save File is not valid! " + e.Message);
+            return menu;
         }
 
         var battleOptions = BattleOptions.From(image.Globals);

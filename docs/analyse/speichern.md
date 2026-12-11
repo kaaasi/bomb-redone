@@ -9,7 +9,7 @@ aus (Kürzel SP1–SP14 unten; Fälle in `CASES` des Skripts, Nummern in eckigen
 
 ```bash
 python3 -I tools/reverse-engineering/speichern.py befunde          # 6 Codebereiche (SHA-256), Ergebnis zum Head: 6 von 6 ok
-python3 -I tools/reverse-engineering/speichern.py cases            # 42 Fälle -> analyse/speichern/cases.json (etwa 40 s)
+python3 -I tools/reverse-engineering/speichern.py cases            # 43 Fälle -> analyse/speichern/cases.json (etwa 40 s)
 python3 -I tools/reverse-engineering/speichern.py stand <datei>    # einen Spielstand laden und wieder sichern (nur Ausgabe)
 python3 -I tools/reverse-engineering/speichern.py csharp           # Testdaten (nur Werte) für Core.Tests/Save/SaveProbeData.cs
 ```
@@ -69,14 +69,16 @@ wird nur `analyse/speichern/cases.json` (Schutzordner). Eingaben: BIOS-Tasten (`
   Maus, `Halt(0)` [23]. Falscher Kopf: „Save File is not valid!“, Taste, `Halt(0)` (T3d) [24].
 - **SP9 – Laden setzt den Autosave-Namen.** `O3:5428` kopiert den gewählten Namen nach `DS:4822` und lädt dann; Autosave bleibt
   aus (`DS:4818` = 0 seit Menübeginn) [18–24, 35–39].
-- **SP10 – Autosave.** Bei `DS:4818` ≠ 0 sichert `O3:7977` nach jedem Spiel unter `DS:4822` **vor** der Wertung (T6a) [40].
+- **SP10 – Autosave.** Bei `DS:4818` ≠ 0 sichert `O3:7977` nach jedem Spiel unter `DS:4822` **vor** der Wertung (T6a) [40, 42]; in [42] steht der Sieger nach dem Mischen auf
+  Platz 2, der Autosave hält also die Reihenfolge vor der Sortierung der Wertung.
 - **SP11 – Ende der Schlacht löscht die Datei.** Nach dem letzten Spiel (`O3:7A1E`) wird `DS:4822` + `.tws` per DOS-Funktion
   41h gelöscht, wenn der Name nicht `QWERTYUI` ist – unabhängig von `DS:4818`. Betroffen ist also der zuletzt per Autosave, Dialog
   oder Laden benutzte Name: ein geladener Stand ist nach dem regulären Ende der Schlacht fort [35, 40, 41]. Wer mit Q, Boss-Taste
   oder Strg+Q aufhört, behält die Datei.
 - **SP12 – Energie nach der Wertung.** Die Wertung setzt bei allen Spielern Energie (+21h) über `O10:0171` auf 100 (`O3:5DAC`).
   Das erklärt den Unterschied Autosave/Dialog in `s5-2` (`spielstand.md` Teil 4: 99 vs. 100); Probe: Energie 50/60 im Autosave,
-  100/100 im Dialog-Stand derselben Schlacht (Fall per `cases --case`, Abschnitt „Befehle“ unten).
+  100/100 im Dialog-Stand derselben Schlacht (Fall per `cases --case`, Abschnitt „Befehle“ unten). Fall [42]: Energie Player 1 = 50, Player 2 = 60
+  vor Spiel 1; der Autosave von Spiel 1 hält diese Werte, der von Spiel 2 beide 100.
 - **SP13 – Boss-Taste.** Der Tastaturinterrupt ruft nach jedem Tastendruck den Haken `0C02:0349`; bei F10 (`DS:456E`) ruft er
   `0C02:00BC` – also jederzeit, auch mitten in einer Runde. Ablauf: Bild in den Heap retten, falls `MaxAvail − 128 > DS:4778`
   (Bildgröße), Ton aus, Textmodus, aktuelles Verzeichnis merken (`GetDir(0)`), `ChDir('/')`, Eingabe „`C:\>`“ (Laufwerk aus
@@ -86,6 +88,16 @@ wird nur `analyse/speichern/cases.json` (Schutzordner). Eingaben: BIOS-Tasten (`
 - **SP14 – Notsicherung bei Speichermangel.** Ließ sich das Bild nicht retten, schreibt die Leertaste drei Zeilen („There was not
   enough free memory to save your current playing board.“, „Your game has thus been saved as 'BOSS' and Tank Wars has been
   removed from memory.“, „Sorry....“), sichert als `BOSS` und beendet mit `Halt(0)`; Esc wie SP13 ohne Meldung [33, 34].
+- **SP15 – Datei beim Laden nicht lesbar (#278).** `O3:3FE4` öffnet mit `Reset(f, 1)` (`O3:402F`, `BOMB.OVR 0x0CABB`) im Modus
+  `{$I-}`: weder danach noch sonst in der Prozedur folgt eine I/O-Prüfung oder `IOResult`. Schlägt das Öffnen fehl (Datei zwischen
+  Auswahl und Lesen verschwunden: DOS-Fehler 2; gesperrt: 5 – ungeprüft, also gleich behandelt), entfallen alle `BlockRead`; der Kopfvergleich (`O3:4126`,
+  `BOMB.OVR 0x0CBB2`) vergleicht dann die vorbelegte Soll-Kennung mit sich selbst und besteht, `Halt` (`O3:41CF`) wird nicht
+  erreicht. Ergebnis in der Probe (Menü „L“, Datei gelistet, aber nicht zu öffnen; Option `vanish`, Befehl unten): **keine
+  Meldung, kein Abbruch**; `DS:4822` = gewählter Name, `DS:4817` = 1, Sätze und globale Werte bleiben, wie sie im Speicher stehen
+  (hier die Vorbelegung nach dem Start: Player 1, Player 2), und die Spielfolge `O3:7847` beginnt mit der Wertung dieses Stands.
+  Das Original meldet den Lesefehler also nicht, sondern spielt mit dem alten Speicherinhalt weiter.
+  Umsetzung nach R4-B4 (Nutzer 11.12.2026, `[APPROX]`): `SaveSession.Load` meldet `SaveReadException`, der Desktop zeigt
+  „Save File is not valid!“ wie beim falschen Kopf und kehrt ins Hauptmenü zurück.
 
 ## Folgen für die Umsetzung
 
@@ -144,9 +156,12 @@ python3 -I tools/reverse-engineering/speichern.py cases --case '{"kind":"boss","
 python3 -I tools/reverse-engineering/speichern.py cases --case '{"kind":"sequence","stand":"s5-1-grundfall","seed":305419896,
   "name":"AUTO","set":[[18456,1,1],[59558,2,1],[18402,2,1],[16579,2,50],[16695,2,60]],"keys":["S","S","Enter"],
   "rounds":[{"winner":2,"players":{"Player 2":[1,1500,1]}}]}'   # SP12: Energie im Autosave und im Dialog-Stand
+python3 -I tools/reverse-engineering/speichern.py cases --case '{"kind":"menu","seed":305419896,"files":{},"vanish":["GAME1"],
+  "keys":["L"],"steps":["Enter"]}'                                # SP15: gelistete Datei lässt sich nicht öffnen
 ```
 
 Arten: `load`, `save` (mit `stand`), `dialog`, `load_dialog`, `boss` (`short`: `MaxAvail` klein), `menu` (ab Hauptmenü bis
 `O3:7847`, mit `rounds` weiter bis zum Ende der Schlacht), `sequence` (`O3:7847` mit Testdouble der Runde wie `folge.py`).
+Option `vanish` (Namen ohne Endung): FindFirst/FindNext listen sie, `Reset` findet sie nicht (SP15).
 Einschränkung der Probe: `feld.py` hinterlässt nach dem Start `InOutRes` = 5 (abgelehnter DOS-Aufruf); die Probe setzt es auf 0,
 sonst entfiele jede Textausgabe des Boss-Bildschirms.
