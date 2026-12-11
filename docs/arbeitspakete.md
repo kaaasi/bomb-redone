@@ -216,7 +216,7 @@ Grundlage: DOSBox-Sitzungen 5 und 6 im Referenz-Repo (kaaasi/bomb-referenz#16, #
 ### Welle 3 – Speichern/Laden und Bildvergleich (Go Nutzer 11.12.2026)
 
 Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O3:3B54`, Dialog `O3:46DE`), `re-grundlagen.md`
-(Laden `O3:4D97`, Notsicherung `0C02`), `formate/spielstand.md` (Leser und Abgleich aus `tws-abgleich`), Aufnahmen Sitzung 5/6
+(Laden `O3:4D97`; Boss-Taste und Notsicherung „BOSS“ bei Speichermangel in Einheit `UC02`/`0C02`), `formate/spielstand.md` (Leser und Abgleich aus `tws-abgleich`), Aufnahmen Sitzung 5/6
 (`bilder/runde-1/`, `original/spielstaende/` im Referenz-Repo). Integrationsfolge: `speichern` → `bilder-s5`.
 
 #### Spur `speichern` – Autosave, Sichern, Laden, Boss-Taste
@@ -226,15 +226,20 @@ Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O
   Sichern als `BOSS`, Verhalten nach dem Laden bis zum Wiedereinstieg in `O3:7847` samt `RandSeed`, T5c in `spielstand.md`);
   `SavedGame` aus dem Spielzustand bauen und in den Zustand zurückführen (Formats bleibt ohne Core-Abhängigkeit, Abbildung in Core);
   Autosave (`DS:4818`, Name und Zeitpunkt), Dialog „SAVE GAME“, Laden aus Menü und Wertung, Boss-Taste F10 (Schein-DOS, ESC sichert,
-  Leertaste zurück); Dateiablage im Spielordner über eine Schnittstelle (Core ohne Dateizugriff, `AGENTS.md` §4). `[APPROX]` in
+  Leertaste zurück; Probe prüft beide Wege: Taste und Speichermangel); Dateiablage im Spielordner über eine Schnittstelle (Core ohne Dateizugriff, `AGENTS.md` §4). Das Core-Abbild führt die **Rohbytes** des geladenen Stands mit (unbelegte Felder, Einkauf +2Ah..+5Dh, Fremdtext), damit Sichern
+  nach Laden bytegleich ist; nicht rekonstruierbare Felder beim Sichern eines neuen Zustands sind je Feld `[APPROX]` mit Verweis auf
+  `spielstand.md`; #266 (+24h Word) und #267 (`DS:47D8`) mit erledigen. `[APPROX]` in
   `BattleSequence` (Autosave) und die Lade-Abweichungen aus `spielstand.md` „Leser“ auflösen oder begründen.
 - **Teile:** 1. Probe, Abschnitt `analyse/speichern.md`; 2. Zustand ↔ `SavedGame` (Core); 3. Autosave und Dialog; 4. Laden und
   Wiedereinstieg; 5. Boss-Taste, Bildschirme, Desktop.
 - **Dateien:** `tools/reverse-engineering/speichern*.py` (neu), `docs/analyse/speichern.md` (neu), `src/BombRedone.Core/Save/*` (neu),
   `src/BombRedone.Core/Battle/*`, `src/BombRedone.Formats/SavedGame*.cs`, UI: neue Bildschirme `UI/Screens/Save*`, `Load*`, `Boss*`,
   Erweiterungen `ScoreBattleFlow.cs`, `MenuScreen.cs`; `src/BombRedone.Desktop/*`; Tests dazu (`tests/**/Save*`, `Load*`, `Boss*` und die
-  der geänderten Dateien); `docs/formate/spielstand.md` (Abschnitte „Leser“, „Verhalten“).
-- **Abnahme:** (1) Sichern aus festem Zustand bytegleich zur Probe (Autosave, Dialog, `BOSS`); (2) Laden jedes Originalstands
+  der geänderten Dateien); `docs/formate/spielstand.md` (Abschnitte „Leser“, „Verhalten“). **Minimal, Begründung im PR** (Dateien von
+  `bilder-s5`): Hook der Boss-Taste F10 in `UI/Screens/PlayfieldTurnDriver.cs`/`PlayfieldRoundScreen.cs` und `Core/Round/*`; lesender
+  bzw. minimaler Zugriff auf `Core/Economy/*`, `Core/Setup/*`, `Core/Playfield/RoundSequence.cs`. Rebase-Konflikte in diesen Dateien löst
+  `bilder-s5` (Integrationsfolge).
+- **Abnahme:** (1) Sichern aus festem Zustand bytegleich zur Probe (Autosave, Dialog, `BOSS`; unbelegte Felder wie oben); (2) Laden jedes Originalstands
   (`s5-*`, `s6-*`, `ablauf1-*`, `frisch-*`) ergibt den Zustand der Probe samt `RandSeed`, danach Sichern bytegleich zur Datei; (3) Ablauf
   Laden → nächste Runde gleich der Probe; (4) Bildschirme Sichern, Laden, Boss pixelgleich zu den Bildern (Sitzung 5/6: Save-Dialog,
   Load-Auswahl, Ladebilder Nr. 8, Boss); (5) Tests ohne Originaldaten synthetisch; Desktop: sichern, beenden, laden, weiterspielen.
