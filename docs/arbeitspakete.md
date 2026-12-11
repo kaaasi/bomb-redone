@@ -64,9 +64,9 @@ Originalmaterial (auch Tonaufnahmen) nur in Schutzordnern bzw. im Referenz-Repo 
 | Welle 1 | Spur `ton` | Go Nutzer |
 | Sitzung 7 | DOSBox-Aufnahme `runde-1`, Sitzung 7, automatisch (lokale Sitzung, `docs/vorlagen/dosbox-aufnahme.md`) | Go Nutzer, Start durch den Nutzer |
 | Welle 2 | Spur `abgleich-s7` (Bildvergleich und Gegenprobe Ton) | Merge `ton`, Ablage Sitzung 7 |
-| Nebenspur | `abdeckung` Teile 1–3 (Draft-PR #183 übernehmen, Nutzer 11.12.2026: B) | Go Nutzer |
-| Nebenspur | `abdeckung` Teil 4 (Schlusslauf, einzelner Folgeteil) | Merge `abgleich-s7` |
-| Rundenende | P3-Lauf `p3-runde-5` (mit #291), Gesamtabschluss | Welle 2 |
+| Nebenspur | `abdeckung` Teile 1–3 (Draft-PR #183 übernehmen, Nutzer 11.12.2026: B) | Go Nutzer (gilt für Teile 1–4) |
+| Nebenspur | `abdeckung` Teil 4 (Schlusslauf, einzelner Folgeteil, Branch `paket/abdeckung-schluss`) | Merge `abgleich-s7` |
+| Rundenende | P3-Lauf `p3-runde-5` (mit #291, #302), Gesamtabschluss | Welle 2, Merge `abdeckung` Teil 4 |
 
 ### Welle 1
 
@@ -152,7 +152,8 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
   (`--write` für die Restliste) und Stand (aktueller Base-SHA statt `af4ad17`) in Vorlage, README und HTML nachziehen.
 - **Teile:** 1. Übernahme, Werkzeuge lauffähig, Originaltexte aus den Ausgaben entfernt; 2. Neu erzeugen, Restliste und Klassen
   aktualisieren; 3. Zuordnung der offenen Bereiche, Bericht im README des Überblicks – damit PR fertig und Review; 4. **Schlusslauf** nach
-  Merge von `abgleich-s7` (einzelner Folgeteil, eigener kleiner PR): Werkzeuge erneut laufen lassen, Ergebnis und Zuordnung auf den Stand
+  Merge von `abgleich-s7` (einzelner Folgeteil, Branch `paket/abdeckung-schluss`, eigener kleiner PR und Statuseintrag; das Go der Spur gilt
+  auch für diesen Teil): Werkzeuge erneut laufen lassen, Ergebnis und Zuordnung auf den Stand
   am Rundenende bringen (Grundlage für den Gesamtabschluss).
 - **Dateien:** die 11 Dateien von #183 (`docs/analyse/abdeckung-grafik/*`, `docs/analyse/restliste-v1.md`, `docs/analyse/restliste-v1-klassen.csv`,
   `tools/reverse-engineering/{funktionskarte,markerliste,abdeckung_grafik}.py`, `tools/reverse-engineering/README.md` (Abschnitt),
