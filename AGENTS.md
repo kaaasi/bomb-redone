@@ -61,6 +61,7 @@ Blockierte Läufe sind keine Testergebnisse und werden als blockiert dokumentier
 ## 4. Aufbau
 
 `Desktop (MonoGame) → UI (Bildschirme, 320×200-Palettenpuffer) → Core (Spielzustand, Regeln) → Formats (Originaldateien)`
+und `Desktop → Audio (Tonausgabe) → Core`
 
 - `src/BombRedone.Formats` – Originaldateien finden und lesen (`GameData`); Formate in `docs/formate/`.
 - `src/BombRedone.Core` – Spielzustand und Regeln, ohne Fenster, Zeit und Dateizugriff von außen steuerbar.

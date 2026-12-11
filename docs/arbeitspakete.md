@@ -64,7 +64,9 @@ Originalmaterial (auch Tonaufnahmen) nur in Schutzordnern bzw. im Referenz-Repo 
 | Welle 1 | Spur `ton` | Go Nutzer |
 | Sitzung 7 | DOSBox-Aufnahme `runde-1`, Sitzung 7, automatisch (lokale Sitzung, `docs/vorlagen/dosbox-aufnahme.md`) | Go Nutzer, Start durch den Nutzer |
 | Welle 2 | Spur `abgleich-s7` (Bildvergleich und Gegenprobe Ton) | Merge `ton`, Ablage Sitzung 7 |
-| Rundenende | P3-Lauf `p3-runde-5` (mit #291), Gesamtabschluss | Welle 2 |
+| Nebenspur | `abdeckung` Teile 1–3 (Draft-PR #183 übernehmen, Nutzer 11.12.2026: B) | Go Nutzer (gilt für Teile 1–4) |
+| Nebenspur | `abdeckung` Teil 4 (Schlusslauf, einzelner Folgeteil, Branch `paket/abdeckung-schluss`) | Merge `abgleich-s7` |
+| Rundenende | P3-Lauf `p3-runde-5` (mit #291, #302), Gesamtabschluss | Welle 2, Merge `abdeckung` Teil 4 |
 
 ### Welle 1
 
@@ -131,11 +133,48 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
   „unsicher“ vermerkte Blöcke mit Issue; je aufgenommenem Ton Frequenzfolge und Reihenfolge wie aus Core; jeder Befund mit rotem Test; `tools/pruefen.sh --schnell` grün mit Originaldaten.
 - **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
 
+### Nebenspur `abdeckung` – Abdeckungsüberblick BOMB.EXE/BOMB.OVR (Draft-PR #183; Nutzer 11.12.2026: B)
+
+- **Ziel:** Aktueller Überblick, welche Teile von `BOMB.EXE`/`BOMB.OVR` im Remake belegt, angenähert oder offen sind – Grundlage für den
+  Gesamtabschluss nach Runde 5 und die Abschlussprüfung vor v1.0 (`docs/prozess/anhang.md` C).
+- **Übernahme:** Vor dem Go schreibt die Leitstelle in #183 einen Übergabekommentar (`docs/handoffs/VORLAGE.md`, Head `aa1341b`,
+  `Bearbeiter: frei`, Übernahme durch Spur `abdeckung`). Die Spur prüft Head = `aa1341b`, legt wie jede Spur `paket/abdeckung` von aktuellem
+  `main` an und übernimmt die Dateien von #183 per `git checkout aa1341b -- <dateien>` (kein Rebase des alten Branches, kein Force-Push); für die gemeinsamen
+  `docs/analyse/README.md` und `tools/reverse-engineering/README.md` nur die Zeile bzw. den Abschnitt aus #183 auf den aktuellen Stand
+  anwenden, nicht die ganze Datei.
+  #183 bleibt Draft; die Leitstelle schließt ihn mit Verweis, wenn der PR der Spur gemergt ist.
+- **Inhalt:** `funktionskarte.py`, `markerliste.py`, `abdeckung_grafik.py` gegen den aktuellen Stand laufen lassen (seit 26.11. neue
+  `[ORIGINAL]`/`[APPROX]` aus Runden 3/4); Restliste `docs/analyse/restliste-v1.md` und Klassen neu (`markerliste.py --write`); rote und graue
+  Bereiche den offenen Punkten zuordnen (Runde 5 `ton`/`abgleich-s7`, bekannte Restlücken, nicht geplant). **Keine Texte aus dem Original
+  in Ergebnisdateien** (`AGENTS.md` §2.1; Review #301 P1): die Spalte „Hinweis“ in `abdeckung.html` und alle übrigen Ausgaben nennen nur
+  Adresse, Größe, Aufrufer und Fundstelle im Remake, keine Zeichenketten aus `BOMB.EXE`/`BOMB.OVR`; die Vorlage
+  `docs/vorlagen/abdeckung-grafik.md` wird entsprechend geändert (Schritt 6 „kurze Texte“ streichen), dazu Modell (Opus), Schreibmodus
+  (`--write` für die Restliste) und Stand (aktueller Base-SHA statt `af4ad17`) in Vorlage, README und HTML nachziehen.
+- **Teile:** 1. Übernahme, Werkzeuge lauffähig, Originaltexte aus den Ausgaben entfernt; 2. Neu erzeugen, Restliste und Klassen
+  aktualisieren; 3. Zuordnung der offenen Bereiche, Bericht im README des Überblicks – damit PR fertig und Review; 4. **Schlusslauf** nach
+  Merge von `abgleich-s7` (einzelner Folgeteil, Branch `paket/abdeckung-schluss`, eigener kleiner PR und Statuseintrag; das Go der Spur gilt
+  auch für diesen Teil): Werkzeuge erneut laufen lassen, Ergebnis und Zuordnung auf den Stand
+  am Rundenende bringen (Grundlage für den Gesamtabschluss).
+- **Dateien:** die 11 Dateien von #183 (`docs/analyse/abdeckung-grafik/*`, `docs/analyse/restliste-v1.md`, `docs/analyse/restliste-v1-klassen.csv`,
+  `tools/reverse-engineering/{funktionskarte,markerliste,abdeckung_grafik}.py`, `tools/reverse-engineering/README.md` (Abschnitt),
+  `docs/vorlagen/abdeckung-grafik.md` – neue Vorlage, hier ausnahmsweise die Spur) sowie eine eigene Zeile in `docs/analyse/README.md`
+  (gemeinsam mit `ton` und `abgleich-s7`, je eine eigene Zeile; wer später mergt, rebased). Kein C#-Code; Marker im Quelltext nur lesen.
+- **Abnahme:** (1) Werkzeuge deterministisch (zweimal hintereinander gleicher Inhalt; das Erzeugungsdatum ist ausgenommen oder kommt
+  aus dem Base-Commit); (2) Summe der Farben = Summe der Funktionsgrößen der Karte (Ausgabe „Probe“ wahr), nicht erfasste Bytes von
+  `BOMB.EXE`/`BOMB.OVR` im Bericht benannt;
+  (3) Stichprobe je Farbe gegen Quelltext und Disassembly im Bericht; (4) **Probe auf Originaltexte:** jeder maximale Lauf aus druckbaren
+  Zeichen (getrennt an Trennzeichen der Ausgabe wie Komma, Tabulator, Tags) mit mindestens 8 Zeichen aus allen eingecheckten Ergebnisdateien (`docs/analyse/abdeckung-grafik/*`, `restliste-v1*`) in
+  `BOMB.EXE`/`BOMB.OVR` (cp437) suchen – 0 Treffer oder jeder Treffer einzeln als eigenes Wort begründet, Befehl und Ergebnis im PR; (5) Originalschutz grün; `tools/pruefen.sh --schnell` grün
+  (keine Codeänderung, nur Nachweis).
+- **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen. Läuft parallel zu `ton`; gemeinsam nur
+  `docs/analyse/README.md` (s. o.).
+
 ### Zuständigkeit für gemeinsame Dateien (Runde 5)
 
-- `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*`, `docs/entscheidungen.md`, `docs/originaldateien.md`, `tools/pruefen*.sh`,
-  `tools/originalschutz-selbsttest.sh`, `tools/claude/*`, `.gitignore`, `.github/*`, `tests/**/Support/`: allein die Leitstelle.
-- Welle 1: Bereiche unter „Dateien“ nur `ton`; Welle 2 nur `abgleich-s7`.
+- `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*` (außer der neuen `abdeckung-grafik.md`, Spur `abdeckung`),
+  `docs/entscheidungen.md`, `docs/originaldateien.md`, `tools/pruefen*.sh`, `tools/originalschutz-selbsttest.sh`, `tools/claude/*`,
+  `.gitignore`, `.github/*`, `tests/**/Support/`: allein die Leitstelle.
+- Welle 1: Bereiche unter „Dateien“ nur `ton`; Welle 2 nur `abgleich-s7`; Nebenspur nur `abdeckung`.
 - `docs/arbeitspakete.md`: jede Spur nur ihr eigener Statusabschnitt.
 
 ### Übernommenes und Aufräumen
@@ -143,8 +182,7 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 - #291 (P3, Leerzeile im Test) kommt in den P3-Lauf der Runde 5.
 - Issues „DOSBox-Aufnahme … abgelegt“ #89, #120, #121, #184, #250, #252: am 11.12.2026 mit Beleg je Issue geschlossen (Leitstelle);
   #260 bleibt offen bis zur Ablage der Sitzung 7.
-- Draft-PR #183 (`prozess/abdeckung-grafik`, 26.11.2026): kein Teil von Runde 5; bleibt offen, die Leitstelle legt dem Nutzer Schließen
-  oder Wiederaufnahme vor.
+- Draft-PR #183 (`prozess/abdeckung-grafik`, 26.11.2026): Nutzer 11.12.2026 = B, Nebenspur `abdeckung` (oben).
 
 ### Status
 
@@ -164,3 +202,7 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 ### Status abgleich-s7
 
 - 11.12.2026: geplant (Welle 2).
+
+### Status abdeckung
+
+- 11.12.2026: geplant (Übernahme von #183; Nutzer 11.12.2026: B). Go für `ton` und DOSBox-Sitzung 7 am selben Tag (Nutzer).
