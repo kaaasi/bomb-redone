@@ -61,7 +61,7 @@ public sealed class PlayfieldRoundScreen : IScreen
         _roundOver = roundOver;
         var input = new TurnInput { MousePresent = true };
         var session = new TurnSession(playfield.Field, players, input, turn, view, random);
-        _driver = new PlayfieldTurnDriver(session, input, heldKeys);
+        _driver = new PlayfieldTurnDriver(session, input, heldKeys) { Output = settings.Output };
         _sightLines = new PlayfieldComputerSicht(players);
         _round = new RoundPlay(playfield.Field, players, session, settings with { Frame = Capture }, random, start);
         _steps = _round.Steps().GetEnumerator();

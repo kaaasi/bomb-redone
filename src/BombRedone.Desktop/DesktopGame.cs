@@ -6,6 +6,7 @@ using BombRedone.Core.Playfield;
 using BombRedone.Core.Round;
 using BombRedone.Core.Save;
 using BombRedone.Core.Setup;
+using BombRedone.Core.Sound;
 using BombRedone.Core.Turn;
 using BombRedone.Formats;
 using BombRedone.UI;
@@ -64,6 +65,9 @@ public sealed class DesktopGame : Game
     /// </summary>
     private static Playfield? _lastField;
 
+    /// <summary>Tone output of the program run (docs/analyse/ton.md); created with the main menu.</summary>
+    private static SpeakerOutput? _speaker;
+
     /// <summary>What the boss key saves: the save image of the current (or last) battle, its sequence and the round in play.</summary>
     private sealed class BossTarget(SaveSession saving, SaveImage image, BattleSequence battle)
     {
@@ -119,6 +123,7 @@ public sealed class DesktopGame : Game
         if (!_screens.IsRunning)
             Exit();
         _previousKeys = keys;
+        _speaker?.Pump();
         base.Update(gameTime);
     }
 
@@ -160,7 +165,8 @@ public sealed class DesktopGame : Game
     /// Main menu after the title. Without the original files (fonts in BOMB.EXE) a placeholder stays. Game Options open
     /// the options screen, START the player selection and then the battle: rounds, status screens, shop, until the last
     /// game; then back to the menu (the end result is printed when the program ends). Load Game offers the saved games of
-    /// the game folder (<see cref="LoadDialog"/>) and continues the chosen one. Sound Options follow later (the menu stays).
+    /// the game folder (<see cref="LoadDialog"/>) and continues the chosen one. Sound Options open the box "Effect"/"Flying"
+    /// (<see cref="SoundOptionsScreen"/>); the rounds play their tones through <see cref="SpeakerOutput"/>.
     /// </summary>
     private static IScreen CreateMenu()
     {
@@ -182,6 +188,8 @@ public sealed class DesktopGame : Game
         // Without BOMB.CFG the defaults of BOMBCFG.EXE apply (R1-D5 = C); the original halts instead.
         var settings = MenuSettings.ForConfig(config, mouseAvailable: true);
         var options = OptionsSettings.ForConfig(config);
+        var sound = SoundOptionsSettings.ForConfig(config);
+        _speaker ??= new SpeakerOutput();
         var random = TurboPascalRandom.FromClock(DateTime.Now);
         var roster = new PlayerRoster();
         var teams = new PlayerSelectTeams(options, BgiFontLibrary.Load(gameData)[BgiFontLibrary.Tiny]);
@@ -199,9 +207,9 @@ public sealed class DesktopGame : Game
             return choice switch
             {
                 MenuChoice.GameOptions => new OptionsScreen(menu, options),
-                MenuChoice.SoundOptions => menu,
+                MenuChoice.SoundOptions => new SoundOptionsScreen(menu, sound),
                 MenuChoice.Start => new PlayerSelectScreen(menu, roster, random.Next,
-                    setup => Battle(fonts, shopFonts, cfg, options, random, setup, menu, saving), teams),
+                    setup => Battle(fonts, shopFonts, cfg, options, sound, random, setup, menu, saving), teams),
                 MenuChoice.LoadGame => new LoadDialog(menu, saving,
                     name => Load(fonts, shopFonts, cfg, random, name, menu, saving)),
                 _ => new PlaceholderScreen(),
@@ -211,24 +219,25 @@ public sealed class DesktopGame : Game
 
     /// <summary>What the rounds of a battle take from the options: the menu for a new battle, the file for a loaded one.</summary>
     private sealed record BattleOptions(int Walls, int Background, int BackgroundMask, int Wind, bool InvisibleShot,
-        bool TeamPlay, int CrumblePercent, bool TanksFall, bool SoundEffects, bool ShotTrail, bool ComputersBuy, int Games)
+        bool TeamPlay, int CrumblePercent, bool TanksFall, bool SoundEffects, bool ShotTrail, bool ComputersBuy, int Games,
+        bool FlySound = false)
     {
-        public static BattleOptions From(OptionsSettings options, GameConfig cfg) => new((int)options.Walls,
-            options.Background, cfg.UserBackgroundMask, (int)options.Wind, options.InvisibleShot, options.TeamPlay,
-            options.CrumblePercent, options.TanksFall, cfg.SoundEffects, options.TrailVisible, options.ComputersBuy,
-            Math.Max(1, cfg.GamesToPlay));
+        public static BattleOptions From(OptionsSettings options, SoundOptionsSettings sound, GameConfig cfg) =>
+            new((int)options.Walls, options.Background, cfg.UserBackgroundMask, (int)options.Wind, options.InvisibleShot,
+                options.TeamPlay, options.CrumblePercent, options.TanksFall, sound.Effect, options.TrailVisible,
+                options.ComputersBuy, Math.Max(1, cfg.GamesToPlay), sound.Flying);
 
         public SaveGlobals Globals(bool allComputers) => new()
         {
             Wall = Walls, Background = Background, BackgroundMask = BackgroundMask, Wind = Wind,
             InvisibleShot = InvisibleShot, TeamPlay = TeamPlay, CrumblePercent = CrumblePercent, TanksFall = TanksFall,
             SoundEffects = SoundEffects, ShotTrail = ShotTrail, ComputersBuy = ComputersBuy, GamesToPlay = Games,
-            AllComputers = allComputers,
+            AllComputers = allComputers, FlySound = FlySound,
         };
 
         public static BattleOptions From(SaveGlobals g) => new(g.Wall, g.Background, g.BackgroundMask, g.Wind,
             g.InvisibleShot, g.TeamPlay, g.CrumblePercent, g.TanksFall, g.SoundEffects, g.ShotTrail, g.ComputersBuy,
-            Math.Max(1, g.GamesToPlay));
+            Math.Max(1, g.GamesToPlay), g.FlySound);
     }
 
     /// <summary>
@@ -237,11 +246,11 @@ public sealed class DesktopGame : Game
     /// (<see cref="ScoreBattleFlow"/>); after the last game the end result and back to <paramref name="menu"/>.
     /// </summary>
     private static IScreen? Battle(MenuFonts fonts, ShopFonts shopFonts, GameConfig cfg, OptionsSettings options,
-        TurboPascalRandom random, GameSetup setup, MenuScreen menu, SaveSession saving)
+        SoundOptionsSettings sound, TurboPascalRandom random, GameSetup setup, MenuScreen menu, SaveSession saving)
     {
         var records = BattleRecords.FromSetup(setup);
         RoundGame.InitializeRecords(records);
-        var battleOptions = BattleOptions.From(options, cfg);
+        var battleOptions = BattleOptions.From(options, sound, cfg);
         var image = SaveImage.ForBattle(records, battleOptions.Globals(setup.AllComputers), SaveImage.TeamTableFor(setup));
         var battle = new BattleSequence(records, battleOptions.Games, options.TeamPlay, random, null, ItemCatalog.Original,
             options.ComputersBuy) { Saving = saving, Image = image };
@@ -309,11 +318,12 @@ public sealed class DesktopGame : Game
             var screen = new PlayfieldScreen(fonts, game.Field, game.Wind, game.Players.Select(p => p.Name).ToArray(),
                 rotation: menu.Rotation, paletteSpeed: menu.PaletteSpeed);
             var view = new PlayfieldTurnView(screen, fonts, game.Wind, teamPlay: options.TeamPlay);
-            // The pictures draw their Random numbers with the sound option (DS:E8B3) as in the original. [APPROX] No sound
-            // output yet; the turn yields no tones (TurnSettings.Sound false).
+            // The tones and the Random numbers of the pictures follow Effect (DS:E8B3) and Flying (DS:E8B2) as in the original
+            // (docs/analyse/ton.md); the delays are TS, FS, ES, LS of BOMB.CFG.
             var roundSettings = new RoundSettings(cfg.ShotSpeed, game.Wind.Value, options.CrumblePercent, options.TanksFall,
-                options.SoundEffects, options.ShotTrail);
-            var turn = new TurnSettings(Sound: false, Delay: cfg.TurretSpeed, TeamPlay: options.TeamPlay);
+                options.SoundEffects, options.ShotTrail, Output: _speaker, FlySound: options.FlySound,
+                Speeds: new SpeedOptions(cfg.TurretSpeed, cfg.FallSpeed, cfg.ExplosionSpeed, cfg.LaserSpeed));
+            var turn = new TurnSettings(Sound: options.SoundEffects, Delay: cfg.TurretSpeed, TeamPlay: options.TeamPlay);
             return new PlayfieldRoundScreen(screen, view, game.Players, [.. records.InOrder.Select(r => r.Control)],
                 game.Start, HeldScancodes, roundSettings, random, ShotTiming.FromOptions(cfg.ExplosionSpeed, cfg.FallSpeed),
                 turn, winner =>

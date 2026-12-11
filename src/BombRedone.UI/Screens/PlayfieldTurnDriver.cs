@@ -1,4 +1,5 @@
 using BombRedone.Core.Setup;
+using BombRedone.Core.Sound;
 using BombRedone.Core.Turn;
 
 namespace BombRedone.UI.Screens;
@@ -35,6 +36,9 @@ internal sealed class PlayfieldTurnDriver
         _input = input;
         _heldKeys = heldKeys;
     }
+
+    /// <summary>Receives the tones of the turn (Crt.Sound / NoSound / Delay of O7:040C, docs/analyse/ton.md), if set.</summary>
+    public ISoundOutput? Output { get; init; }
 
     /// <summary>The MIRV choice of the dialog of this turn, if it ran.</summary>
     public (int Pattern, int Detonation)? MirvChoice => _mirvDone ? _session.MirvChoice : null;
@@ -102,7 +106,20 @@ internal sealed class PlayfieldTurnDriver
             var w = _turn.Current;
             if (w.Kind == TurnWaitKind.Delay)
             {
+                Output?.Play(SoundCommand.Delay(w.Value));
                 _delayMs = w.Value;
+                continue;
+            }
+
+            if (w.Kind == TurnWaitKind.Sound)
+            {
+                Output?.Play(SoundCommand.Sound(w.Value));
+                continue;
+            }
+
+            if (w.Kind == TurnWaitKind.NoSound)
+            {
+                Output?.Play(SoundCommand.NoSound);
                 continue;
             }
 

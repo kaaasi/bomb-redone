@@ -118,9 +118,19 @@ Hz ≤ 18 nichts (`cmp dx,bx` mit DX = 12h), `NoSound` schaltet aus. `[APPROX]` 
 Phase. Der frühere Platzhalter `Tone` (Frequenz und Dauer) entfällt. Tests: `tests/BombRedone.Audio.Tests/SpeakerSynthTests.cs`
 (feste Folgen, erwartete Samples von Hand gerechnet).
 
-## 7. Offen (Teile 4–5 der Spur)
+## 7. Desktop und „Sound Options“ (Teil 4)
 
-- Teil 4: Weitergabe an den Desktop, Ausgabe (MonoGame) und Menü „Sound Options“ (B2a).
+- **Menü:** `SoundOptionsScreen` nach `O2:09E7` (`anforderungen/menue.md` §7), pixelgleich zu `s2_02`–`s2_04`; Werte in
+  `SoundOptionsSettings` (aus `BOMB.CFG`, ohne Datei Effect ON, Flying OFF).
+- **Weitergabe:** der Zugtreiber (`PlayfieldTurnDriver.Output`) reicht die `TurnWait` `Sound`/`NoSound`/`Delay` des Zugs weiter,
+  die Runde ihre Befehle über `RoundSettings.Output`; Reihenfolge wie Core allein (`PlayfieldRoundScreenTests`).
+- **Desktop:** `SpeakerOutput` (`DynamicSoundEffectInstance`, 44,1 kHz mono) spielt die Samples von `SpeakerSynth`; Effect/Flying aus
+  dem Menü gehen in `RoundSettings`, `TurnSettings` und den Spielstand (`SaveGlobals.FlySound`); Delays TS/FS/ES/LS aus `BOMB.CFG`.
+  `[APPROX]` Bild und Ton laufen nebeneinander (die Befehle eines Schusses entstehen beim Rechnen, die Bilder folgen danach);
+  über 20 s Rückstand werden weitere Delays verworfen. Ohne Audiogerät bleibt das Spiel stumm.
+
+## 8. Offen (Teil 5 der Spur)
+
 - Teil 5: Auswerter `ton_wav.py` (synthetisch getestet).
 - `[APPROX]` Dauer: `Delay` ist im Original kein festes Millisekundenmaß (`DelayCnt` `DS:EC44` sättigt, `re-grundlagen.md` §5);
   die Rechen- und Zeichenzeit zwischen zwei `Sound` (Flugton, Ringe) ist im Remake nicht belegt.
