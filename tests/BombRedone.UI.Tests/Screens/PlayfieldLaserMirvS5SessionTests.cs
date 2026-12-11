@@ -76,13 +76,13 @@ public sealed class PlayfieldLaserMirvS5SessionTests
         session.Fire(Mirv);
 
         // s5_80: one pixel of "Direction" in the header (227, 3) is black in the original: a part of the MIRV that ends
-        // above the field is taken back from the background buffer (O4:2D0D–2E3A); Core writes it into its buffer, the UI
-        // takes only the field from Core (report section 5, open finding, decision pending).
+        // above the field is taken back from the background buffer (O4:2D0D–2E3A) into the one screen buffer, header
+        // included (decision R4-B3, report section 5).
         var (pixels, palette) = Picture("s5_80_c10-mirv-horizontal-impact.png");
         session.StartTurn();
         var ours = session.Picture();
-        Assert.Equal([3 * 320 + 227], Enumerable.Range(0, 64000).Where(i => pixels[i] != ours[i]));
-        Assert.Equal((0, PlayfieldScreen.HeaderColor), (pixels[3 * 320 + 227], ours[3 * 320 + 227]));
+        Assert.DoesNotContain(Enumerable.Range(0, 64000), i => pixels[i] != ours[i]);
+        Assert.Equal(0, ours[3 * 320 + 227]);
         Assert.Empty(S5Session.DacDifferencesGradient(pixels, palette, session.Screen.Dac, Buffer(session)));
     }
 
