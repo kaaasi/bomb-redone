@@ -75,7 +75,7 @@ Blockierte Läufe sind keine Testergebnisse und werden als blockiert dokumentier
 - **Zufall und Zeit sind Eingaben des Spielkerns** (Zufallsgenerator und Takt werden übergeben, nie `Random.Shared`, nie die
   Systemuhr), damit Abläufe wiederholbar und gegen das Original prüfbar sind.
 - **Bildschirme verändern keinen Spielzustand durch bloßes Zeichnen** (`Draw` liest nur). Ausnahme R4-B3 (11.12.2026): Der
-  Spielfeldbildschirm zeichnet seine BGI-Ausgaben (Kopfzeile, Waffenleiste, Wandbeschriftung, Fenster, Sichtlinien, Abfragen) wie das
+  Spielfeldbildschirm zeichnet seine BGI-Ausgaben (Kopfzeile, Waffenleiste, Wandbeschriftung, letzter Name, Fenster, Sichtlinien, Abfragen) wie das
   Original in den gemeinsamen Bildschirmspeicher `Playfield.Screen`; vorübergehende Überlagerungen (Sichtlinien, Mass-Kill-Abfrage)
   stellt er wieder her, bevor Core weiterläuft, Fenster stellen beim Schließen wie das Original den gesicherten Bildschirm wieder her.
   Hintergrundpuffer, Sätze und Zufall ändert die UI nie; ein Core-Lauf ohne UI hat außerhalb des Felds keine BGI-Pixel.
