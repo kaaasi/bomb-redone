@@ -17,8 +17,8 @@ Spuren und Startaufrufe schneidet die Leitstelle nach den Entscheidungen; Regeln
 
 ### Entscheidungen der Runde (Vorlage Leitstelle 11.12.2026, offen)
 
-**R5-D1 – Umfang.** Problem: Nach Runde 4 fehlt dem Original nur noch der Ton (E5: eigene Synthese aus belegten Tonfolgen); dazu
-kommen Restlücken aus Sitzung 5 (`s5_60`, Maus-Zielwahl, Todesexplosionen, Blitz).
+**R5-D1 – Umfang.** Problem: Nach Runde 4 fehlen zum Original noch der Ton (E5: eigene Synthese aus belegten Tonfolgen) und die Restlücken
+aus Sitzung 5 (`s5_60`, Maus-Zielwahl, Todesexplosionen, Blitz).
 
 | Option | Vorteil | Nachteil |
 |---|---|---|
@@ -29,27 +29,37 @@ kommen Restlücken aus Sitzung 5 (`s5_60`, Maus-Zielwahl, Todesexplosionen, Blit
 
 Empfehlung: **A**.
 
-**R5-D2 – Beleg für den Ton.** Problem: Die Probe kann jede Folge von `Sound(Hz)`, `NoSound` und `Delay(ms)` aus dem Originalcode
-mitschreiben; offen ist, ob zusätzlich gegen eine Aufnahme geprüft wird.
+**R5-D2 – Beleg für den Ton.** Problem: Ton entsteht nur über `Crt.Sound`/`NoSound` mit `Delay` (`re-grundlagen.md` §5). Die Probe (`tools/reverse-engineering/`)
+schaltet bisher nur `opt.Sound` (`DS:E8B3`) und lässt `Delay` laufen; dass sie Frequenz und Dauer je Ereignis mitschreiben kann, ist
+zu prüfen (Teil 1 der Ton-Spur). Offen ist außerdem, ob zusätzlich gegen eine Tonaufnahme geprüft wird.
 
 | Option | Vorteil | Nachteil |
 |---|---|---|
-| A: Probe bitgleich (Folge aus Frequenz und Dauer je Ereignis), Klang im Desktop als Rechteckwelle | wiederholbar, wie Runden 3/4 | Klangfarbe des PC-Lautsprechers nur angenähert (`[APPROX]`) |
-| B: A und Tonaufnahme aus DOSBox (Sitzung 7, WAV im Referenz-Repo) als Gegenprobe | Frequenzen und Längen zusätzlich am Klang belegt | Aufnahme nötig; DOSBox-Lautsprecher ist selbst emuliert |
+| A: Probe bitgleich (Folge aus Frequenz und Dauer je Ereignis), Klang im Desktop als Rechteckwelle | wiederholbar, wie Runden 3/4 | Probe muss erst um das Mitschreiben von `Sound`/`NoSound`/`Delay` erweitert werden; Klangfarbe des PC-Lautsprechers nur angenähert (`[APPROX]`) |
+| B: A und Tonaufnahme aus DOSBox (Sitzung 7, WAV im Referenz-Repo) als Gegenprobe | Frequenzen und Längen zusätzlich am Klang belegt | Voraussetzung: Vorlage `dosbox-aufnahme.md` um Tonaufnahme erweitern (bisher nur Bild und Video, Agent hört nichts) und Auswerter für Frequenz/Dauer schreiben; DOSBox-Lautsprecher ist selbst emuliert |
 | C: nur Aufnahme vergleichen | kein Emulatorskript | nicht bitgleich, schwer zu automatisieren |
 
 Empfehlung: **A** (B nur, wenn Sitzung 7 ohnehin läuft).
 
-**R5-D3 – Restlücken.** Problem: `s5_60` (Feld nach dem Todesbild) ist ohne Befund am Remake offen; Maus-Zielwahl und Zuordnung der
-Todesexplosionen wurden in Sitzung 5 nicht aufgenommen (#260); Blitz ist nicht nachstellbar.
+**R5-D3 – Restlücken.** Problem: `s5_60` (Feld nach dem Todesbild) ist ohne Befund am Remake offen, Ursache unbekannte Reste von Schild/Repulser aus Runde 1
+(`analyse/bildvergleich-s5.md` §2); Maus-Zielwahl und Zuordnung der Todesexplosionen wurden in Sitzung 5 nicht aufgenommen (#260);
+der Blitz ist nicht nachstellbar, weil die Vorgeschichte fehlt (mehr als 20 nicht aufgenommene Schüsse, 11 Videos nicht abgelegt; §6).
 
 | Option | Vorteil | Nachteil |
 |---|---|---|
-| A: DOSBox-Sitzung 7 (automatisch) für die Lücken, danach eine Bildvergleich-Spur | Beleg aus dem Original | Aufnahmezeit, zweite Welle |
+| A: DOSBox-Sitzung 7 (automatisch) für die Lücken, danach eine Bildvergleich-Spur | Beleg aus dem Original | Aufnahmezeit, zweite Welle; Voraussetzung: bekannter Ausgangsbestand (Spielstand) und vollständig abgelegte Vorgeschichte, sonst bleibt dieselbe Lücke |
 | B: Analyse aus dem Disassembly ohne Aufnahme, Bildvergleich nur, wo Bilder schon da sind | keine Aufnahme | Maus-Zielwahl ohne Bild |
 | C: als `[APPROX]`/bekannte Lücke dokumentieren | kein Aufwand | Originaltreue unvollständig |
 
 Empfehlung: **A**.
+
+### Übernommenes und Aufräumen
+
+- #291 (P3, Leerzeile im Test) kommt in den P3-Lauf der Runde 5.
+- Issues „DOSBox-Aufnahme … abgelegt“ (#89, #120, #121, #184, #250, #252, #260): Aufnahmen gemergt und ausgewertet; die Leitstelle
+  schließt sie, #260 nach Übernahme der offenen Punkte (Maus-Zielwahl, Todesexplosionen) in Sitzung 7.
+- Draft-PR #183 (`prozess/abdeckung-grafik`, 26.11.2026): kein Teil von Runde 5; bleibt offen, die Leitstelle legt dem Nutzer Schließen
+  oder Wiederaufnahme vor.
 
 ### Status
 

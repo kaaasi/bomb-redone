@@ -159,5 +159,50 @@ public sealed class SaveSessionTests
         Assert.Equal(3, resumed.Games);
         Assert.Throws<InvalidOperationException>(() => resumed.Resume());
     }
+    public static TheoryData<string> ReadFailures => ["missing", "locked", "denied"];
+
+    [Theory]
+    [MemberData(nameof(ReadFailures))]
+    public void A_file_that_cannot_be_read_any_more_is_a_save_read_failure(string failure)
+    {
+        // docs/analyse/speichern.md SP15, decision R4-B4: listed, but gone or locked when read.
+        var storage = new FailingReadStorage(failure switch
+        {
+            "missing" => new FileNotFoundException("GAME1.TWS"),
+            "locked" => new IOException("locked"),
+            _ => new UnauthorizedAccessException("denied"),
+        });
+        var session = new SaveSession(storage);
+
+        var e = Assert.Throws<SaveReadException>(() => session.Load("game1", new TurboPascalRandom(1)));
+
+        Assert.Equal("GAME1", e.Name);
+        Assert.NotNull(e.InnerException);
+        Assert.Equal("GAME1", session.Name);
+    }
+
+    [Fact]
+    public void A_missing_file_in_memory_is_a_save_read_failure_and_a_wrong_header_stays_a_format_error()
+    {
+        var storage = new MemorySaveStorage();
+        storage.Write("BAD", new byte[2000]);
+        var session = new SaveSession(storage);
+
+        Assert.Throws<SaveReadException>(() => session.Load("GONE", new TurboPascalRandom(1)));
+        Assert.Throws<SavedGameException>(() => session.Load("BAD", new TurboPascalRandom(1)));
+    }
+
+    private sealed class FailingReadStorage(Exception failure) : ISaveStorage
+    {
+        public IReadOnlyList<string> Names() => ["GAME1"];
+
+        public bool Exists(string name) => true;
+
+        public byte[] Read(string name) => throw failure;
+
+        public void Write(string name, byte[] data) => throw new NotSupportedException();
+
+        public void Delete(string name) => throw new NotSupportedException();
+    }
 }
 

@@ -164,7 +164,7 @@ Test `PlayfieldLaserMirvS5SessionTests`; Partie A, Runde 3 nach den Schüssen vo
   über den Kasten), dann warten auf Y (`DS:453F`) oder N (`DS:455B`); Y ruft `U431:0A04` (`0x063B4`): +23h := 0 für die Sätze
   1..`DS:47DA`. Sonst ändert sich nichts: Der Zug läuft weiter, nach dem nächsten Schuss nimmt niemand Flächenschaden, die
   Todesschleife findet niemanden, `CheckEnd` beendet die Runde ohne Sieger. Roter Test `PlayfieldMassKillS5Tests` (synthetisch,
-  2caa710), Fix: `RoundPlay.MassKill`, `PlayfieldMassKillQuery`, `PlayfieldTurnView.ShowMassKill`/`CloseMassKill`, Abfrage in
+  3cb2c3a), Fix: `RoundPlay.MassKill`, `PlayfieldMassKillQuery`, `PlayfieldTurnView.ShowMassKill`/`CloseMassKill`, Abfrage in
   `PlayfieldRoundScreen` (Scancodes `Ctrl`, `RightCtrl`, `M`, `Y`, `N` in `Scancode`). `[APPROX]`: nur während eines Zugs (zwischen
   zwei Zügen hat Core die Schleife schon durchgerechnet), nicht in Menüs und Einkauf; ausgelöst beim Drücken statt über die
   gelöschte Tabellenstelle. **Desktop** (Fortsetzung 3, nach Merge von #273): `DesktopGame` meldet linke und rechte Strg, M, Y und

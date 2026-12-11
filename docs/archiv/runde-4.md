@@ -8,7 +8,7 @@ Die Statuszeile „11.12.2026 (Leitstelle): Runde 4 abgeschlossen …“ kam bei
 | Welle 1 | `computer-grund` #215 (Reviews #217, #220) – gemergt 30.11.2026 |
 | Welle 2 | `computer-wurf` #225, `computer-sicht` #226 – gemergt 30.11.2026; alle sieben Computerarten bitgleich zur Probe |
 | P3-Läufe | `p3-runde-4a` #243, `p3-runde-4b` #289 (Review #290) |
-| Speichern/Laden | `tws-abgleich` #264; Welle 3 `speichern` #273 (Autosave, Sichern, Laden, Boss-Taste), `bilder-s5` #272 – gemergt 11.12.2026 |
+| Speichern/Laden | `tws-abgleich` #264 – gemergt 10.12.2026; Welle 3 `speichern` #273 (Autosave, Sichern, Laden, Boss-Taste), `bilder-s5` #272 – gemergt 11.12.2026 |
 | Entscheidungen | R4-D1 bis R4-D7, R4-B1 bis R4-B4 (`entscheidungen.md`) |
 | DOSBox-Aufnahme `runde-1` | Sitzungen 5 (A–E) und 6 (bomb-referenz #16–#18, #20–#22); Schrift 8×16 (#19) |
 
@@ -322,6 +322,10 @@ Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O
 ### Status p3-runde-4b
 
 - 11.12.2026: geplant (P3-Lauf zum Rundenende).
+- 11.12.2026: Teil 1 begonnen (Claude Code, geplanter Lauf), Branch `paket/p3-runde-4b`, PR (Draft).
+- 11.12.2026: Teil 1: #277 fertig (Probefall 42); #278 blockiert – Original meldet Lesefehler nicht (SP15), Entscheidung Nutzer (PR #289).
+- 11.12.2026: Teil 2 fertig (#283, #284 Tests mit Mutation rot; #285 Hashes). Teil 3: #236 begründet geschlossen (`computer.md` §10.7).
+- 11.12.2026: Fortsetzung 1: #278 nach R4-B4 (Meldung, zurück ins Hauptmenü, `SaveReadException`); alle Teile fertig, Review.
 
 ### Status speichern
 
@@ -341,15 +345,15 @@ Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O
   ZMBV-Leser verglichen; Restlücke `s5_60` nach dem Todesbild (Bericht §2).
 - 11.12.2026: Teil 2 fertig (Fortsetzung 1): C8 `s5_36`–`s5_50`, `s5_62`–`s5_70` pixelgleich, Videos CRI und Sonic verglichen; Befund:
   Mass Kill (Strg+M, `s5_51`) fehlt im Remake (für Teil 4).
+- 11.12.2026: Teil 3 begonnen (Fortsetzung 1): C9/C10 `s5_71`–`s5_80` pixelgleich (bis auf 1 Kopfzeilenpixel in `s5_80`, offener Befund),
+  MIRV-Dialog `s5_81`–`s5_89`; Befund DAC bei offenem Fenster behoben. Offen: `s5_119`–`s5_124`.
 - 11.12.2026: Teil 3 fertig (Fortsetzungen 1 und 2): C9/C10 `s5_71`–`s5_80`, `s5_119`–`s5_124` pixelgleich (Video `s5_122` verglichen),
   MIRV-Dialog `s5_81`–`s5_89`; Befund DAC bei offenem Fenster behoben; offen: Kopfzeilenpixel `s5_80`.
-- 11.12.2026: Teil 4 fertig (Fortsetzung 2): Befund Mass Kill behoben (roter Test 2caa710); `s5_51`, `s5_52`, `s5_61`, `s5_113`–`s5_118`
+- 11.12.2026: Teil 4 fertig (Fortsetzung 2): Befund Mass Kill behoben (roter Test 3cb2c3a); `s5_51`, `s5_52`, `s5_61`, `s5_113`–`s5_118`
   pixelgleich (Partie B Runden 1 und 2 bis zum Ende), Zielwahlleisten D11; Blitz nicht nachstellbar. Offen: Desktop-Tasten für
   Mass Kill, `s5_60`-Restlücke, Kopfzeilenpixel `s5_80`.
 - 11.12.2026: Fortsetzung 3: Rebase auf `main` nach #273; `s5_80` = B (R4-B3) umgesetzt, `s5_80` pixelgleich (gemeinsamer
   Bildschirmspeicher); Mass-Kill-Tasten in `DesktopGame`. Spur fertig – Review; offen nur die Restlücke `s5_60`.
-- 11.12.2026: Teil 3 begonnen (Fortsetzung 1): C9/C10 `s5_71`–`s5_80` pixelgleich (bis auf 1 Kopfzeilenpixel in `s5_80`, offener Befund),
-  MIRV-Dialog `s5_81`–`s5_89`; Befund DAC bei offenem Fenster behoben. Offen: `s5_119`–`s5_124`.
 
 ### Status tws-abgleich
 

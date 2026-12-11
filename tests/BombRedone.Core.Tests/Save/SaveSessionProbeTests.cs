@@ -131,9 +131,14 @@ public sealed class SaveSessionProbeTests
         }
     }
 
+    /// <remarks>
+    /// Case 42 (#277): the winner of game 1 stands on place 2 after the shuffle and the records start with energy 50/60, so
+    /// the autosave of game 1 holds the order before the sort (SP10) and that of game 2 the energy 100 of the rating (SP12).
+    /// </remarks>
     [GameDataTheory]
     [InlineData(40)]
     [InlineData(41)]
+    [InlineData(42)]
     public void Autosave_dialog_from_the_rating_and_the_end_of_the_battle_write_and_delete_like_the_probe(int @case)
     {
         var probe = SaveProbeData.FileCases.Single(c => c.Case == @case);
@@ -141,8 +146,21 @@ public sealed class SaveSessionProbeTests
         var image = SaveImage.Load(SavedGame.Read(Stand("s5-1-grundfall")), random);
         image.Globals = image.Globals with { Game = 1, GamesToPlay = 2 };
         var storage = new RecordingStorage();
-        var session = new SaveSession(storage) { Name = @case == 40 ? "GAME2" : SaveSession.NoName, Autosave = @case == 40 };
-        var round = new RoundDouble((2, [("Player 2", true, 1500, 1)]), (1, [("Player 1", true, 2000, 1)]));
+        var autosave = @case is 40 or 42;
+        var session = new SaveSession(storage) { Name = autosave ? "GAME2" : SaveSession.NoName, Autosave = autosave };
+        var round = @case == 42
+            ? new RoundDouble((1, [("Player 1", true, 1500, 1)]), (2, [("Player 2", true, 2000, 1)]))
+            : new RoundDouble((2, [("Player 2", true, 1500, 1)]), (1, [("Player 1", true, 2000, 1)]));
+        if (@case == 42)
+        {
+            // The "set" of case 42: energy +21h of record 1 = 50, of record 2 = 60 (file order of the saved game).
+            for (var i = 0; i < 2; i++)
+            {
+                var record = image.Records.InOrder[i];
+                image.SetRoundFields(record, image.RoundFields(record) with { Energy = 50 + 10 * i });
+            }
+        }
+
         random.SetSeed(Seed);
         var battle = new BattleSequence(image.Records, 2, image.Globals.TeamPlay, random, round, ItemCatalog.Original,
             image.Globals.ComputersBuy) { Saving = session, Image = image };
