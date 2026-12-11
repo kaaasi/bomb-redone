@@ -4,6 +4,7 @@ using BombRedone.Core.Battle;
 using BombRedone.Core.Computer;
 using BombRedone.Core.Economy;
 using BombRedone.Core.Numerics;
+using BombRedone.Core.Round;
 using BombRedone.Core.Setup;
 using BombRedone.Formats;
 
@@ -198,6 +199,39 @@ public sealed class SaveImage
         W16(raw, 0x1F, fields.TurretDirection);
         W16(raw, 0x21, fields.Energy);
         W16(raw, 0x5E, fields.ShotsThisRound);
+    }
+
+    /// <summary>
+    /// Takes the remains of <paramref name="game"/> as the original's records and globals hold them when the round ends or
+    /// the boss key interrupts it: per tank position, power, barrel, energy and +5Eh, and the wind and wall of the round.
+    /// Tank i of the round belongs to record i of <see cref="Records"/> (the order of the game after the shuffle).
+    /// </summary>
+    /// <remarks>
+    /// [ORIGINAL] In the original record and tank are one (DS:402E + 74h · n) and the round keeps wind and wall in the
+    /// globals (docs/formate/spielstand.md T7a, T7b); a save writes them as they are at that moment. [APPROX] The impact
+    /// size DS:47D8, the pass counter DS:47EA and the player on turn DS:47EE are not kept by the round of the remake; they
+    /// keep their loaded or new values.
+    /// </remarks>
+    public void TakeRound(RoundGame game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        if (game.Players.Count != Records.Count)
+            throw new ArgumentException("The round has another number of players than the records.", nameof(game));
+        for (var i = 0; i < Records.Count; i++)
+        {
+            var tank = game.Players[i].Tank;
+            SetRoundFields(Records.InOrder[i], new SaveRoundFields(tank.X, tank.Y, tank.Power, tank.Angle, tank.Direction,
+                tank.Energy, tank.Field5E));
+        }
+
+        Globals = Globals with
+        {
+            RoundWind = game.Wind.Level,
+            WindValue = game.Wind.Value,
+            RoundWall = (int)game.Field.Wall,
+            RoundWallStopsOrBounces = game.Field.WallBounces,
+            RoundWallWarps = game.Field.WallWarps,
+        };
     }
 
     /// <summary>Energy +21h of every record (the rating sets 100, docs/analyse/speichern.md SP12).</summary>

@@ -115,20 +115,25 @@ Aus der Disassembly (`ovl_O3` der Listings von `runde.py`), mit den Bildern gepr
 - **Erstes Bild nach dem Laden** (SP4): die Wertung des gesicherten Spiels, gleich `s5_04`, `s5_09`, `s5_14`, `s5_15`, `s5_21`,
   `s5_25`, `s5_32`, `s6_08`, `s6_21`.
 
-## Offene Entscheidungen (Teil 5, Boss-Bildschirm)
+- **Boss-Bildschirm** (`0C02:00BC`, SP13): Textmodus 80 × 25 (640 × 400), „`C:\>`“ hellgrau (Attribut 7) in Zeile 2 ab Spalte 1,
+  Cursor dahinter auf den Zeilen 13–14 der Zeichenzelle; 8×16-Schrift `int10_font_16` von DOSBox 0.74-3 aus dem Referenz-Repo
+  (`schriften/dosbox-0.74-3-vga-8x16.bin`). Pixelgleich zu `s5_13` samt Palette (`UI.Tests/Screens/BossScreenPictureTests`).
+  Esc vor Leertaste; andere Tasten wirkungslos. Umsetzung `UI/Screens/BossScreen`, `BossKeyScreen` (über allen Bildschirmen),
+  `BossFont`.
 
-Belegt und umgesetzt ist die Notsicherung (`SaveSession.SaveBoss`, SP13/SP14). Für Bildschirm und Taste fehlt ein Entscheid (AGENTS.md
-Regel 2.10):
+## Entscheidungen zum Boss-Bildschirm (Nutzer 11.12.2026)
 
-- **B1 – Taste F10:** Im Desktop schaltet F10 die 4:3-Korrektur (`DesktopGame.WindowKeys`), im Original ruft F10 jederzeit den
-  Boss-Bildschirm. Optionen: **A** F10 = Boss wie im Original, 4:3 auf eine Taste, die das Original nicht auswertet (z. B. F12);
-  **B** F10 bleibt 4:3, Boss auf F12 (Abweichung); **C** F10 = Boss, 4:3 nur als Startoption; **D** keine Boss-Taste im Desktop
-  (nur dokumentierte Abweichung). Empfehlung **A** (originalgetreu, die 4:3-Umschaltung ist eine Erweiterung).
-- **B2 – Schrift des Textmodus:** Der Schein-DOS-Bildschirm (`s5_13`, 640 × 400) braucht die 8×16-Zeichen des VGA-BIOS; im
-  Referenz-Repo liegt nur die 8×8-Schrift (`schriften/`), `int10_font_16` steht nicht in `quelle/int10_memory.cpp`. Optionen:
-  **A** die Leitstelle legt die DOSBox-0.74-3-Schrift `int10_font_16` (4096 Byte, Herkunft wie die 8×8-Schrift) in `schriften/`
-  ab, Boss pixelgleich zu `s5_13`; **B** eigene gemeinfreie 8×16-Ersatzschrift, nur Lage geprüft (`[APPROX]`); **C** 8×8 doppelt
-  hoch (`[APPROX]`). Empfehlung **A**.
+- **B1 = A:** F10 ist die Boss-Taste wie im Original; die 4:3-Korrektur des Desktops liegt auf F12.
+- **B2 = A:** Die Leitstelle hat die 8×16-Schrift ins Referenz-Repo gelegt (kaaasi/bomb-referenz#19); ohne sie nimmt der Desktop
+  die 8×8-Schrift mit verdoppelten Zeilen (`[APPROX]`, `BossFont.FromBitmapFont`).
+
+Weitere Abweichungen (`[APPROX]` im Code): Cursor blinkt mit 8 Bildern an, 8 aus bei 70,086 Hz (DOSBox-Quelle des Blinkens nicht
+im Referenz-Repo); Esc/Leertaste als getippte statt gehaltene Tasten; Laufwerksbuchstabe aus dem aktuellen Verzeichnis des
+Prozesses („C“ ohne Laufwerksbuchstaben); vor der ersten Schlacht des Programmlaufs sichert Esc nichts (das Original schriebe seine
+Variablen nach dem Programmstart). SP14 (Speichermangel) tritt im Remake nicht auf. Die Rundenreste (Panzer, Wind, Wände:
+`SaveImage.TakeRound`) übernimmt der Desktop am Ende jeder Runde vor dem Autosave und beim Sichern per Boss-Taste mitten in der
+Runde; `DS:47D8`, `DS:47EA`, `DS:47EE` (Einschlag, Durchgang, Spieler am Zug) führt die Runde des Remakes nicht und bleiben wie
+geladen bzw. neu (`[APPROX]`).
 
 ## Befehle
 

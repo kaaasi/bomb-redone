@@ -10,7 +10,7 @@ originalgetreu (Pixel, Regeln, Abläufe), danach Erweiterungen.
 
 | Ordner | Inhalt |
 |---|---|
-| `src/BombRedone.Desktop` | Das Spiel (MonoGame-Fenster; F11 Vollbild, F10 4:3-Korrektur, Esc Ende) |
+| `src/BombRedone.Desktop` | Das Spiel (MonoGame-Fenster; F11 Vollbild, F12 4:3-Korrektur, F10 Boss-Taste wie im Original, Esc Ende) |
 | `src/BombRedone.UI` | Bildschirme – zeichnen in einen 320×200-Palettenpuffer, ohne Fensterabhängigkeit |
 | `src/BombRedone.Core` | Spielzustand und Regeln |
 | `src/BombRedone.Formats` | Lesen der Originaldateien |

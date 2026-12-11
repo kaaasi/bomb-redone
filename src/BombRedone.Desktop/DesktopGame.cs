@@ -18,16 +18,17 @@ namespace BombRedone.Desktop;
 
 /// <summary>
 /// Window of the game: feeds time and input to the current screen and shows its palette frame buffer scaled by whole
-/// numbers. F11 toggles full screen, F10 toggles the 4:3 correction; these keys are not passed to the screens. Esc goes
-/// to the screens like any other key (START, Random, Done, leaving dialogs); the window is closed with its close button
-/// (or Alt+F4) or when the screens end.
+/// numbers. F11 toggles full screen, F12 toggles the 4:3 correction; these keys are not passed to the screens. F10 is the
+/// boss key of the original (<see cref="BossKeyScreen"/>, decision B1 = A of the user, 11.12.2026: F10 as in the original,
+/// the 4:3 correction moved from F10 to F12, a key the original does not use). Esc goes to the screens like any other key
+/// (START, Random, Done, leaving dialogs); the window is closed with its close button (or Alt+F4) or when the screens end.
 /// </summary>
 public sealed class DesktopGame : Game
 {
     private const int DefaultScale = 3;
 
     /// <summary>Keys the window keeps for itself.</summary>
-    private static readonly Keys[] WindowKeys = [Keys.F10, Keys.F11];
+    private static readonly Keys[] WindowKeys = [Keys.F11, Keys.F12];
 
     /// <summary>Keys that put nothing into the BIOS keyboard buffer when pressed alone.</summary>
     private static readonly Keys[] ModifierKeys =
@@ -38,10 +39,14 @@ public sealed class DesktopGame : Game
 
     private readonly GraphicsDeviceManager _graphics;
     private readonly Surface _surface = new();
+    private readonly Surface _textSurface = new(BossScreen.Width, BossScreen.Height);
     private readonly uint[] _rgba;
+    private readonly uint[] _textRgba;
+    private readonly BossKeyScreen _bossKey;
     private readonly ScreenHost _screens;
     private SpriteBatch? _batch;
     private Texture2D? _texture;
+    private Texture2D? _textTexture;
     private KeyboardState _previousKeys;
     private readonly List<ushort> _typed = [];
     private bool _aspectCorrection = true;
@@ -59,9 +64,21 @@ public sealed class DesktopGame : Game
     /// </summary>
     private static Playfield? _lastField;
 
+    /// <summary>What the boss key saves: the save image of the current (or last) battle, its sequence and the round in play.</summary>
+    private sealed class BossTarget(SaveSession saving, SaveImage image, BattleSequence battle)
+    {
+        public SaveSession Saving { get; } = saving;
+        public SaveImage Image { get; } = image;
+        public BattleSequence Battle { get; } = battle;
+        public RoundGame? Round { get; set; }
+    }
+
+    private static BossTarget? _bossTarget;
+
     public DesktopGame()
     {
         _rgba = new uint[_surface.Width * _surface.Height];
+        _textRgba = new uint[_textSurface.Width * _textSurface.Height];
         _graphics = new GraphicsDeviceManager(this)
         {
             PreferredBackBufferWidth = _surface.Width * DefaultScale,
@@ -71,7 +88,9 @@ public sealed class DesktopGame : Game
         IsMouseVisible = true;
         Window.AllowUserResizing = true;
         Window.Title = "Bomb Redone";
-        _screens = new ScreenHost(new TitleScreen(LoadTitleImages(), CreateMenu));
+        _bossKey = new BossKeyScreen(new TitleScreen(LoadTitleImages(), CreateMenu),
+            BossFont.Load(BitmapFontSource.Load().Font), SaveBoss, CurrentDrive());
+        _screens = new ScreenHost(_bossKey);
         // Printable characters come from the text input (keyboard layout and Shift applied: "?", punctuation, letters).
         Window.TextInput += (_, e) =>
         {
@@ -85,6 +104,7 @@ public sealed class DesktopGame : Game
     {
         _batch = new SpriteBatch(GraphicsDevice);
         _texture = new Texture2D(GraphicsDevice, _surface.Width, _surface.Height);
+        _textTexture = new Texture2D(GraphicsDevice, _textSurface.Width, _textSurface.Height);
     }
 
     protected override void Update(GameTime gameTime)
@@ -92,7 +112,7 @@ public sealed class DesktopGame : Game
         var keys = Keyboard.GetState();
         if (Pressed(keys, Keys.F11))
             _graphics.ToggleFullScreen();
-        if (Pressed(keys, Keys.F10))
+        if (Pressed(keys, Keys.F12))
             _aspectCorrection = !_aspectCorrection;
 
         _screens.Update(gameTime.ElapsedGameTime, ReadInput(keys));
@@ -104,15 +124,20 @@ public sealed class DesktopGame : Game
 
     protected override void Draw(GameTime gameTime)
     {
-        _screens.Draw(_surface);
-        _surface.CopyTo(_rgba);
-        _texture!.SetData(_rgba);
+        // The boss screen is the text mode 80 x 25 (640 x 400), every other screen mode 13h (320 x 200).
+        var text = _bossKey.Boss is not null;
+        var surface = text ? _textSurface : _surface;
+        var rgba = text ? _textRgba : _rgba;
+        var texture = text ? _textTexture! : _texture!;
+        _screens.Draw(surface);
+        surface.CopyTo(rgba);
+        texture.SetData(rgba);
 
         var view = GraphicsDevice.Viewport;
-        var rect = Presentation.Fit(view.Width, view.Height, _surface.Width, _surface.Height, _aspectCorrection);
+        var rect = Presentation.Fit(view.Width, view.Height, surface.Width, surface.Height, _aspectCorrection);
         GraphicsDevice.Clear(Color.Black);
         _batch!.Begin(samplerState: SamplerState.PointClamp);
-        _batch.Draw(_texture, new Rectangle(rect.X, rect.Y, rect.Width, rect.Height), Color.White);
+        _batch.Draw(texture, new Rectangle(rect.X, rect.Y, rect.Width, rect.Height), Color.White);
         _batch.End();
         base.Draw(gameTime);
     }
@@ -220,6 +245,7 @@ public sealed class DesktopGame : Game
         var image = SaveImage.ForBattle(records, battleOptions.Globals(setup.AllComputers), SaveImage.TeamTableFor(setup));
         var battle = new BattleSequence(records, battleOptions.Games, options.TeamPlay, random, null, ItemCatalog.Original,
             options.ComputersBuy) { Saving = saving, Image = image };
+        _bossTarget = new BossTarget(saving, image, battle);
         return Flow(fonts, shopFonts, cfg, battleOptions, random, battle, image, setup.AllComputers, menu).Start();
     }
 
@@ -244,14 +270,15 @@ public sealed class DesktopGame : Game
 
         var battleOptions = BattleOptions.From(image.Globals);
         var battle = BattleSequence.FromSave(image, saving, random, null, ItemCatalog.Original);
+        _bossTarget = new BossTarget(saving, image, battle);
         return Flow(fonts, shopFonts, cfg, battleOptions, random, battle, image, image.Globals.AllComputers, menu).Resume();
     }
 
     /// <summary>The screens of a battle: rounds, status screens, dialog "SAVE GAME", shop, end result.</summary>
     /// <remarks>
-    /// [APPROX] The remains of a round (tank, barrel, energy, shots: <see cref="SaveImage.SetRoundFields"/>) and the round
-    /// values of the globals are not written back from the round yet: a save keeps them from the loaded file or as a new
-    /// record (spielstand.md "Leser"); loading never uses them, the round is played anew (SP4).
+    /// The remains of a round (tank, barrel, energy, +5Eh, wind and wall: <see cref="SaveImage.TakeRound"/>) go into the save
+    /// image at the end of each round, before the autosave, and when the boss key saves within a round; loading never uses
+    /// them, the round is played anew (SP4).
     /// </remarks>
     private static ScoreBattleFlow Flow(MenuFonts fonts, ShopFonts shopFonts, GameConfig cfg, BattleOptions options,
         TurboPascalRandom random, BattleSequence battle, SaveImage image, bool allComputers, MenuScreen menu)
@@ -264,6 +291,8 @@ public sealed class DesktopGame : Game
                 options.BackgroundMask, options.Wind, options.InvisibleShot);
             var game = RoundGame.Prepare(records, playfieldOptions, random, _lastField);
             _lastField = game.Field;
+            if (_bossTarget is not null)
+                _bossTarget.Round = game;
             if (options.TeamPlay)
             {
                 for (var i = 0; i < records.Count; i++)
@@ -283,6 +312,9 @@ public sealed class DesktopGame : Game
                 turn, winner =>
                 {
                     game.Finish();
+                    image.TakeRound(game);
+                    if (_bossTarget is not null)
+                        _bossTarget.Round = null;
                     // [ORIGINAL] O3:787B: after the round UC79:003D(DS:3706) turns the rotation off.
                     menu.Rotation.Set(RotationSetting.Off);
                     return complete(winner);
@@ -296,6 +328,45 @@ public sealed class DesktopGame : Game
                 menu.ResumeRotation();
                 return menu;
             }, PlayRound, () => _lastField?.Palette);
+    }
+
+    /// <summary>
+    /// Esc on the boss screen: saves as BOSS and ends the program (docs/analyse/speichern.md SP13, Halt(0)). Within a round
+    /// the round is finished first, so the records hold what the tanks hold, as in the original where record and tank are
+    /// one; the game number is the current one (DS:47E2).
+    /// </summary>
+    /// <remarks>
+    /// [APPROX] Before the first battle of the program run there is no save image: the original then saves its variables as
+    /// they are after the program start; the remake ends without a file. After a battle the image of the last battle stays,
+    /// like the variables of the original.
+    /// </remarks>
+    private static IScreen? SaveBoss()
+    {
+        if (_bossTarget is not { } target)
+        {
+            Console.Error.WriteLine("Boss key: no battle has been played yet, nothing saved.");
+            return null;
+        }
+
+        if (target.Round is { } round)
+        {
+            round.Finish();
+            target.Image.TakeRound(round);
+        }
+
+        target.Image.Globals = target.Image.Globals with { Game = target.Battle.Game };
+        target.Saving.SaveBoss(target.Image);
+        return null;
+    }
+
+    /// <summary>
+    /// Drive letter of the prompt. [APPROX] The original shows the drive of its current directory (GetDir(0)); the remake
+    /// takes the drive of the current directory of the process, "C" on systems without drive letters.
+    /// </summary>
+    private static char CurrentDrive()
+    {
+        var root = Path.GetPathRoot(Directory.GetCurrentDirectory());
+        return root is { Length: >= 2 } && root[1] == ':' && char.IsAsciiLetter(root[0]) ? char.ToUpperInvariant(root[0]) : 'C';
     }
 
     private static string TeamName(SaveImage image, int team) =>
@@ -416,6 +487,7 @@ public sealed class DesktopGame : Game
         Keys.Home => 0x4700,
         Keys.End => 0x4F00,
         Keys.Delete => 0x5300,
+        Keys.F10 => BossKeyScreen.F10,
         _ => 0,
     };
 
