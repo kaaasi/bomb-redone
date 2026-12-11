@@ -119,6 +119,20 @@ public sealed class SaveSession
         Storage.Write(Name, image.ToBytes());
     }
 
+    /// <summary>Name of the emergency save of the boss key (BOSS.TWS in the game folder).</summary>
+    public const string BossName = "BOSS";
+
+    /// <summary>
+    /// Boss key F10, then Esc (or the emergency save when the screen could not be kept): saves as BOSS without
+    /// touching <see cref="Name"/>. [ORIGINAL] 0C02:00BC (BOMB.EXE 0x0D77C) calls O3:3B54 with the remembered directory +
+    /// "\BOSS" (docs/analyse/speichern.md SP13, SP14); DS:4822 stays.
+    /// </summary>
+    public void SaveBoss(SaveImage image)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        Storage.Write(BossName, image.ToBytes());
+    }
+
     /// <summary>"A": autosave on/off. [ORIGINAL] O3:4C0D.</summary>
     public void ToggleAutosave() => Autosave = !Autosave;
 

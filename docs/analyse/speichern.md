@@ -96,6 +96,25 @@ wird nur `analyse/speichern/cases.json` (Schutzordner). Eingaben: BIOS-Tasten (`
 - Dateiablage braucht Anlegen, Lesen, Auflisten (`*.TWS`) und Löschen (SP11); Namen ohne Endung, höchstens 8 Zeichen.
 - Die Energie aller Spieler wird in der Wertung 100 (SP12) – ein Spielstand aus dem Dialog hat deshalb stets 100.
 
+## Dialoge in der Umsetzung (Teil 5)
+
+Aus der Disassembly (`ovl_O3` der Listings von `runde.py`), mit den Bildern geprüft (`UI.Tests/Screens/SaveDialogPictureTests`,
+`LoadDialogPictureTests`, `LoadResumePictureTests`: alle Pixel gleich bis auf den Mauszeiger):
+
+- **Dialog „SAVE GAME“** (`O3:46DE`): Kasten (100, 65)–(220, 95), SmallFont mit `SetUserCharSize(1, 1, 1, 1)`, Knöpfe Save,
+  Autosave, Save & Quit, New Name, Cancel; Text braun (6), Tastenbuchstabe gelb (14) als zweiter Text mit Leerzeichen darüber.
+  Er steht auf dem Hintergrund der Wertung (`DS:E5BC`), weil die Wertung beim Verlassen dorthin zurückwischt (`O3:65C8`–`6614`).
+  Tasten über `UpCase(ReadKey)`: eine erweiterte Taste liefert 0 und dann ihren Scancode, so sichert z. B. Entf (53h = „S“) wie
+  S. Bilder `s3_13`, `s5_03`, `s5_05`, `s5_08`, `s6_06`, `s6_18`.
+- **Namenseingabe** (`O3:37FF`): nimmt nur Buchstaben und Ziffern (Menge `O3:37BC`), in Großbuchstaben, höchstens 8; Rücktaste
+  löscht das Zeichen vor dem Cursor **und** das unter ihm; Enter und Esc übernehmen beide; Pos1, Entf, Ende, ←/→ wie die
+  Teamnamen (`O2:31A8`). Der Cursor ist ein Stück Hintergrund (`DS:E5BC`, Zeilen 109–110). Bilder `s3_14`–`s3_16`.
+- **Ladeauswahl** (`O3:4D97`): Kasten (100, 89)–(220, 111) auf dem Sicherungspuffer des Menüs; Tasten aus der Tabelle der
+  gehaltenen Tasten `DS:452A` (je Schritt bis zum Loslassen); Maus: Namensfeld links zurück, rechts vor, „<-“, „->“, „OK“.
+  Bilder `s2_36`, `s2_37`, `s3_19`, `s6_07`, `s6_20`.
+- **Erstes Bild nach dem Laden** (SP4): die Wertung des gesicherten Spiels, gleich `s5_04`, `s5_09`, `s5_14`, `s5_15`, `s5_21`,
+  `s5_25`, `s5_32`, `s6_08`, `s6_21`.
+
 ## Befehle
 
 Einzelfall mit Details (Dateiereignisse, Abfragen mit Bildschirm-Hash, Text im Textmodus, Phasen der Spielfolge):

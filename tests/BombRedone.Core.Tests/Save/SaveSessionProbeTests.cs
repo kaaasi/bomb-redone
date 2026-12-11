@@ -87,6 +87,29 @@ public sealed class SaveSessionProbeTests
         Assert.Equal(probe.Autosave, session.Autosave);
     }
 
+    /// <summary>
+    /// Boss key (probe cases 31–34, SP13, SP14): Esc saves BOSS, Space returns without a file; with too little memory Space
+    /// saves BOSS as well. The save name stays.
+    /// </summary>
+    [GameDataTheory]
+    [InlineData(31, "s5-7-boss", true)]
+    [InlineData(32, "s5-7-boss", false)]
+    [InlineData(33, "s5-7-boss", true)]
+    [InlineData(34, "s6-4-teams", true)]
+    public void The_boss_key_saves_BOSS_like_the_probe(int @case, string stand, bool saves)
+    {
+        var probe = SaveProbeData.FileCases.Single(c => c.Case == @case);
+        var storage = new RecordingStorage();
+        var image = SaveImage.Load(SavedGame.Read(Stand(stand)), new TurboPascalRandom(Seed));
+        var session = new SaveSession(storage);
+
+        if (saves)
+            session.SaveBoss(image);
+
+        Assert.Equal(probe.Files, string.Join("|", storage.Operations));
+        Assert.Equal(probe.Name, session.Name);
+    }
+
     /// <summary>Test double of the round O4[0] as in the probe: only the result of the round, by name.</summary>
     private sealed class RoundDouble(params (int Winner, (string Name, bool Alive, int Score, int Wins)[] Players)[] rounds)
         : IBattleRound

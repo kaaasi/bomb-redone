@@ -293,6 +293,7 @@ Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O
 - 11.12.2026: Teil 2 fertig (`Core/Save/SaveImage`, `SaveGlobals`; #266, #267 erledigt).
 - 11.12.2026: Teil 3 fertig (`SaveSession`, Autosave und Dialog in `BattleSequence`, Löschen am Schlachtende).
 - 11.12.2026: Teil 4 fertig (Laden aus dem Hauptmenü, `BattleSequence.Resume` ab der Wertung; Ablauf bis zur nächsten Runde gleich der Probe).
+- 11.12.2026: Teil 5 teilweise (Fortsetzung 1): Dialoge Sichern und Laden pixelgleich, Anbindung Wertung, Menü und Desktop, `SaveBoss`; Boss-Bildschirm und F10 blockiert (Entscheidung Nutzer, PR #273).
 
 ### Status bilder-s5
 
