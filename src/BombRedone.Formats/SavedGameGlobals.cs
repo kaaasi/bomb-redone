@@ -21,7 +21,7 @@ public sealed class SavedGameGlobals
     /// <summary>The 41 bytes as stored.</summary>
     public ReadOnlyMemory<byte> Raw => _raw;
 
-    /// <summary>DS:47D8, file offset 30: meaning not traced (used only in O6, set to 2, 4, 10, 15, 30, 60). Raw value.</summary>
+    /// <summary>DS:47D8, file offset 30: raw value, see <see cref="LastImpactSize"/> (only O6 sets it; 0 after a CRI, #267).</summary>
     public short Unknown47D8 => SavedGame.Int16(_raw, 0);
 
     /// <summary>
@@ -31,7 +31,9 @@ public sealed class SavedGameGlobals
     /// </summary>
     /// <remarks>
     /// [ORIGINAL] Writers as listed (analyse/runde.md §5.6, §5.7; <c>Core/Shot/Impact</c>). Only O6 accesses the variable
-    /// (<c>tws.py xref 47D8</c>), so a saved game holds the value of the last impact that set it.
+    /// (<c>tws.py xref 47D8</c>), so a saved game holds the value of the last impact that set it. The chain reaction
+    /// inducer counts it down to 0 when all branches have died out (O6:0E2A–0E38, BOMB.OVR 0x19D56; #267): after a CRI in
+    /// the terrain the value is 0.
     /// </remarks>
     public short LastImpactSize => SavedGame.Int16(_raw, 0);
 
