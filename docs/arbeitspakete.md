@@ -163,15 +163,10 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 
 ### Zuständigkeit für gemeinsame Dateien (Runde 5)
 
-<<<<<<< HEAD
-- `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*` (außer der neuen `abdeckung-grafik.md`, Spur `abdeckung`), `docs/entscheidungen.md`, `tools/pruefen*.sh`,
-  `tools/originalschutz-selbsttest.sh`, `.gitignore`, `.github/*`, `tests/**/Support/`: allein die Leitstelle.
+- `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*` (außer der neuen `abdeckung-grafik.md`, Spur `abdeckung`),
+  `docs/entscheidungen.md`, `docs/originaldateien.md`, `tools/pruefen*.sh`, `tools/originalschutz-selbsttest.sh`, `tools/claude/*`,
+  `.gitignore`, `.github/*`, `tests/**/Support/`: allein die Leitstelle.
 - Welle 1: Bereiche unter „Dateien“ nur `ton`; Welle 2 nur `abgleich-s7`; Nebenspur nur `abdeckung`.
-=======
-- `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*`, `docs/entscheidungen.md`, `docs/originaldateien.md`, `tools/pruefen*.sh`,
-  `tools/originalschutz-selbsttest.sh`, `tools/claude/*`, `.gitignore`, `.github/*`, `tests/**/Support/`: allein die Leitstelle.
-- Welle 1: Bereiche unter „Dateien“ nur `ton`; Welle 2 nur `abgleich-s7`.
->>>>>>> origin/main
 - `docs/arbeitspakete.md`: jede Spur nur ihr eigener Statusabschnitt.
 
 ### Übernommenes und Aufräumen
