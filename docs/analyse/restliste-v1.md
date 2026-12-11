@@ -24,7 +24,8 @@ der Klassen-CSV beschreiben mit eigenen Worten.
 
 **Abweichungen von der Vorlage:** keine Erstbefüllung aus einer älteren Inventur (im Ziel gibt es keine `inventur.md`), daher
 keine Spalte „Inventur“ und IDs ab A001; „V“ heißt hier „offene Lücke“ (die Vorlage: „v1.0-Blocker“) – betroffen sind die Teile,
-die R3-D1 = A nach Runde 4 legt (Computer, Speichern/Laden) und der Ton (E5 = C). Für die Farben des Überblicks zählt nur
+die R3-D1 = A nach Runde 4 legte (Computer, Speichern/Laden) und der Ton (E5 = C, Runde 5); seit Runde 4/5 sind die meisten
+davon umgesetzt, die übrigen V-Marker sind vermutlich veraltet (Spalte Verdacht, P3-Lauf Runde 5). Für die Farben des Überblicks zählt nur
 E (blau) bzw. K/D (gelb); V bleibt wie unklassifiziert rot.
 
 <!-- BEGIN generiert: tools/reverse-engineering/markerliste.py – nicht von Hand ändern -->

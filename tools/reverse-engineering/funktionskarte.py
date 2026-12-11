@@ -33,6 +33,7 @@ Steps:
     counts as "genähert".
  4. Layout constants (file offsets of segment and overlay starts, header size 0x16A0, data segment 0x163F0) are
     not references, as in the template (CONSTANTS); the BGI data blocks stay addressable by their start.
+    "0000:0000" is the nil pointer in the comments, not a reference to the start of segment 0000.
  5. Hints: data block name (own wording) or the callers of the function by address; never strings of the
     original files.
 
@@ -77,9 +78,9 @@ BASE_KIND = {
     0x0129: ("Spiel", "Spieleinheit U129 (Computergegner, Kandidat)"),
     0x0431: ("Spiel", "Spieleinheit U431: Dialoge, Statusfenster"),
     0x0B25: ("Spiel", "Einheit UB25: Sin/Cos-Tabellen"),
-    0x0C02: ("System", "Notsicherung „BOSS“ bei Speichermangel"),
-    0x0C48: ("System", "Tastatur-Handler INT 09h („XKEY“)"),
-    0x0C79: ("Spiel", "Palettenrotation („CYCLER“)"),
+    0x0C02: ("System", "Tastenbefehle jederzeit (UC02:0349), Notsicherung"),
+    0x0C48: ("System", "Tastatur-Handler INT 09h"),
+    0x0C79: ("Spiel", "Palettenrotation per Interrupt"),
     0x0CC8: ("Spiel", "eigener VGA-Zugriff (Modus 13h, DAC)"),
     0x0DBD: ("System", "Grafikstart (Treiber/Schriften anmelden, Fehlermeldung)"),
     0x0E11: ("System", "Maus (INT 33h)"),
@@ -369,6 +370,8 @@ class RefCollector:
             seg, off = int(m.group(1), 16), int(m.group(2), 16)
             used.append(m.span())
             if NOT_ADDR_BEFORE.search(text[max(0, m.start() - 4):m.start()]):
+                continue
+            if seg == 0 and off == 0:  # nil pointer (memory at 0000:0000), not the start of segment 0000
                 continue
             a = an.seg_addr(seg, off)
             if a is None:

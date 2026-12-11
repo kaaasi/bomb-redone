@@ -1,62 +1,101 @@
 # Abdeckungsüberblick `BOMB.EXE` / `BOMB.OVR`
 
 Erstellt nach [docs/vorlagen/abdeckung-grafik.md](../../vorlagen/abdeckung-grafik.md) (übernommen aus
-`kaaasi/eishockey-manager-redone`), 26.11.2026, Leitstelle (Claude Opus 5.5). **Stand:** `main` `af4ad17`.
+`kaaasi/eishockey-manager-redone`). Erststand 26.11.2026 (Leitstelle, `main` `af4ad17`, Draft-PR #183); neu erzeugt in Runde 5,
+Spur `abdeckung` (Claude Opus 5.5). **Stand:** `main` `b8628b2` (11.12.2026, nach Merge der Spur `ton`). Den Stand am Rundenende
+(nach `abgleich-s7`) bringt der Schlusslauf (Teil 4, Branch `paket/abdeckung-schluss`).
 
 - [abdeckung.html](abdeckung.html) – selbständige Seite (Legende, Gesamtbalken, Karte je Bereich mit Filter, Tabellen).
 - [farben.csv](farben.csv) – je Funktion Dateioffset, Adresse, Bereich, Größe, Status, Farbe, Klassen, Grund, Fundstellen.
-- Erzeugt mit `python3 tools/reverse-engineering/abdeckung_grafik.py ~/referenz/original/gamedata --out <arbeitsordner>`
-  (nutzt `funktionskarte.py` und `markerliste.py`); Klassen aus [../restliste-v1-klassen.csv](../restliste-v1-klassen.csv).
+- Erzeugt mit `python3 tools/reverse-engineering/abdeckung_grafik.py ~/referenz/original/gamedata --out docs/analyse/abdeckung-grafik
+  --stand origin/main` (nutzt `funktionskarte.py` und `markerliste.py`); Klassen aus
+  [../restliste-v1-klassen.csv](../restliste-v1-klassen.csv), Restliste [../restliste-v1.md](../restliste-v1.md).
+- **Keine Texte aus dem Original** (`AGENTS.md` §2.1, Review `docs/reviews/2026-12-11-plan-abdeckung.md` P1): Seite, CSV und
+  Bericht nennen nur Adressen, Größen, Aufrufer und Fundstellen im Remake; Funktionen sind mit eigenen Worten beschrieben.
 
 ## Ergebnis
 
 514 Funktionen und Datenblöcke, 204.655 Byte.
 
-| Farbe | Bytes | Anteil | Funktionen |
-|---|---:|---:|---:|
-| grün | 142.843 | 69,8 % | 174 |
-| gelb | 1.053 | 0,5 % | 4 |
-| blau | 5.802 | 2,8 % | 2 |
-| grau | 25.599 | 12,5 % | 258 |
-| rot | 29.358 | 14,3 % | 76 |
+| Farbe | Bytes | Anteil | Funktionen | 26.11.2026 (`af4ad17`) |
+|---|---:|---:|---:|---:|
+| grün | 138.309 | 67,6 % | 196 | 69,8 % |
+| gelb | 973 | 0,5 % | 3 | 0,5 % |
+| blau | 29.520 | 14,4 % | 15 | 2,8 % |
+| grau | 25.539 | 12,5 % | 256 | 12,5 % |
+| rot | 10.314 | 5,0 % | 44 | 14,3 % |
 
-Größte rote Blöcke: `0129:2200` (BOMB.EXE 0x04B30, 3.405 Byte, Computergegner), `0431:1A63` (0x07413, 2.724 Byte,
-Tastenliste), `O3:2C8B` (BOMB.OVR 0x0B717, 2.215 Byte, Statistik). Rot ist vor allem `0129`
-(Computergegner, Runde 4), Speichern/Laden in O3 und Teile von `0C48`, `0C79`, `0CC8`.
+Rot ging von 29.358 auf 10.314 Byte zurück (Computergegner `0129` und Speichern/Laden in O3 aus Runde 4). Blau wuchs, weil
+Runde 4 bewusste Abweichungen markiert hat (Entscheidungen R4-D5, R4-B4; abgefangene Endlosschleifen und Nullzeiger des
+Originals, Takt aus der Maschine); blau hat Vorrang vor grün, daher sank grün etwas.
 
 **Einschränkung:** Die Overlays haben wenige, sehr große Prozeduren (z. B. O4: 5 Funktionen auf 20 KB). Schon eine
-`[ORIGINAL]`-Fundstelle färbt die ganze Prozedur grün; der Grünanteil der Overlays ist dadurch eine Obergrenze. Dasselbe
-gilt in der Vorlage („Dünn belegte große Funktionen“ in der Ausgabe von `funktionskarte.py`).
+`[ORIGINAL]`-Fundstelle färbt die ganze Prozedur grün; der Grünanteil der Overlays ist dadurch eine Obergrenze. Die Restlücken
+der Runde 5 (Feld nach dem Todesbild, Maus-Zielwahl, Todesexplosionen, Blitz) liegen in solchen grünen bzw. blauen Prozeduren
+von O4–O7 und erscheinen deshalb nicht rot.
+
+## Zuordnung der roten Bereiche (10.314 Byte, 44 Funktionen)
+
+| Gruppe | Funktionen | Bytes | Zuordnung |
+|---|---|---:|---|
+| Marker veraltet | O3:2508 (Statistik eines Spielers) | 1.923 | im Remake umgesetzt (`ScoreScreen`), rot nur wegen `[APPROX]` A065 (Klasse V, „nicht Teil dieses Pakets“). **P3-Lauf Runde 5**: Marker A065 anpassen (ebenso A059, A063, Teil „kein Ton“ von A122; Spalte Verdacht der Restliste). |
+| Offen, nicht geplant | O3:2C8B (Statistik eines Teams) | 2.215 | fehlt im Remake (`ScoreTeamScreen`, „not part of this package“). In Runde 5 nicht geplant → **Entscheidung Nutzer** beim Gesamtabschluss. |
+| Offen, nicht geplant | 0431:1A63 (Tastenübersicht, gerufen vom Jederzeit-Handler 0C02:00BC) | 2.724 | keine Fundstelle im Remake; Bildschirm mit Maus und Palettenrotation. Nicht geplant → **Entscheidung Nutzer**. |
+| Offen, nicht geplant | 0431:0241 (Meldung beim Programmende), 0431:0C38 (Meldung beim Abbruch, gerufen von 0431:0C98) | 198 | ohne Fundstelle; Kandidaten für den Gesamtabschluss (**Entscheidung Nutzer**). |
+| Umgesetzt, Fundstelle fehlt | O3:5443, O3:5587 (Hilfen des Dialogs Add O3:5717), 0C79:0000, 0C79:001E, 0C79:0027, 0C79:0346 (kleine Hilfen der Rotation), 0431:0006, 0129:00B7, 0129:1612, 0CC8:011A, 0CC8:02F5, 0CC8:0CEB, 0CC8:0DCF, 0CC8:0F17, O10:0161, O10:021C | 1.738 | Aufrufer sind umgesetzt bzw. nur in `docs/analyse/` beschrieben; Fundstelle im Quelltext nachtragen (**P3-Lauf** bzw. Spur, die die Datei ohnehin ändert). |
+| Plattform, Kandidat grau | 0C48 (8 Funktionen, Tastatur-Handler INT 09h), 0C02:0000, 0C02:044B (Einhängen des Handlers), O2:05D8 (Prozessorprüfung), 0129:2F4D, 0129:2FA1 (gerufen vom Hauptprogramm, vermutlich Initialisierung), 0CC8:0000, 0CC8:0025, O2:0000 | 1.279 | ersetzt durch .NET/MonoGame; grau erst mit Beleg in `GREY` (`abdeckung_grafik.py`). Bisher bewusst nicht grau (Tastentabelle im Remake nachgebildet). **Entscheidung Leitstelle** im Schlusslauf. |
+| Ohne Aufrufer | 0CC8:0C6E, 0CC8:0CC2, 0CC8:0D32, 0CC8:0D59, 0CC8:0D71, 0CC8:0D98, 0CC8:0DB0 | 237 | kein naher oder ferner Aufruf gefunden; vermutlich ungenutzt (oder über Zeiger gerufen). Nicht geplant. |
+
+Keine rote Funktion gehört zu `ton` (gemergt) oder `abgleich-s7`.
+
+## Graue Bereiche (25.539 Byte, 256 Funktionen)
+
+Alle grau mit Beleg aus `docs/analyse/re-grundlagen.md` §1–§4 (Liste `GREY`), Plattformersatz ohne Gegenstück, **nicht geplant**:
+Borland Graph 11.459 Byte (95), System 5.879 (84), Speicherübersicht `0059` 3.328 (4), Overlay-Manager 1.856 (17), Crt 1.523 (23),
+Grafikstart `0DBD` 907 (11), Dos 288 (7), Maus `0E11` 235 (13), Printer 64 (2).
+
+## Nicht erfasste Bytes
+
+Die Karte deckt 84.688 von 106.192 Byte von `BOMB.EXE` und 119.967 von 127.951 Byte von `BOMB.OVR` ab. Nicht erfasst
+(`re-grundlagen.md` §1–§2):
+
+- `BOMB.EXE`: Kopf mit Relokationstabelle 0x00000–0x0169F (5.792 Byte), Overlay-Stubs `0054` 0x01BE0 (80 Byte) und `0B02`–`0B20`
+  0x0C6C0–0x0C8EF (560 Byte), Datensegment `14D5` ab 0x163F0 (15.072 Byte).
+- `BOMB.OVR`: Dateikopf (8 Byte), je Overlay die Fixup-Tabelle hinter dem Code (zusammen 7.968 Byte), 8 Byte am Dateiende.
 
 ## Probe
 
-- Summe der Bytes aller Farben = Summe `groesse` (204.655); Anzahl Funktionen gleich (514).
-- Stichprobe von Hand (Fundstelle und Marker gelesen): je 10 grün, grau, rot, alle 4 gelb, alle 2 blau – ohne Befund außer
-  dem behobenen: Dateioffsets von Segment- und Overlay-Anfängen („file offset 0x5E8“, „0x0E320 + offset“) zählten zuerst
-  als Fundstelle der ersten Funktion; jetzt Layoutkonstanten wie `CONSTANTS` der Vorlage. Bekannte Unschärfe: `0B25:00BD`
-  ist eine Tabelle, wird aber als Funktion gezählt (rot, 55 Byte).
+- Summe der Bytes aller Farben = Summe `groesse` (204.655); Anzahl Funktionen gleich (514); Ausgabe „Probe: Bytes True Anzahl True“.
+- Deterministisch: zwei Läufe hintereinander geben dieselben Bytes für `abdeckung.html`, `farben.csv` und die Restliste
+  (`cmp`); SHA und Datum kommen aus `--stand`.
+- Stichprobe (Ausgabe des Skripts, Zufall fest) von Hand gegen Fundstelle und Marker geprüft: je 10 grün, blau, grau, rot und
+  alle 3 gelb. Befund und behoben: `0000:0000` aus einem Kommentar (Nullzeiger, A101) färbte das Hauptprogramm `0000:0000`
+  blau; `funktionskarte.py` wertet `0000:0000` nicht mehr als Adresse. Bekannte Unschärfen: `0B25:00BD` ist eine Tabelle, wird
+  aber als Funktion gezählt; O3:2508 ist rot nur wegen des veralteten Markers A065.
+- Probe auf Originaltexte (`abdeckung_grafik.py <gamedata> --textprobe …`, Ergebnis im PR): 0 Treffer ohne Begründung.
 
 ## Abweichungen von der Vorlage
 
 1. **Zwei Dateien:** Funktionen in `BOMB.EXE` (Segmente) und `BOMB.OVR` (Overlays O1–O10); Dateioffset immer mit Dateiname.
    `funktionskarte.py` bekommt den Ordner `gamedata` statt eines EXE-Pfads.
 2. **Aufbau Turbo Pascal 6** statt Borland C++/VROOMM: Layout aus `bombre.Game` (re-grundlagen), Prolog `55 89 E5`, Fernaufrufe
-   über Stub-Einsprünge in die Overlays; keine Bildnummern und DGROUP-Globalen als Hinweise, sondern geladene Pascal-Texte.
+   über Stub-Einsprünge in die Overlays. Hinweise nennen nur Aufrufer nach Adresse, keine Texte (Vorlage: Bildnummern und
+   DGROUP-Globale; die erste Fassung hier: geladene Pascal-Texte, entfernt wegen `AGENTS.md` §2.1).
 3. **BGI-Dateien in `0431`:** VGA256-Treiber und Schriften LITT, EURO, TINY als je ein Datenblock (keine Funktionen).
 4. **Adressformen:** `On:XXXX`, `On[k]`, `[U]SSSS:XXXX`, `BOMB.EXE 0x…`/`BOMB.OVR 0x…` (blanke Werte im selben Satz gehören zur
    zuletzt genannten Datei). Ein blanker Wert ohne Dateinamen zählt nur als genauer Funktionsanfang in genau einer Datei.
+   `0000:0000` ist der Nullzeiger, keine Adresse.
 5. **Systembereiche** (`BASE_KIND`) nach re-grundlagen §1; **grau** mit Beleg je Bereich: Borland System, Crt, Dos, Printer,
    Graph (Laufzeitbibliothek, Befunde A2, C1–C6), Overlay (B3), Maus `0E11` (G6), Grafikstart `0DBD` (F6), VGA256-Treiber (F1),
    Speicherübersicht `0059`. **Nicht grau:** Tastatur `0C48` (in der Vorlagenliste nicht genannt, Remake bildet die
-   Tastentabelle nach) und Notsicherung `0C02` (Spielfunktion, im Zweifel nicht grau).
+   Tastentabelle nach) und `0C02` (Jederzeit-Tasten, Spielfunktion, im Zweifel nicht grau).
 6. **Gelb ohne Adresse:** Das Ziel hat keine Lückenliste mit Spalte „Remake“ (`docs/re-abdeckung.md` der Vorlage); keine
    solchen Fälle.
 7. **Gelb bei gemischten Klassen:** gelb nur, wenn die `[APPROX]`-Treffer K oder D sind und keiner V oder ohne Klasse ist
    (sonst rot, „im Zweifel rot“).
 8. **Zuordnungsskript im Repo** (`tools/reverse-engineering/abdeckung_grafik.py`) statt nur im Arbeitsordner; Ergebnis
-   zusätzlich hier abgelegt (Auftrag des Nutzers), nicht nur als Artifact.
-9. **Restliste neu:** [../restliste-v1.md](../restliste-v1.md) mit 83 Markern A001–A083, erstmals eingeordnet (Klassen wie
-   Vorlage; V = offene Lücke statt v1.0-Blocker). `funktionskarte.py --write` schreibt nach `docs/analyse/re-abdeckung.md`
-   (Vorlage: `docs/re-abdeckung.md`); nicht ausgeführt.
-10. **Artifact:** Der Typ „Data“ (Dashboards) passt nicht zur Adresskarte mit Rechteck je Funktion; veröffentlicht ist die
-    HTML-Seite.
+   zusätzlich hier abgelegt, nicht nur als Artifact. Dazu `--stand` (deterministischer Kopf) und `--textprobe`.
+9. **Restliste:** [../restliste-v1.md](../restliste-v1.md), Klassen wie Vorlage (V = offene Lücke statt v1.0-Blocker); Zitate
+   in Markerzeilen maskiert. `funktionskarte.py --write` schreibt nach `docs/analyse/re-abdeckung.md` (Vorlage:
+   `docs/re-abdeckung.md`); nicht ausgeführt.
+10. **Artifact:** Der Typ „Data“ (Dashboards) passt nicht zur Adresskarte mit Rechteck je Funktion; ins Repo kommt die HTML-Seite.

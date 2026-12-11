@@ -1,5 +1,5 @@
 datei,adresse,bereich,groesse,status,farbe,klassen,grund,fundstellen
-BOMB.EXE 0x016A0,0000:0000,Seg 0000,315,umgesetzt,blau,A101=E,,src/BombRedone.Core/Save/SaveImage.cs:269>src/BombRedone.Core/Save/SaveImage.cs:268; src/BombRedone.Formats/BitmapFont.cs:10>src/BombRedone.Formats/BitmapFont.cs:8; docs/analyse/re-grundlagen.md:17>; docs/analyse/re-grundlagen.md:45>; docs/formate/schriften.md:85>
+BOMB.EXE 0x016A0,0000:0000,Seg 0000,315,umgesetzt,grün,,,src/BombRedone.Formats/BitmapFont.cs:10>src/BombRedone.Formats/BitmapFont.cs:8; docs/analyse/re-grundlagen.md:17>; docs/analyse/re-grundlagen.md:45>; docs/formate/schriften.md:85>
 BOMB.EXE 0x017DB,0000:013B,Seg 0000,1029,umgesetzt,grün,,,src/BombRedone.UI/Screens/BossKeyScreen.cs:8>src/BombRedone.UI/Screens/BossKeyScreen.cs:8; src/BombRedone.UI/Screens/PlayfieldRoundScreen.cs:147>src/BombRedone.UI/Screens/PlayfieldRoundScreen.cs:147; src/BombRedone.UI/Screens/MenuScreen.cs:142>; docs/analyse/bildvergleich-s5.md:161>; docs/analyse/feld.md:29>; docs/analyse/feld.md:30>; docs/analyse/feld.md:565>; docs/analyse/feld.md:586>; docs/analyse/re-grundlagen.md:132>; docs/analyse/runde.md:159>; docs/analyse/speichern.md:32>; docs/anforderungen/menue.md:31>
 BOMB.EXE 0x01C30,0059:0000,Seg 0059,66,unbekannt,grau,,Speicherprüfung,
 BOMB.EXE 0x01C72,0059:0042,Seg 0059,851,unbekannt,grau,,Speicherprüfung,
