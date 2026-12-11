@@ -78,6 +78,7 @@ public sealed class PlayfieldRoundScreen : IScreen
     {
         // [ORIGINAL] The rotation is an interrupt: it goes on during turns and between them (docs/analyse/feld.md §10).
         _playfield.RunPaletteRotation(elapsed);
+        _sightLines.Restore(_playfield.Screen);    // the screen is Core's buffer (decision R4-B3)
         if (MassKillQuery())
             return this;
         if (PlayingBack)

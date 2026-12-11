@@ -38,6 +38,8 @@ public sealed class PlayfieldWindowDacS5Tests
         view.Refresh();
 
         Assert.Equal([63, 22, 22, 0, 0, 44], screen.Dac.Slice(3 * 130, 6).ToArray());
+        // One screen memory (decision R4-B3): a pixel Core writes shows over the window as on the VGA.
+        covered[150 * 320 + 160] ^= 0xFF;
         Assert.Equal(covered, screen.Screen.Pixels.ToArray());
     }
 }

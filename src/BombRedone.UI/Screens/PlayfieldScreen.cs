@@ -7,12 +7,15 @@ namespace BombRedone.UI.Screens;
 
 /// <summary>
 /// Playfield at the start of a round: the pixels of <see cref="Playfield"/> plus what the original draws with BGI text
-/// and the header (docs/analyse/runde.md sections 3.2, 3.6, 6.1; docs/analyse/feld.md section 2). Drawing never changes
-/// the playfield.
+/// and the header (docs/analyse/runde.md sections 3.2, 3.6, 6.1; docs/analyse/feld.md section 2).
 /// </summary>
 /// <remarks>
 /// Order as in the original: O8:0984 (wall label, per player the name in the header), O4:45F1 (header texts and wind),
 /// O8:1268 (weapon bar). Checked against the probe at messpunkte A and K (PlayfieldScreenOriginalTests).
+/// [ORIGINAL] One screen memory (A000h) as in the original: the screen draws texts, header, weapon bar and windows into
+/// Core's buffer (<c>Playfield.Screen</c>), so what a shot writes outside the field – a MIRV part taken back above the
+/// field (O4:2D0D–2E3A) – shows in the header (decision R4-B3, spur bilder-s5, s5_80). Core's background buffer stays
+/// without the BGI texts; only the screen buffer is shared.
 /// [APPROX] DAC entries the round does not set keep the values of earlier screens in the original; here the 16 colours of
 /// the VGA default palette (<see cref="MenuGraphics.DefaultColors"/>: terrain 2 green, frame 13 magenta, as in the probe),
 /// the rest 0. With None this includes DAC 30..59: the original shows there the ramp of the main menu (O2:3B96) at the
@@ -33,7 +36,7 @@ public sealed class PlayfieldScreen : IScreen
     /// <summary>[ORIGINAL] Character for the wind direction: DS:0064 (27, ←) for wind &lt; 0, DS:0066 (26, →) otherwise.</summary>
     public const byte WindLeft = 27, WindRight = 26;
 
-    private readonly Surface _screen = new();
+    private readonly Surface _screen;
     private readonly byte[] _dac = new byte[Formats.Palette.ByteLength];
     private readonly bool[] _dacWritten = new bool[Surface.PaletteSize];
     private readonly Func<IScreen?>? _next;
@@ -73,7 +76,7 @@ public sealed class PlayfieldScreen : IScreen
             rotation.Set(field.Rotation(paletteSpeed));
         }
 
-        field.Screen.Pixels.CopyTo(_screen.Pixels, 0);
+        _screen = new Surface(field.Screen.Pixels);
         MenuGraphics.DefaultColors.CopyTo(_dac);
         for (var i = 0; i < Surface.PaletteSize; i++)
         {
@@ -115,17 +118,10 @@ public sealed class PlayfieldScreen : IScreen
     }
 
     /// <summary>
-    /// Takes frame and field of the playfield (x 8..312, y 28..192: everything a shot, a landslide or a falling tank draws,
-    /// docs/analyse/feld.md section 5) and every DAC entry the round has written into this screen; header, weapon bar and
-    /// wall label stay. Called after <see cref="Field"/> changed (spur schuss).
+    /// Takes every DAC entry the round has written into this screen; the pixels are Core's buffer already (one screen
+    /// memory, decision R4-B3). Called after <see cref="Field"/> changed (spur schuss).
     /// </summary>
-    public void RefreshField()
-    {
-        for (var y = FieldTop; y <= FieldBottom; y++)
-            Field.Screen.Pixels.AsSpan(y * Surface.OriginalWidth + FieldLeft, FieldRight - FieldLeft + 1)
-                .CopyTo(_screen.Pixels.AsSpan(y * Surface.OriginalWidth + FieldLeft));
-        RefreshDac();
-    }
+    public void RefreshField() => RefreshDac();
 
     /// <summary>
     /// Takes only the DAC entries Core wrote (not the field pixels): the DAC is one for the whole screen, so what the turn
@@ -149,7 +145,10 @@ public sealed class PlayfieldScreen : IScreen
         MenuGraphics.ApplyDac(_dac, _screen);
     }
 
-    /// <summary>Area that <see cref="RefreshField"/> takes from the playfield.</summary>
+    /// <summary>
+    /// Frame and field of the playfield (everything a shot, a landslide or a falling tank draws, docs/analyse/feld.md
+    /// section 5); the rest of the screen is header, weapon bar and wall label.
+    /// </summary>
     public const int FieldLeft = 8, FieldTop = 28, FieldRight = 312, FieldBottom = 192;
 
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)
