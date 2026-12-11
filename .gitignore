@@ -10,6 +10,7 @@ gamedata
 /aufnahmen/
 /capture/
 /bilder/
+/ton/
 /videos/
 /analyse/
 # Images exported by bombtool are derived from the original files (decision #25, 11.11.2026); unanchored on purpose.
