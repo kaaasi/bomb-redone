@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Loads folders of the private repository kaaasi/bomb-referenz into ~/referenz (sparse clone, only the folders named).
-#   tools/claude/fetch-reference.sh [original] [schriften] [bilder] [bilder/<aufnahme> ...]
+#   tools/claude/fetch-reference.sh [original] [schriften] [bilder] [bilder/<aufnahme> ...] [ton]
 # `original` = original files (ZIP, gamedata/, SHA256SUMS) and save games from DOSBox (original/spielstaende/).
 # `schriften` = reference font of DOSBox 0.74-3 (R1-schrift-1 = D, GPL; SHA256SUMS there).
 # `bilder`   = all reference images; `bilder/<aufnahme>` = one capture series (index: bilder/README.md there).
+# `ton`      = sound captures from DOSBox (WAV, from session 7; index: ton/<aufnahme>/README.md there).
 # Without arguments: original and schriften. Target: ~/referenz, changeable with REFERENZ=<path>.
 # An existing clone is never updated by this script: if it is outdated, the script stops with exit code 3.
 # Never copy anything from there into this repository.
