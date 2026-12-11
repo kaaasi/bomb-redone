@@ -226,8 +226,9 @@ ersten Rundenbilds (Hintergrund Stars, `analyse/bildvergleich-s5.md` §1). Ablau
 1. **Vorlauf** (ohne Videos): neuer Spielstart aus `standard.CFG` mit den Spielern des Blocks, Hintergrund per Auswahl **Stars**, **20 Spiele**
    einstellen. Normal spielen (ohne Schummeltaste, ohne Strg+M), bis der Einkauf des Blocks bezahlbar ist; dann im Einkauf kaufen (Bild,
    Bestände notieren) und **noch ein Spiel** bis zum nächsten Statusbild spielen – der Statusbildschirm eines Spiels kommt vor dessen Einkauf
-   (`analyse/runde.md` §1). Dort in der Wertung **S**, im Dialog „SAVE GAME“ **N** (neuer Name), Namen eingeben, Enter, dann **S** (`analyse/speichern.md` SP6) – kurzer Name (nur Buchstaben und Ziffern, höchstens 8 Zeichen, z. B. `VORB`;
-   Ablage-Name `s7-<nr>-<zweck>-vorlauf.TWS`) und die Datei **sofort** aus dem Spielordner kopieren (das Spiel löscht sie am regulären Ende
+   (`analyse/runde.md` §1). Dort in der Wertung **S**; im Dialog „SAVE GAME“ den
+   vorgeschlagenen Namen (`GAMEn`, `analyse/speichern.md` SP5) **nicht** ändern, ihn aus dem Dialogbild notieren und mit **S** sichern
+   (SP6; Ablage-Name `s7-<nr>-<zweck>-vorlauf.TWS`) und die Datei **sofort** aus dem Spielordner kopieren (das Spiel löscht sie am regulären Ende
    der Schlacht, SP11). Es müssen danach noch so viele Spiele übrig sein, wie der Block braucht (sonst in der Wertung mit **A** Spiele
    hinzufügen). Bestände vor dem Sichern aus dem Bild notieren (ein Treffer kann den Kauf verbrauchen).
 2. **Laden:** DOSBox und Spiel neu starten, den Stand laden. Wertung und Einkauf nach dem Laden je als Bild; in der Wertung **kein** S
