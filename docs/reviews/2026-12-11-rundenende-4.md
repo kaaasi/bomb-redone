@@ -54,3 +54,39 @@ gut; nach Rebase und Nachtrag der #289-Zeilen (A-1) sowie Klärung von A-2/A-3 w
 - Akzeptierte `[APPROX]`: nur das bereits gemergte R4-B4/`SaveReadException` (Review #290). Dieser PR führt keine neuen ein.
 - Annahmen: Dass die „DOSBox-Aufnahme … abgelegt“-Issues erledigt sind und die Nutzerentscheidung zu R4-B4 vom 11.12.2026 so gefallen ist
   (PR-Text „Nutzer 11.12.2026“, im Repo nur über #289/#290 belegt), ist nicht selbst geprüft.
+
+## 5. Nachprüfung
+
+Sitzung: „Bomb R4 Rundenende – Nachprüfung“ (frische Sitzung, kein Implementierungskontext). Geprüft: Head
+`1b3a5d8ad55f5b7a00291b5626ae645d0b8fee5a` (`git rev-parse HEAD` gleich, `git status --porcelain` leer), Merge von `main` `ddeb58c`
+(`git merge-base --is-ancestor origin/main HEAD` wahr). Nur Doku (4 Dateien, `git diff --stat origin/main HEAD`: `AGENTS.md`,
+`docs/arbeitspakete.md`, `docs/archiv/runde-4.md`, `docs/entscheidungen.md`); `git diff --check` leer. Kein .NET-SDK, `tools/pruefen.sh`
+nicht ausgeführt (reiner Doku-Diff, wie im Erstreview).
+
+### 5.1 Merge-Empfehlung
+
+**Ja** für genau diesen Head. Alle Befunde A-1 bis A-7 sind behoben; neuer Befund nur N-1 (P3, kein Merge-Hindernis).
+
+### 5.2 Befunde des Erstreviews
+
+| ID | Ergebnis | Beleg |
+|---|---|---|
+| A-1 | **behoben** | `gh api repos/kaaasi/bomb-redone/pulls/292` → `mergeable: true`, `mergeable_state: clean`. Archivkörper (`docs/archiv/runde-4.md` ab „## Plan und Status“, Z. 19) gegen den Runde-4-Abschnitt aus `git show origin/main:docs/arbeitspakete.md` (Z. 12–392, `main` `ddeb58c`): Archiv mit Rücktausch der Links (`(../` → `(`, `(runde-3.md)` → `(archiv/runde-3.md)`) und ohne die ergänzte Statuszeile → `diff` **leer**. Unterschiede zu `main` damit genau: Überschrift „Plan und Status (Stand Rundenende)“, 9 relativ angepasste Linkzeilen, eine eingefügte Statuszeile (Z. 320 „11.12.2026 (Leitstelle): `p3-runde-4b` gemergt (#289, Review #290); Runde 4 abgeschlossen und archiviert, Entwurf Runde 5.“). Die #289-Änderungen sind enthalten: Hash `3cb2c3a` (Z. 352), `2caa710` kommt nicht mehr vor; die vier Statuszeilen von `p3-runde-4b` stehen im Archiv. Kopf von `docs/arbeitspakete.md` (Z. 1–9) gleich `main`. |
+| A-2 | **behoben** | Abschnitt „Übernommenes und Aufräumen“ in `docs/arbeitspakete.md`: #291 (P3) → P3-Lauf Runde 5; Aufnahme-Issues #89, #120, #121, #184, #250, #252, #260 → Leitstelle schließt sie (#260 nach Übernahme der offenen Punkte in Sitzung 7); #183 → bleibt offen, Leitstelle legt Schließen/Wiederaufnahme vor. Stand `gh api …/issues/<nr>`: alle genannten offen (#291 `befund,P3`), Titel der Aufnahme-Issues „… abgelegt“; #183 offen. |
+| A-3 | **behoben** | R5-D2: Problemtext nennt das Mitschreiben von Frequenz und Dauer als „zu prüfen (Teil 1 der Ton-Spur)“; Option A nennt als Nachteil die nötige Probenerweiterung, Option B die Voraussetzungen (Vorlage `dosbox-aufnahme.md` um Tonaufnahme erweitern, Auswerter, emulierter Lautsprecher). Empfehlung A unverändert. |
+| A-4 | **behoben** | R5-D3: Problemtext nennt Ursache `s5_60` (Reste von Schild/Repulser aus Runde 1, `bildvergleich-s5.md` §2; dort Z. 12/48 „Schild … unbekannter Rest“) und die Blitz-Begründung (mehr als 20 nicht aufgenommene Schüsse, 11 Videos nicht abgelegt; §6, Z. 193–194 – stimmt); Option A nennt die Voraussetzung (bekannter Ausgangsbestand, vollständige Vorgeschichte). |
+| A-5 | **behoben** | R5-D1: „fehlen zum Original noch der Ton … und die Restlücken …“. |
+| A-6 | **behoben** | `docs/entscheidungen.md` R4-B4: „dieselbe Meldung wie beim falschen Dateikopf, „Save File is not valid!“ auf der Konsole; anders als dort endet das Programm nicht, sondern es geht zurück ins Hauptmenü“ – deckt sich mit `DesktopGame.Load` (Erstreview Z. 255, 267–275). |
+| A-7 | **behoben** | Ergebnistabelle: `tws-abgleich` #264 – gemergt 10.12.2026; `speichern` #273 und `bilder-s5` #272 – gemergt 11.12.2026. `gh api …/pulls/<nr> --jq .merged_at`: #264 `2026-12-10T23:31:40Z`, #273 `2026-12-11T10:06:05Z`, #272 `2026-12-11T12:09:53Z`, #289 `…15:06:52Z`, #290 `…15:06:58Z`. |
+
+### 5.3 Neue Befunde (nur geänderter Teil)
+
+| ID | Stufe | Befund |
+|---|---|---|
+| N-1 | **P3** | „Aufnahmen gemergt und ausgewertet“ (Abschnitt „Übernommenes und Aufräumen“) ist für #184, #250 und #252 im Repo nicht belegt: `git grep '#184\|#250\|#252' -- docs` trifft nur `docs/arbeitspakete.md`. Für #89/#120/#121 (Archive Runde 1/2) und #260 (`bildvergleich-s5.md`) gibt es Belege; Sitzung 6 (#252) ist mit bomb-referenz #16–#22 plausibel. Die Leitstelle sollte vor dem Schließen je Issue den Beleg nennen. Kein Merge-Hindernis. |
+
+### 5.4 Weitere Prüfungen
+
+- Links: `docs/arbeitspakete.md` 7, `docs/archiv/runde-4.md` 11 – **keiner defekt** (Skript über beide Dateien).
+- `AGENTS.md` §4 („letzter Name“) und R4-B4 unverändert zum Erstreview, siehe A-6; keine neuen `[APPROX]`/`[ORIGINAL]`-Aussagen.
+- Nicht geprüft: CI-Läufe (reiner Doku-PR); Originaldaten nicht berührt.
