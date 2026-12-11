@@ -213,11 +213,66 @@ Grundlage: DOSBox-Sitzungen 5 und 6 im Referenz-Repo (kaaasi/bomb-referenz#16, #
   synthetische Tests ohne Originaldaten für neue Typen.
 - **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
 
+### Welle 3 – Speichern/Laden und Bildvergleich (Go Nutzer 11.12.2026)
+
+Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O3:3B54`, Dialog `O3:46DE`), `re-grundlagen.md`
+(Laden `O3:4D97`; Boss-Taste und Notsicherung „BOSS“ bei Speichermangel in Einheit `UC02`/`0C02`), `formate/spielstand.md` (Leser und Abgleich aus `tws-abgleich`), Aufnahmen Sitzung 5/6
+(`bilder/runde-1/`, `original/spielstaende/` im Referenz-Repo). Integrationsfolge: `speichern` → `bilder-s5`.
+
+#### Spur `speichern` – Autosave, Sichern, Laden, Boss-Taste
+
+- **Ziel:** Speichern und Laden wie im Original; Partie lässt sich mitten in einer Schlacht sichern, beenden und fortsetzen.
+- **Inhalt:** Probe `tools/reverse-engineering/speichern.py` (Emulator wie `folge.py`: `O3:3B54`, `O3:46DE`, `O3:4D97`, Boss-Taste und
+  Sichern als `BOSS`, Verhalten nach dem Laden bis zum Wiedereinstieg in `O3:7847` samt `RandSeed`, T5c in `spielstand.md`);
+  `SavedGame` aus dem Spielzustand bauen und in den Zustand zurückführen (Formats bleibt ohne Core-Abhängigkeit, Abbildung in Core);
+  Autosave (`DS:4818`, Name und Zeitpunkt), Dialog „SAVE GAME“, Laden aus Menü und Wertung, Boss-Taste F10 (Schein-DOS, ESC sichert,
+  Leertaste zurück; Probe prüft beide Wege: Taste und Speichermangel); Dateiablage im Spielordner über eine Schnittstelle (Core ohne Dateizugriff, `AGENTS.md` §4). Das Core-Abbild führt die **Rohbytes** des geladenen Stands mit (unbelegte Felder, Einkauf +2Ah..+5Dh, Fremdtext), damit Sichern
+  nach Laden bytegleich ist; nicht rekonstruierbare Felder beim Sichern eines neuen Zustands sind je Feld `[APPROX]` mit Verweis auf
+  `spielstand.md`; #266 (+24h Word) und #267 (`DS:47D8`) mit erledigen. `[APPROX]` in
+  `BattleSequence` (Autosave) und die Lade-Abweichungen aus `spielstand.md` „Leser“ auflösen oder begründen.
+- **Teile:** 1. Probe, Abschnitt `analyse/speichern.md`; 2. Zustand ↔ `SavedGame` (Core); 3. Autosave und Dialog; 4. Laden und
+  Wiedereinstieg; 5. Boss-Taste, Bildschirme, Desktop.
+- **Dateien:** `tools/reverse-engineering/speichern*.py` (neu), `docs/analyse/speichern.md` (neu), `src/BombRedone.Core/Save/*` (neu),
+  `src/BombRedone.Core/Battle/*`, `src/BombRedone.Formats/SavedGame*.cs`, UI: neue Bildschirme `UI/Screens/Save*`, `Load*`, `Boss*`,
+  Erweiterungen `ScoreBattleFlow.cs`, `MenuScreen.cs`; `src/BombRedone.Desktop/*`; Tests dazu (`tests/**/Save*`, `Load*`, `Boss*` und die
+  der geänderten Dateien); `docs/formate/spielstand.md` (Abschnitte „Leser“, „Verhalten“). **Minimal, Begründung im PR** (Dateien von
+  `bilder-s5`): Hook der Boss-Taste F10 in `UI/Screens/PlayfieldTurnDriver.cs`/`PlayfieldRoundScreen.cs` und `Core/Round/*`; lesender
+  bzw. minimaler Zugriff auf `Core/Economy/*`, `Core/Setup/*`, `Core/Playfield/RoundSequence.cs`. Rebase-Konflikte in diesen Dateien löst
+  `bilder-s5` (Integrationsfolge).
+- **Abnahme:** (1) Sichern aus festem Zustand bytegleich zur Probe (Autosave, Dialog, `BOSS`; unbelegte Felder wie oben); (2) Laden jedes Originalstands
+  (`s5-*`, `s6-*`, `ablauf1-*`, `frisch-*`) ergibt den Zustand der Probe samt `RandSeed`, danach Sichern bytegleich zur Datei; (3) Ablauf
+  Laden → nächste Runde gleich der Probe; (4) Bildschirme Sichern, Laden, Boss pixelgleich zu den Bildern (Sitzung 5/6: Save-Dialog,
+  Load-Auswahl, Ladebilder Nr. 8, Boss); (5) Tests ohne Originaldaten synthetisch; Desktop: sichern, beenden, laden, weiterspielen.
+- **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
+
+#### Spur `bilder-s5` – Bildvergleich Sitzung-4-Punkte 6–12
+
+- **Ziel:** Waffen, Gelände und Abläufe der Punkte 6–12 pixelgleich zu den Aufnahmen; Abweichungen als Befund mit rotem Test behoben
+  oder begründet.
+- **Inhalt:** wie `bilder-s4-feld`/`bilder-s4-zug` (Runde 3, Sitzungen `PlayfieldShotS4Session`): Zustand der Aufnahme nachstellen
+  (README `bilder/runde-1/`, Abschnitt „Sitzung 5, Blöcke C und D“: Winkel, Kraft, Wind, Waffe, Gelände), rendern, mit dem Bild
+  vergleichen. C6 Krater (`s5_53`–`s5_60`), C7 Erdrutsch (`s5_102`–`s5_112`), C8 Waffen 2–18 (`s5_36`–`s5_50`, `s5_58`, `s5_62`–`s5_70`;
+  CRI und Sonic aus Videos als Einzelbilder), C9 Laser (`s5_71`–`s5_75`, `s5_119`–`s5_124`), C10 MIRV (`s5_76`–`s5_90`), D11 Lenkung
+  (`s5_91`–`s5_97`), D12 Blitz, Tode (`s5_98`–`s5_101`, `s5_113`–`s5_118`, `s5_52`, `s5_61`). Lässt sich ein Zustand nicht nachstellen
+  (Zufall, unbekannte Vorgeschichte), nur die nachstellbaren Teile vergleichen und das begründen. Offene Punkte aus #260 (Zielwahl
+  per Maus, Zuordnung der Todesexplosionen) nur dokumentieren.
+- **Teile:** 1. C6, C7; 2. C8; 3. C9, C10; 4. D11, D12; je Teil Befunde beheben.
+- **Dateien:** Tests `tests/BombRedone.UI.Tests/Screens/*S5*` und `tests/BombRedone.Core.Tests/**/*S5*` (neu), Bericht
+  `docs/analyse/bildvergleich-s5.md` (neu); Fixes mit rotem Test in `src/BombRedone.Core/Shot/*`, `Playfield/*`, `Round/*`, `Turn/*`,
+  `UI/Screens/Playfield*`, `TankInfoWindow.cs`, `TargetSelectBar.cs`, `MirvSetupDialog.cs`, `WeaponPictures.cs`. Wertung und Einkauf
+  (`Score*`, `Shop*`) nur vergleichen; ein Fix dort erst nach Merge von `speichern` (sonst Befund als Issue).
+- **Abnahme:** je Bild ein Test (pixelgleich oder dokumentierte, begründete Abweichung mit `[APPROX]` bzw. Issue); jeder behobene Befund
+  mit rotem Test vor dem Fix; Probe-Tests der Runden 2–4 unverändert grün.
+- **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
+
+**Beide:** Branch `paket/speichern` bzw. `paket/bilder-s5` von `main` nach Merge dieses Plans.
+
 ### Zuständigkeit für gemeinsame Dateien (Runde 4)
 
 - `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*`, `docs/entscheidungen.md`, `tools/pruefen*.sh`,
   `tools/originalschutz-selbsttest.sh`, `.gitignore`, `.github/*`, `tests/**/Support/`: allein die Leitstelle.
 - Welle 1: alle unter „Dateien“ genannten Bereiche nur `computer-grund`.
+- Welle 3: Dateien je Spur wie oben; `ScoreBattleFlow.cs`, `MenuScreen.cs`, `Core/Battle/*` nur `speichern`.
 - Welle 2: eigene Dateien je Spur wie oben; gemeinsame nur minimal, Integrationsfolge `computer-wurf` → `computer-sicht`.
 - `docs/arbeitspakete.md`: jede Spur nur ihr eigener Statusabschnitt.
 
@@ -229,6 +284,15 @@ Grundlage: DOSBox-Sitzungen 5 und 6 im Referenz-Repo (kaaasi/bomb-referenz#16, #
 - 30.11.2026: R4-D7 = A (Nutzer): Wind Master zu `computer-wurf`, Twanger zu `computer-sicht`.
 - 30.11.2026: `computer-wurf` (#225) und `computer-sicht` (#226) gemergt; alle sieben Arten fertig. P3-Lauf `p3-runde-4a` vorgezogen (Nutzer); `tws-abgleich`, Speichern/Laden nach DOSBox-Sitzung 5.
 - 10.12.2026: DOSBox-Sitzungen 5 und 6 abgelegt (bomb-referenz#16–#18); `tws-abgleich` geplant, Go Nutzer.
+- 11.12.2026: `tws-abgleich` gemergt (#264). Welle 3 `speichern` und `bilder-s5` geplant, Go Nutzer.
+
+### Status speichern
+
+- 11.12.2026: geplant (Go Nutzer).
+
+### Status bilder-s5
+
+- 11.12.2026: geplant (Go Nutzer).
 
 ### Status tws-abgleich
 
