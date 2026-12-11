@@ -225,6 +225,8 @@ TEXT_OK = {
     "Computer": "deutsches Wort (Computergegner, Steuerart 3) und Ordner src/BombRedone.Core/Computer/ des Remakes",
     "Rifleman": "Klassenname im Remake (src/BombRedone.Core/Computer/Rifleman.cs), nur als Fundstelle",
     "Randomize": "Name der Turbo-Pascal-Routine (Laufzeitbibliothek), Bereich der Restliste",
+    "continue": "C#-Schlüsselwort in einer Markerzeile der Restliste (Wortlaut aus src/)",
+    "Vertical": "englisches Wort im Quelltextkommentar der Restliste (Vertical retrace)",
 }
 
 
