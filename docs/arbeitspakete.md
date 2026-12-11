@@ -313,6 +313,8 @@ Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O
 
 - 11.12.2026: geplant (P3-Lauf zum Rundenende).
 - 11.12.2026: Teil 1 begonnen (Claude Code, geplanter Lauf), Branch `paket/p3-runde-4b`, PR (Draft).
+- 11.12.2026: Teil 1: #277 fertig (Probefall 42); #278 blockiert – Original meldet Lesefehler nicht (SP15), Entscheidung Nutzer (PR #289).
+- 11.12.2026: Teil 2 fertig (#283, #284 Tests mit Mutation rot; #285 Hashes). Teil 3: #236 begründet geschlossen (`computer.md` §10.7).
 
 ### Status speichern
 

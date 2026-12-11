@@ -490,7 +490,7 @@ Objekt, Werten und den Pixeln beider Zeichnungen. Objekt 40h Byte (VMT `DS:004A`
 Im Bild (`UI/Screens/PlayfieldComputerSicht.cs`): jede Zeichnung ein Bild lang, beim Twanger mit Wand also zwei Bilder
 nacheinander (`[APPROX]` wie §10.1).
 
-### 10.7 Zwei Zeichenwege im Bild (#236, offen)
+### 10.7 Zwei Zeichenwege im Bild (#236, begründet geschlossen)
 
 Stand 30.11.2026 (Spur `p3-runde-4a`, Claude Opus 5.5). Was die Computer beim Planen zeichnen, kommt auf zwei Wegen ins Bild:
 
@@ -507,3 +507,16 @@ Zeichnungen nur für die Rechenzeit der Planung, ohne `Delay` (§10.1). Ein geme
 (kein Bild bzw. ein Bild) sind schon `[APPROX]`, eine dritte wäre ein neues. Deshalb nach Plan (`arbeitspakete.md`, Spur
 `p3-runde-4a`) nur dokumentiert, nicht umgebaut; #236 bleibt offen. Zu entscheiden mit einer späteren Runde: Anzeigedauer der
 Computerzeichnungen (Weg A sichtbar machen, Weg B verkürzen oder beide gleich) und ob `PlayfieldTurnScreen` den Helfer bekommt.
+
+**Nachprüfung nach R4-B3** (11.12.2026, Spur `p3-runde-4b`, Claude Opus 5.5): R4-B3 legt beide Wege auf denselben Speicher
+(`Playfield.Screen` = A000h): Weg A spielt die Befehle dort ab und stellt in demselben Update wieder her, Weg B legt die Pixel für ein
+Bild darüber und stellt vor dem nächsten Schritt von Core wieder her (`PlayfieldRoundScreen.Update`, Tests #283). Der Unterschied
+im Speicher ist damit weg; offen bleibt nur die **Anzeigedauer**. Ein Umbau auf einen Weg ginge nur mit einer gemeinsamen Dauer:
+Weg A mit „ein Bild je Rückkopie“ zeigte Lobber, Windless Wit (eine Rückkopie je `CopyEllipse`, also viele Bilder je Planung) und
+Wind Master erstmals sichtbar und verlängerte ihre Züge um diese Bilder; Weg B ohne Bild nähme die Sichtlinien aus `computer-sicht`
+zurück. Beides ist durch nichts im Original belegt (die Dauer ist die Rechenzeit der Planung) und wäre eine neue `[APPROX]`-Annahme;
+ein Umbau nur der Schnittstelle (beide Datenformen über `ITurnView`, Dauer je Weg wie bisher) beseitigte den Befund – Lob & Shoot
+mit und ohne Wand verschieden sichtbar – nicht. Deshalb nach Plan (`arbeitspakete.md`, Spur `p3-runde-4b`: „sonst begründet
+schließen“) **ohne Umbau geschlossen**. Wird die Anzeigedauer später entschieden (Weg A sichtbar, Weg B ohne Bild oder eine belegte
+Dauer), ist das ein neues Paket; dabei auch `PlayfieldTurnScreen` (nur in Tests benutzt, im Spiel läuft jede Runde über
+`PlayfieldRoundScreen`).
