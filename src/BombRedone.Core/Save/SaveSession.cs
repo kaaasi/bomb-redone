@@ -180,11 +180,24 @@ public sealed class SaveSession
     /// (<see cref="SaveImage.Load"/>, which uses <paramref name="random"/> like O3:3FE4).
     /// </summary>
     /// <exception cref="Formats.SavedGameException">Header differs: the original shows "Save File is not valid!" and ends.</exception>
+    /// <exception cref="SaveReadException">
+    /// The file cannot be read (gone or locked, SP15); [APPROX] decision R4-B4, see <see cref="SaveReadException"/>.
+    /// </exception>
     public SaveImage Load(string name, Numerics.TurboPascalRandom random)
     {
         ArgumentNullException.ThrowIfNull(name);
         Name = name.ToUpperInvariant();
-        return SaveImage.Load(Formats.SavedGame.Read(Storage.Read(name)), random);
+        byte[] data;
+        try
+        {
+            data = Storage.Read(name);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new SaveReadException(Name, e);
+        }
+
+        return SaveImage.Load(Formats.SavedGame.Read(data), random);
     }
 
     /// <summary>A new main menu: name and autosave as at the program start (O2:3DBA–3DD2).</summary>

@@ -96,6 +96,8 @@ wird nur `analyse/speichern/cases.json` (Schutzordner). Eingaben: BIOS-Tasten (`
   Meldung, kein Abbruch**; `DS:4822` = gewählter Name, `DS:4817` = 1, Sätze und globale Werte bleiben, wie sie im Speicher stehen
   (hier die Vorbelegung nach dem Start: Player 1, Player 2), und die Spielfolge `O3:7847` beginnt mit der Wertung dieses Stands.
   Das Original meldet den Lesefehler also nicht, sondern spielt mit dem alten Speicherinhalt weiter.
+  Umsetzung nach R4-B4 (Nutzer 11.12.2026, `[APPROX]`): `SaveSession.Load` meldet `SaveReadException`, der Desktop zeigt
+  „Save File is not valid!“ wie beim falschen Kopf und kehrt ins Hauptmenü zurück.
 
 ## Folgen für die Umsetzung
 
