@@ -668,7 +668,44 @@ def cmd_stand(p, args):
 
 
 def cmd_csharp(p, args):
-    raise SystemExit("noch nicht")
+    """C# test data (values only, no bytes of the originals) from analyse/speichern/cases.json on stdout."""
+    with open(os.path.join(args.root_out, "cases.json"), encoding="utf-8") as fh:
+        results = json.load(fh)
+    print("namespace BombRedone.Core.Tests.Save;")
+    print()
+    print("/// <summary>")
+    print("/// Generated from analyse/speichern/cases.json (<c>python3 -I tools/reverse-engineering/speichern.py cases</c>, then")
+    print("/// <c>speichern.py csharp</c>); the cases are listed in CASES of that script (docs/analyse/speichern.md).")
+    print("/// </summary>")
+    print("internal static class SaveProbeData")
+    print("{")
+    print("    /// <summary>Load in the original code: saved game, RandSeed before and after, Random calls, saved again equal.</summary>")
+    print("    public static readonly (int Case, string File, uint SeedBefore, uint SeedAfter, int RandomCalls, bool SavedEqual)[] Loads =")
+    print("    [")
+    saves = load_saves(args.saves)
+    for r in results:
+        c = r["case"]
+        if c["kind"] != "load":
+            continue
+        stand = c["files"]["GAME1"]
+        equal = stand in saves and bytes.fromhex(r["written"]["WIEDER.TWS"]) == saves[stand]
+        print('        (%d, "%s", 0x%08X, 0x%s, %d, %s),' % (r["index"], stand, c["seed"], r["after"]["randseed"],
+                                                          r["random_n"], "true" if equal else "false"))
+    print("    ];")
+    print()
+    print("    /// <summary>Main menu \"L\" up to the entry of O3:7847: RandSeed at the boot point, at the entry, Random calls, DS:4822.</summary>")
+    print("    public static readonly (int Case, string File, uint Seed, uint EntrySeed, int RandomCalls, string Name)[] MenuLoads =")
+    print("    [")
+    for r in results:
+        c = r["case"]
+        if c["kind"] != "menu":
+            continue
+        e = r["entry"]
+        print('        (%d, "%s", 0x%08X, 0x%s, %d, "%s"),' % (r["index"], list(c["files"].values())[0], c["seed"],
+                                                           e["randseed"], e["random_n"], e["name"]))
+    print("    ];")
+    print("}")
+    return 0
 
 def main():
     root = os.path.normpath(os.path.join(HERE, "..", ".."))

@@ -289,6 +289,7 @@ Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O
 ### Status speichern
 
 - 11.12.2026: geplant (Go Nutzer).
+- 11.12.2026: Teil 1 fertig (Probe `speichern.py`, `analyse/speichern.md` SP1–SP14), PR #273 (Draft).
 
 ### Status bilder-s5
 

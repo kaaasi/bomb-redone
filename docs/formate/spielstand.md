@@ -148,12 +148,14 @@ tauscht Steuerart `DS:E5A6` und Zeiger `DS:3BE8` mit und setzt +00h und Self+10h
 - **Wann gesichert wird** (T6a–T6c): nach jedem Spiel einer Schlacht (`O3:796B`): mit Autosave (`DS:4818`) unter dem Namen
   `DS:4822`, danach Wertung; ist „Save“ in der Wertung gewählt (`DS:4816`), Dialog `O3:46DE` nach der Einzel- und nach der
   Teamwertung. Dialog: **S** Sichern, **N** neuer Name, **C** Abbruch, **A** Autosave umschalten, **Q** Sichern und Programmende;
-  Vorschlag `GAMEn` mit dem ersten n ohne Datei. Boss-Taste (`UC02`): Sichern unter einem Pfad + `\BOSS` (also `…\BOSS.TWS`; Herkunft des Pfads nicht untersucht), dann `Halt(0)`.
+  Vorschlag `GAMEn` mit dem ersten n ohne Datei. Boss-Taste (`UC02`): Sichern unter dem beim Drücken von F10 aktuellen Verzeichnis + `\BOSS` (also `BOSS.TWS` im Spielordner), dann `Halt(0)` (`analyse/speichern.md` SP13, SP14).
   Dialog und Autosave sichern damit **zwischen zwei Spielen**; die Boss-Taste sichert jederzeit, also auch mitten in einer
   Runde (`BOMB.DOC` „Boss Key“). Gelände und Panzerlage der Runde stehen in keinem Fall in der Datei.
 - **Laden** (T6d): nur über „Load Game“ im Hauptmenü (`DS:4817`); Auswahl aus `*.TWS` im aktuellen Verzeichnis (Namen bis 10
   Zeichen), danach ohne Spielerauswahl und Teams weiter in der Spielfolge. Keine Datei: „No Save Files Found“, Taste, `Halt(0)`.
-  Wie die Spielfolge nach dem Laden fortsetzt (ab `DS:47E2`), ist in `O3:7847` nicht untersucht – unbelegt.
+  Nach dem Laden setzt `O3:7847` ohne Mischen und Runde bei der Wertung des gesicherten Spiels ein, dann wie nach jedem Spiel
+  (`analyse/speichern.md` SP4); der gewählte Name wird Autosave-Name `DS:4822` (SP9), und am regulären Ende der Schlacht löscht das
+  Spiel die Datei dieses Namens (SP11).
 - **Prüfung** (T3d): nur der Kopf (Pascal-Vergleich über die 30 Byte); ungleich → „Save File is not valid!“, Taste, `Halt(0)`.
   Sonst keine Prüfung: kein E/A-Fehlertest (`{$I-}`, T2d); eine zu kurze Datei lässt die übrigen Variablen teilweise unverändert
   (`BlockRead` ohne Ergebnisvariable setzt nur `InOutRes`, T1c), zusätzliche Byte werden nicht gelesen.
