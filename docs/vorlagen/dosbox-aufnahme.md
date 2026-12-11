@@ -219,19 +219,19 @@ in DOSBox ebenfalls den Ton; die README vermerkt das je Video.
 ausgegeben; in den Einkauf kommt nur, wer mindestens 3000 hat; Preise: Energy Shield 20000, Repulser 15000, Herb's bzw. Vick's Guide je
 20000; Einnahmen: Sieg 1000 · Spielerzahl, Abschuss 1500, Schaden 10 je Energie; `anforderungen/wertung-einkauf.md`). Was ein Spielstand
 enthält und was nicht (`formate/spielstand.md`, `analyse/speichern.md` SP3/SP4/SP11): Punkte, Geld, Bestände, Satzreihenfolge und Optionen
-(auch Hintergrund und Spielzahl) stellt das Laden exakt her, **nicht** `RandSeed`, Gelände und Wind. Nach dem Laden kommen Wertung,
-Dialog „SAVE GAME“ und gegebenenfalls Einkauf, dann ein **neues** Spiel mit neuem Gelände; dessen Startwert ergibt sich aus den Sternen des
+(auch Hintergrund und Spielzahl) stellt das Laden exakt her, **nicht** `RandSeed`, Gelände und Wind. Nach dem Laden kommen Wertung und
+gegebenenfalls Einkauf (der Dialog „SAVE GAME“ nur, wenn in der Wertung S gedrückt wird), dann ein **neues** Spiel mit neuem Gelände; dessen Startwert ergibt sich aus den Sternen des
 ersten Rundenbilds (Hintergrund Stars, `analyse/bildvergleich-s5.md` §1). Ablauf je Block:
 
 1. **Vorlauf** (ohne Videos): neuer Spielstart aus `standard.CFG` mit den Spielern des Blocks, Hintergrund per Auswahl **Stars**, **20 Spiele**
    einstellen. Normal spielen (ohne Schummeltaste, ohne Strg+M), bis der Einkauf des Blocks bezahlbar ist; dann im Einkauf kaufen (Bild,
    Bestände notieren) und **noch ein Spiel** bis zum nächsten Statusbild spielen – der Statusbildschirm eines Spiels kommt vor dessen Einkauf
-   (`analyse/runde.md` §1). Dort **S** (Sichern) unter einem kurzen Namen (nur Buchstaben und Ziffern, höchstens 8 Zeichen, z. B. `VORB`;
+   (`analyse/runde.md` §1). Dort in der Wertung **S**, im Dialog „SAVE GAME“ **N** (neuer Name), Namen eingeben, Enter, dann **S** (`analyse/speichern.md` SP6) – kurzer Name (nur Buchstaben und Ziffern, höchstens 8 Zeichen, z. B. `VORB`;
    Ablage-Name `s7-<nr>-<zweck>-vorlauf.TWS`) und die Datei **sofort** aus dem Spielordner kopieren (das Spiel löscht sie am regulären Ende
    der Schlacht, SP11). Es müssen danach noch so viele Spiele übrig sein, wie der Block braucht (sonst in der Wertung mit **A** Spiele
    hinzufügen). Bestände vor dem Sichern aus dem Bild notieren (ein Treffer kann den Kauf verbrauchen).
-2. **Laden:** DOSBox und Spiel neu starten, den Stand laden. Wertung, Dialog und Einkauf nach dem Laden je als Bild; im Einkauf nichts
-   kaufen, nur **Done** (auch Computer kaufen dort, wenn „Computers Can Buy“ an ist – Bild). Dann das **erste Rundenbild** (Sterne sichtbar)
+2. **Laden:** DOSBox und Spiel neu starten, den Stand laden. Wertung und Einkauf nach dem Laden je als Bild; in der Wertung **kein** S
+   drücken (sonst Dialog und neues Sichern); im Einkauf nichts kaufen, nur **Done** (auch Computer kaufen dort, wenn „Computers Can Buy“ an ist – Bild). Dann das **erste Rundenbild** (Sterne sichtbar)
    als Bild ablegen – es bestimmt den Startwert.
 3. **Aufnahme:** Ab dem ersten Rundenbild wird **jeder** Schuss als Video aufgenommen und abgelegt (kein Schuss ohne Video, keine verworfenen
    Videos; über 30 s in mehrere Videos teilen). Fehlt ein Schuss, den kopierten Vorlauf-Stand erneut laden (höchstens zwei Versuche, dann
