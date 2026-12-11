@@ -1,5 +1,7 @@
 # Vorlage: DOSBox-Aufnahme mit dem Nutzer (nur Ablage, keine Analyse)
 
+> Name der Sitzung: `Bomb R<runde> <name>` (`AGENTS.md` §6), zu Beginn setzen bzw. nennen.
+
 **Kurzaufruf** (der Nutzer schreibt ihn in einen neuen Chat; empfohlenes Modell: **Claude Sonnet 5.5**):
 
 > Repo kaaasi/bomb-redone. Arbeite nach `docs/vorlagen/dosbox-aufnahme.md`. Aufnahme: `<runde-1 | …>`.

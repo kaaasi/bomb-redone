@@ -1,5 +1,7 @@
 # Vorlage: Unabhängiges Review
 
+> Name der Sitzung: `Bomb R<runde> <name>` (`AGENTS.md` §6), zu Beginn setzen bzw. nennen.
+
 **Kurzaufruf** (die Leitstelle liefert nur diesen Block, der Nutzer kopiert ihn in einen **neuen** Chat des Reviewers):
 
 > Repo kaaasi/bomb-redone. Unabhängiges Review nach `docs/vorlagen/review-anfrage.md`.

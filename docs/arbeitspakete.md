@@ -267,6 +267,28 @@ Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O
 
 **Beide:** Branch `paket/speichern` bzw. `paket/bilder-s5` von `main` nach Merge dieses Plans.
 
+### Spur `p3-runde-4b` – gesammelte P3 zum Rundenende
+
+- **Inhalt:** #277 (Probefälle Autosave vor Sortierung, Energie 100 nach der Wertung, `speichern.py`), #278 (`DesktopGame.Load`:
+  `IOException`/`FileNotFoundException` wie das Original melden, mit Beleg; ohne Desktop-Testprojekt Test über `Core`/`UI` – Auswahl →
+  Lesefehler als Meldung – oder Begründung im PR, warum keiner möglich ist; lässt das Original den Weg offen, `AGENTS.md` §2.10), #283 (Test vorderer `Restore` in `PlayfieldRoundScreen`),
+  #284 (Test rechte Strg für Mass Kill), #285 (veraltete Commit-Hashes in `analyse/bildvergleich-s5.md` und im Abschnitt „Status bilder-s5“ von `arbeitspakete.md`, dort
+  auch die Reihenfolge „Teil 3 begonnen“; P3-5 – PR-Text von #272 – ist nach dem Merge nicht mehr behebbar und gilt als begründet
+  erledigt), #236 (zwei Zeichenwege der Computer `ComputerContext.Drawings`/`ISightLines`: nach R4-B3 vereinheitlichen, wenn ohne neue
+  `[APPROX]` möglich, sonst begründet schließen). Je Befund roter Test bzw. Mutation vor dem Fix, `Fixes #<nr>` im PR-Text.
+- **Teile:** 1. #277, #278; 2. #283, #284, #285; 3. #236.
+- **Branch / Base:** `paket/p3-runde-4b` von `main` nach Merge dieses Plans.
+- **Dateien:** die von den Befunden genannten Dateien samt Tests; `tools/reverse-engineering/speichern*.py` und generierte Testdaten;
+  `docs/analyse/speichern.md`, `bildvergleich-s5.md`, `computer.md`; `src/BombRedone.Desktop/*`; in `docs/arbeitspakete.md` nur die
+  Abschnitte „Status p3-runde-4b“ und (für #285) „Status bilder-s5“; sonst keine Prozessdateien.
+- **Abnahme:** jeder Befund mit rotem Test oder Mutation vor dem Fix belegt (#278 ggf. begründet, s. o.); `tools/pruefen.sh --schnell`
+  mit Originaldaten (`BOMB_REQUIRE_GAMEDATA=1`); Probe-Daten bytegleich neu erzeugt; alle Probe- und
+  Bildtests der Runde unverändert grün.
+- **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
+- **Leitstelle (in diesem Plan-PR):** #282 (`AGENTS.md` §4, Ausnahme R4-B3), #259 (Namensregel: `<name>`, `<runde>`, Hinweis in den
+  Kurzaufrufen, `CLAUDE.md`); #263 erledigt durch `tws-abgleich`; #268 per Daten-PR im Referenz-Repo. Danach Rundenende (Sammel-PR,
+  Gesamtreview, Archiv).
+
 ### Zuständigkeit für gemeinsame Dateien (Runde 4)
 
 - `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*`, `docs/entscheidungen.md`, `tools/pruefen*.sh`,
@@ -285,6 +307,11 @@ Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O
 - 30.11.2026: `computer-wurf` (#225) und `computer-sicht` (#226) gemergt; alle sieben Arten fertig. P3-Lauf `p3-runde-4a` vorgezogen (Nutzer); `tws-abgleich`, Speichern/Laden nach DOSBox-Sitzung 5.
 - 10.12.2026: DOSBox-Sitzungen 5 und 6 abgelegt (bomb-referenz#16–#18); `tws-abgleich` geplant, Go Nutzer.
 - 11.12.2026: `tws-abgleich` gemergt (#264). Welle 3 `speichern` und `bilder-s5` geplant, Go Nutzer.
+- 11.12.2026: `speichern` (#273) und `bilder-s5` (#272) gemergt; R4-B1..B3 entschieden. P3-Lauf `p3-runde-4b` geplant, danach Rundenende.
+
+### Status p3-runde-4b
+
+- 11.12.2026: geplant (P3-Lauf zum Rundenende).
 
 ### Status speichern
 

@@ -74,7 +74,11 @@ Blockierte Läufe sind keine Testergebnisse und werden als blockiert dokumentier
 - **Abhängigkeiten nur in Pfeilrichtung.** `Core` kennt weder `UI` noch MonoGame; `UI` kennt MonoGame nicht.
 - **Zufall und Zeit sind Eingaben des Spielkerns** (Zufallsgenerator und Takt werden übergeben, nie `Random.Shared`, nie die
   Systemuhr), damit Abläufe wiederholbar und gegen das Original prüfbar sind.
-- **Bildschirme verändern keinen Spielzustand durch bloßes Zeichnen.**
+- **Bildschirme verändern keinen Spielzustand durch bloßes Zeichnen** (`Draw` liest nur). Ausnahme R4-B3 (11.12.2026): Der
+  Spielfeldbildschirm zeichnet seine BGI-Ausgaben (Kopfzeile, Waffenleiste, Wandbeschriftung, Fenster, Sichtlinien, Abfragen) wie das
+  Original in den gemeinsamen Bildschirmspeicher `Playfield.Screen`; vorübergehende Überlagerungen (Sichtlinien, Mass-Kill-Abfrage)
+  stellt er wieder her, bevor Core weiterläuft, Fenster stellen beim Schließen wie das Original den gesicherten Bildschirm wieder her.
+  Hintergrundpuffer, Sätze und Zufall ändert die UI nie; ein Core-Lauf ohne UI hat außerhalb des Felds keine BGI-Pixel.
 - Weitere Regeln kommen mit den Paketen hierher; jede mit Datum und Entscheidung.
 
 **Originaltreue** (Maßstab: `docs/entscheidungen.md` E3): (1) **Vorlage:** Bildschirmfotos aus DOSBox (Referenz-Repo `bilder/`),
@@ -108,8 +112,10 @@ Bildschirm rendern, mit dem Referenzbild vergleichen, Test schreiben.
 - **Kleine PRs gegen `main`**, Beschreibung nach `.github/pull_request_template.md`; per Weboberfläche oder REST
   (`POST /repos/kaaasi/bomb-redone/pulls`), GraphQL ist nicht überall erreichbar.
 - **Namen von Läufen, Spuren und Sitzungen** (geplant, lokal oder im Chat; auch Reviews, Fortsetzungen, Aufnahmen):
-  `Bomb R<runde> <name>`, z. B. `Bomb R4 computer-sicht – Erstreview`, `Bomb R4 DOSBox Sitzung 5` (Nutzer 10.12.2026). Wer den Namen
-  seiner Sitzung selbst setzen kann, setzt ihn zu Beginn; sonst nennt er ihn dem Nutzer.
+  `Bomb R<runde> <name>`, z. B. `Bomb R4 computer-sicht – Erstreview`, `Bomb R4 DOSBox Sitzung 5` (Nutzer 10.12.2026). `<name>` ist
+  bei Spuren und ihren Läufen `<spur> – <Art>` (`docs/prozess/anhang.md` F), sonst ein kurzer Name der Aufgabe; `<runde>` ist die
+  aktuelle Runde aus `docs/arbeitspakete.md`, auch für Prozess-PRs. Wer den Namen seiner Sitzung selbst setzen kann, setzt ihn zu
+  Beginn; sonst nennt er ihn dem Nutzer.
 - **Status** einer Spur nur im eigenen Abschnitt von `docs/arbeitspakete.md`.
 - **Übergabe immer:** Jede Sitzung endet – fertig wie bei Abbruch – mit einem Übergabekommentar im PR (`docs/handoffs/VORLAGE.md`,
   `zusammenarbeit.md` §3).
