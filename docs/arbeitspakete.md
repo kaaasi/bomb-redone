@@ -8,16 +8,16 @@ Den Status pflegt jede Spur nur in ihrem eigenen Abschnitt. Abgeschlossene Runde
 (Rollen: [prozess/zusammenarbeit.md](prozess/zusammenarbeit.md)). **Spuren starten erst nach dem Go des Nutzers.**
 
 
-## Aktuelle Runde: Runde 5 – Ton und Restlücken (Entwurf 11.12.2026)
+## Aktuelle Runde: Runde 5 – Ton und Restlücken (Entwurf 11.12.2026, R5-D1 bis R5-D3 entschieden 11.12.2026)
 
 Runde 4 abgeschlossen: [archiv/runde-4.md](archiv/runde-4.md) (Übernommenes oben in der Tabelle dort). Grundlagen:
 [analyse/re-grundlagen.md](analyse/re-grundlagen.md) §5 (Ton nur über `Crt.Sound`/`NoSound`, PIT-Kanal 2; 105 Aufrufe, fast alle in
 O4–O7), [analyse/bildvergleich-s5.md](analyse/bildvergleich-s5.md) (Restlücken), E5 in [entscheidungen.md](entscheidungen.md).
 Spuren und Startaufrufe schneidet die Leitstelle nach den Entscheidungen; Regeln wie Runde 4.
 
-### Entscheidungen der Runde (Vorlage Leitstelle 11.12.2026, offen)
+### Entscheidungen der Runde (Vorlage Leitstelle 11.12.2026; entschieden vom Nutzer 11.12.2026)
 
-**R5-D1 – Umfang.** Problem: Nach Runde 4 fehlen zum Original noch der Ton (E5: eigene Synthese aus belegten Tonfolgen) und die Restlücken
+**R5-D1 – Umfang – entschieden: A (Nutzer 11.12.2026).** Problem: Nach Runde 4 fehlen zum Original noch der Ton (E5: eigene Synthese aus belegten Tonfolgen) und die Restlücken
 aus Sitzung 5 (`s5_60`, Maus-Zielwahl, Todesexplosionen, Blitz).
 
 | Option | Vorteil | Nachteil |
@@ -29,7 +29,7 @@ aus Sitzung 5 (`s5_60`, Maus-Zielwahl, Todesexplosionen, Blitz).
 
 Empfehlung: **A**.
 
-**R5-D2 – Beleg für den Ton.** Problem: Ton entsteht nur über `Crt.Sound`/`NoSound` mit `Delay` (`re-grundlagen.md` §5). Die Probe (`tools/reverse-engineering/`)
+**R5-D2 – Beleg für den Ton – entschieden: B (Nutzer 11.12.2026).** Problem: Ton entsteht nur über `Crt.Sound`/`NoSound` mit `Delay` (`re-grundlagen.md` §5). Die Probe (`tools/reverse-engineering/`)
 schaltet bisher nur `opt.Sound` (`DS:E8B3`) und lässt `Delay` laufen; dass sie Frequenz und Dauer je Ereignis mitschreiben kann, ist
 zu prüfen (Teil 1 der Ton-Spur). Offen ist außerdem, ob zusätzlich gegen eine Tonaufnahme geprüft wird.
 
@@ -41,7 +41,7 @@ zu prüfen (Teil 1 der Ton-Spur). Offen ist außerdem, ob zusätzlich gegen eine
 
 Empfehlung: **A** (B nur, wenn Sitzung 7 ohnehin läuft).
 
-**R5-D3 – Restlücken.** Problem: `s5_60` (Feld nach dem Todesbild) ist ohne Befund am Remake offen, Ursache unbekannte Reste von Schild/Repulser aus Runde 1
+**R5-D3 – Restlücken – entschieden: A (Nutzer 11.12.2026).** Problem: `s5_60` (Feld nach dem Todesbild) ist ohne Befund am Remake offen, Ursache unbekannte Reste von Schild/Repulser aus Runde 1
 (`analyse/bildvergleich-s5.md` §2); Maus-Zielwahl und Zuordnung der Todesexplosionen wurden in Sitzung 5 nicht aufgenommen (#260);
 der Blitz ist nicht nachstellbar, weil die Vorgeschichte fehlt (mehr als 20 nicht aufgenommene Schüsse, 11 Videos nicht abgelegt; §6).
 
@@ -53,14 +53,108 @@ der Blitz ist nicht nachstellbar, weil die Vorgeschichte fehlt (mehr als 20 nich
 
 Empfehlung: **A**.
 
+### Ablauf (Plan Leitstelle 11.12.2026)
+
+Welle 1 und DOSBox-Sitzung 7 laufen parallel; Welle 2 startet nach Ablage der Sitzung 7. Regeln wie Runde 4: Base aktueller `main`
+(tatsächlichen SHA in den Draft-PR), reproduzieren → roter Test → grün, `[ORIGINAL]`/`[APPROX]`, höchstens drei Fortsetzungen je Spur,
+Originalmaterial (auch Tonaufnahmen) nur in Schutzordnern bzw. im Referenz-Repo (`AGENTS.md` §2.1).
+
+| Schritt | Inhalt | Voraussetzung |
+|---|---|---|
+| Welle 1 | Spur `ton` | Go Nutzer |
+| Sitzung 7 | DOSBox-Aufnahme `runde-1`, Sitzung 7, automatisch (lokale Sitzung, `docs/vorlagen/dosbox-aufnahme.md`) | Go Nutzer, Start durch den Nutzer |
+| Welle 2 | Spur `abgleich-s7` (Bildvergleich und Gegenprobe Ton) | Merge `ton`, Ablage Sitzung 7 |
+| Rundenende | P3-Lauf `p3-runde-5` (mit #291), Gesamtabschluss | Welle 2 |
+
+### Welle 1
+
+#### Spur `ton` – Tonfolgen und Ausgabe (R5-D2 = B)
+
+- **Ziel:** Jeder Ton des Originals entsteht im Remake als gleiche Folge von Tonbefehlen; der Desktop gibt sie als Rechteckwelle aus.
+  Ton-Optionen wie im Original: „Effect“ (`DS:E8B3`, `RoundSettings.Sound`/`TurnSettings.Sound`) und „Flying“ (`DS:E8B2`, Flugton nur bei
+  beiden an, `runde.md` §5; bisher nur in `Save/SaveGlobals.cs`), Voreinstellung Effect ON, Flying OFF (`anforderungen/bildschirme.md` B2a).
+- **Ereignismodell:** Ein Ton ist **kein** Paar aus Frequenz und Dauer: er läuft von `Sound(Hz)` bis zum nächsten `Sound` oder `NoSound`,
+  dazwischen liegen `Delay(ms)` und Zeichenzeit (Flug: `Sound(600 − 2·iy)` je Schritt, `runde.md` §5). Core gibt deshalb die
+  **Befehlsfolge** `Sound(Hz)` / `NoSound` / `Delay(ms)` aus (wie die Probe sie mitschreibt); Dauern rechnet erst die Ausgabe. `Delay` ist
+  im Original kein festes Millisekundenmaß (`DelayCnt` `DS:EC44` sättigt, `re-grundlagen.md` §5); Abspieldauer im Desktop = ms
+  (`[APPROX]`).
+- **Architektur (`AGENTS.md` §4):** Core definiert den Befehlstyp selbst (`Core/Sound/*`) und kennt `Audio` nicht. `Audio` bekommt eine
+  Referenz auf `Core` und übersetzt die Befehlsfolge in PCM; der vorhandene `Tone` wird dabei ersetzt oder zum Ausgabetyp von `Audio`.
+  Nur der Desktop kennt `Audio`. Neue Projektreferenz `Audio → Core` (in `BombRedone.Audio.csproj`) ist erlaubt; die Pfeilliste in
+  `AGENTS.md` §4 ergänzt die Leitstelle mit dem Merge.
+- **Inhalt:** Probe `tools/reverse-engineering/ton.py` (Emulator wie `computer.py`/`speichern.py`): `Crt.Sound` `11F8:02C7` (Hz aus dem
+  Argument), `Crt.NoSound` `11F8:02F4` und `Crt.Delay` `11F8:029C` (ms) mitschreiben statt überspringen, je Aufrufstelle; Verzeichnis
+  aller 105 `Sound`-Aufrufe nach Ereignis (Menü, Winkel/Kraft, Flug, Einschlag je Waffe, Laser, Tod, Blitz, Einkauf, …) und **je Stelle
+  ihre Bedingung** (Effect, Flying, keine) in `docs/analyse/ton.md`. Dass alle Stellen an `DS:E8B3` hängen, ist eine Annahme, die die
+  Probe prüft (Sitzung 1: im Titel kein Ton gehört). `BombRedone.Audio`: PCM-Puffer (Rechteckwelle, deterministisch; Klangfarbe
+  `[APPROX]`). Desktop: Ausgabe über MonoGame (`DynamicSoundEffectInstance` o. ä.), Menü „Sound Options“ (B2a: zwei Zeilen Effect/Flying,
+  Bilder `00011`–`00014`). Auswerter `tools/reverse-engineering/ton_wav.py` für Welle 2: Frequenzfolge und Reihenfolge der Töne aus einer
+  WAV, toleriert führende und endende Stille.
+- **Teile:** 1. Probe und Verzeichnis (`ton.md`); 2. Befehlsfolgen in Core, bitgleich zur Probe; 3. Synthese in `Audio`; 4. Weitergabe an
+  den Desktop, Ausgabe und „Sound Options“; 5. WAV-Auswerter (synthetisch getestet).
+- **Dateien:** `tools/reverse-engineering/ton*.py` (neu), `docs/analyse/ton.md` (neu), `docs/analyse/README.md` (Eintrag),
+  `docs/anforderungen/menue.md` (Sound Options), `src/BombRedone.Audio/**`, `tests/BombRedone.Audio.Tests/**`, `src/BombRedone.Core/Sound/*`
+  (neu), `tests/BombRedone.Core.Tests/Sound/*` (neu), UI `UI/Screens/SoundOptions*` (neu) mit Tests `tests/BombRedone.UI.Tests/**/SoundOptions*`,
+  `src/BombRedone.Desktop/*`. **Minimal, Begründung im PR:** Aufrufstellen und Einstellungen in `Core/Turn/*` (Winkel/Kraft,
+  `TurnTypes.cs`, `TurnSession.cs`), `Core/Shot/*`, `Core/Round/*`, `Core/Computer/*`, `Core/Economy/*`, `Core/Save/*` (Flying aus dem
+  Spielstand); Weitergabe der Befehle in `UI/Screens/PlayfieldTurnScreen.cs`, `PlayfieldRoundScreen.cs`, `PlayfieldTurnDriver.cs`,
+  `MenuScreen.cs` samt deren Tests (nur neue Fälle).
+- **Abnahme:** (1) je Ereignisart die Befehlsfolge bitgleich zur Probe samt `RandSeed`, für Effect/Flying an und aus (je Stelle wie im
+  Verzeichnis; aus = Ablauf wie bisher); (2) alle 105 Aufrufstellen zugeordnet oder begründet offen; (3) Synthese: Puffer für feste Folgen
+  bytegleich zu erwarteten Werten (synthetisch); (4) „Sound Options“ pixelgleich zu den Bildern B2a; Desktop: Ton hörbar, abschaltbar;
+  (5) WAV-Auswerter erkennt synthetische Folgen samt Stille am Rand; (6) `tools/pruefen.sh --schnell` grün mit Originaldaten.
+- **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
+
+### DOSBox-Sitzung 7 (R5-D2 = B, R5-D3 = A)
+
+Plan und Blöcke in `docs/vorlagen/dosbox-aufnahme.md` („Sitzung 7“). Ablage im Referenz-Repo durch den Aufnahme-Agenten (P-0912);
+Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Leitstelle danach.
+
+**Vorher (Leitstelle, eigener PR mit `tools/originalschutz-selbsttest.sh`):** Tonaufnahmen schützen und abrufbar machen – Schutzordner
+`ton/` in `AGENTS.md` §2.1 und `.gitignore`, `.wav` in `GUARDED_SUFFIXES` (`.github/scripts/originalschutz_pruefen.py`),
+`tools/claude/fetch-reference.sh ton`, `docs/originaldateien.md`. Sitzung 7 startet erst nach diesem Merge.
+
+### Welle 2 (nach Ablage der Sitzung 7; Teil Ton zusätzlich nach Merge von `ton`)
+
+#### Spur `abgleich-s7` – Bildvergleich und Gegenprobe Ton
+
+- **Ziel:** Restlücken aus Sitzung 5 schließen und die Tonfolgen gegen die Aufnahme belegen.
+- **Inhalt:** (a) Ton: Auswerter `ton_wav.py` auf die WAV-Aufnahmen der Sitzung 7 anwenden, Frequenzfolge und Reihenfolge gegen die
+  Befehlsfolge aus Core vergleichen (Frequenztoleranz aus PIT-Teiler `1234DDh / Hz` und Abtastrate; Dauern nur grob, da Zeichenzeit und
+  `DelayCnt` unter DOSBox nicht belegt sind); (b) Bildvergleich der Sitzung-7-Bilder und -Videos wie
+  `bilder-s5`: Partie mit bekanntem Schild (`s5_60`-Fall), Blitz mit vollständiger Vorgeschichte, Lenkung (Kopfzeilen, Lenkspuren, Men),
+  Maus-Zielwahl (Panzer und Name in der Leiste; Klick auf den Namen ohne eigenen Fall, R3-G2/#207), Zuordnung der Todesexplosionen.
+- **Dateien:** Tests `tests/**/*S7*` (neu), Bericht `docs/analyse/bildvergleich-s7.md` (neu), `docs/analyse/README.md` (Eintrag), Abschnitt „Gegenprobe“ in `docs/analyse/ton.md`;
+  Fixes in den Dateien der Befunde mit rotem Test (Begründung im PR).
+- **Teile:** 1. Bildvergleich (startet nach Ablage der Sitzung 7); 2. Gegenprobe Ton (nach Merge von `ton`).
+- **Abnahme:** je abgelegtem Bild bzw. Video ein Test (pixelgleich oder begründete Abweichung mit `[APPROX]`/Issue); als „offen“ oder
+  „unsicher“ vermerkte Blöcke mit Issue; je aufgenommenem Ton Frequenzfolge und Reihenfolge wie aus Core; jeder Befund mit rotem Test; `tools/pruefen.sh --schnell` grün mit Originaldaten.
+- **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
+
+### Zuständigkeit für gemeinsame Dateien (Runde 5)
+
+- `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*`, `docs/entscheidungen.md`, `tools/pruefen*.sh`,
+  `tools/originalschutz-selbsttest.sh`, `.gitignore`, `.github/*`, `tests/**/Support/`: allein die Leitstelle.
+- Welle 1: Bereiche unter „Dateien“ nur `ton`; Welle 2 nur `abgleich-s7`.
+- `docs/arbeitspakete.md`: jede Spur nur ihr eigener Statusabschnitt.
+
 ### Übernommenes und Aufräumen
 
 - #291 (P3, Leerzeile im Test) kommt in den P3-Lauf der Runde 5.
-- Issues „DOSBox-Aufnahme … abgelegt“ (#89, #120, #121, #184, #250, #252, #260): Aufnahmen gemergt und ausgewertet; die Leitstelle
-  schließt sie, #260 nach Übernahme der offenen Punkte (Maus-Zielwahl, Todesexplosionen) in Sitzung 7.
+- Issues „DOSBox-Aufnahme … abgelegt“ #89, #120, #121, #184, #250, #252: am 11.12.2026 mit Beleg je Issue geschlossen (Leitstelle);
+  #260 bleibt offen bis zur Ablage der Sitzung 7.
 - Draft-PR #183 (`prozess/abdeckung-grafik`, 26.11.2026): kein Teil von Runde 5; bleibt offen, die Leitstelle legt dem Nutzer Schließen
   oder Wiederaufnahme vor.
 
 ### Status
 
 - 11.12.2026: Runde 4 archiviert; Entwurf Runde 5 (Leitstelle).
+- 11.12.2026: R5-D1 = A, R5-D2 = B, R5-D3 = A (Nutzer). Welle 1 `ton`, DOSBox-Sitzung 7 und Welle 2 `abgleich-s7` geplant (Leitstelle).
+
+### Status ton
+
+- 11.12.2026: geplant.
+
+### Status abgleich-s7
+
+- 11.12.2026: geplant (Welle 2).
