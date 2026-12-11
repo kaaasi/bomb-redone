@@ -19,7 +19,7 @@ Leitstelle und Nutzer per PR); gemergt wird vom Nutzer, bei der automatischen Au
 3. **DOSBox-Einstellungen zuerst:** Gibt es für die Aufnahme schon eine festgelegte Konfiguration im Referenz-Repo (z. B.
    `bilder/runde-1/dosbox-0.74-3.conf`), dem Nutzer **zu Beginn die vollständige `dosbox.conf` als Codeblock** geben, unverändert
    bis auf die Zeile `MOUNT` in `[autoexec]` (Pfad des Nutzers erfragen oder als Platzhalter markieren), dazu Aufnahmeweg (Strg+F5
-   Bild, Strg+Alt+F5 Video, Ordner `capture`). Sonst Variante, Version, `machine`, `cycles`, Skalierung und Aufnahmeweg erfragen bzw.
+   Bild, Strg+Alt+F5 Video, Strg+F6 Ton als WAV, Ordner `capture`). Sonst Variante, Version, `machine`, `cycles`, Skalierung und Aufnahmeweg erfragen bzw.
    die in `docs/entscheidungen.md` festgelegte Referenz nennen und in die README der Aufnahme schreiben. Ohne feste Einstellungen
    keine Aufnahme.
 3a. **Auswahl der Blöcke:** Hat die Sitzung mehrere Blöcke, dem Nutzer vor dem ersten und nach jedem fertigen Block die offenen
@@ -50,17 +50,19 @@ Aufnahme selbst aus; der Nutzer kontrolliert nur das Ergebnis im PR. Es gelten a
    Datei kommen in die README der Aufnahme. Das Original entpackt er aus `original/bomb32.zip` des Referenz-Repos in einen
    eigenen Ordner (dort liegt auch `capture`). Dann legt er die festgelegte `dosbox-0.74-3.conf` an (nur `MOUNT` angepasst), startet
    DOSBox damit und prüft vor der ersten Aufnahme `machine`, `cycles`, `scaler` und `output` am laufenden Fenster.
-3. **Steuerung:** nur das DOSBox-Fenster; Bilder per Strg+F5, Videos per Strg+Alt+F5 (je höchstens etwa 30 s). Dateien kommen aus
+3. **Steuerung:** nur das DOSBox-Fenster; Bilder per Strg+F5, Videos per Strg+Alt+F5 (je höchstens etwa 30 s), Ton per Strg+F6
+   (WAV, Start und Stopp, je höchstens etwa 60 s; ab Sitzung 7). Dateien kommen aus
    `capture` und dem Spielordner und werden wie in Schritt 4 geprüft (Größe, SHA-256, Format, Maße); das Hochladen entfällt.
    Schüsse, Wind, Waffe und Uhrzeit liest der Agent aus dem Bild und trägt sie in die README ein.
-4. **Nichts erfinden:** Ton, Tempo und Animationen kann der Agent nicht wahrnehmen; die README vermerkt dafür „nicht erfasst“.
+4. **Nichts erfinden:** Ton, Tempo und Animationen kann der Agent nicht wahrnehmen; die README vermerkt dafür „nicht erfasst“. Eine
+   WAV prüft er nur technisch (Größe, SHA-256, Abtastrate, Kanäle, Länge, nicht still); den Inhalt wertet erst die Spur aus.
    Ist ein Schritt unsicher (falscher Bildschirm, verpasster Moment, abweichender Stand), wiederholt der Agent ihn höchstens zweimal,
    danach vermerkt er „unsicher“ und legt die Datei nicht als gesichert ab. Zufallsabhängige Verläufe (z. B. Nr. 1 und 2 der Spielstände)
    gleicht er nur an, soweit es geht, und vermerkt Abweichungen.
 5. **Merge durch den Agenten (Nutzer 09.12.2026):** Der PR enthält je Block eine Kontrollliste (Datei, Schritt, Notiz, Zweifel).
    Der Agent merged ihn selbst (`gh api -X PUT repos/kaaasi/bomb-referenz/pulls/<nr>/merge -f sha=<head> -f merge_method=merge`), wenn
-   alle Dateien die Prüfung aus Schritt 4 bestanden haben, der PR nur Dateien unter `original/spielstaende/`, `bilder/` und deren
-   README der Aufnahme (`original/spielstaende/README.md`, `bilder/<aufnahme>/README.md`) ändert und `main` des Referenz-Repos seit dem Branch unverändert ist (sonst erst Rebase). Als „unsicher“ vermerkte Dateien und
+   alle Dateien die Prüfung aus Schritt 4 bestanden haben, der PR nur Dateien unter `original/spielstaende/`, `bilder/`, `ton/` und deren
+   README der Aufnahme (`original/spielstaende/README.md`, `bilder/<aufnahme>/README.md`, `ton/<aufnahme>/README.md`) ändert und `main` des Referenz-Repos seit dem Branch unverändert ist (sonst erst Rebase). Als „unsicher“ vermerkte Dateien und
    Dateien über 50 MB legt er nicht ab, sondern vermerkt sie als offen. Statt der Merge-Prüfung `zusammenarbeit.md` §6. Danach Issue im Code-Repo nach Schritt 6 des Ablaufs oben; der Nutzer prüft
    stichprobenartig nachträglich und meldet Fehler dort.
 6. **Grenzen:** Der Agent bedient nur DOSBox und die Ordner der Aufnahme, keine anderen Fenster und keine Dateien außerhalb davon.
@@ -197,3 +199,47 @@ Stand als „offen“ ab, nicht als Strg+M-Stand.
 2. **Team Play mit drei Teams** (`s6-4-teams`): 6 Spieler, je ein Mensch und ein Computer je Team; Game Options, Spieler- und
    Teamauswahl fotografieren; Statusbildschirm einzeln und nach Teams fotografieren; sichern als `GAME6`; neu starten, laden, erstes
    Bild danach.
+
+### Sitzung 7 – Ton und Restlücken aus Sitzung 5 (Plan Leitstelle 11.12.2026; Runde 5, R5-D2 = B, R5-D3 = A)
+
+Kurzaufruf: `Aufnahme: runde-1, Sitzung 7, automatisch`. Konfiguration `bilder/runde-1/dosbox-0.74-3.conf` unverändert (Schritt 3);
+vor der ersten Tonaufnahme `[speaker] pcspeaker` und `[mixer] rate` am laufenden Fenster prüfen und in die README schreiben (nicht
+ändern). Spiel mit `BOMB PT` starten. Bilder `s7_<nn>_<inhalt>.png` und Videos `s7_<nn>_<inhalt>.avi` nach `bilder/runde-1/`, Ton
+`s7_<nn>_<inhalt>.wav` nach `ton/runde-1/` (eigene README mit Tabelle und SHA-256), Spielstände nach `original/spielstaende/`
+(`s7-<nr>-<zweck>.TWS`, abweichende `BOMB.CFG` als `s7-<nr>-<zweck>.CFG`). Je Schuss Winkel, Kraft, Wind, Waffe und Ziel notieren.
+
+**Vollständige Vorgeschichte (gilt für B–E):** Jeder Block beginnt mit **neuem Spielstart** aus `standard.CFG` (bzw. der notierten
+`BOMB.CFG`), ohne geladenen Stand. Vom ersten Bild der Spielerauswahl an wird **jeder** Schuss als Video aufgenommen und abgelegt (kein
+Schuss ohne Video, keine verworfenen Videos; über 30 s in mehrere Videos teilen). Einkäufe (Schild, Repulser, Lenksystem) als Bild.
+Fehlt ein Schuss, beginnt der Block neu (höchstens zwei Versuche, dann „offen“). Ohne Schummeltaste; Strg+M nur, wo genannt.
+
+Blöcke zur Auswahl (Reihenfolge = Empfehlung; Zeiten grob):
+
+| Block | Inhalt | Zweck | Zeit |
+|---|---|---|---|
+| **A – Ton** | Sound Options fotografieren, Ton an; je Ereignis eine WAV (unten) | Gegenprobe der Spur `ton` | ca. 40 min |
+| **B – Schild und Todesbild** | Fall von `s5_60` mit bekanntem Schild | Restlücke `s5_60` | ca. 40 min |
+| **C – Todesexplosionen und Lenkung** | mehrere Tode, Herb/Vick mit Kopfzeile und Spur | Zuordnung der Todesbilder, D11 vollständig | ca. 45 min |
+| **D – Maus-Zielwahl** | Ziel des Lenksystems per Maus | #207, #260 | ca. 15 min |
+| **E – Blitz** | Partie bis zum ersten Blitz | Blitz nachstellbar | ca. 60 min |
+
+**A – Ton** (Sound Options: Ton an, übrige Einstellungen notieren). Je Ereignis Strg+F6 kurz davor starten und danach stoppen, eine WAV
+je Ereignis, dazu ein Bild des Moments: Titel/Menü (falls Ton), Winkel und Kraft ändern (je drei Tastendrücke), Schuss mit Baby Missile
+(Flug und Einschlag), Nuke, Laser, MIRV, Napalm bzw. Dirt (eine Waffe mit Erdreich), Tod eines Panzers, Einkauf (Kauf und Done),
+Rundenende/Wertung. Ein Spielstand vor dem ersten Schuss (`s7-1-ton`).
+
+**B – Schild und Todesbild:** zwei Menschen, Voreinstellungen; Player 1 kauft vor Runde 1 einen Schild (Einkauf als Bild, Bestand notieren).
+Runde 1 und 2 wie Sitzung 5 Block C6 (Schussfolge in `bilder/runde-1/README.md`, Abschnitt „Sitzung 5, Blöcke C und D“), Men und
+Schild vor jedem Schuss aus der Kopfzeile ablesen; der letzte Schuss ist die 20 Kiloton Nuke neben Player 1. Ende der Runde bis zum
+Statusbild aufnehmen. Spielstand vor Runde 2 sichern (`s7-2-schild`).
+
+**C – Todesexplosionen und Lenkung:** vier Menschen, je ein Kauf von Herb bzw. Vick (Einkauf als Bild). Mindestens vier Tode durch
+direkte Treffer (Schüsse notieren), jeder Tod als eigenes Video bis zum Ende des Todesbilds. Dazu je ein Schuss mit Herb, Vick und
+beiden, Video vom Zielen (Kopfzeile, Zielwahlleiste per Tastatur) bis zum Einschlag.
+
+**D – Maus-Zielwahl:** Lenksystem kaufen, beim Zielen einmal den Zielpanzer und einmal den Namen in der Leiste mit der Maus anklicken
+(je Bild vor und nach dem Klick, Video des Schusses). Mauszeiger-Position im Bild notieren.
+
+**E – Blitz:** Voreinstellungen, sechs Computer (Arten notieren) und zwei Menschen; spielen, bis der erste Blitz erscheint (Game Options
+vorher fotografieren). Alle Schüsse als Video (Computerschüsse ebenfalls), höchstens 45 min Spielzeit; ohne Blitz „offen“.
+
