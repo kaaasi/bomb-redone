@@ -190,3 +190,24 @@ eine Delta-Prüfung der Leitstelle; die Anmerkungen N-1/N-2 darf die Spur umsetz
 
 **Nein** (Label `review-nein`), nur wegen der Rundenende-Abhängigkeit und der Go-Angabe zu Teil 4 (zwei kleine Textänderungen in `docs/arbeitspakete.md` Z. 68–69).
 Alle fünf Punkte aus dem Auftrag außer P2 Ziel/Reihenfolge sind behoben; sonst keine neuen Befunde im Delta. Danach genügt eine Delta-Prüfung der Leitstelle.
+
+---
+
+## Nachprüfung 3 (Head `f2a05cffcb004a93175e436677659461c0f9cbee`)
+
+- Prüfer: Claude Sonnet 5.5, frische Sitzung „Bomb R5 abdeckung Plan – Nachprüfung 3“, kein Anteil an Plan oder früheren Reviews.
+- Geprüft: PR #297 Head `f2a05cf` (vorher `15eadc8`). Beleg: `git diff 15eadc8 f2a05cf --stat` → nur `docs/arbeitspakete.md` (+5 −4); nur Doku,
+  kein `tools/pruefen.sh`. Konfliktmarken in `docs/arbeitspakete.md` auf `f2a05cf`: keine. PR #297: `mergeable: true`, `mergeable_state: clean`.
+
+| Rest aus Nachprüfung 2 | Ergebnis | Beleg |
+|---|---|---|
+| Rundenende-Zeile ohne Abhängigkeit von Teil 4 | **behoben** | Z. 69: „Rundenende \| P3-Lauf `p3-runde-5` (mit #291, #302), Gesamtabschluss \| Welle 2, Merge `abdeckung` Teil 4“. |
+| Teil 4 ohne Go-Angabe | **behoben** | Z. 67: „Go Nutzer (gilt für Teile 1–4)“; Teile-Liste Z. 155: „das Go der Spur gilt auch für diesen Teil“. Vereinbar mit `AGENTS.md` §2.8 (Go des Nutzers liegt vor, 11.12.2026). |
+| Teil 4: Branch und Statuseintrag offen | **behoben** | Z. 68 und Z. 155: Branch `paket/abdeckung-schluss`, „eigener kleiner PR und Statuseintrag“. |
+
+- Neue Referenz im Delta: #302 ist ein offenes Issue (Testlücke Desktop-Ablauf), kein PR; als P3-Posten der Runde 5 neben #291 plausibel. Kein Befund.
+- Sonst keine neuen Befunde im Delta.
+
+### Merge-Empfehlung (Nachprüfung 3)
+
+**Ja** (Label `review-ja`). Alle Reste aus Nachprüfung 2 behoben; Delta nur Doku, PR mergeable. Merge nach der Merge-Prüfung der Leitstelle (`zusammenarbeit.md` §6) mit Head-SHA `f2a05cf`.
