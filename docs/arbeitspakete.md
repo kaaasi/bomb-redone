@@ -155,6 +155,7 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 ### Status ton
 
 - 11.12.2026: geplant.
+- 11.12.2026: begonnen (Claude Code, geplanter Lauf), Branch `paket/ton`, Base `121f089`.
 
 ### Status abgleich-s7
 
