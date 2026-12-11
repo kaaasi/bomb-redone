@@ -29,18 +29,21 @@ public sealed class PlayfieldLaserB3S5SessionTests
     private static readonly S4Shot Laser = new(3, 49, 1, 900, TurnLaser);
 
     /// <summary>
-    /// Round 3 of game B. Round 1 (C7) leaves: Player 4, Player 5 and Player 9 fired one Incinerator each (29, s5_119 and
-    /// s5_120), every record keeps the Incinerator chosen (red field 2); Player 6 has started a round (record before
-    /// Player 4, who began round 1). Round 2 (Mass Kill) leaves the scores of s5_118 (nothing spent: Cash = Score in
-    /// s5_119/s5_120) and a start counter of an unknown record (<see cref="The_start_does_not_depend_on_the_unknown_starter_of_round_2"/>).
-    /// What Player 9 bought (s5_115) is not shown in these pictures. No cheat before the round; Player 5 cheats W in its
-    /// turn (README: laser only from the cheat). Wind 18 →, Player 5 begins.
+    /// Round 3 of game B. Rounds 1 (C7, s5_113) and 2 (s5_116) leave: the scores of s5_118 (nothing spent: Cash = Score in
+    /// s5_119/s5_120); every record keeps the Incinerator chosen (red field 2); 29 of it for those who fired (Player 2, 4,
+    /// 5, 9 in round 1, Player 3 in round 2; s5_119, s5_120); start counters Player 6 (record before Player 4, who began
+    /// round 1) and Player 9 (record before Player 3, who began round 2) = 1. What Player 9 bought (s5_115) is not shown
+    /// in these pictures. No cheat before the round; Player 5 cheats W in its turn (README: laser only from the cheat).
+    /// Wind 18 →, Player 5 begins.
     /// </summary>
-    internal static S5Round RoundB3(int? starterOfRound2 = null) =>
+    internal static S5Round RoundB3(int starterOfRound2 = 9) =>
         new(Seed, Accounts, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
             [.. Accounts.Select(a => (a == 6 ? 1 : 0) + (a == starterOfRound2 ? 1 : 0))], 18, 3, [], Options,
             Scores: new Dictionary<int, int> { [9] = 4500, [3] = 1000, [5] = 500, [4] = -1000 },
-            WeaponStocks: new Dictionary<(int, int), int> { [(4, 1)] = 29, [(5, 1)] = 29, [(9, 1)] = 29 });
+            WeaponStocks: new Dictionary<(int, int), int>
+            {
+                [(2, 1)] = 29, [(3, 1)] = 29, [(4, 1)] = 29, [(5, 1)] = 29, [(9, 1)] = 29,
+            });
 
     /// <summary>
     /// The nine support values of the gradient (DAC 30..59 of s5_121) give the seed one step before U431:000C; of all
@@ -60,8 +63,8 @@ public sealed class PlayfieldLaserB3S5SessionTests
     }
 
     /// <summary>
-    /// Who began round 2 is not recorded; for every record but Player 5 the start of round 3 is the same (Player 5 with
-    /// a second counter would not be drawn by O4:46FF), so the round does not depend on it.
+    /// The round does not depend on who began round 2 (Player 3 in s5_116, counter of Player 9): for every record but
+    /// Player 5 the start of round 3 is the same (Player 5 with a second counter would not be drawn by O4:46FF).
     /// </summary>
     [GameDataTheory]
     [InlineData(1)]
@@ -73,7 +76,7 @@ public sealed class PlayfieldLaserB3S5SessionTests
     [InlineData(8)]
     [InlineData(9)]
     [InlineData(10)]
-    public void The_start_does_not_depend_on_the_unknown_starter_of_round_2(int starter)
+    public void The_start_does_not_depend_on_the_starter_of_round_2(int starter)
     {
         var session = new S5Session(RoundB3(starter));
         Assert.Equal(3, session.ToMove);

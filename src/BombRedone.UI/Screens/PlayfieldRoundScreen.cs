@@ -36,6 +36,7 @@ public sealed class PlayfieldRoundScreen : IScreen
     private int _frame;
     private TimeSpan _shown;
     private bool _over;
+    private bool _ctrlM;
 
     /// <param name="players">Records 1..N on the tanks of the playfield (<see cref="RoundGame.Players"/>).</param>
     /// <param name="start">Start player and pass (<see cref="RoundGame.Start"/>).</param>
@@ -77,6 +78,8 @@ public sealed class PlayfieldRoundScreen : IScreen
     {
         // [ORIGINAL] The rotation is an interrupt: it goes on during turns and between them (docs/analyse/feld.md §10).
         _playfield.RunPaletteRotation(elapsed);
+        if (MassKillQuery())
+            return this;
         if (PlayingBack)
         {
             _shown += elapsed;
@@ -133,6 +136,45 @@ public sealed class PlayfieldRoundScreen : IScreen
         var dac = (byte[])recorded.Clone();
         _playfield.OverlayRotation(dac);
         MenuGraphics.ApplyDac(dac, surface);
+    }
+
+    /// <summary>
+    /// Ctrl+M: the Mass Kill query (<see cref="PlayfieldMassKillQuery"/>); while it is open the round waits, Y kills
+    /// everybody (<see cref="RoundPlay.MassKill"/>), N closes it. True while the query takes the update.
+    /// </summary>
+    /// <remarks>
+    /// [ORIGINAL] The keyboard handler calls UC02:0349 for every key (installed at BOMB.EXE 0x019D7); UC02:03F9 clears the
+    /// M of the key table and opens the query whenever Ctrl is held. [APPROX] Here the query opens on the update in which
+    /// Ctrl+M becomes held and only during a turn: between two turns Core has already played the loop to the next turn
+    /// start, the frames only show it. In menus and the shop (where the original opens it too) it is not offered.
+    /// </remarks>
+    private bool MassKillQuery()
+    {
+        var held = _driver.Held();
+        if (_view.MassKillOpen)
+        {
+            // [ORIGINAL] U431:0BB0–0BCE: Y (DS:453F) → U431:0A04 and close; N (DS:455B) → close.
+            if (held[Scancode.Y])
+            {
+                _round.MassKill();
+                _view.CloseMassKill();
+            }
+            else if (held[Scancode.N])
+            {
+                _view.CloseMassKill();
+            }
+
+            return true;
+        }
+
+        var ctrlM = (held[Scancode.Ctrl] || held[Scancode.RightCtrl]) && held[Scancode.M];
+        var pressed = ctrlM && !_ctrlM;
+        _ctrlM = ctrlM;
+        if (!pressed || PlayingBack || _over)
+            return false;
+        _view.Refresh();
+        _view.ShowMassKill();
+        return true;
     }
 
     /// <summary>Runs the loop of Core to the next turn start or the round end.</summary>

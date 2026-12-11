@@ -22,6 +22,7 @@ public sealed class PlayfieldTurnView : ITurnView
     private readonly ItemCatalog _catalog;
     private readonly bool _teamPlay;
     private byte[]? _saved;
+    private byte[]? _massKillSaved;
 
     /// <param name="fonts">DefaultFont of the turn (O4:44B4 SetTextStyle(DefaultFont, HorizDir, 1)).</param>
     public PlayfieldTurnView(PlayfieldScreen screen, MenuFonts fonts, Wind wind, ItemCatalog? catalog = null,
@@ -48,7 +49,7 @@ public sealed class PlayfieldTurnView : ITurnView
     /// </summary>
     public void Refresh()
     {
-        if (WindowOpen)
+        if (WindowOpen || MassKillOpen)
             _screen.RefreshDac();
         else
             _screen.RefreshField();
@@ -201,6 +202,30 @@ public sealed class PlayfieldTurnView : ITurnView
         var inField = x is >= PlayfieldScreen.FieldLeft and <= PlayfieldScreen.FieldRight
             && y is >= PlayfieldScreen.FieldTop and <= PlayfieldScreen.FieldBottom;
         return WindowOpen || !inField ? Target[x, y] : null;
+    }
+
+    /// <summary>The Mass Kill query covers the screen (<see cref="PlayfieldMassKillQuery"/>).</summary>
+    public bool MassKillOpen => _massKillSaved is not null;
+
+    /// <summary>
+    /// Opens the Mass Kill query over whatever the screen shows (turn, tank info, target bar). [ORIGINAL] U431:0A7F–0A91
+    /// copies the screen to DS:E5BC; here into a buffer of its own, so a window under the query keeps its saved screen.
+    /// </summary>
+    public void ShowMassKill()
+    {
+        if (MassKillOpen)
+            return;
+        _massKillSaved = (byte[])Target.Pixels.Clone();
+        PlayfieldMassKillQuery.Draw(Target, _text);
+    }
+
+    /// <summary>[ORIGINAL] U431:0C03–0C15: the saved screen back.</summary>
+    public void CloseMassKill()
+    {
+        if (_massKillSaved is null)
+            return;
+        _massKillSaved.CopyTo(Target.Pixels, 0);
+        _massKillSaved = null;
     }
 
     private void Save() => _saved = (byte[])Target.Pixels.Clone();

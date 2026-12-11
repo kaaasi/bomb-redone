@@ -61,6 +61,7 @@ internal sealed class S5Session
     private readonly S5Round _round;
     private readonly TurboPascalRandom _random;
     private readonly RoundGame _game;
+    private readonly BattleRecords _records;
     private readonly TurnInput _input = new();
     private readonly TurnSession _session;
     private readonly RoundPlay _play;
@@ -104,6 +105,7 @@ internal sealed class S5Session
             }
         }
 
+        _records = records;
         _random = new TurboPascalRandom(round.SeedBeforeField);
         _game = RoundGame.Prepare(records, PlayfieldOptions.FromConfig(config, n), _random);
         Assert.Equal(round.Wind, _game.Wind.Value);
@@ -321,6 +323,62 @@ internal sealed class S5Session
         Assert.True(_turn!.MoveNext());
         ToInputPoll();
         Assert.False(View.WindowOpen);
+    }
+
+    /// <summary>
+    /// A shot with guidance: aims, toggles Herb / Vick with <paramref name="guidance"/> (H, V), fires with Space; at the
+    /// target bar of O9:092E <paramref name="bar"/> sees the screen, Enter keeps the target; then the round loop up to the
+    /// next turn start.
+    /// </summary>
+    public void FireGuided(S4Shot shot, int[] guidance, Action? bar = null)
+    {
+        Aim(shot);
+        foreach (var key in guidance)
+            Step(key);
+        _input[Scancode.Space] = true;
+        var shown = false;
+        while (_turn!.MoveNext())
+        {
+            Assert.False(IsInputPoll(), "The turn did not fire.");
+            _input.ReleaseAll();
+            if (_turn.Current is { Kind: TurnWaitKind.Poll, Site: TurnPollSite.TargetKey } && !shown)
+            {
+                shown = true;
+                bar?.Invoke();
+                _input.TypeKey(13, Scancode.Enter);
+            }
+        }
+
+        Assert.True(shown, "No target bar.");
+        _turn.Dispose();
+        _turn = null;
+        _play.NextTurn = new TurnOutcome();
+        NextTurnStart();
+    }
+
+    /// <summary>
+    /// Ctrl+M and Y in the turn of the player to move: the query over the screen (<paramref name="query"/> sees it),
+    /// then Mass Kill (RoundPlay.MassKill) and the screen back.
+    /// </summary>
+    public void MassKill(Action? query = null)
+    {
+        Start();
+        View.ShowMassKill();
+        query?.Invoke();
+        _play.MassKill();
+        View.CloseMassKill();
+    }
+
+    /// <summary>
+    /// After the round end: the round end for the records (RoundGame.Finish), the bonus of the winning team and the sort
+    /// before the status screen (BattleSequence).
+    /// </summary>
+    public BattleRecords FinishRound()
+    {
+        _game.Finish();
+        _records.AddTeamBonus(_play.WinnerTeam);
+        _records.SortForRating();
+        return _records;
     }
 
     /// <summary>Starts the turn of the player to move up to its first poll of O7:0EF7.</summary>

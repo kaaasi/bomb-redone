@@ -12,14 +12,13 @@ using BombRedone.UI.Tests.Text;
 namespace BombRedone.UI.Tests.Screens;
 
 /// <summary>
-/// Mass Kill (Ctrl+M) in a round (spur bilder-s5, finding of s5_51, docs/analyse/bildvergleich-s5.md section 4): the
+/// Mass Kill (Ctrl+M) in a round (spur bilder-s5, finding of s5_51, docs/analyse/bildvergleich-s5.md section 6): the
 /// keyboard handler opens the query U431:0A6F, Y sets +23h = 0 for all records (U431:0A04), the round ends after the next
 /// shot with nobody alive. Synthetic fonts, no original data.
 /// </summary>
 public sealed class PlayfieldMassKillS5Tests
 {
-    // Scan codes of the held-key table DS:452A (Ctrl 1Dh, M 32h, Y 15h, N 31h).
-    private const int Ctrl = 0x1D, M = 0x32, Y = 0x15, N = 0x31;
+    private const int Ctrl = Scancode.Ctrl, M = Scancode.M, Y = Scancode.Y, N = Scancode.N;
 
     private static readonly MenuFonts Fonts = new(
         BgiFont.Parse(SyntheticFont.Build("EURO", 32, [new SyntheticFont.Glyph(4)])),

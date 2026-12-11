@@ -67,6 +67,32 @@ public sealed class PlayfieldWeaponsS5SessionTests
     }
 
     /// <summary>
+    /// s5_51 after the shots of round 1: Player 2 (record 1, CRI 20/D chosen) presses Ctrl+M; the Mass Kill query
+    /// (U431:0A6F) over the turn screen. With Y and the next shot the round ends without a winner (s5_52: both 0 wins,
+    /// score 0); the shot of the recording is not known, any does.
+    /// </summary>
+    [GameDataFact]
+    public void Mass_kill_query_matches_s5_51_and_ends_the_round_after_the_next_shot()
+    {
+        var session = new S5Session(RoundA1());
+        Cheat(session);
+        foreach (var (shot, _) in ShotsA1)
+        {
+            if (shot is { Record: 1, Weapon: 2 })
+                Cheat(session);
+            session.Fire(shot);
+        }
+
+        Assert.Equal(1, session.ToMove);
+        session.MassKill(() => AssertScreen("s5_51_d-mass-kill-abfrage.png", session));
+        Assert.All(session.Players, p => Assert.False(p.Tank.Active));
+        var points = session.FireToEnd(new S4Shot(1, 75, 1, 300, 10));
+        Assert.Equal(RoundPointKind.End, points[^1]);
+        Assert.DoesNotContain(RoundPointKind.DeathStart, points);
+        Assert.Equal([100, 100], session.Players.Select(p => p.Tank.Energy));
+    }
+
+    /// <summary>
     /// The videos of the four Chain Reaction Inducers (s5_42, s5_44, s5_46, s5_48): each starts with the picture before
     /// the shot and its frames equal the screens of the remake in order, the last one included.
     /// </summary>

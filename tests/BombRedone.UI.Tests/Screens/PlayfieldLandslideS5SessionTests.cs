@@ -28,6 +28,24 @@ public sealed class PlayfieldLandslideS5SessionTests
         new(Seed, [4, 5, 10, 9, 3, 8, 7, 2, 1, 6], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], new int[10], -35, 1, [], Options);
 
     /// <summary>
+    /// Round 2 of game B (D12, videos s5_116, s5_117): seed from the gradient of the first video frame (Random(9) = 2),
+    /// records from its colours DAC 20..29. Round 1 leaves the scores of s5_114, the Incinerator chosen by all and 29 of it
+    /// for those who fired (Player 4, 5, 9 and Player 2 with the shot after the Mass Kill), start counter Player 6 = 1
+    /// (record before Player 4, who began round 1). Player 3 begins; wind 38 →.
+    /// </summary>
+    internal static S5Round Round2()
+    {
+        int[] accounts = [7, 1, 4, 2, 9, 3, 10, 8, 5, 6];
+        return new S5Round(0x9499A0CD, accounts, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [.. accounts.Select(a => a == 6 ? 1 : 0)], 38, 6,
+            [], Options,
+            Scores: new Dictionary<int, int> { [9] = 4500, [5] = 500, [4] = -1000 },
+            WeaponStocks: new Dictionary<(int, int), int> { [(2, 1)] = 29, [(4, 1)] = 29, [(5, 1)] = 29, [(9, 1)] = 29 });
+    }
+
+    /// <summary>The shot of Player 3 after the Mass Kill in round 2 (first frame of s5_116: 90° → 200).</summary>
+    internal static readonly S4Shot ShotB2 = new(6, 90, 1, 200, 1);
+
+    /// <summary>
     /// The seed comes from the nine support values of the gradient (DAC 30..59 of s5_104,
     /// <see cref="SeedSearch.GradientSeeds"/>) one step before U431:000C (Random(9) = 2 of background RND); of the
     /// candidates exactly this one builds the field of s5_104 with its margin height and tanks.

@@ -238,6 +238,18 @@ public sealed class RoundPlay
     }
 
     /// <summary>
+    /// Mass Kill. [ORIGINAL] U431:0A04 (BOMB.EXE 0x063B4), called by the query U431:0A6F on Y: +23h := 0 for the records
+    /// 1..DS:47DA. Nothing else changes; the turn goes on, and after the next shot nobody takes area damage or dies in the
+    /// death loop and <c>CheckEnd</c> ends the round without a winner (README of session 5: "greift erst nach dem
+    /// nächsten Schuss", points unchanged).
+    /// </summary>
+    public void MassKill()
+    {
+        foreach (var p in _players)
+            p.Tank.Active = false;
+    }
+
+    /// <summary>
     /// [ORIGINAL] O4:4DAE–4E61: team = team (+66h) of the last living record (0 if none); over when every living record has
     /// that team (also when nobody lives); DS:47E0 = that team, else 0.
     /// </summary>

@@ -110,9 +110,7 @@ Test `PlayfieldWeaponsS5SessionTests`; `s5_58` (Hand Grenade) gehört zu C6 (Abs
 - **Schüsse** (alle 75° mit 200): Sonic Blaster → (`s5_64`, Video `s5_63`: 859 von 923 Videobildern mit Partner, bis zum letzten),
   Ball o Dirt ← (`s5_65`), Mark II → (`s5_66`), Compressed ← (`s5_67`), Super-Compressed → (`s5_68`), Explosive Dirt gewählt
   (`s5_69`) und ← geschossen (`s5_70`). **`s5_62`–`s5_70` pixelgleich.** Kein Befund.
-- **`s5_51` (Mass Kill, Strg+M):** Das Remake hat **kein Mass Kill** (weder Taste noch Abfrage „! WARNING ! MASS KILL SELECTED ARE
-  YOU SURE (Y/N)“ noch die Wirkung nach dem nächsten Schuss, README „Bedienung“). Befund für Teil 4 (D12, `s5_113`–`s5_117` nutzen
-  Mass Kill); braucht die Stelle im Original (Disassembly).
+- **`s5_51` (Mass Kill, Strg+M):** Dem Remake fehlte Mass Kill – **Befund, in Teil 4 behoben** (Abschnitt 6).
 
 ## 5. C9 Laser, C10 MIRV (`s5_71`–`s5_90`), Teil 3
 
@@ -148,8 +146,48 @@ Test `PlayfieldLaserMirvS5SessionTests`; Partie A, Runde 3 nach den Schüssen vo
   von 700 Videobildern gleichen Bildschirmen des Remakes in Reihenfolge, bis zum Ende des Todesbilds von Player 4. Was Player 9
   in `s5_115` kaufte, zeigen diese Bilder nicht. Kein Befund.
 
-## 6. Offen (folgende Teile)
+## 6. D11 Lenkung, D12 Blitz, Mass Kill, Wertung (`s5_51`, `s5_52`, `s5_61`, `s5_91`–`s5_101`, `s5_113`–`s5_118`), Teil 4
+
+- **Befund Mass Kill (behoben):** Strg+M fehlte. Original: Der Tastaturhandler ruft für jede Taste `UC02:0349` (eingetragen bei
+  `BOMB.EXE 0x019D7`); `UC02:03F9` (`0x0DAB9`) löscht bei gehaltener Strg das M der Tastentabelle (`DS:455C`) und ruft die Abfrage
+  `U431:0A6F` (`0x0641F`): Bildschirm nach `DS:E5BC`, Bar (85, 75)–(235, 125) schwarz, Rahmen (85, 75)–(235, 125) und
+  (87, 77)–(233, 123) in Farbe 13, drei Zeilen in Farbe 15 mittig bei y 84, 100, 116 (Schrift der Runde, die mittlere Zeile ragt
+  über den Kasten), dann warten auf Y (`DS:453F`) oder N (`DS:455B`); Y ruft `U431:0A04` (`0x063B4`): +23h := 0 für die Sätze
+  1..`DS:47DA`. Sonst ändert sich nichts: Der Zug läuft weiter, nach dem nächsten Schuss nimmt niemand Flächenschaden, die
+  Todesschleife findet niemanden, `CheckEnd` beendet die Runde ohne Sieger. Roter Test `PlayfieldMassKillS5Tests` (synthetisch,
+  2caa710), Fix: `RoundPlay.MassKill`, `PlayfieldMassKillQuery`, `PlayfieldTurnView.ShowMassKill`/`CloseMassKill`, Abfrage in
+  `PlayfieldRoundScreen` (Scancodes `Ctrl`, `RightCtrl`, `M`, `Y`, `N` in `Scancode`). `[APPROX]`: nur während eines Zugs (zwischen
+  zwei Zügen hat Core die Schleife schon durchgerechnet), nicht in Menüs und Einkauf; ausgelöst beim Drücken statt über die
+  gelöschte Tabellenstelle. **Offen (Desktop, nicht Datei dieser Spur):** `DesktopGame` meldet M, Y, N und die rechte Strg noch nicht
+  als gehaltene Tasten.
+- **`s5_51`** (Abfrage über dem Zug von Player 2 nach den Schüssen von C8) **pixelgleich** samt DAC; mit Y und einem Schuss endet die
+  Runde ohne Tod, **`s5_52`** (Status nach Spiel 1: 0 Wins, Score 0) **pixelgleich** bis auf den Mauszeiger.
+- **`s5_61`:** Runde 2 von Partie A (C6) bis zum Ende: die Nuke tötet Player 1 (−1000), Player 2 gewinnt (+2000, 1 Win);
+  **pixelgleich** bis auf den Mauszeiger.
+- **Partie B, Runde 1 zu Ende (`s5_113`, `s5_114`, `s5_115`):** Nach `s5_112` stirbt Player 9 im zweiten Durchgang der Todesschleife,
+  dann ist Player 2 am Zug (Men 89, wie im ersten Videobild). Strg+M, Y, Schuss 12° ← 200: **erstes Videobild pixelgleich**, die
+  Bilder bis zum Statusbildschirm gleichen den Bildschirmen des Remakes in Reihenfolge bis zum Rundenende, das letzte Videobild ist
+  `s5_114`. **`s5_114` pixelgleich** bis auf den Mauszeiger: Player 9 4500 (drei Abschüsse), Player 5 500 (ein Abschuss, selbst tot;
+  README „1500“ ist verlesen), Player 4 −1000, Gleichstände in Satzreihenfolge. **`s5_115`** (Einkauf Player 9, nach der Sortierung
+  Satz 1, Farbindex 20) **pixelgleich** samt DAC.
+- **Partie B, Runde 2 (`s5_116`, `s5_117`, `s5_118`):** Startwert **`9499A0CD`** aus dem Farbverlauf des ersten Videobilds (RND →
+  `Random(9)` = 2), Sätze Player 7, 1, 4, 2, 9, 3, 10, 8, 5, 6; Player 3 beginnt, Wind 38 →. **Erstes Videobild pixelgleich**; Strg+M,
+  Y, Schuss 90° → 200, Runde zu Ende; Videobilder bis zum Status gleich den Bildschirmen des Remakes; `s5_117` zeigt nur den Status,
+  sein letztes Bild ist `s5_118`. **`s5_118` pixelgleich** bis auf den Mauszeiger (Player 3 +1000 aus der Runde). Damit ist auch
+  der Startzähler von Runde 3 belegt (Player 9, Satz vor Player 3).
+- **D11 Lenkung (`s5_91`–`s5_97`):** Partie A, Runde 3 nach nicht aufgenommenen Schüssen (README `bomb_088`–`094`); Feld und Men der
+  Bilder sind nicht erreichbar. Verglichen werden die **Zielwahlleisten** `s5_92` (Player 1, Guidance Type 1, Ziel Player 2), `s5_94`
+  (Player 2, Type 2, Ziel Player 1), `s5_96` (Player 1, Type 3): Zeilen 0..28 **pixelgleich**, DAC bis auf die Spielerfarben 20, 21, die
+  vom Men der Aufnahme abhängen (geprüft: Form (63 · Men div 100) div Teiler). Für `s5_96` genügt V: Herb bleibt nach dem Schuss an
+  (`s5_97`: V von Player 2 noch rot). Kopfzeilen, Lenkspuren und Men 54 → 47 nicht verglichen (Feld und Men unbekannt).
+- **D12 Blitz (`s5_98`–`s5_101`):** nach mehr als 20 Durchgängen mit nicht aufgenommenen Schüssen (11 Videos nicht abgelegt); der
+  Blitz hängt am `RandSeed` dieser Vorgeschichte. Nicht nachstellbar, nicht verglichen.
+- **Offene Punkte aus #260:** Zielwahl per Maus ist in Sitzung 5 nicht aufgenommen (README); die Zuordnung der Todesexplosionen zu
+  den Fällen ist nicht erfasst, die Videos `s5_106`, `s5_108`, `s5_111` zeigen aber die Todesbilder in der Reihenfolge des Remakes
+  (Abschnitt 3).
+
+## 7. Offen
 
 - `s5_60`: Feld nach dem Todesbild (Crumble/Fallen, 180 Pixel) – Restlücke, siehe Abschnitt 2.
-- D11, D12 (Teil 4); Mass Kill fehlt im Remake (Abschnitt 4); Kopfzeilenpixel
-  des MIRV (Abschnitt 5).
+- `s5_80`: Kopfzeilenpixel des MIRV (Abschnitt 5).
+- Desktop: Tasten M, Y, N und rechte Strg für Mass Kill (Abschnitt 6).

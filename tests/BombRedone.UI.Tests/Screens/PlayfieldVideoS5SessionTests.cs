@@ -119,6 +119,65 @@ public sealed class PlayfieldVideoS5SessionTests
     }
 
     /// <summary>
+    /// s5_113 (D12): after the landslide (s5_112) the death loop ends, Player 2 (record 8, Men 89) presses Ctrl+M and Y,
+    /// aims 12° ← 200 (first frame) and fires; the shot leaves the field to the left, the round ends without deaths and
+    /// the status screen follows (s5_114). Video frames before the status screen equal remake screens in order up to the
+    /// end of the round.
+    /// </summary>
+    [GameDataFact]
+    public void Video_s5_113_shows_the_shot_after_the_mass_kill_and_the_status()
+    {
+        var session = new S5Session(PlayfieldLandslideS5SessionTests.Round());
+        session.Fire(new S4Shot(1, 88, 1, 100, 1));
+        session.Fire(new S4Shot(2, 88, 1, 100, 1));
+        session.Fire(new S4Shot(4, 10, 1, 920, 1));
+        var shot = new S4Shot(8, 12, -1, 200, 1);
+        var video = S5Video.Read(PlayfieldSession.PicturePath("s5_113_d12-mass-kill-1.avi"));
+        session.MassKill();
+        session.Aim(shot);
+        Assert.Equal(video[0].Pixels, session.Picture());
+
+        var (screens, points) = Record(session, shot);
+        Assert.Equal([RoundPointKind.Turn, RoundPointKind.AfterShot, RoundPointKind.End], points.Select(p => p.Point.Kind));
+        var status = Enumerable.Range(0, video.Count).First(v => video[v].Pixels[0] != video[0].Pixels[0]);
+        var field = video.Take(status).ToList();
+        var matches = S5VideoMatch.Matches(screens, field);
+        Assert.Equal((0, 0), matches[0]);
+        Assert.Equal(status - 1, matches[^1].Video);
+        Assert.Single(S5VideoMatch.Matches([screens[^1]], [field[^1]]));
+        Assert.Equal(Picture("s5_114_d12-wertung-mit-toten.png"), video[^1].Pixels);
+    }
+
+    /// <summary>
+    /// s5_116, s5_117 (D12): game B, round 2. The first frame is the turn start of Player 3 (seed from its gradient);
+    /// Player 3 presses Ctrl+M and Y and fires 90° → 200, the round ends; frames before the status screen equal remake
+    /// screens in order up to the end of the round, s5_117 shows only the status screen (s5_118).
+    /// </summary>
+    [GameDataFact]
+    public void Videos_s5_116_and_s5_117_show_round_2_of_game_B()
+    {
+        var session = new S5Session(PlayfieldLandslideS5SessionTests.Round2());
+        var video = S5Video.Read(PlayfieldSession.PicturePath("s5_116_d12-mass-kill-2a.avi"));
+        session.StartTurn();
+        Assert.Equal(video[0].Pixels, session.Picture());
+        session.MassKill();
+
+        var (screens, points) = Record(session, PlayfieldLandslideS5SessionTests.ShotB2);
+        Assert.Equal([RoundPointKind.Turn, RoundPointKind.AfterShot, RoundPointKind.End], points.Select(p => p.Point.Kind));
+        var status = Enumerable.Range(0, video.Count).First(v => video[v].Pixels[0] != video[0].Pixels[0]);
+        var matches = S5VideoMatch.Matches(screens, video.Take(status).ToList());
+        Assert.Equal((0, 0), matches[0]);
+        Assert.Equal(status - 1, matches[^1].Video);
+        Assert.Single(S5VideoMatch.Matches([screens[^1]], [video[status - 1]]));
+        Assert.True(matches.Count >= 115, $"{matches.Count} matches");
+
+        var statusPicture = Picture("s5_118_d12-status-spiel-2.png");
+        var after = S5Video.Read(PlayfieldSession.PicturePath("s5_117_d12-mass-kill-2b.avi"));
+        Assert.All(after, f => Assert.Equal(statusPicture.AsSpan(0, 320 * 90).ToArray(), f.Pixels.AsSpan(0, 320 * 90).ToArray()));
+        Assert.Equal(statusPicture, after[^1].Pixels);
+    }
+
+    /// <summary>
     /// Aims, fires and plays the round loop to the next turn start or the end of the round; the screens at every frame
     /// point and every point of the round loop (screen 0 = before the shot) and the index of each point.
     /// </summary>
