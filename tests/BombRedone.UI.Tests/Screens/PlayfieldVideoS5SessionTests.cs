@@ -122,7 +122,7 @@ public sealed class PlayfieldVideoS5SessionTests
     /// Aims, fires and plays the round loop to the next turn start or the end of the round; the screens at every frame
     /// point and every point of the round loop (screen 0 = before the shot) and the index of each point.
     /// </summary>
-    private static (List<byte[]> Screens, List<(int Screen, RoundPoint Point)> Points) Record(S5Session session, S4Shot shot)
+    internal static (List<byte[]> Screens, List<(int Screen, RoundPoint Point)> Points) Record(S5Session session, S4Shot shot)
     {
         session.Aim(shot);
         var screens = new List<byte[]> { session.Field.Screen.Pixels.ToArray() };
@@ -136,11 +136,11 @@ public sealed class PlayfieldVideoS5SessionTests
         return (screens, points);
     }
 
-    private static int Point(List<(int Screen, RoundPoint Point)> points, RoundPointKind kind, int player = 0) =>
+    internal static int Point(List<(int Screen, RoundPoint Point)> points, RoundPointKind kind, int player = 0) =>
         points.Single(p => p.Point.Kind == kind && p.Point.Player == player).Screen;
 
     /// <summary>Some video frame equals a remake screen strictly between the two points (e.g. the flight).</summary>
-    private static void AssertShown(List<(int Video, int Remake)> matches, List<(int Screen, RoundPoint Point)> points,
+    internal static void AssertShown(List<(int Video, int Remake)> matches, List<(int Screen, RoundPoint Point)> points,
         RoundPointKind from, RoundPointKind to)
     {
         var (a, b) = (Point(points, from), Point(points, to));
@@ -148,7 +148,7 @@ public sealed class PlayfieldVideoS5SessionTests
     }
 
     /// <summary>The death picture of the record is shown: a match between its DeathStart and its Death.</summary>
-    private static void AssertDeathShown(List<(int Video, int Remake)> matches, List<(int Screen, RoundPoint Point)> points,
+    internal static void AssertDeathShown(List<(int Video, int Remake)> matches, List<(int Screen, RoundPoint Point)> points,
         int record)
     {
         var (a, b) = (Point(points, RoundPointKind.DeathStart, record), Point(points, RoundPointKind.Death, record));

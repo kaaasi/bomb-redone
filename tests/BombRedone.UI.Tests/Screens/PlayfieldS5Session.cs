@@ -223,6 +223,56 @@ internal sealed class S5Session
             (tank.Weapon, tank.Direction, tank.Angle, tank.Power));
     }
 
+    /// <summary>
+    /// The cheat O7:0F76 in the turn of the player to move: keypad Insert + Delete, the letters one after another (W, G,
+    /// D), Insert + Delete again (README of the recording: F12 held = both keys).
+    /// </summary>
+    public void Cheat(params int[] letters)
+    {
+        Start();
+        _input[Scancode.PadDelete] = true;
+        _input[Scancode.PadInsert] = true;
+        Assert.True(_turn!.MoveNext());
+        foreach (var letter in letters)
+        {
+            Assert.Equal(TurnPollSite.Cheat, _turn.Current.Site);
+            _input.ReleaseAll();
+            _input[letter] = true;
+            Assert.True(_turn.MoveNext());
+        }
+
+        Assert.Equal(TurnPollSite.Cheat, _turn.Current.Site);
+        _input.ReleaseAll();
+        _input[Scancode.PadDelete] = true;
+        _input[Scancode.PadInsert] = true;
+        Assert.True(_turn.MoveNext());
+        ToInputPoll();
+    }
+
+    /// <summary>Key 1..9, 0 in the turn: the tank info O9:0040 opens and waits for a key (the screen shows the window).</summary>
+    public void OpenTankInfo(int number)
+    {
+        Start();
+        _input[number == 10 ? Scancode.Digit0 : Scancode.Digit1 + number - 1] = true;
+        Assert.True(_turn!.MoveNext());
+        while (!(_turn.Current.Kind == TurnWaitKind.Poll && _turn.Current.Site == TurnPollSite.InfoKey))
+        {
+            _input.ReleaseAll();
+            Assert.True(_turn.MoveNext());
+        }
+
+        Assert.True(View.WindowOpen);
+    }
+
+    /// <summary>A key closes the tank info; the turn goes on to its next poll.</summary>
+    public void CloseTankInfo()
+    {
+        _input.TypeKey((byte)' ', Scancode.Space);
+        Assert.True(_turn!.MoveNext());
+        ToInputPoll();
+        Assert.False(View.WindowOpen);
+    }
+
     /// <summary>Starts the turn of the player to move up to its first poll of O7:0EF7.</summary>
     public void StartTurn() => Start();
 

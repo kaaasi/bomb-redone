@@ -302,6 +302,8 @@ Zwei parallele Spuren. Grundlage: `analyse/runde.md` §1 (`O3:7847`, Autosave `O
 - 11.12.2026: Teil 1 begonnen (Claude Code, geplanter Lauf), Branch `paket/bilder-s5`. C6 `s5_53`–`s5_59` pixelgleich, `s5_60` (Video) offen; C7 offen.
 - 11.12.2026: Teil 1 fertig (Fortsetzung 1): C7 `s5_104`–`s5_112` pixelgleich, Videos `s5_60`, `s5_106`, `s5_108`, `s5_111` mit eigenem
   ZMBV-Leser verglichen; Restlücke `s5_60` nach dem Todesbild (Bericht §2).
+- 11.12.2026: Teil 2 fertig (Fortsetzung 1): C8 `s5_36`–`s5_50`, `s5_62`–`s5_70` pixelgleich, Videos CRI und Sonic verglichen; Befund:
+  Mass Kill (Strg+M, `s5_51`) fehlt im Remake (für Teil 4).
 
 ### Status tws-abgleich
 

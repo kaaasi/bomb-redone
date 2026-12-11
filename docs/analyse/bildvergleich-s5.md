@@ -88,7 +88,33 @@ Voreinstellung). Test `PlayfieldLandslideS5SessionTests`.
   Zugbeginn Player 9). `s5_111`: 348 von 903 (Flug, Todesbilder von Player 3 und Player 8, Video endet im Todesbild von Player 7).
   Videobilder ohne Partner liegen zwischen zwei Bildpunkten (Abschnitt 1). Kein Befund.
 
-## 4. Offen (folgende Teile)
+## 4. C8 Waffen 2–18 (`s5_36`–`s5_50`, `s5_58`, `s5_62`–`s5_70`), Teil 2
+
+Test `PlayfieldWeaponsS5SessionTests`; `s5_58` (Hand Grenade) gehört zu C6 (Abschnitt 2).
+
+- **Partie A, Runde 1:** Startwert **`A248AF77`** aus dem Farbverlauf von `s5_37` (RND → `Random(9)` = 7, Rectangles; Feld bis auf
+  Krater und Spur gleich). Neue Partie: beide mit Standard Incinerator, Startzähler 0, Player 1 (Satz 2, rechts) beginnt, Wind 21 →.
+- **Schummeln im Zug** (`S5Session.Cheat`: Einfg + Entf, W, G, D, Einfg + Entf): Player 1 vor seinem ersten Schuss (`s5_36`,
+  Panzerinfo mit Taste 2), Player 2 erst in seinem ersten Zug – die Waffenleiste von `s5_37` (Zug Player 2) zeigt noch den Bestand
+  ohne Schummeln, mit Schummeln von Anfang an weichen DAC 102..119 ab.
+- **Schüsse** (alle 75°, Feld n = Waffe n − 1): Player 1 Incinerator ← 200 (`s5_37`), Player 2 Mark II → 200 (`s5_38`), Player 1
+  20 Kiloton Nuke ← 300 (`s5_39`; `s5_40` Panzerinfo Player 1: 998), Player 2 5 Megaton Nuke → 300 (`s5_41`), CRI 4/D ← 300
+  (`s5_43`), CRI 8/D → 300 (`s5_45`), CRI 20/ND ← 300 (`s5_47`), CRI 20/D → 300 (`s5_49`), Player 1 Hand Grenade ← 300
+  (`s5_50`, README „unsicher“: Winkel und Kraft wie zuvor, das Bild bestätigt es). **`s5_36`–`s5_50` pixelgleich** (ganzer
+  Bildschirm, DAC; Men bleibt 100, die Schilde nehmen alles).
+- **Videos der CRI** (`s5_42`, `s5_44`, `s5_46`, `s5_48`): 779 von 923, 616 von 1131, 1666 von 1895, 1852 von 1946 Videobildern
+  gleichen Bildschirmen des Remakes in Reihenfolge, jeweils bis zum letzten.
+- **Partie A, Runde 3:** Startwert **`FE2353D8`** aus `s5_62` (Circles); jetzt Player 1 Satz 1 (links, DAC 20 rot) und am Zug, Wind
+  44 ←, Waffe je Satz die zuletzt geschossene (Player 1 20 Kiloton Nuke: rotes Feld 4; Player 2 Hand Grenade), Startzähler je 1.
+  Schild Player 1 = 0 (in Runde 2 durch die Nuke aufgebraucht), Player 2 unbekannt (kein Schuss trifft einen Panzer).
+- **Schüsse** (alle 75° mit 200): Sonic Blaster → (`s5_64`, Video `s5_63`: 859 von 923 Videobildern mit Partner, bis zum letzten),
+  Ball o Dirt ← (`s5_65`), Mark II → (`s5_66`), Compressed ← (`s5_67`), Super-Compressed → (`s5_68`), Explosive Dirt gewählt
+  (`s5_69`) und ← geschossen (`s5_70`). **`s5_62`–`s5_70` pixelgleich.** Kein Befund.
+- **`s5_51` (Mass Kill, Strg+M):** Das Remake hat **kein Mass Kill** (weder Taste noch Abfrage „! WARNING ! MASS KILL SELECTED ARE
+  YOU SURE (Y/N)“ noch die Wirkung nach dem nächsten Schuss, README „Bedienung“). Befund für Teil 4 (D12, `s5_113`–`s5_117` nutzen
+  Mass Kill); braucht die Stelle im Original (Disassembly).
+
+## 5. Offen (folgende Teile)
 
 - `s5_60`: Feld nach dem Todesbild (Crumble/Fallen, 180 Pixel) – Restlücke, siehe Abschnitt 2.
-- C8–C10, D11, D12.
+- C9, C10 (Teil 3), D11, D12 (Teil 4); Mass Kill fehlt im Remake (Abschnitt 4).
