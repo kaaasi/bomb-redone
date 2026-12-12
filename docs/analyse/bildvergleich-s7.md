@@ -1,0 +1,97 @@
+# Bildvergleich Sitzung 7, Blöcke B–E (Spur `abgleich-s7`, Teil 1)
+
+Vergleich der Aufnahmen `s7_16`–`s7_119` (Referenz-Repo `bilder/runde-1/`, README „Sitzung 7, Blöcke B–E“, bomb-referenz#24,
+#317) mit dem Remake. Bilder, Videos und Spielstände liegen nur im Referenz-Repo (`AGENTS.md` 2.1); die Tests lesen sie mit
+`[GameDataFact]` aus `~/referenz`. Offene Punkte: #318.
+
+## 1. Vorgehen
+
+- **Spielstand statt Schätzung:** Jeder Block hat seinen Vorlauf am Wertungsbildschirm gespeichert (R5-D4 = A) und vor den
+  Aufnahmen geladen. Die Tests laden `original/spielstaende/s7-*-vorlauf.TWS` mit `SaveImage.Load` (Bestände, Punkte, Zähler,
+  gewählte Waffe, Lenkung, Intelligenz) und übernehmen die Optionen aus den globalen Werten der Datei
+  (`tests/BombRedone.UI.Tests/Screens/PlayfieldS7Saves.cs`). Frühere Runden müssen nicht nachgespielt werden.
+- **Reihenfolge auf dem Feld:** aus den Farben DAC 20..27 des ersten Rundenbilds (Teiler je Konto, `Playfield.ColorDivisors`);
+  die Sätze werden wie O3:0000 mit `BattleRecords.Swap` dorthin gebracht (die Intelligenz bekommt ihre neue Satznummer).
+- **`RandSeed` vor `O8:0984`:** Suche über alle 2^32 Werte nach vier bis sieben Sternen in Folge (`x = Random(299) + 11`,
+  `y = Random(159) + 31`, Farbe `Random(20) + 30`), dann rückwärts bis zu dem Startwert, dessen `Random(500) + 250` Sterne den
+  ganzen Himmel des Bildes genau ergeben (alle Himmelspixel gleich). Danach prüft `RoundGame.Prepare` Wind und Startspieler.
+- **Vergleich:** Standbilder wie `bilder-s5` (alle 64 000 Indizes, DAC der benutzten Farben, Sterne-Rotor nur als Drehung);
+  Wertung und Einkauf ohne den Mauszeiger (11 × 16 ab seinem ersten Pixel). Videos mit `S5Video`/`S5VideoMatch` (Rahmen und Feld,
+  nur Indizes, in Reihenfolge); in Block D bleibt der Zeiger nach dem Klick im Feld stehen, sein Kasten wird in Bild und Remake
+  ausgeblendet. Videobilder ohne Partner entstehen wie in Sitzung 5 zwischen zwei Bildpunkten von Core (Flug über dem Feld,
+  Todesbilder) oder vor dem Schuss (Zielen, Klicks, Panzerinfo, Zielleiste – dafür nimmt der Test keine Bildschirme auf).
+- **Gemeinsame Datei:** `PlayfieldS5Session.cs` (Spur `bilder-s5`) bekam optional geladene Sätze (`S5Round.Loaded`, deren
+  Steuerung und Namen), Lenkung mit Pfeiltasten an der Zielleiste, die Maus (`Click`, `CloseTankInfoByClick`, `TurnMouse`),
+  Computerzüge (`TurnComputer`) und `Continue`/`ToNextTurn` für die Rundenschleife nach einem Zug. Ohne `Loaded` unverändert.
+
+## 2. Block B – Schild bekannt (`s7_21`–`s7_47`)
+
+`s7-2-schild-vorlauf`: Player 1 mit Schild 1000, Repulser 1, 20 Kiloton Nuke 2; Feld Player 2 links, Player 1 rechts.
+
+| Runde | `RandSeed` | Wind | Ergebnis |
+|---|---|---|---|
+| 1 (Spiel 23) | `162C4428` | 200 → | `s7_23`–`s7_31` pixelgleich; Incinerator neben sich: Men 96, Schild 762 (76 %) |
+| 2 (Spiel 24) | `99B78F56` | 512 → | `s7_35`–`s7_45` pixelgleich; erste Nuke: Men 50, Schild 258 (25 %), `s7_39` pixelgleich |
+
+- **#317 „Schild beim Tod 25 % statt 600–800“: kein Befund.** Das Remake rechnet die erste Nuke bei Schild 762 genauso
+  (Men 50, Schild 258); die zweite tötet. Der `s5_60`-Fall (601..808 beim Tod) war damit in dieser Aufnahme nicht erreichbar.
+- Wertung `s7_22`, `s7_33`, `s7_47` und Einkauf `s7_34` pixelgleich (außer Zeiger), Speichern-Dialog `s7_21` ebenso.
+- Videos: `s7_24`–`s7_26` (Lead Ball, Warten), `s7_29`, `s7_32` (Tod, Wertung als letztes Bild), `s7_38`, `s7_41`–`s7_43`,
+  `s7_46` (Todesbild und Feld danach gleich, letztes Bild = `s7_47`). Die Lücken zwischen den Videoteilen sind ohne Einfluss.
+
+## 3. Block C – Lenkung mit der Tastatur (`s7_53`–`s7_80`)
+
+`s7-4-lenkung-vorlauf`: Player 1 Herb 5, Player 4 Vick 5. Runde 1 `72D4E40C`, Feld 4, 1, 3, 2, Wind 25 ←; Runde 2 `B9C04EEF`,
+Feld 1, 3, 2, 4, Wind 20 ←.
+
+- Alle Standbilder nach dem Laden pixelgleich (`s7_55`–`s7_76`, Wertung `s7_67`, Einkauf `s7_56`, `s7_68`).
+- Zielleiste: Die Leiste beginnt beim alten Ziel (+28h), der nächste lebende Spieler außer dem Schützen; ein → führt zu
+  Player 3 (Schüsse 2 und 3 in Runde 1). In Runde 2 bleibt Herb an (H rot im Bild) und das Ziel Satz 3 (= Player 2) aus Runde 1.
+- Videos `s7_59`–`s7_80` passen in Reihenfolge; die Lenkflüge verlassen das Feld oben (kein sichtbarer Einschlag – auch im
+  Remake). `s7_77`–`s7_79` (Zielleiste offen) zeigen nur das Feld vor dem Schuss. `s7_80` endet mit der Wertung 15 of 20 des
+  Remakes (kein Standbild davon).
+
+## 4. Block D – Maus (`s7_84`–`s7_106`)
+
+`s7-5-maus-vorlauf`: Player 1 Maus (Herb 5), Player 2 Tastatur; `A9BBFF56`, Player 1 links, Wind 60 ←.
+
+- Klick auf Feld 2 der Waffenleiste (vorige Waffe) und auf H (Herb an) ergibt `s7_88`. Die Klicks gehen an das linke obere
+  Pixel des Zeigers im Bild davor (Hotspot).
+- Klick auf den Kopfzeilen-Namen (158, 3; Farbe 20 = Satz 1) öffnet die Panzerinfo (`s7_90` pixelgleich, R3-G2), ein Klick
+  schließt sie; beide Tasten schießen, die Leiste `s7_91`, Klick auf Player 2 (280, 94; Farbe 21) setzt Ziel 2; `s7_93` und
+  `s7_104` sind Bilder des Flugs (gleich bis auf den Schuss selbst zwischen zwei Bildpunkten).
+- **#317 „Ziel des Leistenklicks nicht ablesbar“:** Der Klick auf „Player 1“ in der Leiste trifft Farbe 20 → Ziel Satz 1, der
+  Schütze selbst (O9:0CE4 nimmt jeden lebenden Spieler, auch den eigenen). Das Video `s7_105` passt damit bis zum letzten Bild,
+  mit Ziel 2 nicht (Test `The_bar_click_of_shot_3_targets_the_shooter`).
+- **#317 „zweiter Namensklick ohne Panzerinfo“ (unsicher):** Auch beim zweiten Klick liegt unter dem Hotspot Farbe 20; das Remake
+  öffnet die Panzerinfo. `s7_101` ist gleich dem Bildschirm nach dem Schließen: Hält der Klick über die nächste Abfrage von
+  O9:0875 an, schließt O9:0040 das Fenster sofort. Ohne Video nicht beweisbar; kein Befund.
+
+## 5. Block E – Blitz (`s7_110`–`s7_119`)
+
+`s7-6-blitz-vorlauf`: Player 1 und 2 Tastatur, sechs Mr. Stupid. Vor der Runde kaufen die Computer (`ComputerShopping`, ohne
+`Random`); `53F1D9E8`, Feld 4, 6, 5, 7, 1, 2, 3, 8, Wind 17 ←, Satz 3 (Player 5) beginnt.
+
+- `s7_112` (erster Menschenzug nach zwei Computerschüssen) ist **pixelgleich**: Die Computer zielen mit `Random` wie im Original.
+- `s7_113` passt ab der Runde (Bild 365) bis Bild 1001 (Flug des Incinerators von Player 1, 90°, 200 laut Kopfzeile).
+  **Ab Bild 1020 weicht das Feld nach dem Einschlag nahe Player 1 ab** (Krater/Erde um x 113–117 und 162, y 80–100). Ursache
+  offen, kein Befund belegt (#318). Deshalb sind `s7_114`–`s7_116`, die Wertung `s7_117`/`s7_118` und der Blitz in `s7_119`
+  (ZMBV-Bilder 965–975) nicht nachgestellt.
+
+## 6. Übersicht und Restlücken
+
+| Block | Bilder verglichen | Videos verglichen | nicht verglichen |
+|---|---|---|---|
+| B | 17 von 22 | 10 von 10 | `s7_16` (Game Options), `s7_17`–`s7_20` (Vorlauf) |
+| C | 16 von 21 | 12 von 12 | `s7_48` (Game Options), `s7_49`–`s7_52` (Vorlauf-Einkäufe) |
+| D | 19 von 22 | 4 von 4 | `s7_81` (Game Options), `s7_82`, `s7_83` (Vorlauf-Einkauf) |
+| E | 3 von 8 | 1 von 5 (bis Bild 1001) | `s7_107`–`s7_109`, `s7_117`, `s7_118`; Videos `s7_114`–`s7_116`, `s7_119` (#318) |
+
+Vorlaufbilder vor dem Speichern zeigen einen Stand, den der Spielstand nicht enthält (ein Spiel früher); für Game Options und
+Spielerauswahl gibt es noch keinen Bildtest mit Originalbildern. Alles in #318.
+
+## 7. Tests
+
+`tests/BombRedone.UI.Tests/Screens/`: `PlayfieldShieldS7SessionTests` (B), `PlayfieldGuidanceS7SessionTests` (C),
+`PlayfieldMouseS7SessionTests` (D), `PlayfieldLightningS7SessionTests` (E), `MenuScreensS7Tests` (Wertung der Spielstände,
+Speichern-Dialoge), Hilfen `PlayfieldS7Saves`, `S7Pictures`.
