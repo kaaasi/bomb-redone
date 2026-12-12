@@ -42,3 +42,43 @@ tatsächlichen Namen aus dem Dialogbild notieren. Ich habe die Probe nicht im Or
 - `python3 -I .github/scripts/originalschutz_pruefen.py`: „Keine Originaldateien eingecheckt“.
 - `tools/pruefen.sh`: **nicht ausgeführt** – kein `dotnet`, Netz gesperrt (`docs/prozess/umgebung.md`); für reine Doku nicht nötig, kein Testnachweis nach `zusammenarbeit.md` §6 Nr. 4 (nur Codelesen).
 - Keine `[APPROX]` betroffen. Annahme: Bild `s3_14` zeigt `GAME1` mit Cursor dahinter (laut Testkommentar; Bild selbst nicht geöffnet).
+
+---
+
+## Nachprüfung (Delta `6e35772..8349c09`)
+
+Reviewer: Claude Code (geplanter Lauf „Bomb R5 Sitzung 7 Dialog – Nachprüfung“, Claude Sonnet 5.5), frische Sitzung ohne Implementierungskontext.
+Geprüft: PR #315, bisher geprüfter Head `6e35772`, neuer Head `8349c099bacc9bf639da6daf8b7de6edf79a0666` (`git rev-parse origin/prozess/sitzung7-dialog` = Head).
+Delta: 1 Datei, `docs/vorlagen/dosbox-aufnahme.md`, +3/−2 Zeilen, nur Doku.
+
+### Merge-Empfehlung
+
+**Ja** für Head `8349c09` (Label `review-ja`). P2-1 ist behoben; es bleiben nur P3-Hinweise ohne Einfluss auf die Aufnahme.
+
+### Befund P2-1 – behoben
+
+Neuer Text (Z. 229–231): in der Wertung **S**; im Dialog „SAVE GAME“ den vorgeschlagenen Namen (`GAMEn`, SP5) **nicht** ändern, aus dem
+Dialogbild notieren, mit **S** sichern (SP6). Das „N, Namen eingeben“ und das Beispiel `VORB` sind weg (`grep VORB` im neuen Stand: kein Treffer).
+- **SP5:** Der Vorschlag `GAMEn` erscheint nur bei Name `QWERTYUI`. Der Vorlauf beginnt mit einem neuen Spielstart (`standard.CFG`), der Name steht also
+  auf `QWERTYUI`; der Dialog setzt den ersten freien `GAMEn`. Liegt `GAME1.TWS` schon im Spielordner (Block A vor Block B, Abbruch ohne reguläres Ende, SP11),
+  kommt `GAME2` o. ä. – „aus dem Dialogbild notieren“ fängt das richtig ab, die Vorlage unterstellt kein festes `GAME1`.
+- **SP6:** **S** sichert unter dem Namen und schließt; ohne **N** bleibt die Namenseingabe (und damit das Anhängen an den Vorschlag) aus. Die Tastenfolge ist nur
+  noch **S** (Wertung) → **S** (Dialog) und stimmt mit SP6/SP7 überein (Dialog folgt nach der Einzelwertung; Team Play: zweiter Dialog nur bei erneutem S, SP7 – unkritisch).
+- **SP11:** „sofort kopieren, das Spiel löscht sie am regulären Ende“ bleibt richtig, auch für `GAMEn` (Name ≠ `QWERTYUI`).
+- **SP8 (Ladeauswahl):** alphabetisch sortiert, ohne Endung. Mit `GAMEn` statt `VORB` ändert sich die Position im Verzeichnis, nicht die Auswahlregel; wer den notierten
+  Namen kennt, findet den Eintrag. Die Vorlage (Schritt 2, Z. 234) sagt nur „den Stand laden“ → P3-2.
+- Schreibweise der Ablage (`s7-<nr>-<zweck>-vorlauf.TWS`) unverändert, der Spielordnername ist nur noch der notierte `GAMEn`. Der Umbenennungshinweis steht bereits in Z. 160–161.
+
+Die Probe im Original (DOSBox) habe ich nicht ausgeführt; Beleg ist `docs/analyse/speichern.md` SP5/SP6/SP8 (Disassembly `O3:46DE`/`O3:4AAB`/`O3:4D97`) auf dem PR-Head.
+
+### Neue Hinweise (alle P3, nicht blockierend)
+
+- **P3-2 – Ladeschritt nennt den Namen nicht.** Z. 234: „den Stand laden“. Besser: „den notierten Namen in der Ladeauswahl wählen (alphabetisch sortiert, SP8; liegen weitere `*.TWS` im Ordner, steht er nicht zwingend am Anfang)“. Sonst lädt ein unbeaufsichtigter Agent womöglich den ersten Eintrag.
+- **P3-3 – Gleiche Fehlerklasse an Stellen außerhalb des Deltas (Verdacht, nicht in dieser Nachprüfung geändert).** Z. 160 „bzw. einen kurzen Namen (höchstens 8 Zeichen) verwenden“ und Z. 197/200 „sichern als `GAME5`/`GAME6`“ setzen eine Namenseingabe voraus; nach SP5/Teil 5 hängt Tippen nach **N** an den Vorschlag an (Pos1 oder Rücktaste zuerst nötig). Bei Z. 197/200 ist es der alte Block der Runde 4 (`s6-`), vermutlich erledigt; für künftige Blöcke einen Satz „nach **N** zuerst Pos1“ in Z. 160 ergänzen oder bei `GAMEn` bleiben.
+- Offen aus früheren Reviews, nur bestätigt: P3-3 alt (Go-Uhrzeit, Leitstelle), N-2 (90 min knapp, Verdacht). Zur Unterscheidung: die neue P3-3 oben ist die Namenseingabe.
+
+### Ausgeführte Prüfungen
+
+- `git fetch`, `git rev-parse origin/prozess/sitzung7-dialog` = `8349c09`; `git diff --stat 6e35772 8349c09` und voller Diff (3 Zeilen); Gegenlesen gegen `docs/analyse/speichern.md` SP5–SP8, SP11 und `dosbox-aufnahme.md` Z. 157–240 im neuen Stand.
+- `tools/pruefen.sh --schnell`: **nicht ausgeführt** – reine Doku, Delta berührt keinen Code; in dieser Sitzung kein Testnachweis nach `zusammenarbeit.md` §6 Nr. 4 (nur Codelesen).
+- Keine `[APPROX]` betroffen.
