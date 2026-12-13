@@ -65,8 +65,9 @@ Originalmaterial (auch Tonaufnahmen) nur in Schutzordnern bzw. im Referenz-Repo 
 | Sitzung 7 | DOSBox-Aufnahme `runde-1`, Sitzung 7, automatisch (lokale Sitzung, `docs/vorlagen/dosbox-aufnahme.md`) | Go Nutzer, Start durch den Nutzer |
 | Welle 2 | Spur `abgleich-s7` (Bildvergleich und Gegenprobe Ton) | Merge `ton`, Ablage Sitzung 7 |
 | Nebenspur | `abdeckung` Teile 1–3 (Draft-PR #183 übernehmen, Nutzer 11.12.2026: B) | Go Nutzer (gilt für Teile 1–4) |
-| Nebenspur | `abdeckung` Teil 4 (Schlusslauf, einzelner Folgeteil, Branch `paket/abdeckung-schluss`) | Merge `abgleich-s7` |
-| Rundenende | P3-Lauf `p3-runde-5` (mit #291, #302), Gesamtabschluss | Welle 2, Merge `abdeckung` Teil 4 |
+| Rundenende | P3-Lauf `p3-runde-5` (#291, #302, #305, #306, #320, #325) | Welle 2 (inkl. #321), Go Nutzer |
+| Nebenspur | `abdeckung` Teil 4 (Schlusslauf, einzelner Folgeteil, Branch `paket/abdeckung-schluss`, mit #314) | Merge `p3-runde-5` (beide PRs) |
+| Rundenende | Gesamtabschluss | Merge `abdeckung` Teil 4 |
 
 ### Welle 1
 
@@ -152,7 +153,7 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
   (`--write` für die Restliste) und Stand (aktueller Base-SHA statt `af4ad17`) in Vorlage, README und HTML nachziehen.
 - **Teile:** 1. Übernahme, Werkzeuge lauffähig, Originaltexte aus den Ausgaben entfernt; 2. Neu erzeugen, Restliste und Klassen
   aktualisieren; 3. Zuordnung der offenen Bereiche, Bericht im README des Überblicks – damit PR fertig und Review; 4. **Schlusslauf** nach
-  Merge von `abgleich-s7` (einzelner Folgeteil, Branch `paket/abdeckung-schluss`, eigener kleiner PR und Statuseintrag; das Go der Spur gilt
+  Merge von `abgleich-s7` und `p3-runde-5` (zuletzt, da `p3-runde-5` Quelltext und `bombre.py` ändert) (einzelner Folgeteil, Branch `paket/abdeckung-schluss`, eigener kleiner PR und Statuseintrag; das Go der Spur gilt
   auch für diesen Teil): Werkzeuge erneut laufen lassen, Ergebnis und Zuordnung auf den Stand
   am Rundenende bringen (Grundlage für den Gesamtabschluss).
 - **Dateien:** die 11 Dateien von #183 (`docs/analyse/abdeckung-grafik/*`, `docs/analyse/restliste-v1.md`, `docs/analyse/restliste-v1-klassen.csv`,
@@ -169,19 +170,47 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 - **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen. Läuft parallel zu `ton`; gemeinsam nur
   `docs/analyse/README.md` (s. o.).
 
+### Rundenende: Spur `p3-runde-5` – gesammelte P3 (Plan Leitstelle 13.12.2026)
+
+- **Inhalt Teil 1 (Branch `paket/p3-runde-5`, eigener PR):** #291 (Leerzeile in `SaveSessionTests`), #305 (`docs/analyse/ton.md` §1:
+  Laser-Delays beim Aufladen bleiben ohne Ton), #306 (`bombre.far_calls` ohne Überlappung korrigieren, 108 statt 105 `Sound`-Aufrufe in
+  `docs/analyse/re-grundlagen.md` §5; vorher/nachher alle Zählungen von `bombre.py` vergleichen – nur die `Sound`-Zahl darf sich ändern –
+  und `tools/reverse-engineering/ton.py` (Kommentar zu 105) sowie `ton.md` §1 stimmig halten), #320 (Obergrenze mit `Assert.Fail` für
+  **alle** `while (NextWait())` ohne Grenze in `PlayfieldS5Session` – auch `Shoot`; in `ton.md` §10.1 die Toleranzen 3 % und 6 % aus
+  PIT-Teiler und Abtastrate herleiten und die Abweichung vom Plan „Dauern nicht verglichen“ nennen), #325 (Blitz in `PlayfieldLightningS7SessionTests`: Bolzenpixel ⊂ Remake-Pfade und Bolzenzahl je Blitz für beide
+  Blitze festhalten; Waffenwechsel in `bildvergleich-s7.md` §5 vollständig beschreiben).
+- **Inhalt Teil 2 (Branch `paket/p3-runde-5-desktop`, eigener PR):** #302 in zwei Schritten. **A:** `FolderSaveStorage` gegen einen temporären
+  Ordner testen (Schreiben, Lesen, Liste, Fehlerfälle wie SP-R3). **B:** Ablauf Speichern, Beenden, Laden, Fortsetzen und F10/Esc aus
+  `DesktopGame` in eine Klasse ohne MonoGame-Typen verschieben (Eingabe, Zeit und Ordner von außen) und mit simulierter Eingabe testen;
+  Verhaltensgleichheit im PR belegen (Methoden unverändert verschoben, Diff mit `--color-moved`). Gelingt B nicht ohne Verhaltensänderung:
+  nur A, `Refs #302` statt `Fixes #302` und Rest-Issue; Entscheidung über den Rest legt die Leitstelle dem Nutzer vor (`AGENTS.md` §2.10).
+- **Belege:** je Befund roter Test bzw. Mutation vor dem Fix; reine Doku: Beleg im PR; Formatfehler (#291): Diff genügt. `Fixes #<nr>` im PR-Text.
+  Nicht enthalten: #314 (Teil 4 von `abdeckung`), #312 und #318 Nr. 2 (brauchen Aufnahmen; Leitstelle entscheidet am Rundenende).
+- **Branch / Base:** beide von `main` nach Merge dieses Plans (#321 ist gemergt); Teil 2 nach Teil 1 oder parallel (keine gemeinsamen Dateien
+  außer „Status p3-runde-5“).
+- **Dateien Teil 1:** `tests/BombRedone.Core.Tests/Save/SaveSessionTests.cs`, `tests/BombRedone.UI.Tests/Screens/PlayfieldS5Session.cs`,
+  `tests/BombRedone.UI.Tests/Screens/PlayfieldLightningS7SessionTests.cs`, `docs/analyse/bildvergleich-s7.md`,
+  `docs/analyse/ton.md`, `docs/analyse/re-grundlagen.md`, `tools/reverse-engineering/bombre.py`, `tools/reverse-engineering/ton.py` (nur der
+  Kommentar). **Dateien Teil 2:** `src/BombRedone.Desktop/*`, neues Testprojekt `tests/BombRedone.Desktop.Tests/` samt Eintrag in
+  `BombRedone.slnx` (gemeinsame Datei, Begründung im PR; mindestens ein Test, `AGENTS.md` §5; Verweis Desktop.Tests → Desktop ist erlaubt).
+  Beide: in `docs/arbeitspakete.md` nur „Status p3-runde-5“.
+- **Abnahme:** jeder Befund belegt (s. o.); Teil 1 `tools/pruefen.sh --schnell` mit Originaldaten; Teil 2 alle drei Läufe (neues Testprojekt) und
+  das Testprojekt läuft in `tools/pruefen.sh` und in der CI; alle Bild-, Video- und Probetests unverändert grün.
+- **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen. Startet nach Go des Nutzers.
+
 ### Zuständigkeit für gemeinsame Dateien (Runde 5)
 
 - `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*` (außer der neuen `abdeckung-grafik.md`, Spur `abdeckung`),
   `docs/entscheidungen.md`, `docs/originaldateien.md`, `tools/pruefen*.sh`, `tools/originalschutz-selbsttest.sh`, `tools/claude/*`,
   `.gitignore`, `.github/*`, `tests/**/Support/`: allein die Leitstelle.
-- Welle 1: Bereiche unter „Dateien“ nur `ton`; Welle 2 nur `abgleich-s7`; Nebenspur nur `abdeckung`.
+- Welle 1: Bereiche unter „Dateien“ nur `ton`; Welle 2 nur `abgleich-s7`; Nebenspur nur `abdeckung`; Rundenende nur `p3-runde-5`.
 - `docs/arbeitspakete.md`: jede Spur nur ihr eigener Statusabschnitt.
 
 ### Übernommenes und Aufräumen
 
 - #291 (P3, Leerzeile im Test) kommt in den P3-Lauf der Runde 5.
 - Issues „DOSBox-Aufnahme … abgelegt“ #89, #120, #121, #184, #250, #252: am 11.12.2026 mit Beleg je Issue geschlossen (Leitstelle);
-  #260 bleibt offen bis zur Ablage der Sitzung 7.
+  #260 am 12.12.2026 nach Sitzung 7 geschlossen; #307 und #317 nach Auswertung (`abgleich-s7`, #310, #321) am 13.12.2026 geschlossen.
 - Draft-PR #183 (`prozess/abdeckung-grafik`, 26.11.2026): Nutzer 11.12.2026 = B, Nebenspur `abdeckung` (oben).
 
 ### Status
@@ -214,3 +243,7 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 - 11.12.2026: geplant (Übernahme von #183; Nutzer 11.12.2026: B). Go für `ton` und DOSBox-Sitzung 7 am selben Tag (Nutzer).
 - 11.12.2026: begonnen (Claude Code, geplanter Lauf), Branch `paket/abdeckung`, Base `b8628b2`, PR #309; #183 übernommen (Head `aa1341b`).
 - 11.12.2026: Teile 1–3 fertig (Werkzeuge ohne Originaltexte, Restliste A084–A127, Zuordnung rot/grau im README); Review offen (PR #309). Teil 4 nach Merge `abgleich-s7`.
+
+### Status p3-runde-5
+
+- 13.12.2026: geplant (Leitstelle).
