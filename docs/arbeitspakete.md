@@ -247,3 +247,4 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 ### Status p3-runde-5
 
 - 13.12.2026: geplant (Leitstelle).
+- 13.12.2026: Teil 1 begonnen (Claude Code, geplanter Lauf), Branch `paket/p3-runde-5`, Base `01826dc`.
