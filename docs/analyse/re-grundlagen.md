@@ -76,10 +76,10 @@ Einsprünge und Aufrufer: `bombre.py overlays`; Listings im Referenz-Repo vermer
 - **Zufall** (D1–D5): TP-Generator, `RandSeed` = `DS:3AD6` (LongInt). Schritt `RandSeed := RandSeed × 08088405h + 1`
   (`12CE:16C4`, `BOMB.EXE 0x15A44`; Faktor als `8405h` im Code, Rest als Schiebe-Additionen). `Random(n)` (`12CE:1675`) =
   oberes Wort des neuen Werts `mod n`; `Random` als Real (`12CE:168B`). `Randomize` (`12CE:16FC`) setzt `RandSeed` aus der
-  DOS-Uhrzeit (INT 21h AH=2Ch, CX:DX) – das Hauptprogramm ruft es beim Start. `Random(n)` hat 140 Aufrufstellen.
+  DOS-Uhrzeit (INT 21h AH=2Ch, CX:DX) – das Hauptprogramm ruft es beim Start. `Random(n)` hat 141 Aufrufstellen.
   **Folge für das Remake:** gleiche Abläufe wie im Original nur mit gleichem Startwert *und* gleicher Aufruffolge; in DOSBox
   muss dafür die Uhrzeit festgelegt oder `RandSeed` nach dem Start gesetzt werden.
-- **Zahlentyp der Physik** (E1, E2): **Real48** in Software (`$N-`). 238 Aufrufe der Wandlung LongInt → Real (`12CE:11DC`),
+- **Zahlentyp der Physik** (E1, E2): **Real48** in Software (`$N-`). 248 Aufrufe der Wandlung LongInt → Real (`12CE:11DC`),
   dazu Add/Sub/Mul/Div/Cmp/Trunc/Round (`12CE:11B6`–`11E8`, Register-Real CX:SI:DI bzw. DX:BX:AX); kein 8087-Code und keine
   Emulator-Interrupts INT 34h–3Dh im Spielcode. Laufzeitfehler bei Überlauf 205, ungültiger Operation 207, Division 200.
   Die Nachbildung braucht eine bitgenaue Real48-Arithmetik (Rundung wie TP 6), nicht `double`.
@@ -117,7 +117,9 @@ Einsprünge und Aufrufer: `bombre.py overlays`; Listings im Referenz-Repo vermer
   – es sind **Millisekunden**, nicht Mikrosekunden wie in `BOMB.DOC`. SS ist eine Schrittzahl (O4). `[APPROX]` LS ist
   vermutlich das `PS` der Anleitung (Einsatz nur in O4).
 - **Ton** (H2, H4): nur über `Crt.Sound`/`NoSound` (PIT-Kanal 2, Lautsprecher); keine anderen Zugriffe auf Port 42h/43h.
-  105 Aufrufe von `Sound`, fast alle in O4–O7.
+  108 Aufrufe von `Sound`, alle in O4–O7 (Verzeichnis: [ton.md](ton.md) §3). Bis #306 zählte `bombre.py` ohne Überlappung
+  und überlas Aufrufe direkt hinter einem Byte `9Ah` im Operanden davor (`mov ax,029Ah` bzw. `mov ax,[di+…9Ah…]`): so standen
+  hier 105 `Sound`, 140 `Random` und 238 `11DC`.
 - **Weitere Zeitquellen:** Tastatur über eigenen INT-09h-Handler, Palettenrotation über INT 1Ch/0Ah; alles übrige (Zeichnen,
   Real48-Rechnung, Schussbahn) läuft so schnell wie der Prozessor.
 

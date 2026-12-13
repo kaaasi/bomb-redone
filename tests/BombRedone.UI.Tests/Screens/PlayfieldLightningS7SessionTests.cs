@@ -56,8 +56,9 @@ public sealed class PlayfieldLightningS7SessionTests(ITestOutputHelper output)
     /// <summary>
     /// #318: the humans fire the Lead Ball (weapon 0), not the Incinerator chosen in s7_112. The weapon bar shows the chosen
     /// weapon in red (WeaponBar, O4:0000: DAC 100 + w red, others white with stock): s7_112 has DAC 101 (Incinerator) red;
-    /// in s7_113 the turn of Player 1 changes the choice (DAC 101 white from frame 834, DAC 100 red from frame 883, the fade
-    /// of O4:0000), the turn of Player 2 likewise (frames 1142 and 1195). The header stays at 90°, 200 meanwhile.
+    /// in s7_113 the turn of Player 1 changes the choice over the Hand Grenade (weapon 11: DAC 101 white and DAC 111 red in
+    /// frames 834..882, then DAC 100 red and DAC 111 white from frame 883, the fade of O4:0000), the turn of Player 2 likewise
+    /// (frames 1142..1194 and 1195; #325). The header stays at 90°, 200 meanwhile.
     /// </summary>
     [GameDataFact]
     public void The_humans_choose_the_Lead_Ball_in_s7_113()
@@ -65,10 +66,20 @@ public sealed class PlayfieldLightningS7SessionTests(ITestOutputHelper output)
         var (_, picture) = S7Pictures.Read("s7_112_e-erster-menschenzug.png");
         Assert.Equal((White, Red), (Rgb(picture, 100), Rgb(picture, 101)));
         var video = S5Video.Read(PlayfieldSession.PicturePath("s7_113_e-blitz-t1.avi"));
-        Assert.Equal((White, Red), (Rgb(video[833].Palette, 100), Rgb(video[833].Palette, 101)));
-        Assert.Equal((Red, White), (Rgb(video[1001].Palette, 100), Rgb(video[1001].Palette, 101)));
-        Assert.Equal((White, Red), (Rgb(video[1141].Palette, 100), Rgb(video[1141].Palette, 101)));
-        Assert.Equal((Red, White), (Rgb(video[1258].Palette, 100), Rgb(video[1258].Palette, 101)));
+        Assert.Equal((White, Red, White), Bar(833));
+        Assert.Equal((White, White, Red), Bar(834));
+        Assert.Equal((White, White, Red), Bar(882));
+        Assert.Equal((Red, White, White), Bar(883));
+        Assert.Equal((Red, White, White), Bar(1001));
+        Assert.Equal((White, Red, White), Bar(1141));
+        Assert.Equal((White, White, Red), Bar(1142));
+        Assert.Equal((White, White, Red), Bar(1194));
+        Assert.Equal((Red, White, White), Bar(1195));
+        Assert.Equal((Red, White, White), Bar(1258));
+
+        // DAC 100 (Lead Ball), 101 (Incinerator) and 111 (Hand Grenade) of a frame.
+        ((int, int, int), (int, int, int), (int, int, int)) Bar(int frame) =>
+            (Rgb(video[frame].Palette, 100), Rgb(video[frame].Palette, 101), Rgb(video[frame].Palette, 111));
     }
 
     /// <summary>
@@ -112,6 +123,47 @@ public sealed class PlayfieldLightningS7SessionTests(ITestOutputHelper output)
         S7Pictures.AssertStatus("s7_117_e-status-2-a.png", records.InOrder.Select(r => r.Account), 2, 20, null, output);
         S7Pictures.AssertStatus("s7_118_e-status-2-b.png", records.InOrder.Select(r => r.Account), 2, 20, (160, 100), output);
     }
+
+    /// <summary>
+    /// #325: the bolts of both lightnings of s7_119. In the remake the screens with bolt pixels (DAC 200/201, Lightning.Run
+    /// draws one screen per bolt) lie between the round point before the lightning and the lightning point: 3 bolts for the
+    /// first, 1 for the second (Random(8) + 1). The video catches each bolt while it is drawn (ZMBV frames are part
+    /// pictures, so they have no partner of their own): frames 965–967 build bolt 1, 969–972 bolt 2, 973–976 bolt 3,
+    /// 1566–1569 the bolt of the second lightning, and no other frame of the video has a pixel of DAC 200/201. Every bolt
+    /// pixel of these frames lies on the path of the bolt screen it belongs to, in the same colour (bolt or edge).
+    /// </summary>
+    [GameDataFact]
+    public void Bolts_of_both_lightnings_lie_on_the_remake_paths_in_s7_119()
+    {
+        var (_, screens, points) = PlayRound();
+        var bolts = new List<List<int>>();
+        foreach (var at in points.Where(p => p.Point.Kind == RoundPointKind.Lightning).Select(p => p.Screen))
+        {
+            var before = points.Where(p => p.Screen < at).Max(p => p.Screen);
+            bolts.Add([.. Enumerable.Range(before + 1, at - before - 1).Where(i => screens[i].Any(IsBolt))]);
+        }
+
+        Assert.Equal([3, 1], bolts.Select(b => b.Count));
+
+        var video = S5Video.Read(PlayfieldSession.PicturePath("s7_119_e-blitz-t5.avi"));
+        var frames = new (int First, int Last, int Screen)[]
+        {
+            (965, 967, bolts[0][0]), (969, 972, bolts[0][1]), (973, 976, bolts[0][2]), (1566, 1569, bolts[1][0]),
+        };
+        var withBolt = Enumerable.Range(0, video.Count).Where(f => video[f].Pixels.Any(IsBolt)).ToList();
+        Assert.Equal(frames.SelectMany(r => Enumerable.Range(r.First, r.Last - r.First + 1)), withBolt);
+        foreach (var (first, last, screen) in frames)
+        {
+            for (var f = first; f <= last; f++)
+            {
+                var pixels = video[f].Pixels;
+                var off = Enumerable.Range(0, pixels.Length).Count(i => IsBolt(pixels[i]) && pixels[i] != screens[screen][i]);
+                Assert.True(off == 0, $"frame {f}: {off} bolt pixels not on the path of remake screen {screen}");
+            }
+        }
+    }
+
+    private static bool IsBolt(byte color) => color is Lightning.BoltColor or Lightning.EdgeColor;
 
     /// <summary>
     /// The round of block E to its end: computers by <see cref="S5Session.TurnComputer"/>, humans the Lead Ball 90°/200;
