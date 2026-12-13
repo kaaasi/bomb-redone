@@ -5,6 +5,8 @@ Dateioffsets. Ob und wo Disassembly-Listings abgelegt werden, entscheidet der Nu
 dahin kommen keine Listings und keine Auszüge aus den Originaldateien in dieses Repository.
 
 - [ton.md](ton.md) – Tonfolgen: alle 108 Aufrufe von `Crt.Sound` mit Bedingung (Effect, Flying) und Ereignis, Probe
-  `tools/reverse-engineering/ton.py` (Spur `ton`, Runde 5).
+  `tools/reverse-engineering/ton.py` (Spur `ton`, Runde 5); Gegenprobe mit den Aufnahmen der Sitzung 7 (§10, Spur `abgleich-s7`).
+- [bildvergleich-s7.md](bildvergleich-s7.md) – Bild- und Videovergleich der Sitzung 7, Blöcke B–E, aus den geladenen Spielständen
+  (Spur `abgleich-s7`, Runde 5); Restlücken #318.
 - [abdeckung-grafik/](abdeckung-grafik/README.md) – Abdeckungsüberblick `BOMB.EXE`/`BOMB.OVR` (belegt, angenähert, offen) und
   [restliste-v1.md](restliste-v1.md) mit allen `[APPROX]`-Markern (Spur `abdeckung`, Runde 5).

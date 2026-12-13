@@ -150,6 +150,72 @@ Wechsel zweier Töne gelten als Übergang. `[APPROX]` Dauern werden nicht vergli
 
 ## 9. Offen
 
-- Gegenprobe mit den Aufnahmen der Sitzung 7 (Spur `abgleich-s7`, Welle 2).
+- Gegenprobe: Rest siehe §10.4.
 - `[APPROX]` Dauer: `Delay` ist im Original kein festes Millisekundenmaß (`DelayCnt` `DS:EC44` sättigt, `re-grundlagen.md` §5);
   die Rechen- und Zeichenzeit zwischen zwei `Sound` (Flugton, Ringe) ist im Remake nicht belegt.
+
+## 10. Gegenprobe mit den Aufnahmen der Sitzung 7 (Spur `abgleich-s7`, Teil 2)
+
+Aufnahmen `ton/runde-1/s7_01`–`s7_10` (Referenz-Repo, Sitzung 7 Block A, DOSBox 0.74-3, 44,1 kHz) gegen die Befehlsfolgen aus Core.
+Tests: `tests/BombRedone.UI.Tests/Screens/PlayfieldSoundS7SessionTests.cs` (Originaldaten, Aufnahmen und Bilder aus `~/referenz`),
+Auswertung in C# nach dem Verfahren von `ton_wav.py` (§8): `SoundS7Recording.cs`.
+
+### 10.1 Verfahren
+
+- **Töne der Aufnahme** wie `ton_wav.py analyse` (Toleranz 3 %, mindestens 3 Perioden).
+- **Erwartet:** die Folge aus Core als Abschnitte gleichen PIT-Teilers (`1234DDh div Hz`), **auch ohne `Delay`** (Flugton, Ringe):
+  deren Länge ist die Rechenzeit des Originals, sie dürfen fehlen, aber nie in falscher Reihenfolge stehen. Anders als
+  `ton_wav.py vergleich` (das Töne ohne `Delay` nicht erwartet und den Flugton deshalb als unerwartet meldet).
+- **Vergleich:** jeder gefundene Ton muss in Reihenfolge einen erwarteten Abschnitt treffen (3 %); ein gefundener Ton deckt die
+  direkt folgenden Abschnitte ohne `NoSound` dazwischen innerhalb 6 % mit ab (er ist ihr Mittel: Flugton über den Scheitel, Spitze
+  der Laserladung). Abschnitte mit `Delay` ≥ 6 Perioden müssen gefunden werden, außer sie liegen zwischen den Frequenzen der beiden
+  gefundenen Nachbarn ohne `NoSound` dazwischen (zusammengelegte Rampe). Kurze Stücke (< 6 Perioden) ohne Partner gelten als
+  Übergang.
+- **Ohne bekannten `RandSeed`** (Spiel 2, frühere Schüsse nicht aufgenommen): verglichen wird der Teil, der für 40 Werte von
+  `RandSeed` vor dem Schuss gleich ist (Abschuss, Flugton, Laserladung), bis zu seinem Ende; jeder gefundene Ton danach muss im
+  Frequenzbereich liegen, den Core für diese 40 Werte dort spielt (±3 %).
+
+### 10.2 Runden nachgestellt
+
+`RandSeed` vor `O8:0984` aus dem Bild: Sterne (Suche über alle 2^32 Werte vor `Random(500)`, je Wert 60 Sterne gegen die Maske
+Himmel/Gelände/Stern) liefern einen Abschnitt der Kette; das Gelände (Feldaufbau mit Hintergrund None ab jedem Punkt der Kette)
+den Wert nach den Sternen; `RandSeed` vor dem Feld ist der Wert, dessen `Random(500) + 250` Sterne genau bis dorthin reichen.
+Optionen `standard.CFG` mit Hintergrund Stars fest (Game Options vor `s7_03`, im Spielstand `s7-1-ton` Background 1).
+
+| Runde | `RandSeed` | Wind | Bilder | Ergebnis |
+|---|---|---|---|---|
+| Spiel 1 (`s7_04`) | `D46BF5DD` | 188 → | `s7_04` | Feld pixelgleich |
+| Spiel 2 nach Laden (`s7_05`, `s7_06`) | `365A7B0A` | 44 → | – | Feld bis auf Krater, Spuren und Rohr gleich; Player 1 links (x 32) |
+| Neustart, Laden, Flying ON (`s7_10`, `s7_11`) | `41EC9492` | 47 → | `s7_10`, `s7_11` | ganzer Bildschirm und DAC gleich |
+| Neustart, Laden, Menü Flying OFF (`s7_13`–`s7_15`) | `3EB6FF14` | 1152 ← | `s7_13`, `s7_14`, `s7_15` | ganzer Bildschirm und DAC gleich |
+
+### 10.3 Ergebnis je Aufnahme
+
+| Aufnahme | Vergleich | Ergebnis |
+|---|---|---|
+| `s7_01` Winkel/Kraft | Zug in Core (je Tastendruck zwei Abfragen: 1750 Hz Winkel +, 2500 Hz Kraft +, je `Delay(10)`, `NoSound`) | 16 von 18 Tönen in Reihenfolge; die zwei fehlenden (1750 Hz) sind der erste Tastendruck vor Beginn der Aufnahme (erster Ton nach 2,1 s; README: Start mit Verzug) |
+| `s7_02` Nuke 61°/200 | Abschuss und Flugton (Spiel 2, ohne `RandSeed`) | gleich bis zum Einschlag; Explosion im Bereich |
+| `s7_03` Laser 75°/202 | Ladung (`50·i`), Abschuss (Spiel 2) | 158 Töne gleich bis zum Strahl; Strahl im Bereich (der Bereich des Strahls ist weit: 98..24 580 Hz) |
+| `s7_04` MIRV 75°/202 | Abschuss, Flugton bis zur Teilung (Spiel 2) | gleich bis zur Teilung; Teile im Bereich |
+| `s7_05`–`s7_07` (Spiel 3) | nur Abschuss (kein Bild von Spiel 3) | gleich (13 Töne, 5–6 sichtbar) |
+| `s7_08` Incinerator, Flying ON | ganze Folge (`s7_10`) | 21 von 21 gefundenen Tönen in Reihenfolge, keiner fehlt |
+| `s7_09` Incinerator, „Flying OFF“ | ganze Folge (`s7_13`) | mit Flugton 17 von 17; ohne Flugton 3 unerwartet |
+| `s7_10` Ball o Dirt | ganze Folge (`s7_15`, Schummeltaste W) | 8 von 8 |
+
+- **Flugton in `s7_09` trotz Flying OFF im Menü (`s7_12`):** die Runde stammt aus dem geladenen Stand `s7-1-ton` (gesichert nach
+  `s7_02`, Flying ON; `bombtool tws`: FlySound yes). Beleg, dass geladen wurde: der Hintergrund der Runde ist fest Stars – mit der
+  Einstellung aus `standard.CFG` (RND; ebenso USER mit Maske FFFFh) hätte `Random(9)` vor den Sternen 1 ergeben müssen, ergibt aber 7. Der Stand setzt `DS:E8B2`
+  beim Laden nach dem Menü; das Remake übernimmt `FlySound` ebenso aus dem Stand (`DesktopGame.BattleOptions.From(SaveGlobals)`).
+  Der Vermerk „Flying OFF“ der README des Referenz-Repos zu `s7_09` ist damit zu ergänzen (Leitstelle).
+- **Was der Vergleich belegt:** Abschuss, Zugtöne, Laserladung und Flugton unterscheiden Runden und Einstellungen (`s7_08` gegen
+  die Folge von `s7_09`: 2 unerwartete Töne; `s7_09` ohne Flugton: 3). Die Töne einer Explosion (`Random(500) + 500` je Ring ohne
+  `Delay`) sind nur 3–6 Perioden lang und liegen dicht: `s7_08` passt auch zur Folge mit anderem `RandSeed`. Der zufällige Teil ist
+  damit nur in Reihenfolge und Bereich geprüft, nicht bewiesen (Test
+  `The_comparison_tells_the_field_apart_but_not_the_random_explosion`).
+- **Kein Befund gegen Core:** keine Abweichung in Frequenz oder Reihenfolge. Dauern sind nicht verglichen (`[APPROX]`, §9).
+
+### 10.4 Offen
+
+- Spiel 3 (`s7_05`–`s7_07`): Flugton, Explosion, Tod und Wertung (`s7_07`) ohne Bild des Felds nicht nachstellbar; ebenso der zufällige
+  Teil von `s7_02`–`s7_04` (frühere Schüsse von Spiel 2 nicht aufgenommen).
+- Nicht aufgenommen: Einkauf (kein Geld), Titel/Menü (stumm, wie in Core); Blöcke B–E der Sitzung 7 (Teil 1 der Spur).

@@ -5,6 +5,7 @@ using BombRedone.Core.Playfield;
 using BombRedone.Core.Round;
 using BombRedone.Core.Setup;
 using BombRedone.Core.Shot;
+using BombRedone.Core.Sound;
 using BombRedone.Core.Turn;
 using BombRedone.Formats;
 using BombRedone.Tests.Support;
@@ -32,6 +33,12 @@ namespace BombRedone.UI.Tests.Screens;
 /// </param>
 /// <param name="WeaponStocks">Weapon stocks (account number, weapon index) left from earlier rounds (shots fired).</param>
 /// <param name="Scores">Score +06h of these account numbers from earlier rounds (status screen of the game; nothing spent).</param>
+/// <param name="Sound">Receives the sound commands of the round loop (session 7, sound check); none by default.</param>
+/// <param name="FlySound">Fly sound DS:E8B2 of the round (session 7); off by default.</param>
+/// <param name="Loaded">
+/// Records of a saved game or an earlier round (session 7, blocks B–E), already in the order of <paramref name="Accounts"/>:
+/// they replace the new records, the cheat and the other values left from earlier rounds; null by default.
+/// </param>
 internal sealed record S5Round(
     uint SeedBeforeField,
     int[] Accounts,
@@ -44,11 +51,14 @@ internal sealed record S5Round(
     IReadOnlyDictionary<int, int>? Shields = null,
     IReadOnlyDictionary<int, int>? Repulsers = null,
     IReadOnlyDictionary<int, int>? Scores = null,
-    IReadOnlyDictionary<(int Account, int Weapon), int>? WeaponStocks = null)
+    IReadOnlyDictionary<(int Account, int Weapon), int>? WeaponStocks = null,
+    ISoundOutput? Sound = null,
+    bool FlySound = false,
+    BattleRecords? Loaded = null)
 {
     public GameConfig Config => Options ?? GameConfig.BombCfgDefaults;
 
-    public string[] Names => [.. Accounts.Select(PlayerSlot.DefaultName)];
+    public string[] Names => Loaded is null ? [.. Accounts.Select(PlayerSlot.DefaultName)] : [.. Loaded.InOrder.Select(r => r.Name)];
 }
 
 /// <summary>
@@ -74,10 +84,11 @@ internal sealed class S5Session
         _round = round;
         var config = round.Config;
         var n = round.Accounts.Length;
-        var records = new BattleRecords(round.Accounts.Select(a =>
+        var records = round.Loaded ?? new BattleRecords(round.Accounts.Select(a =>
             new BattlePlayer(new PlayerAccount(a, PlayerSlot.DefaultName(a)), PlayerControl.Keyboard, null, a)));
-        RoundGame.InitializeRecords(records);
-        for (var i = 0; i < n; i++)
+        if (round.Loaded is null)
+            RoundGame.InitializeRecords(records);
+        for (var i = 0; i < n && round.Loaded is null; i++)
         {
             var r = records.InOrder[i];
             r.Weapon = round.Weapons[i];
@@ -120,8 +131,9 @@ internal sealed class S5Session
         View = new PlayfieldTurnView(Screen, fonts, _game.Wind);
 
         var settings = new RoundSettings(config.ShotSpeed, _game.Wind.Value, config.CrumblePercent, config.TanksFall,
-            config.SoundEffects, config.ShotTrail, f => _frame?.Invoke(f));
-        _session = new TurnSession(_game.Field, _game.Players, _input, new TurnSettings(), View, _random);
+            config.SoundEffects, config.ShotTrail, f => _frame?.Invoke(f), Output: round.Sound, FlySound: round.FlySound);
+        var turnSettings = new TurnSettings(Sound: round.Sound is not null && config.SoundEffects);
+        _session = new TurnSession(_game.Field, _game.Players, _input, turnSettings, View, _random);
         _play = new RoundPlay(_game.Field, _game.Players, _session, settings, _random, _game.Start);
         _steps = _play.Steps().GetEnumerator();
         NextTurnStart();
@@ -139,6 +151,9 @@ internal sealed class S5Session
 
     /// <summary>RandSeed now (DS:3AD6).</summary>
     public uint Seed => _random.Seed;
+
+    /// <summary>Sets RandSeed (session 7: the part of a shot's sound that does not depend on it).</summary>
+    public void Reseed(uint seed) => _random.SetSeed(seed);
 
     /// <summary>The whole screen now.</summary>
     public byte[] Picture()
@@ -170,6 +185,12 @@ internal sealed class S5Session
     public List<RoundPoint> FireUntil(S4Shot shot, Func<RoundPoint, bool> stop, Action<ShotFrame>? frame = null)
     {
         Shoot(shot);
+        return Continue(stop, frame);
+    }
+
+    /// <summary>The round loop after a turn up to the first point for which <paramref name="stop"/> holds (included).</summary>
+    public List<RoundPoint> Continue(Func<RoundPoint, bool> stop, Action<ShotFrame>? frame = null)
+    {
         _frame = frame;
         var points = new List<RoundPoint>();
         while (_steps.MoveNext())
@@ -214,7 +235,7 @@ internal sealed class S5Session
     {
         Aim(shot);
         _input[Scancode.Space] = true;
-        while (_turn!.MoveNext())
+        while (NextWait())
         {
             Assert.False(IsInputPoll(), "The turn did not fire.");
             _input.ReleaseAll();
@@ -284,20 +305,20 @@ internal sealed class S5Session
         Start();
         _input[Scancode.PadDelete] = true;
         _input[Scancode.PadInsert] = true;
-        Assert.True(_turn!.MoveNext());
+        Assert.True(NextWait());
         foreach (var letter in letters)
         {
             Assert.Equal(TurnPollSite.Cheat, _turn.Current.Site);
             _input.ReleaseAll();
             _input[letter] = true;
-            Assert.True(_turn.MoveNext());
+            Assert.True(NextWait());
         }
 
         Assert.Equal(TurnPollSite.Cheat, _turn.Current.Site);
         _input.ReleaseAll();
         _input[Scancode.PadDelete] = true;
         _input[Scancode.PadInsert] = true;
-        Assert.True(_turn.MoveNext());
+        Assert.True(NextWait());
         ToInputPoll();
     }
 
@@ -306,11 +327,11 @@ internal sealed class S5Session
     {
         Start();
         _input[number == 10 ? Scancode.Digit0 : Scancode.Digit1 + number - 1] = true;
-        Assert.True(_turn!.MoveNext());
+        Assert.True(NextWait());
         while (!(_turn.Current.Kind == TurnWaitKind.Poll && _turn.Current.Site == TurnPollSite.InfoKey))
         {
             _input.ReleaseAll();
-            Assert.True(_turn.MoveNext());
+            Assert.True(NextWait());
         }
 
         Assert.True(View.WindowOpen);
@@ -320,7 +341,7 @@ internal sealed class S5Session
     public void CloseTankInfo()
     {
         _input.TypeKey((byte)' ', Scancode.Space);
-        Assert.True(_turn!.MoveNext());
+        Assert.True(NextWait());
         ToInputPoll();
         Assert.False(View.WindowOpen);
     }
@@ -328,20 +349,36 @@ internal sealed class S5Session
     /// <summary>
     /// A shot with guidance: aims, toggles Herb / Vick with <paramref name="guidance"/> (H, V), fires with Space; at the
     /// target bar of O9:092E <paramref name="bar"/> sees the screen, Enter keeps the target; then the round loop up to the
-    /// next turn start.
+    /// next turn start. <paramref name="arrows"/> (session 7: Scancode.Right / Left) are typed at the bar one per poll
+    /// before Enter.
     /// </summary>
-    public void FireGuided(S4Shot shot, int[] guidance, Action? bar = null)
+    public void FireGuided(S4Shot shot, int[] guidance, Action? bar = null, int[]? arrows = null)
+    {
+        TurnGuided(shot, guidance, bar, arrows);
+        NextTurnStart();
+    }
+
+    /// <summary>
+    /// The turn of <see cref="FireGuided"/> up to the shot (session 7); the round loop after it runs with
+    /// <see cref="Continue(Func{RoundPoint, bool}, Action{ShotFrame}?)"/>.
+    /// </summary>
+    public void TurnGuided(S4Shot shot, int[] guidance, Action? bar = null, int[]? arrows = null)
     {
         Aim(shot);
         foreach (var key in guidance)
             Step(key);
         _input[Scancode.Space] = true;
         var shown = false;
-        while (_turn!.MoveNext())
+        var typed = 0;
+        while (NextWait())
         {
             Assert.False(IsInputPoll(), "The turn did not fire.");
             _input.ReleaseAll();
-            if (_turn.Current is { Kind: TurnWaitKind.Poll, Site: TurnPollSite.TargetKey } && !shown)
+            if (_turn.Current is { Kind: TurnWaitKind.Poll, Site: TurnPollSite.TargetKey } && !shown && typed < (arrows?.Length ?? 0))
+            {
+                _input.TypeKey(0, (byte)arrows![typed++]);
+            }
+            else if (_turn.Current is { Kind: TurnWaitKind.Poll, Site: TurnPollSite.TargetKey } && !shown)
             {
                 shown = true;
                 bar?.Invoke();
@@ -353,7 +390,6 @@ internal sealed class S5Session
         _turn.Dispose();
         _turn = null;
         _play.NextTurn = new TurnOutcome();
-        NextTurnStart();
     }
 
     /// <summary>
@@ -384,19 +420,106 @@ internal sealed class S5Session
     /// <summary>Starts the turn of the player to move up to its first poll of O7:0EF7.</summary>
     public void StartTurn() => Start();
 
+    /// <summary>
+    /// Session 7, block D: a click with <paramref name="buttons"/> at (x, y) in the turn of a mouse player (the control of
+    /// <see cref="S5Round.Loaded"/>); the buttons go up at the next poll. Stops at the next poll of the input routine or of
+    /// the tank info (O9:0875) the click opened.
+    /// </summary>
+    public void Click(int x, int y, int buttons = 1)
+    {
+        Start();
+        _input.MouseX = x;
+        _input.MouseY = y;
+        _input.MouseButtons = buttons;
+        Assert.True(NextWait());
+        while (!(IsInputPoll() || _turn.Current is { Kind: TurnWaitKind.Poll, Site: TurnPollSite.InfoMouse }))
+        {
+            _input.MouseButtons = 0;
+            Assert.True(NextWait());
+        }
+
+        _input.MouseButtons = 0;
+    }
+
+    /// <summary>Session 7, block D: in the open tank info a click closes it; the turn goes on to its next input poll.</summary>
+    public void CloseTankInfoByClick()
+    {
+        Assert.Equal(TurnPollSite.InfoMouse, _turn?.Current.Site);
+        _input.MouseButtons = 1;
+        Assert.True(NextWait());
+        ToInputPoll();
+        Assert.False(View.WindowOpen);
+    }
+
+    /// <summary>
+    /// Session 7, block D: both buttons at (160, 100) in the field fire (O7:0EF7; on a pixel of a player colour they would
+    /// open the tank info first); at the mouse target bar of O9:092E <paramref name="bar"/> sees the screen, then a click
+    /// at (x, y) chooses the target. The round loop after the shot runs with
+    /// <see cref="Continue(Func{RoundPoint, bool}, Action{ShotFrame}?)"/> or <see cref="ToNextTurn"/>.
+    /// </summary>
+    public void TurnMouse(int x, int y, Action? bar = null)
+    {
+        Start();
+        (_input.MouseX, _input.MouseY, _input.MouseButtons) = (160, 100, 3);
+        var shown = false;
+        while (NextWait())
+        {
+            Assert.False(IsInputPoll(), "The turn did not fire.");
+            Assert.NotEqual(TurnPollSite.InfoMouse, _turn.Current.Site);
+            _input.MouseButtons = 0;
+            if (_turn.Current is { Kind: TurnWaitKind.Poll, Site: TurnPollSite.TargetMouse } && !shown)
+            {
+                shown = true;
+                bar?.Invoke();
+                (_input.MouseX, _input.MouseY, _input.MouseButtons) = (x, y, 1);
+            }
+        }
+
+        Assert.True(shown, "No target bar.");
+        _turn.Dispose();
+        _turn = null;
+        _play.NextTurn = new TurnOutcome();
+    }
+
+    /// <summary>The round loop after a turn up to the next turn start.</summary>
+    public void ToNextTurn() => NextTurnStart();
+
+    /// <summary>
+    /// Session 7, block E: the turn of a computer (control of <see cref="S5Round.Loaded"/>) to its end; the round loop after
+    /// it runs with <see cref="Continue(Func{RoundPoint, bool}, Action{ShotFrame}?)"/> or <see cref="ToNextTurn"/>.
+    /// </summary>
+    public void TurnComputer()
+    {
+        Assert.Equal(PlayerControl.Computer, _round.Loaded?.InOrder[_play.ToMove - 1].Control);
+        Start();
+        var waits = 0;
+        while (NextWait())
+        {
+            _input.ReleaseAll();
+            if (++waits > 200_000)
+                throw new InvalidOperationException($"computer turn does not end: {_turn.Current.Kind} {_turn.Current.Site} {_session.Commands.Count} " +
+                    string.Join(",", _session.Commands.TakeLast(20)) + $" angle {Players[_play.ToMove - 1].Tank.Angle} power {Players[_play.ToMove - 1].Tank.Power}");
+        }
+        _turn.Dispose();
+        _turn = null;
+        _play.NextTurn = new TurnOutcome();
+    }
+
     private void Start()
     {
         if (_turn is not null)
             return;
-        _turn = _session.Play(_play.ToMove, PlayerControl.Keyboard).GetEnumerator();
-        Assert.True(_turn.MoveNext());
+        var control = _round.Loaded?.InOrder[_play.ToMove - 1].Control ?? PlayerControl.Keyboard;
+        _input.MousePresent = control == PlayerControl.Mouse;
+        _turn = _session.Play(_play.ToMove, control).GetEnumerator();
+        Assert.True(NextWait());
         ToInputPoll();
     }
 
     private void Step(int scancode)
     {
         _input[scancode] = true;
-        Assert.True(_turn!.MoveNext());
+        Assert.True(NextWait());
         ToInputPoll();
     }
 
@@ -405,10 +528,35 @@ internal sealed class S5Session
         while (!IsInputPoll())
         {
             _input.ReleaseAll();
-            Assert.True(_turn!.MoveNext());
+            Assert.True(NextWait());
         }
 
         _input.ReleaseAll();
+    }
+
+    /// <summary>The next wait of the turn; its Sound / NoSound / Delay go to <see cref="S5Round.Sound"/> (session 7).</summary>
+    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_turn))]
+    private bool NextWait()
+    {
+        if (_turn is null)
+            throw new InvalidOperationException("No turn started.");
+        if (!_turn.MoveNext())
+            return false;
+        var w = _turn.Current;
+        switch (w.Kind)
+        {
+            case TurnWaitKind.Sound:
+                _round.Sound?.Play(SoundCommand.Sound(w.Value));
+                break;
+            case TurnWaitKind.NoSound:
+                _round.Sound?.Play(SoundCommand.NoSound);
+                break;
+            case TurnWaitKind.Delay:
+                _round.Sound?.Play(SoundCommand.Delay(w.Value));
+                break;
+        }
+
+        return true;
     }
 
     private bool IsInputPoll() => _turn!.Current.Kind == TurnWaitKind.Poll && _turn.Current.Site == TurnPollSite.Input;
