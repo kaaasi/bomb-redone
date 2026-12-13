@@ -248,3 +248,4 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 
 - 13.12.2026: geplant (Leitstelle).
 - 13.12.2026: Teil 2 begonnen (Claude Code, geplanter Lauf), Branch `paket/p3-runde-5-desktop`, Base `01826dc`.
+- 13.12.2026: Teil 2 fertig (A und B, `Fixes #302`): Testprojekt `BombRedone.Desktop.Tests`, Ablauf in `GameFlow`; Review offen (PR #328).
