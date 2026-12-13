@@ -13,8 +13,8 @@ namespace BombRedone.UI.Tests.Screens;
 /// Block E of DOSBox session 7 (lightning with its whole history; spur abgleich-s7, docs/analyse/bildvergleich-s7.md
 /// section 5): the saved game s7-6-blitz-vorlauf loaded (Player 1 and 2 keyboard, six Mr. Stupid), the computers' shop
 /// (ComputerShopping, no Random), then the round from RandSeed 53F1D9E8 (stars of s7_112). Records in field order Player
-/// 4, 6, 5, 7, 1, 2, 3, 8 (colours DAC 20..27 of s7_112), wind 17 ←, record 3 (Player 5) moves first. The humans fire 90°
-/// with power 200 (header of the video). Pictures and videos are never committed (AGENTS.md 2.1).
+/// 4, 6, 5, 7, 1, 2, 3, 8 (colours DAC 20..27 of s7_112), wind 17 ←, record 3 (Player 5) moves first. The humans fire the
+/// Lead Ball at 90° with power 200 (header and weapon bar of the video, #318). Pictures and videos are never committed (AGENTS.md 2.1).
 /// </summary>
 public sealed class PlayfieldLightningS7SessionTests(ITestOutputHelper output)
 {
@@ -54,41 +54,112 @@ public sealed class PlayfieldLightningS7SessionTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// s7_113 (part 1): after the status and the shop (frames 0..364, no remake screens here) the round start, both
-    /// computer shots and the flight of Player 1's Incinerator (90°, 200) equal remake screens in order up to frame 1001.
-    /// From frame 1020 on the field differs (#318: crater and earth near Player 1 after the impact); the later parts
-    /// s7_114..s7_116 and s7_119 with the lightning are not reached.
+    /// #318: the humans fire the Lead Ball (weapon 0), not the Incinerator chosen in s7_112. The weapon bar shows the chosen
+    /// weapon in red (WeaponBar, O4:0000: DAC 100 + w red, others white with stock): s7_112 has DAC 101 (Incinerator) red;
+    /// in s7_113 the turn of Player 1 changes the choice (DAC 101 white from frame 834, DAC 100 red from frame 883, the fade
+    /// of O4:0000), the turn of Player 2 likewise (frames 1142 and 1195). The header stays at 90°, 200 meanwhile.
     /// </summary>
     [GameDataFact]
-    public void Video_s7_113_matches_up_to_the_impact_of_player_1()
+    public void The_humans_choose_the_Lead_Ball_in_s7_113()
     {
-        var session = new S5Session(Round());
+        var (_, picture) = S7Pictures.Read("s7_112_e-erster-menschenzug.png");
+        Assert.Equal((White, Red), (Rgb(picture, 100), Rgb(picture, 101)));
+        var video = S5Video.Read(PlayfieldSession.PicturePath("s7_113_e-blitz-t1.avi"));
+        Assert.Equal((White, Red), (Rgb(video[833].Palette, 100), Rgb(video[833].Palette, 101)));
+        Assert.Equal((Red, White), (Rgb(video[1001].Palette, 100), Rgb(video[1001].Palette, 101)));
+        Assert.Equal((White, Red), (Rgb(video[1141].Palette, 100), Rgb(video[1141].Palette, 101)));
+        Assert.Equal((Red, White), (Rgb(video[1258].Palette, 100), Rgb(video[1258].Palette, 101)));
+    }
+
+    /// <summary>
+    /// s7_113..s7_116 and s7_119 (#318): the whole round from the status after loading to the status 2 of 20. The computers
+    /// play with Random, the humans (Player 1 and 2, records 5 and 6) fire the Lead Ball at 90° with power 200 in each of
+    /// their turns. Every video ends on a remake screen of the round in order (the frames without partner are drawn between
+    /// two screens: flights, death explosions, the bolt of the lightning in s7_119, ZMBV frames 965..975, between the
+    /// screens before and after it), Mr. Stupid Player 3 (record 7) wins after the second lightning; the last frame of
+    /// s7_119 is the status, the pictures s7_117 and s7_118 too.
+    /// </summary>
+    [GameDataFact]
+    public void Round_matches_s7_113_to_s7_116_and_s7_119()
+    {
+        var (session, screens, points) = PlayRound();
+        var lightning = points.Where(p => p.Point.Kind == RoundPointKind.Lightning).Select(p => p.Screen).ToList();
+        Assert.Equal(2, lightning.Count);
+        Assert.Equal(RoundPointKind.End, points[^1].Point.Kind);
+
+        var expected = new (string Name, int Matches, int LastFieldFrame)[]
+        {
+            ("s7_113_e-blitz-t1.avi", 770, 1341), ("s7_114_e-blitz-t2.avi", 812, 1121), ("s7_115_e-blitz-t3.avi", 845, 1105),
+            ("s7_116_e-blitz-t4.avi", 816, 2000), ("s7_119_e-blitz-t5.avi", 722, 1581),
+        };
+        var from = 0;
+        S7Pictures.VideoResult? v = null;
+        foreach (var (name, count, last) in expected)
+        {
+            v = S7Pictures.Video(name, screens, output);
+            Assert.True(v.Matches[0].Remake >= from, $"{name} starts before the end of the video before");
+            Assert.Equal(count, v.Matches.Count);
+            Assert.Equal(last, v.Matches[^1].Video);
+            from = v.Matches[^1].Remake;
+        }
+
+        Assert.Equal((365, 0), S7Pictures.Video(expected[0].Name, screens).Matches[0]);
+        Assert.Contains(v!.Matches, m => m.Remake < lightning[0] && m.Video < 965);
+        Assert.Contains(v.Matches, m => m.Remake >= lightning[0] && m.Video > 975);
+        var records = session.FinishRound();
+        Assert.Equal(3, records.InOrder[0].Account.Number);
+        S7Pictures.AssertStatusFrame(v, records.InOrder.Select(r => r.Account), 2, 20, output);
+        S7Pictures.AssertStatus("s7_117_e-status-2-a.png", records.InOrder.Select(r => r.Account), 2, 20, null, output);
+        S7Pictures.AssertStatus("s7_118_e-status-2-b.png", records.InOrder.Select(r => r.Account), 2, 20, (160, 100), output);
+    }
+
+    /// <summary>
+    /// The round of block E to its end: computers by <see cref="S5Session.TurnComputer"/>, humans the Lead Ball 90°/200;
+    /// the field at every frame point and every point of the round loop (consecutive equal screens once).
+    /// </summary>
+    internal (S5Session Session, List<byte[]> Screens, List<(int Screen, RoundPoint Point)> Points) PlayRound()
+    {
+        var round = Round();
+        var session = new S5Session(round);
         var screens = new List<byte[]> { session.Field.Screen.Pixels.ToArray() };
         var points = new List<(int Screen, RoundPoint Point)>();
+        void Add()
+        {
+            var now = session.Field.Screen.Pixels;
+            if (!now.AsSpan().SequenceEqual(screens[^1]))
+                screens.Add(now.ToArray());
+        }
+
         bool Point(RoundPoint p)
         {
-            screens.Add(session.Field.Screen.Pixels.ToArray());
+            Add();
             points.Add((screens.Count - 1, p));
             return p.Kind is RoundPointKind.TurnStart or RoundPointKind.End;
         }
 
-        void Frame(Core.Shot.ShotFrame _) => screens.Add(session.Field.Screen.Pixels.ToArray());
-        session.TurnComputer();
-        session.Continue(Point, Frame);
-        session.TurnComputer();
-        session.Continue(Point, Frame);
-        var shot = new S4Shot(5, 90, session.Players[4].Tank.Direction, 200, session.Players[4].Tank.Weapon);
-        session.Aim(shot);
-        session.FireUntil(shot, Point, Frame);
+        void Frame(Core.Shot.ShotFrame _) => Add();
+        for (var turn = 0; turn < 100 && points.LastOrDefault().Point.Kind != RoundPointKind.End; turn++)
+        {
+            var record = session.ToMove;
+            if (round.Loaded!.InOrder[record - 1].Control == PlayerControl.Computer)
+            {
+                session.TurnComputer();
+                session.Continue(Point, Frame);
+                continue;
+            }
 
-        var v = S7Pictures.Video("s7_113_e-blitz-t1.avi", screens, output);
-        Assert.Equal((365, 0), v.Matches[0]);
-        Assert.True(v.Matches.Count >= 467, $"{v.Matches.Count} matches");
-        var afterShot = points.Where(p => p.Point.Kind == RoundPointKind.AfterShot).Select(p => p.Screen).ToList();
-        Assert.Equal(3, afterShot.Count);
-        Assert.Contains(v.Matches, m => m.Remake > afterShot[0] && m.Remake < afterShot[1]);
-        Assert.Contains(v.Matches, m => m.Remake > afterShot[1] && m.Remake < afterShot[2]);
-        Assert.Equal(1001, v.Matches[^1].Video);
-        Assert.True(v.Matches[^1].Remake < afterShot[2]);
+            Assert.Contains(record, new[] { 5, 6 });
+            var shot = new S4Shot(record, 90, session.Players[record - 1].Tank.Direction, 200, LeadBall);
+            session.Aim(shot);
+            session.FireUntil(shot, Point, Frame);
+        }
+
+        output.WriteLine($"{screens.Count} screens, {points.Count(p => p.Point.Kind == RoundPointKind.TurnStart)} turn starts");
+        return (session, screens, points);
     }
+
+    private const int LeadBall = 0;
+    private static readonly (int, int, int) Red = (255, 0, 0), White = (255, 255, 255);
+
+    private static (int, int, int) Rgb(byte[] palette, int index) => (palette[3 * index], palette[3 * index + 1], palette[3 * index + 2]);
 }

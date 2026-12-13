@@ -227,6 +227,8 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 - 11.12.2026: begonnen mit Teil 2 (Claude Code, geplanter Lauf), Branch `paket/abgleich-s7`, Base `b8628b2`; Teil 1 offen, wartet auf Sitzung 7 B–E.
 - 11.12.2026: Teil 2 (Gegenprobe Ton) fertig: keine Abweichung gegen Core (`ton.md` §10), PR #310 (Draft). Teil 1 offen, wartet auf Sitzung 7 B–E.
 - 12.12.2026: Teil 1 (Bildvergleich B–E) fertig: 55 von 73 Bildern und 27 von 31 Videos gleich, kein Befund gegen Core; Zweifel aus #317 geklärt; Restlücken (E ab Videobild 1001, Vorlauf- und Optionsbilder) #318. Spur fertig, Review offen (PR #310).
+- 13.12.2026: Folgeteil #318 Nr. 1 (Block E ab Videobild 1001) begonnen (Claude Code, Fortsetzung 1), Branch `fix/s7-block-e`, Base `ebbb178`.
+- 13.12.2026: #318 Nr. 1 erledigt: Menschen schießen in E den Lead Ball (Waffenleiste), nicht den Incinerator; damit passen `s7_113`–`s7_116`, `s7_119` (Blitz) und die Wertung `s7_117`/`s7_118`; kein Befund gegen Core. Review offen (PR #321).
 
 ### Status abdeckung
 
