@@ -1,0 +1,341 @@
+using BombRedone.Core.Battle;
+using BombRedone.Core.Economy;
+using BombRedone.Core.Graphics;
+using BombRedone.Core.Numerics;
+using BombRedone.Core.Playfield;
+using BombRedone.Core.Round;
+using BombRedone.Core.Save;
+using BombRedone.Core.Setup;
+using BombRedone.Core.Sound;
+using BombRedone.Core.Turn;
+using BombRedone.Formats;
+using BombRedone.UI.Screens;
+
+namespace BombRedone.Desktop;
+
+/// <summary>
+/// The screens of a program run without the window (#302): title, main menu, battles, "Load Game", dialog "SAVE GAME" and
+/// the boss key with its save BOSS, behind <see cref="BossKey"/>. Everything the run takes from outside comes in through
+/// the constructor: the original files, the clock for Random, the tone output, the held-key table, the folder of the
+/// saved games, the drive letter and the error output. <see cref="DesktopGame"/> feeds time and input from MonoGame;
+/// tests feed simulated input (tests/BombRedone.Desktop.Tests).
+/// </summary>
+/// <remarks>
+/// The methods were moved unchanged from <see cref="DesktopGame"/> (p3-runde-5, #302); only their static state became the
+/// state of this object (one object per program run, as there was one window) and the direct calls to the world outside
+/// (GameData.Locate, DateTime.Now, Console.Error, the keyboard, the folder of the original files) became the inputs below.
+/// </remarks>
+public sealed class GameFlow
+{
+    private readonly Func<GameData> _locate;
+    private readonly Func<DateTime> _clock;
+    private readonly Func<ISoundOutput> _createOutput;
+    private readonly Func<bool[]> _heldScancodes;
+    private readonly Func<GameData, string> _saveFolder;
+    private readonly TextWriter _errors;
+
+    /// <param name="locate">The original files (<see cref="GameData.Locate()"/>); DirectoryNotFoundException if there are none.</param>
+    /// <param name="clock">Time of day that seeds Random when the main menu is built (<see cref="TurboPascalRandom.FromClock"/>).</param>
+    /// <param name="createOutput">Tone output of the program run, created with the first main menu.</param>
+    /// <param name="heldScancodes">The held-key table DS:452A of the keyboard handler, read by the rounds.</param>
+    /// <param name="saveFolder">Folder of the saved games for the given original files.</param>
+    /// <param name="drive">Drive letter of the prompt on the boss screen.</param>
+    /// <param name="errors">Messages the remake writes to the console.</param>
+    public GameFlow(Func<GameData> locate, Func<DateTime> clock, Func<ISoundOutput> createOutput, Func<bool[]> heldScancodes,
+        Func<GameData, string> saveFolder, char drive, TextWriter errors)
+    {
+        ArgumentNullException.ThrowIfNull(locate);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(createOutput);
+        ArgumentNullException.ThrowIfNull(heldScancodes);
+        ArgumentNullException.ThrowIfNull(saveFolder);
+        ArgumentNullException.ThrowIfNull(errors);
+        _locate = locate;
+        _clock = clock;
+        _createOutput = createOutput;
+        _heldScancodes = heldScancodes;
+        _saveFolder = saveFolder;
+        _errors = errors;
+        BossKey = new BossKeyScreen(new TitleScreen(LoadTitleImages(), CreateMenu),
+            BossFont.Load(BitmapFontSource.Load().Font), SaveBoss, drive);
+    }
+
+    /// <summary>The first screen of the run: the boss key over the title and everything after it.</summary>
+    public BossKeyScreen BossKey { get; }
+
+    /// <summary>
+    /// The end result of the last battle (O3[1], <see cref="ScoreResults"/>), printed when the program ends like the original
+    /// in text mode; here on the console.
+    /// </summary>
+    public IReadOnlyList<TextLine> Results { get; private set; } = [];
+
+    /// <summary>
+    /// The playfield of the last round of the program run, for the CRI list DS:E820 (#165, review P3-3 #176). [ORIGINAL] Every
+    /// reference to offset E820h lies in the CRI (BOMB.OVR 0x19964–0x19D35); nothing else clears the global, so the list goes
+    /// on over the rounds of all battles.
+    /// </summary>
+    private Playfield? _lastField;
+
+    /// <summary>What the boss key saves: the save image of the current (or last) battle, its sequence and the round in play.</summary>
+    private sealed class BossTarget(SaveSession saving, SaveImage image, BattleSequence battle)
+    {
+        public SaveSession Saving { get; } = saving;
+        public SaveImage Image { get; } = image;
+        public BattleSequence Battle { get; } = battle;
+        public RoundGame? Round { get; set; }
+    }
+
+    private BossTarget? _bossTarget;
+
+    /// <summary>Tone output of the program run (docs/analyse/ton.md); created with the main menu.</summary>
+    private ISoundOutput? _speaker;
+
+    /// <summary>Title files from the original data; without them the title is skipped like without BOMB2.RAW.</summary>
+    private TitleImages LoadTitleImages()
+    {
+        try
+        {
+            return TitleImages.Load(_locate());
+        }
+        catch (DirectoryNotFoundException e)
+        {
+            _errors.WriteLine(e.Message);
+            return TitleImages.None;
+        }
+    }
+
+    /// <summary>
+    /// Main menu after the title. Without the original files (fonts in BOMB.EXE) a placeholder stays. Game Options open
+    /// the options screen, START the player selection and then the battle: rounds, status screens, shop, until the last
+    /// game; then back to the menu (the end result is printed when the program ends). Load Game offers the saved games of
+    /// the game folder (<see cref="LoadDialog"/>) and continues the chosen one. Sound Options open the box "Effect"/"Flying"
+    /// (<see cref="SoundOptionsScreen"/>); the rounds play their tones through the tone output of the run.
+    /// </summary>
+    private IScreen CreateMenu()
+    {
+        GameData gameData;
+        try
+        {
+            gameData = _locate();
+        }
+        catch (DirectoryNotFoundException e)
+        {
+            _errors.WriteLine(e.Message);
+            return new PlaceholderScreen();
+        }
+
+        var fonts = MenuFonts.Load(gameData, BitmapFontSource.Load().Font);
+        var shopFonts = ShopFonts.Load(gameData, BitmapFontSource.Load().Font);
+        var configPath = gameData.Find("BOMB.CFG");
+        var config = configPath is null ? null : GameConfig.Load(configPath);
+        // Without BOMB.CFG the defaults of BOMBCFG.EXE apply (R1-D5 = C); the original halts instead.
+        var settings = MenuSettings.ForConfig(config, mouseAvailable: true);
+        var options = OptionsSettings.ForConfig(config);
+        var sound = SoundOptionsSettings.ForConfig(config);
+        _speaker ??= _createOutput();
+        var random = TurboPascalRandom.FromClock(_clock());
+        var roster = new PlayerRoster();
+        var teams = new PlayerSelectTeams(options, BgiFontLibrary.Load(gameData)[BgiFontLibrary.Tiny]);
+        // [ORIGINAL] The saved games lie in the current directory of BOMB.EXE, the game folder (docs/analyse/speichern.md
+        // SP13: BOSS.TWS in the game folder); the remake uses the folder of the original files.
+        var saving = new SaveSession(new FolderSaveStorage(_saveFolder(gameData)));
+        var cfg = config ?? GameConfig.BombCfgDefaults;
+
+        // One palette rotation for the program run (unit 0C79: direction and tick counter stay between the screens).
+        var rotation = new PaletteRotation();
+        return new MenuScreen(fonts, settings, random.Next, (choice, menu) =>
+        {
+            // [ORIGINAL] O2:3DBA–3DD2: every main menu starts with the name QWERTYUI and autosave off.
+            saving.Reset();
+            return choice switch
+            {
+                MenuChoice.GameOptions => new OptionsScreen(menu, options),
+                MenuChoice.SoundOptions => new SoundOptionsScreen(menu, sound),
+                MenuChoice.Start => new PlayerSelectScreen(menu, roster, random.Next,
+                    setup => Battle(fonts, shopFonts, cfg, options, sound, random, setup, menu, saving), teams),
+                MenuChoice.LoadGame => new LoadDialog(menu, saving,
+                    name => Load(fonts, shopFonts, cfg, random, name, menu, saving)),
+                _ => new PlaceholderScreen(),
+            };
+        }, rotation);
+    }
+
+    /// <summary>What the rounds of a battle take from the options: the menu for a new battle, the file for a loaded one.</summary>
+    private sealed record BattleOptions(int Walls, int Background, int BackgroundMask, int Wind, bool InvisibleShot,
+        bool TeamPlay, int CrumblePercent, bool TanksFall, bool SoundEffects, bool ShotTrail, bool ComputersBuy, int Games,
+        bool FlySound = false)
+    {
+        public static BattleOptions From(OptionsSettings options, SoundOptionsSettings sound, GameConfig cfg) =>
+            new((int)options.Walls, options.Background, cfg.UserBackgroundMask, (int)options.Wind, options.InvisibleShot,
+                options.TeamPlay, options.CrumblePercent, options.TanksFall, sound.Effect, options.TrailVisible,
+                options.ComputersBuy, Math.Max(1, cfg.GamesToPlay), sound.Flying);
+
+        public SaveGlobals Globals(bool allComputers) => new()
+        {
+            Wall = Walls, Background = Background, BackgroundMask = BackgroundMask, Wind = Wind,
+            InvisibleShot = InvisibleShot, TeamPlay = TeamPlay, CrumblePercent = CrumblePercent, TanksFall = TanksFall,
+            SoundEffects = SoundEffects, ShotTrail = ShotTrail, ComputersBuy = ComputersBuy, GamesToPlay = Games,
+            AllComputers = allComputers, FlySound = FlySound,
+        };
+
+        public static BattleOptions From(SaveGlobals g) => new(g.Wall, g.Background, g.BackgroundMask, g.Wind,
+            g.InvisibleShot, g.TeamPlay, g.CrumblePercent, g.TanksFall, g.SoundEffects, g.ShotTrail, g.ComputersBuy,
+            Math.Max(1, g.GamesToPlay), g.FlySound);
+    }
+
+    /// <summary>
+    /// A battle after the player selection (O3[0], spur spielfolge and runde): new records (O2:0216 stocks), per game the
+    /// shuffle, the round (<see cref="PlayfieldRoundScreen"/> on <see cref="RoundGame"/>), the status screens and the shop
+    /// (<see cref="ScoreBattleFlow"/>); after the last game the end result and back to <paramref name="menu"/>.
+    /// </summary>
+    private IScreen? Battle(MenuFonts fonts, ShopFonts shopFonts, GameConfig cfg, OptionsSettings options,
+        SoundOptionsSettings sound, TurboPascalRandom random, GameSetup setup, MenuScreen menu, SaveSession saving)
+    {
+        var records = BattleRecords.FromSetup(setup);
+        RoundGame.InitializeRecords(records);
+        var battleOptions = BattleOptions.From(options, sound, cfg);
+        var image = SaveImage.ForBattle(records, battleOptions.Globals(setup.AllComputers), SaveImage.TeamTableFor(setup));
+        var battle = new BattleSequence(records, battleOptions.Games, options.TeamPlay, random, null, ItemCatalog.Original,
+            options.ComputersBuy) { Saving = saving, Image = image };
+        _bossTarget = new BossTarget(saving, image, battle);
+        return Flow(fonts, shopFonts, cfg, battleOptions, random, battle, image, setup.AllComputers, menu).Start();
+    }
+
+    /// <summary>
+    /// "Load Game": the chosen file becomes the battle (<see cref="BattleSequence.FromSave"/>, docs/analyse/speichern.md
+    /// SP2–SP4, SP9), which starts with the status screen of the saved game. [APPROX] A file with a wrong header ends the
+    /// program like the original (T3d), the message "Save File is not valid!" goes to the console instead of the screen.
+    /// [APPROX] A file that cannot be read any more (gone or locked, SP15) shows the same message the same way and returns
+    /// to the main menu (decision R4-B4); the original reports nothing and plays on with the old memory contents.
+    /// </summary>
+    private IScreen? Load(MenuFonts fonts, ShopFonts shopFonts, GameConfig cfg, TurboPascalRandom random,
+        string name, MenuScreen menu, SaveSession saving)
+    {
+        SaveImage image;
+        try
+        {
+            image = saving.Load(name, random);
+        }
+        catch (SavedGameException e)
+        {
+            _errors.WriteLine("Save File is not valid! " + e.Message);
+            return null;
+        }
+        catch (SaveReadException e)
+        {
+            _errors.WriteLine("Save File is not valid! " + e.Message);
+            return menu;
+        }
+
+        var battleOptions = BattleOptions.From(image.Globals);
+        var battle = BattleSequence.FromSave(image, saving, random, null, ItemCatalog.Original);
+        _bossTarget = new BossTarget(saving, image, battle);
+        return Flow(fonts, shopFonts, cfg, battleOptions, random, battle, image, image.Globals.AllComputers, menu).Resume();
+    }
+
+    /// <summary>The screens of a battle: rounds, status screens, dialog "SAVE GAME", shop, end result.</summary>
+    /// <remarks>
+    /// The remains of a round (tank, barrel, energy, +5Eh, wind and wall: <see cref="SaveImage.TakeRound"/>) go into the save
+    /// image at the end of each round, before the autosave, and when the boss key saves within a round; loading never uses
+    /// them, the round is played anew (SP4).
+    /// </remarks>
+    private ScoreBattleFlow Flow(MenuFonts fonts, ShopFonts shopFonts, GameConfig cfg, BattleOptions options,
+        TurboPascalRandom random, BattleSequence battle, SaveImage image, bool allComputers, MenuScreen menu)
+    {
+        var records = battle.Records;
+
+        IScreen? PlayRound(Func<int, IScreen?> complete)
+        {
+            var playfieldOptions = new PlayfieldOptions(records.Count, options.Walls, options.Background,
+                options.BackgroundMask, options.Wind, options.InvisibleShot);
+            var game = RoundGame.Prepare(records, playfieldOptions, random, _lastField);
+            _lastField = game.Field;
+            if (_bossTarget is not null)
+                _bossTarget.Round = game;
+            if (options.TeamPlay)
+            {
+                for (var i = 0; i < records.Count; i++)
+                    game.Players[i].TeamName = TeamName(image, records.InOrder[i].Team);
+            }
+
+            var screen = new PlayfieldScreen(fonts, game.Field, game.Wind, game.Players.Select(p => p.Name).ToArray(),
+                rotation: menu.Rotation, paletteSpeed: menu.PaletteSpeed);
+            var view = new PlayfieldTurnView(screen, fonts, game.Wind, teamPlay: options.TeamPlay);
+            // The tones and the Random numbers of the pictures follow Effect (DS:E8B3) and Flying (DS:E8B2) as in the original
+            // (docs/analyse/ton.md); the delays are TS, FS, ES, LS of BOMB.CFG.
+            var roundSettings = new RoundSettings(cfg.ShotSpeed, game.Wind.Value, options.CrumblePercent, options.TanksFall,
+                options.SoundEffects, options.ShotTrail, Output: _speaker, FlySound: options.FlySound,
+                Speeds: new SpeedOptions(cfg.TurretSpeed, cfg.FallSpeed, cfg.ExplosionSpeed, cfg.LaserSpeed));
+            var turn = new TurnSettings(Sound: options.SoundEffects, Delay: cfg.TurretSpeed, TeamPlay: options.TeamPlay);
+            return new PlayfieldRoundScreen(screen, view, game.Players, [.. records.InOrder.Select(r => r.Control)],
+                game.Start, _heldScancodes, roundSettings, random, ShotTiming.FromOptions(cfg.ExplosionSpeed, cfg.FallSpeed),
+                turn, winner =>
+                {
+                    game.Finish();
+                    image.TakeRound(game);
+                    if (_bossTarget is not null)
+                        _bossTarget.Round = null;
+                    // [ORIGINAL] O3:787B: after the round UC79:003D(DS:3706) turns the rotation off.
+                    menu.Rotation.Set(RotationSetting.Off);
+                    return complete(winner);
+                });
+        }
+
+        return new ScoreBattleFlow(shopFonts, battle, ItemCatalog.Original, allComputers, RecordColor,
+            t => TeamName(image, t), () =>
+            {
+                Results = ScoreResults.Build(records.InOrder.Select(r => r.Account), battle.Game);
+                menu.ResumeRotation();
+                return menu;
+            }, PlayRound, () => _lastField?.Palette);
+    }
+
+    /// <summary>
+    /// Esc on the boss screen: saves as BOSS and ends the program (docs/analyse/speichern.md SP13, Halt(0)). Within a round
+    /// the round is finished first, so the records hold what the tanks hold, as in the original where record and tank are
+    /// one; the game number is the current one (DS:47E2).
+    /// </summary>
+    /// <remarks>
+    /// [APPROX] Before the first battle of the program run there is no save image: the original then saves its variables as
+    /// they are after the program start; the remake ends without a file. After a battle the image of the last battle stays,
+    /// like the variables of the original.
+    /// </remarks>
+    private IScreen? SaveBoss()
+    {
+        if (_bossTarget is not { } target)
+        {
+            _errors.WriteLine("Boss key: no battle has been played yet, nothing saved.");
+            return null;
+        }
+
+        if (target.Round is { } round)
+        {
+            round.Finish();
+            target.Image.TakeRound(round);
+        }
+
+        target.Image.Globals = target.Image.Globals with { Game = target.Battle.Game };
+        target.Saving.SaveBoss(target.Image);
+        return null;
+    }
+
+    /// <summary>
+    /// Drive letter of the prompt. [APPROX] The original shows the drive of its current directory (GetDir(0)); the remake
+    /// takes the drive of the current directory of the process, "C" on systems without drive letters.
+    /// </summary>
+    internal static char CurrentDrive()
+    {
+        var root = Path.GetPathRoot(Directory.GetCurrentDirectory());
+        return root is { Length: >= 2 } && root[1] == ':' && char.IsAsciiLetter(root[0]) ? char.ToUpperInvariant(root[0]) : 'C';
+    }
+
+    private static string TeamName(SaveImage image, int team) =>
+        team is >= 0 and < SavedGameTeamTable.Count ? image.TeamName(team) : "";
+
+    /// <summary>6-bit colour of a record at full energy (O10:01AC with the divisors of its player, #153).</summary>
+    private static (int Red, int Green, int Blue) RecordColor(BattlePlayer record)
+    {
+        var (r, g, b) = Playfield.ColorDivisors[record.Account.Number - 1];
+        return (63 / r, 63 / g, 63 / b);
+    }
+}
