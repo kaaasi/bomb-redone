@@ -73,10 +73,21 @@ Feld 1, 3, 2, 4, Wind 20 ←.
 `Random`); `53F1D9E8`, Feld 4, 6, 5, 7, 1, 2, 3, 8, Wind 17 ←, Satz 3 (Player 5) beginnt.
 
 - `s7_112` (erster Menschenzug nach zwei Computerschüssen) ist **pixelgleich**: Die Computer zielen mit `Random` wie im Original.
-- `s7_113` passt ab der Runde (Bild 365) bis Bild 1001 (Flug des Incinerators von Player 1, 90°, 200 laut Kopfzeile).
-  **Ab Bild 1020 weicht das Feld nach dem Einschlag nahe Player 1 ab** (Krater/Erde um x 113–117 und 162, y 80–100). Ursache
-  offen, kein Befund belegt (#318). Deshalb sind `s7_114`–`s7_116`, die Wertung `s7_117`/`s7_118` und der Blitz in `s7_119`
-  (ZMBV-Bilder 965–975) nicht nachgestellt.
+- **Waffe der Menschen (#318, 13.12.2026):** Beide Menschen schießen den **Lead Ball** (Waffe 0), nicht den Incinerator aus
+  `s7_112`. Die Waffenleiste zeigt die gewählte Waffe rot (`WeaponBar`, O4:0000: DAC 100 + w rot, sonst weiß mit Bestand):
+  In `s7_112` ist DAC 101 (Incinerator) rot; in `s7_113` wechselt Player 1 im Zug (DAC 101 weiß ab Bild 834, DAC 100 rot ab
+  Bild 883, Überblendung von O4:0000), Player 2 ebenso (Bilder 1142 und 1195). Die Kopfzeile bleibt 90°, 200. Die frühere
+  Annahme „Incinerator 90°/200“ war falsch; die Abweichung ab Bild 1019 (Krater um (162, 82) statt eines Pixels, stehender
+  Überhang) kam nur daher. **Kein Befund gegen Core.**
+- Mit dem Lead Ball 90°/200 in jedem Menschenzug passt die **ganze Runde**: `s7_113` (ab Bild 365 bis zum letzten Bild 1341),
+  `s7_114` (bis 1121), `s7_115` (bis 1105), `s7_116` (bis 2000) und `s7_119` (bis Bild 1581, danach die Wertung) enden je auf
+  einem Remake-Bildschirm, in Reihenfolge. Bilder ohne Partner liegen zwischen zwei Bildschirmen: Flüge (höchstens 439 Pixel),
+  Todesexplosionen (bis 4587 Pixel in `s7_116` Bild 940, zwischen zwei Bildschirmen derselben Explosion), der Einschlag nach dem
+  Blitz (bis 530 Pixel) und der **Blitz** selbst (ZMBV-Bilder 965–975 von `s7_119`, bis 317 Pixel, zwischen den Bildschirmen
+  davor und danach). Danach stimmt das Feld wieder überein; Blitz und Zufall laufen also wie im Original. Zwei Blitze, Mr. Stupid
+  Player 3 gewinnt.
+- Die Wertung 2 of 20 ist **pixelgleich**: `s7_117`, `s7_118` (Zeiger bei (160, 100)) und das letzte Bild von `s7_119`.
+- Gegenprobe: mit dem Incinerator statt des Lead Balls oder mit `Lightning` x₀ = `Random(300) + 11` wird der Rundentest rot.
 
 ## 6. Übersicht und Restlücken
 
@@ -85,10 +96,11 @@ Feld 1, 3, 2, 4, Wind 20 ←.
 | B | 17 von 22 | 10 von 10 | `s7_16` (Game Options), `s7_17`–`s7_20` (Vorlauf) |
 | C | 16 von 21 | 12 von 12 | `s7_48` (Game Options), `s7_49`–`s7_52` (Vorlauf-Einkäufe) |
 | D | 19 von 22 | 4 von 4 | `s7_81` (Game Options), `s7_82`, `s7_83` (Vorlauf-Einkauf) |
-| E | 3 von 8 | 1 von 5 (bis Bild 1001) | `s7_107`–`s7_109`, `s7_117`, `s7_118`; Videos `s7_114`–`s7_116`, `s7_119` (#318) |
+| E | 5 von 8 | 5 von 5 | `s7_107` (Game Options), `s7_108` (Spielerauswahl), `s7_109` (Vorlauf) |
 
 Vorlaufbilder vor dem Speichern zeigen einen Stand, den der Spielstand nicht enthält (ein Spiel früher); für Game Options und
-Spielerauswahl gibt es noch keinen Bildtest mit Originalbildern. Alles in #318.
+Spielerauswahl gibt es noch keinen Bildtest mit Originalbildern. Alles in #318 (Nr. 2); Block E ist seit 13.12.2026 vollständig
+verglichen (#318 Nr. 1).
 
 ## 7. Tests
 
