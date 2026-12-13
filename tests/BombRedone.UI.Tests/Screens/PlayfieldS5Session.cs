@@ -77,6 +77,7 @@ internal sealed class S5Session
     private readonly RoundPlay _play;
     private readonly IEnumerator<RoundPoint> _steps;
     private IEnumerator<TurnWait>? _turn;
+    private int _waits;
     private Action<ShotFrame>? _frame;
 
     public S5Session(S5Round round)
@@ -262,8 +263,10 @@ internal sealed class S5Session
         void ToPoll()
         {
             Assert.True(dialog.MoveNext());
-            while (!(dialog.Current.Kind == TurnWaitKind.Poll && dialog.Current.Site == site))
+            for (var waits = 0; !(dialog.Current.Kind == TurnWaitKind.Poll && dialog.Current.Site == site); waits++)
             {
+                if (waits >= MaxTurnWaits)
+                    Assert.Fail($"The MIRV dialog does not reach {site} after {MaxTurnWaits} waits.");
                 _input.ReleaseAll();
                 Assert.True(dialog.MoveNext());
             }
@@ -492,14 +495,9 @@ internal sealed class S5Session
     {
         Assert.Equal(PlayerControl.Computer, _round.Loaded?.InOrder[_play.ToMove - 1].Control);
         Start();
-        var waits = 0;
         while (NextWait())
-        {
             _input.ReleaseAll();
-            if (++waits > 200_000)
-                throw new InvalidOperationException($"computer turn does not end: {_turn.Current.Kind} {_turn.Current.Site} {_session.Commands.Count} " +
-                    string.Join(",", _session.Commands.TakeLast(20)) + $" angle {Players[_play.ToMove - 1].Tank.Angle} power {Players[_play.ToMove - 1].Tank.Power}");
-        }
+
         _turn.Dispose();
         _turn = null;
         _play.NextTurn = new TurnOutcome();
@@ -512,6 +510,7 @@ internal sealed class S5Session
         var control = _round.Loaded?.InOrder[_play.ToMove - 1].Control ?? PlayerControl.Keyboard;
         _input.MousePresent = control == PlayerControl.Mouse;
         _turn = _session.Play(_play.ToMove, control).GetEnumerator();
+        _waits = 0;
         Assert.True(NextWait());
         ToInputPoll();
     }
@@ -534,12 +533,23 @@ internal sealed class S5Session
         _input.ReleaseAll();
     }
 
-    /// <summary>The next wait of the turn; its Sound / NoSound / Delay go to <see cref="S5Round.Sound"/> (session 7).</summary>
+    /// <summary>
+    /// The next wait of the turn; its Sound / NoSound / Delay go to <see cref="S5Round.Sound"/> (session 7). A turn with more
+    /// than <see cref="MaxTurnWaits"/> waits fails instead of hanging every loop over it (issue #320).
+    /// </summary>
     [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_turn))]
     private bool NextWait()
     {
         if (_turn is null)
             throw new InvalidOperationException("No turn started.");
+        if (++_waits > MaxTurnWaits)
+        {
+            var tank = Players[_play.ToMove - 1].Tank;
+            Assert.Fail($"The turn does not end after {MaxTurnWaits} waits: {_turn.Current.Kind} {_turn.Current.Site}, " +
+                $"{_session.Commands.Count} commands, last {string.Join(",", _session.Commands.TakeLast(20))}, " +
+                $"angle {tank.Angle} power {tank.Power}");
+        }
+
         if (!_turn.MoveNext())
             return false;
         var w = _turn.Current;
@@ -558,6 +568,9 @@ internal sealed class S5Session
 
         return true;
     }
+
+    /// <summary>Upper bound of the waits of one turn (a computer turn of session 7 needs far fewer).</summary>
+    private const int MaxTurnWaits = 200_000;
 
     private bool IsInputPoll() => _turn!.Current.Kind == TurnWaitKind.Poll && _turn.Current.Site == TurnPollSite.Input;
 

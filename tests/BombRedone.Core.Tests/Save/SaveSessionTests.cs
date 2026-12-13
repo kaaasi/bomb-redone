@@ -159,6 +159,7 @@ public sealed class SaveSessionTests
         Assert.Equal(3, resumed.Games);
         Assert.Throws<InvalidOperationException>(() => resumed.Resume());
     }
+
     public static TheoryData<string> ReadFailures => ["missing", "locked", "denied"];
 
     [Theory]

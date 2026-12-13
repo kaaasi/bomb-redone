@@ -75,8 +75,10 @@ Feld 1, 3, 2, 4, Wind 20 ←.
 - `s7_112` (erster Menschenzug nach zwei Computerschüssen) ist **pixelgleich**: Die Computer zielen mit `Random` wie im Original.
 - **Waffe der Menschen (#318, 13.12.2026):** Beide Menschen schießen den **Lead Ball** (Waffe 0), nicht den Incinerator aus
   `s7_112`. Die Waffenleiste zeigt die gewählte Waffe rot (`WeaponBar`, O4:0000: DAC 100 + w rot, sonst weiß mit Bestand):
-  In `s7_112` ist DAC 101 (Incinerator) rot; in `s7_113` wechselt Player 1 im Zug (DAC 101 weiß ab Bild 834, DAC 100 rot ab
-  Bild 883, Überblendung von O4:0000), Player 2 ebenso (Bilder 1142 und 1195). Die Kopfzeile bleibt 90°, 200. Die frühere
+  In `s7_112` ist DAC 101 (Incinerator) rot; in `s7_113` wechselt Player 1 im Zug über die **Hand Grenade** zum Lead Ball:
+  in den Bildern 834–882 ist DAC 101 weiß und DAC 111 (Hand Grenade, Waffe 11) rot, ab Bild 883 DAC 100 rot und DAC 111 wieder
+  weiß (Überblendung von O4:0000; DAC 102–110 bleiben schwarz). Player 2 ebenso: Bilder 1142–1194 DAC 111 rot,
+  ab 1195 DAC 100 rot (#325). Beim Abschuss (Flug ab Bild 955 bzw. 1261) ist DAC 100 rot. Die Kopfzeile bleibt 90°, 200. Die frühere
   Annahme „Incinerator 90°/200“ war falsch; die Abweichung ab Bild 1019 (Krater um (162, 82) statt eines Pixels, stehender
   Überhang) kam nur daher. **Kein Befund gegen Core.**
 - Mit dem Lead Ball 90°/200 in jedem Menschenzug passt die **ganze Runde**: `s7_113` (ab Bild 365 bis zum letzten Bild 1341),
@@ -84,10 +86,14 @@ Feld 1, 3, 2, 4, Wind 20 ←.
   einem Remake-Bildschirm, in Reihenfolge. Bilder ohne Partner liegen zwischen zwei Bildschirmen: Flüge (höchstens 439 Pixel),
   Todesexplosionen (bis 4587 Pixel in `s7_116` Bild 940, zwischen zwei Bildschirmen derselben Explosion), der Einschlag nach dem
   Blitz (bis 530 Pixel) und der **Blitz** selbst (ZMBV-Bilder 965–975 von `s7_119`, bis 317 Pixel, zwischen den Bildschirmen
-  davor und danach). Danach stimmt das Feld wieder überein; Blitz und Zufall laufen also wie im Original. Zwei Blitze, Mr. Stupid
+  davor und danach). Die Bolzen beider Blitze (#325): der erste hat im Remake 3 Bolzen, der zweite 1 (je ein Bildschirm mit
+  DAC 200/201); im Video bauen die Bilder 965–967, 969–972 und 973–976 die drei Bolzen des ersten auf, 1566–1569 den des
+  zweiten, kein anderes Bild von `s7_119` hat ein Pixel in DAC 200/201. Jedes Bolzenpixel dieser Bilder liegt in derselben
+  Farbe auf dem Pfad des zugehörigen Remake-Bolzens (`Bolts_of_both_lightnings_lie_on_the_remake_paths_in_s7_119`). Danach stimmt das Feld wieder überein; Blitz und Zufall laufen also wie im Original. Zwei Blitze, Mr. Stupid
   Player 3 gewinnt.
 - Die Wertung 2 of 20 ist **pixelgleich**: `s7_117`, `s7_118` (Zeiger bei (160, 100)) und das letzte Bild von `s7_119`.
 - Gegenprobe: mit dem Incinerator statt des Lead Balls oder mit `Lightning` x₀ = `Random(300) + 11` wird der Rundentest rot.
+  Der Bolzentest wird rot mit x₀ = `Random(300) + 11`, mit `Random(8) + 2` Bolzen und mit Randfarbe 200 statt 201 rechts.
 
 ## 6. Übersicht und Restlücken
 
