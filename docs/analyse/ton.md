@@ -176,6 +176,25 @@ Auswertung in C# nach dem Verfahren von `ton_wav.py` (§8): `SoundS7Recording.cs
 - **Ohne bekannten `RandSeed`** (Spiel 2, frühere Schüsse nicht aufgenommen): verglichen wird der Teil, der für 40 Werte von
   `RandSeed` vor dem Schuss gleich ist (Abschuss, Flugton, Laserladung), bis zu seinem Ende; jeder gefundene Ton danach muss im
   Frequenzbereich liegen, den Core für diese 40 Werte dort spielt (±3 %).
+- **Herleitung der Toleranz** (#320; Plan: „aus PIT-Teiler `1234DDh / Hz` und Abtastrate“):
+  - *PIT-Teiler:* erwartet wird die Frequenz, die der Lautsprecher wirklich spielt, `1193181 / (1234DDh div Hz)`. Die Rundung
+    des Teilers (höchstens `Hz / 1193181`, beim höchsten Ton der Aufnahmen, 9,8 kHz, 0,8 %) steckt damit schon im Sollwert und braucht keine Toleranz.
+  - *Abtastrate:* die Frequenz eines gefundenen Tons ist Periodenzahl `N` durch die Zeit von der ersten bis zur letzten
+    steigenden Flanke. Bei einer harten Rechteckwelle liegt jede Flanke nur auf einen Abtastwert genau (die Interpolation
+    hilft wenig), die Zeit also auf ±1 Abtastwert: relativer Fehler höchstens `f / (44100 · N)`. Über alle gefundenen Töne der
+    Aufnahmen `s7_01`–`s7_10` (`ton_wav.py analyse`) mit `N ≥ 6` (Töne, die gefunden werden müssen) ist das höchstens 2,5 % (Laserladung in `s7_03`,
+    8,9 kHz über 8 Perioden), in den übrigen Aufnahmen höchstens 0,44 %. Kürzere Stücke dürfen ohne Partner bleiben
+    (Übergang); bis 5,6 % (9,8 kHz über 4 Perioden, `s7_03`). 3 % liegt damit über dem Fehler jedes Tons, der gefunden werden
+    muss, und lässt Spielraum für das Nachbilden des Lautsprechers durch DOSBox.
+    Gemessen ist die Grenze wirksam: 1 % macht 5 von 11 Tontests rot, ein um 2,9 % verstimmter Ton (1750 → 1800 Hz) ist
+    rot (Review `docs/reviews/2026-12-12-abgleich-s7.md`, M3, M6).
+  - *6 % für mit abgedeckte Abschnitte:* die Analyse hängt Perioden an einen Ton, solange ihr Mittel innerhalb 3 % (plus
+    Quantisierung) vom bisherigen Mittel bleibt; ein gefundener Ton ist daher das Mittel mehrerer Abschnitte, die je bis zu
+    3 % von ihm abweichen. Dazu kommt die Messgenauigkeit des Vergleichs selbst (3 %): zusammen 6 %, also die doppelte
+    Toleranz (`SoundS7Recording.Compare`, `2 * tolerance`).
+- **Abweichung vom Plan:** der Plan der Spur `abgleich-s7` (a) verlangt „Dauern nur grob“; umgesetzt ist „Dauern **nicht**
+  verglichen“ (`[APPROX]`, §9): `Delay` hängt an `DelayCnt` (sättigt, `re-grundlagen.md` §5) und die Rechenzeit zwischen
+  zwei `Sound` ist im Remake nicht belegt, ein grober Vergleich hätte keine belegte Grenze.
 
 ### 10.2 Runden nachgestellt
 
