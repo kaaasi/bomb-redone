@@ -65,7 +65,7 @@ Originalmaterial (auch Tonaufnahmen) nur in Schutzordnern bzw. im Referenz-Repo 
 | Sitzung 7 | DOSBox-Aufnahme `runde-1`, Sitzung 7, automatisch (lokale Sitzung, `docs/vorlagen/dosbox-aufnahme.md`) | Go Nutzer, Start durch den Nutzer |
 | Welle 2 | Spur `abgleich-s7` (Bildvergleich und Gegenprobe Ton) | Merge `ton`, Ablage Sitzung 7 |
 | Nebenspur | `abdeckung` Teile 1–3 (Draft-PR #183 übernehmen, Nutzer 11.12.2026: B) | Go Nutzer (gilt für Teile 1–4) |
-| Rundenende | P3-Lauf `p3-runde-5` (#291, #302, #305, #306, #320) | Welle 2 (inkl. #321), Go Nutzer |
+| Rundenende | P3-Lauf `p3-runde-5` (#291, #302, #305, #306, #320, #325) | Welle 2 (inkl. #321), Go Nutzer |
 | Nebenspur | `abdeckung` Teil 4 (Schlusslauf, einzelner Folgeteil, Branch `paket/abdeckung-schluss`, mit #314) | Merge `p3-runde-5` (beide PRs) |
 | Rundenende | Gesamtabschluss | Merge `abdeckung` Teil 4 |
 
@@ -177,7 +177,8 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
   `docs/analyse/re-grundlagen.md` §5; vorher/nachher alle Zählungen von `bombre.py` vergleichen – nur die `Sound`-Zahl darf sich ändern –
   und `tools/reverse-engineering/ton.py` (Kommentar zu 105) sowie `ton.md` §1 stimmig halten), #320 (Obergrenze mit `Assert.Fail` für
   **alle** `while (NextWait())` ohne Grenze in `PlayfieldS5Session` – auch `Shoot`; in `ton.md` §10.1 die Toleranzen 3 % und 6 % aus
-  PIT-Teiler und Abtastrate herleiten und die Abweichung vom Plan „Dauern nicht verglichen“ nennen).
+  PIT-Teiler und Abtastrate herleiten und die Abweichung vom Plan „Dauern nicht verglichen“ nennen), #325 (Blitz in `PlayfieldLightningS7SessionTests`: Bolzenpixel ⊂ Remake-Pfade und Bolzenzahl je Blitz für beide
+  Blitze festhalten; Waffenwechsel in `bildvergleich-s7.md` §5 vollständig beschreiben).
 - **Inhalt Teil 2 (Branch `paket/p3-runde-5-desktop`, eigener PR):** #302 in zwei Schritten. **A:** `FolderSaveStorage` gegen einen temporären
   Ordner testen (Schreiben, Lesen, Liste, Fehlerfälle wie SP-R3). **B:** Ablauf Speichern, Beenden, Laden, Fortsetzen und F10/Esc aus
   `DesktopGame` in eine Klasse ohne MonoGame-Typen verschieben (Eingabe, Zeit und Ordner von außen) und mit simulierter Eingabe testen;
@@ -188,6 +189,7 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 - **Branch / Base:** beide von `main` nach Merge dieses Plans (#321 ist gemergt); Teil 2 nach Teil 1 oder parallel (keine gemeinsamen Dateien
   außer „Status p3-runde-5“).
 - **Dateien Teil 1:** `tests/BombRedone.Core.Tests/Save/SaveSessionTests.cs`, `tests/BombRedone.UI.Tests/Screens/PlayfieldS5Session.cs`,
+  `tests/BombRedone.UI.Tests/Screens/PlayfieldLightningS7SessionTests.cs`, `docs/analyse/bildvergleich-s7.md`,
   `docs/analyse/ton.md`, `docs/analyse/re-grundlagen.md`, `tools/reverse-engineering/bombre.py`, `tools/reverse-engineering/ton.py` (nur der
   Kommentar). **Dateien Teil 2:** `src/BombRedone.Desktop/*`, neues Testprojekt `tests/BombRedone.Desktop.Tests/` samt Eintrag in
   `BombRedone.slnx` (gemeinsame Datei, Begründung im PR; mindestens ein Test, `AGENTS.md` §5; Verweis Desktop.Tests → Desktop ist erlaubt).
