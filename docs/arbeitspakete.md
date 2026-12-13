@@ -169,12 +169,33 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 - **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen. Läuft parallel zu `ton`; gemeinsam nur
   `docs/analyse/README.md` (s. o.).
 
+### Rundenende: Spur `p3-runde-5` – gesammelte P3 (Plan Leitstelle 13.12.2026)
+
+- **Inhalt:** #291 (Leerzeile in `SaveSessionTests`), #302 (Testlücke Desktop-Ablauf Speichern, Beenden, Laden, Fortsetzen, F10/Esc:
+  Ende-zu-Ende-Test über `DesktopGame` mit simulierter Eingabe und temporärem Spielordner, sonst Test über `UI`/`Core` plus Begründung im
+  PR, warum der Desktop nicht automatisch prüfbar ist), #305 (`docs/analyse/ton.md` §1: Laser-Delays beim Aufladen bleiben ohne Ton),
+  #306 (`docs/analyse/re-grundlagen.md` §5 und `bombre.py`: 108 statt 105 `Sound`-Aufrufe), #320 (Obergrenze für die Testschleifen in
+  `PlayfieldS5Session` mit `Assert.Fail`; Herleitung der Ton-Toleranz in `ton.md` §10.1). Je Befund roter Test bzw. Mutation vor dem Fix
+  (reine Doku: Beleg im PR), `Fixes #<nr>` im PR-Text. Nicht enthalten: #314 (Teil 4 von `abdeckung`), #312 und #318 Nr. 2 (brauchen
+  Aufnahmen; Leitstelle entscheidet am Rundenende).
+- **Teile:** 1. #291, #305, #306, #320; 2. #302.
+- **Branch / Base:** `paket/p3-runde-5` von `main` nach Merge dieses Plans und von `fix/s7-block-e` (#321).
+- **Dateien:** die von den Befunden genannten Dateien samt Tests (`tests/BombRedone.Core.Tests/Save/SaveSessionTests.cs`,
+  `tests/BombRedone.UI.Tests/Screens/PlayfieldS5Session.cs`, `docs/analyse/ton.md`, `docs/analyse/re-grundlagen.md`,
+  `tools/reverse-engineering/bombre.py`); für #302 `src/BombRedone.Desktop/*` (nur zur Testbarkeit, ohne Verhaltensänderung) und ein
+  neues Testprojekt `tests/BombRedone.Desktop.Tests/` samt Eintrag in `BombRedone.slnx` (gemeinsame Datei, Begründung im PR; mindestens ein
+  Test, `AGENTS.md` §5) oder Tests in den vorhandenen Projekten; in `docs/arbeitspakete.md` nur „Status p3-runde-5“.
+- **Abnahme:** jeder Befund belegt (roter Test/Mutation oder Beleg im PR); ein neues Testprojekt läuft in `tools/pruefen.sh` und in der
+  CI (dann alle drei Läufe, Änderung an Testprojekten); sonst `tools/pruefen.sh --schnell` mit Originaldaten; alle Bild-, Video- und
+  Probetests unverändert grün.
+- **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen. Startet nach Go des Nutzers.
+
 ### Zuständigkeit für gemeinsame Dateien (Runde 5)
 
 - `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*` (außer der neuen `abdeckung-grafik.md`, Spur `abdeckung`),
   `docs/entscheidungen.md`, `docs/originaldateien.md`, `tools/pruefen*.sh`, `tools/originalschutz-selbsttest.sh`, `tools/claude/*`,
   `.gitignore`, `.github/*`, `tests/**/Support/`: allein die Leitstelle.
-- Welle 1: Bereiche unter „Dateien“ nur `ton`; Welle 2 nur `abgleich-s7`; Nebenspur nur `abdeckung`.
+- Welle 1: Bereiche unter „Dateien“ nur `ton`; Welle 2 nur `abgleich-s7`; Nebenspur nur `abdeckung`; Rundenende nur `p3-runde-5`.
 - `docs/arbeitspakete.md`: jede Spur nur ihr eigener Statusabschnitt.
 
 ### Übernommenes und Aufräumen
@@ -212,3 +233,7 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 - 11.12.2026: geplant (Übernahme von #183; Nutzer 11.12.2026: B). Go für `ton` und DOSBox-Sitzung 7 am selben Tag (Nutzer).
 - 11.12.2026: begonnen (Claude Code, geplanter Lauf), Branch `paket/abdeckung`, Base `b8628b2`, PR #309; #183 übernommen (Head `aa1341b`).
 - 11.12.2026: Teile 1–3 fertig (Werkzeuge ohne Originaltexte, Restliste A084–A127, Zuordnung rot/grau im README); Review offen (PR #309). Teil 4 nach Merge `abgleich-s7`.
+
+### Status p3-runde-5
+
+- 13.12.2026: geplant (Leitstelle).
