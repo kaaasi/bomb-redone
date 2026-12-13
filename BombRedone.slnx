@@ -12,5 +12,6 @@
     <Project Path="tests/BombRedone.Core.Tests/BombRedone.Core.Tests.csproj" />
     <Project Path="tests/BombRedone.UI.Tests/BombRedone.UI.Tests.csproj" />
     <Project Path="tests/BombRedone.Audio.Tests/BombRedone.Audio.Tests.csproj" />
+    <Project Path="tests/BombRedone.Desktop.Tests/BombRedone.Desktop.Tests.csproj" />
   </Folder>
 </Solution>
