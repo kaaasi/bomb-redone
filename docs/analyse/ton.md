@@ -10,9 +10,9 @@ Hier stehen nur eigene Beschreibungen mit Dateioffsets; Folgen und Listen der Pr
   aus), `Crt.Delay(ms)` `11F8:029C`. Ein Ton ist kein Paar aus Frequenz und Dauer: er klingt von `Sound` bis zum nächsten `Sound`
   oder `NoSound`; dazwischen liegen `Delay` und die Rechen- und Zeichenzeit (Flugton, Explosionsringe ohne `Delay`).
 - **Zahl der Aufrufe** (`ton.py befunde` T1, T5, eigene Disassembly mit `ndisasm`): **108** `Sound` (O4 57, O5 30, O6 11, O7 10),
-  43 `NoSound` (O4 12, O5 12, O6 6, O7 6, `U431` 5, `UC02` 2), 84 `Delay`. **Korrektur zu `re-grundlagen.md` §5 (H4: 105):** die
-  Bytesuche von `bombre.py` liest das Muster `9A` in `mov ax,029Ah` (666 Hz) vor `O4:0253`, `O4:1B6B` und `O4:38FB` als Fernaufruf
-  und überspringt dabei den echten Aufruf dahinter. Die Probe trifft alle drei Stellen (§4). Außerhalb von O4–O7 gibt es keinen
+  43 `NoSound` (O4 12, O5 12, O6 6, O7 6, `U431` 5, `UC02` 2), 84 `Delay`. **Korrektur zu `re-grundlagen.md` §5 (H4: bis #306 105):**
+  die Bytesuche von `bombre.py` las das Muster `9A` in `mov ax,029Ah` (666 Hz) vor `O4:0253`, `O4:1B6B` und `O4:38FB` als
+  Fernaufruf und übersprang dabei den echten Aufruf dahinter; seit #306 sucht sie mit Überlappung und findet 108 (H4). Die Probe trifft alle drei Stellen (§4). Außerhalb von O4–O7 gibt es keinen
   `Sound` (im Titel O1 kein Ton, wie in Sitzung 1 gehört).
 - **Bedingung** (T2, T3): **jeder** `Sound`-Aufruf liegt hinter `cmp byte [DS:E8B3],0` mit Sprung über den Aufruf („Effect“,
   `RoundSettings.Sound`/`TurnSettings.Sound`). Nur die beiden Flugtöne `O4:0C2F` und `O4:24C5` hängen zusätzlich an

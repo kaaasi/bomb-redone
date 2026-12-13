@@ -181,7 +181,7 @@ def cmd_befunde(p, args):
     blocks = collections.Counter(s["block"] for s in snd)
     checks = [
         ("T1", "108 Aufrufe von Crt.Sound, alle in O4-O7 (O4 57, O5 30, O6 11, O7 10); die Bytesuche von bombre.py H4 "
-               "findet 105, weil sie 'mov ax,029Ah' (666 Hz) vor O4:0253, O4:1B6B, O4:38FB als Fernaufruf liest",
+               "fand bis #306 105, weil sie 'mov ax,029Ah' (666 Hz) vor O4:0253, O4:1B6B, O4:38FB als Fernaufruf las",
          len(snd) == 108 and dict(blocks) == {"O4": 57, "O5": 30, "O6": 11, "O7": 10}),
         ("T2", "jeder Sound-Aufruf liegt hinter einer Prüfung von Effect (DS:E8B3)",
          all("Effect" in s["guard"].split("+") for s in snd)),

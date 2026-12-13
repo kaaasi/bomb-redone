@@ -184,8 +184,12 @@ def pascal_strings(data, minlen=2):
 
 
 def far_calls(data):
-    """Offsets and targets of 'call far seg:ofs' (9A ofs seg)."""
-    for m in re.finditer(rb"\x9a(..)(..)", data, re.S):
+    """Offsets and targets of 'call far seg:ofs' (9A ofs seg).
+
+    Matches may overlap: a 9Ah byte inside an operand (e.g. 'mov ax,029Ah') must not
+    swallow a real call that starts within the next four bytes.
+    """
+    for m in re.finditer(rb"(?=\x9a(..)(..))", data, re.S):
         yield m.start(), struct.unpack("<H", m.group(2))[0], struct.unpack("<H", m.group(1))[0]
 
 
@@ -437,15 +441,15 @@ def cmd_befunde(g, args):
     check("D4", "Hauptprogramm ruft Randomize beim Start", far_call(0x12CE, 0x16FC) in main,
           so(0, main.find(far_call(0x12CE, 0x16FC))))
     rnd = sum(1 for _, d, _, _ in g.code_blocks() for _o, s, o in far_calls(d) if (s, o) == (0x12CE, 0x1675))
-    check("D5", "Random(n) wird im Spielcode vielfach aufgerufen (>100)", rnd > 100, "%d Aufrufe" % rnd)
+    check("D5", "Random(n) hat 141 Aufrufstellen", rnd == 141, "%d Aufrufe" % rnd)
     # E: number type
     fl = sum(1 for _, d, _, _ in g.code_blocks() for _o, s, o in far_calls(d) if (s, o) == (0x12CE, 0x11DC))
     game = [d for n, d, _, _ in g.code_blocks() if not is_borland(n)]
     emu = sum(len(find(d, rb"\xcd[\x34-\x3d]")) for d in game)
     x87 = sum(1 for d in game for _o, s, o in far_calls(d) if (s, o) == (0x12CE, 0x16A8))
-    check("E1", "Real48 per Software: LongInt→Real (System 11DC) vielfach; im Spielcode keine 8087-Emulator-Interrupts "
+    check("E1", "Real48 per Software: LongInt→Real (System 11DC) 248 Aufrufe; im Spielcode keine 8087-Emulator-Interrupts "
           "INT 34h–3Dh und kein Aufruf der 8087-Fassung von Random (System 16A8)",
-          fl > 100 and emu == 0 and x87 == 0, "%d Aufrufe 11DC, %d INT 34h–3Dh, %d Aufrufe 16A8" % (fl, emu, x87))
+          fl == 248 and emu == 0 and x87 == 0, "%d Aufrufe 11DC, %d INT 34h–3Dh, %d Aufrufe 16A8" % (fl, emu, x87))
     check("E2", "Real-Hilfen melden Laufzeitfehler 205/207/200 (CDh/CFh/C8h)",
           region_ok(g, "E2"), so(0x12CE, 0x11F0))
     # F: graphics drivers and fonts
@@ -503,7 +507,7 @@ def cmd_befunde(g, args):
     dl = sum(1 for _, d, _, _ in g.code_blocks() for _o, s, o in far_calls(d) if (s, o) == (0x11F8, 0x029C))
     check("H3", "Crt.Delay wird im Spielcode aufgerufen", dl > 50, "%d Aufrufe" % dl)
     snd = sum(1 for _, d, _, _ in g.code_blocks() for _o, s, o in far_calls(d) if (s, o) == (0x11F8, 0x02C7))
-    check("H4", "Crt.Sound wird im Spielcode aufgerufen", snd > 50, "%d Aufrufe" % snd)
+    check("H4", "Crt.Sound hat 108 Aufrufstellen", snd == 108, "%d Aufrufe" % snd)
 
     hits = 0
     for _n, d, _f, _b in g.code_blocks():
