@@ -19,7 +19,9 @@ Hier stehen nur eigene Beschreibungen mit Dateioffsets; Folgen und Listen der Pr
   `DS:E8B2` („Flying“): Flugton nur bei **beiden** an. Die Annahme der Spurbeschreibung ist damit belegt. Die Probe bestätigt es
   (§4): ohne Effect kein `Sound`, auch nicht bei Flying an.
 - **Ohne Ton** bleiben die `NoSound`-Aufrufe und die `Delay(ES/FS/TS/LS)` der Bilder (ungeprüft durch `DS:E8B3`); die `Delay`
-  **innerhalb** der Tonblöcke (Abschuss, Zug, Laser) entfallen mit dem Ton. Der Zufall ändert sich: viele Frequenzen ziehen
+  **innerhalb** der Tonblöcke (Abschuss, Zug, Laser) entfallen mit dem Ton. Ausnahme Aufladen des Lasers: dort steht
+  `Delay(LS div [DS:4742])` **vor** der Effect-Prüfung (`O4:3789` vor `O4:378E`, ebenso `O4:37F9` vor `O4:37FE`) und bleibt auch
+  ohne Ton (#305). Der Zufall ändert sich: viele Frequenzen ziehen
   `Random` (§3), mit Ton ist `RandSeed` nach Schuss oder Bild ein anderer (`folgen.tsv` 1 und 34: `78E86653` mit, `DD9548FA` ohne
   Ton). Core bildet diese Zufallsaufrufe schon nach (`settings.Sound` in `Core/Shot`, `Core/Round`).
 
