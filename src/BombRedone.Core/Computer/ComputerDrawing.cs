@@ -83,7 +83,8 @@ public sealed class ComputerCanvas
 
     /// <summary>
     /// [ORIGINAL] UCC8:017D (BOMB.EXE 0x0E49D): the midpoint ellipse of UCC8:0351 without the viewport offset and without
-    /// clipping (address x + 320 y in VideoSeg, four points per step, docs/analyse/computer.md section 9.3).
+    /// clipping (address x + 320 y in VideoSeg, four points per step, docs/analyse/computer.md section 9.3); its products
+    /// with ry are UCC8:0025, its four points per step UCC8:02F5 (no check against the viewport).
     /// </summary>
     private static readonly Viewport Unclipped = new(0, 0, IndexBuffer.Width - 1, IndexBuffer.Height - 1, false);
 

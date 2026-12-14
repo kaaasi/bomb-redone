@@ -75,7 +75,10 @@ public sealed class KeyHelpKeyScreen : IScreen
         _queryOpen = queryOpen ?? (() => false);
     }
 
-    /// <summary>DS:4766: the any-time keys are on (the game sets it at the round start and clears it at the round end).</summary>
+    /// <summary>
+    /// DS:4766: the any-time keys are on (the game sets it at the round start and clears it at the round end).
+    /// [ORIGINAL] UC02:044B (start of the unit) sets it to 0, so it starts off.
+    /// </summary>
     public bool Enabled { get; set; }
 
     /// <summary>The key overview while it shows, otherwise null.</summary>
@@ -97,6 +100,8 @@ public sealed class KeyHelpKeyScreen : IScreen
         _ctrlQ = ctrlQ;
 
         // [ORIGINAL] UC02:0349: F10 is tested before DS:4766, also while the overview or the query runs (nested interrupt).
+        // While the boss screen shows, no hook runs: UC02:00BC keeps the hook (UC48:02DD), sets it to nil (UC48:02C9) and
+        // sets it back at the end (UC02:0340), so the boss screen gets the keys alone.
         if (_boss.Boss is not null)
             return BossUpdate(elapsed, input);
         var open = Help is not null || Quit is not null;

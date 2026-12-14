@@ -16,7 +16,8 @@ namespace BombRedone.UI.Screens;
 /// </summary>
 /// <remarks>
 /// Computer players play their turn with their intelligence (<see cref="TurnPlayer.Computer"/>, Core/Computer).
-/// [APPROX] No sound output. The flight has no delay in the original (speed of the machine), here 15 ms per frame
+/// The sound comes from Core through <see cref="RoundSettings.Output"/> (docs/analyse/ton.md).
+/// [APPROX] The flight has no delay in the original (speed of the machine), here 15 ms per frame
 /// (<see cref="ShotTiming"/>).
 /// </remarks>
 public sealed class PlayfieldRoundScreen : IScreen

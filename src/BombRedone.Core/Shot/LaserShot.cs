@@ -61,7 +61,8 @@ public static class LaserShot
         shooter.Stock[Weapon] = unchecked((short)(shooter.Stock[Weapon] - shooter.Power));
         field.UpdateColor(shooter);
 
-        // O4:34E2 (O10:021C): v = 63 · energy div 100 divided by the colour divisors, without the check for energy > 0.
+        // [ORIGINAL] O4:34E2 (O10:021C): v = 63 · energy div 100 divided by the colour divisors, without the check for
+        // energy > 0.
         var v = (short)(63 * shooter.Energy) / 100;
         var (dr, dg, db) = shooter.ColorDivisors;
         int red = v / dr, green = v / dg, blue = v / db;

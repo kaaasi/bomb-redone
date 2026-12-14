@@ -114,8 +114,9 @@ public sealed class Playfield
     /// </summary>
     /// <param name="divisors">
     /// Colour divisors (+60h, +62h, +64h) of the records 1..N; without them those of players 1..N
-    /// (<see cref="ColorDivisors"/>). The shuffle O3:0000 swaps whole records and only sets +00h to the new position
-    /// (O10:0161), so the colour index follows the position and its RGB the player (#153).
+    /// (<see cref="ColorDivisors"/>). [ORIGINAL] The shuffle O3:0000 swaps whole records and only sets +00h to the new
+    /// position (O10:0161: record byte 0 := the number), so the colour index follows the position and its RGB the player
+    /// (#153).
     /// </param>
     public static Playfield Build(PlayfieldOptions options, TurboPascalRandom random,
         IReadOnlyList<(int R, int G, int B)>? divisors = null)
