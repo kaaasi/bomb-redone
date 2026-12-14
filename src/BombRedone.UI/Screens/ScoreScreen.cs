@@ -13,10 +13,13 @@ public enum ScoreChoice
     /// <summary>"Save" or S: continue and open the save menu (DS:4816 := 1).</summary>
     Save,
 
-    /// <summary>"Add" or A: the dialog "# TO ADD:" (O3:5717); the status screen stays.</summary>
+    /// <summary>"Add" or A: the dialog "# TO ADD:" (O3:5717); afterwards the status screen waits again.</summary>
     Add,
 
-    /// <summary>Click on a player line or digit 1..9, 0 = 10: statistics of that line (O3:2508); the status screen stays.</summary>
+    /// <summary>
+    /// Click on a player line or digit 1..9, 0 = 10: statistics of that line (O3:2508); afterwards the status screen waits
+    /// again.
+    /// </summary>
     Statistics,
 }
 
@@ -39,7 +42,8 @@ public sealed class ScoreScreen : IScreen
 
     private readonly ShopFonts _fonts;
     private readonly IReadOnlyList<Standing> _standings;
-    private readonly int _gamesPlayed, _gamesTotal;
+    private readonly int _gamesPlayed;
+    private int _gamesTotal;
     private readonly bool _buttons;
     private readonly Func<ScoreChoice, int, ScoreScreen, IScreen?> _choose;
     private readonly byte[] _dac = new byte[768];
@@ -97,6 +101,25 @@ public sealed class ScoreScreen : IScreen
         Screen.Pixels.CopyTo(Background.Pixels, 0);
         DrawTable();
     }
+
+    /// <summary>
+    /// After "Add": the title with the new number of games. [ORIGINAL] O3:6273–6344 (statistik.md ST10): SmallFont 1,
+    /// colour 6, centred; the area (76, top − 17)–(244, top − 5) in colour 18 (UCC8:0088), then the title at
+    /// (160, top − 13). The buttons keep their labels ("Exit" stays after the last game).
+    /// </summary>
+    public void ShowGames(int gamesTotal)
+    {
+        _gamesTotal = gamesTotal;
+        _text.SetTextStyle(_fonts.Small, TextDirection.Horizontal, 1);
+        _text.SetUserCharSize(1, 1, 1, 1);
+        _text.Color = 6;
+        _text.SetTextJustify(HorizontalJustify.Center, VerticalJustify.Center);
+        MenuGraphics.Bar(Screen, 76, _top - 17, 244, _top - 5, Face);
+        _text.OutTextXY(Screen, 160, _top - 13, Title(_gamesPlayed, _gamesTotal));
+    }
+
+    /// <summary>Games of the battle as the title shows them (DS:E8A6).</summary>
+    public int GamesTotal => _gamesTotal;
 
     /// <summary>Players in screen order with their ranks.</summary>
     public IReadOnlyList<Standing> Standings => _standings;

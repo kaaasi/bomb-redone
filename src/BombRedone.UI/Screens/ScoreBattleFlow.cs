@@ -12,8 +12,8 @@ namespace BombRedone.UI.Screens;
 /// <remarks>
 /// Digits and clicks on a line open the statistics of a player (O3:2508) or of a team (O3:2C8B) over the status screen
 /// (<see cref="StatisticScreen"/>, docs/analyse/statistik.md ST1–ST5); afterwards the status screen waits again.
-/// [APPROX] "Add" (dialog "# TO ADD:" O3:5717) is not part of this package yet: the screen stays. The wipe O3:79B2 is
-/// not animated.
+/// "Add" opens the dialog "# TO ADD:" (O3:5717, <see cref="StatisticAddDialog"/>, ST6–ST10) and raises the games of the
+/// battle. [APPROX] The wipe O3:79B2 is not animated.
 /// "Save" on a status screen opens the dialog "SAVE GAME" after it ([ORIGINAL] O3:624A sets DS:4816, O3:7984/O3:799A,
 /// docs/analyse/speichern.md SP7) when the sequence has <see cref="BattleSequence.Saving"/> and
 /// <see cref="BattleSequence.Image"/>; without them Save continues like Continue.
@@ -30,6 +30,7 @@ public sealed class ScoreBattleFlow
     private readonly Func<Func<int, IScreen?>, IScreen?>? _playRound;
     private readonly Func<VgaPalette?>? _roundPalette;
     private ScoreScreen? _rating;
+    private bool _allComputersFlag;
 
     /// <param name="fonts">Fonts from BOMB.EXE.</param>
     /// <param name="battle">The sequence, not started yet.</param>
@@ -100,6 +101,9 @@ public sealed class ScoreBattleFlow
         switch (step.Kind)
         {
             case BattleStepKind.Rating:
+                // [ORIGINAL] O3:5AF6–5B06: the status screen keeps DS:4812 and clears it after the last game; only "Add"
+                // sets it back (O3:6349, statistik.md ST11), so the team status screen then has its buttons.
+                _allComputersFlag = _allComputers && _battle.Game != _battle.Games;
                 // [ORIGINAL] O3:5AFD: after the last game the status screen always has its buttons.
                 _rating = new ScoreScreen(_fonts, [.. records.InOrder.Select(r => new ScoreLine(r.Account, _color(r)))],
                     _battle.Game, _battle.Games, !_allComputers || _battle.Game == _battle.Games, Choose,
@@ -109,7 +113,7 @@ public sealed class ScoreBattleFlow
                 var teams = records.InOrder.GroupBy(r => r.Team)
                     .Select(g => new Team(g.Key, _teamName(g.Key), [.. g.Select(r => r.Account)]));
                 return new ScoreTeamScreen(_fonts, Rating.Background, Rating.Dac, teams, _battle.Game, _battle.Games,
-                    !_allComputers, ChooseTeam);
+                    !_allComputersFlag, ChooseTeam);
             case BattleStepKind.Shop:
                 var record = records[step.Record];
                 return new ShopScreen(_fonts, Rating.Background, Rating.Dac, new Shop(record.Account, _catalog),
@@ -130,11 +134,39 @@ public sealed class ScoreBattleFlow
 
     private ScoreScreen Rating => _rating ?? throw new InvalidOperationException("No status screen yet.");
 
-    private IScreen? Choose(ScoreChoice choice, int line, ScoreScreen screen) =>
-        choice == ScoreChoice.Statistics
-            ? PlayerStatistic(_fonts, screen, _battle.Records.InOrder, line, _battle.Game,
-                _battle.TeamPlay ? _teamName : null, _color, () => screen)
-            : Choose(choice, (IScreen)screen);
+    private IScreen? Choose(ScoreChoice choice, int line, ScoreScreen screen) => choice switch
+    {
+        ScoreChoice.Statistics => PlayerStatistic(_fonts, screen, _battle.Records.InOrder, line, _battle.Game,
+            _battle.TeamPlay ? _teamName : null, _color, () => screen),
+        ScoreChoice.Add => AddDialog(_fonts, screen, count =>
+        {
+            _battle.AddGames(count);
+            _allComputersFlag = _allComputers;
+            return _battle.Games;
+        }, () => screen),
+        _ => Choose(choice, (IScreen)screen),
+    };
+
+    /// <summary>
+    /// The dialog "# TO ADD:" over a status screen. [ORIGINAL] O3:626A–6355: mouse off, O3:5717 adds the number to
+    /// DS:E8A6, the status screen draws its title with the new total (<see cref="ScoreScreen.ShowGames"/>) and waits again.
+    /// </summary>
+    /// <param name="fonts">Fonts from BOMB.EXE.</param>
+    /// <param name="rating">The status screen; the dialog draws into its video memory.</param>
+    /// <param name="add">Adds the number to the games of the battle and returns the new total.</param>
+    /// <param name="close">Screen after the dialog.</param>
+    public static StatisticAddDialog AddDialog(ShopFonts fonts, ScoreScreen rating, Func<int, int> add,
+        Func<IScreen?> close)
+    {
+        ArgumentNullException.ThrowIfNull(rating);
+        ArgumentNullException.ThrowIfNull(add);
+        ArgumentNullException.ThrowIfNull(close);
+        return new StatisticAddDialog(fonts, rating.Screen, rating.Background, rating.Dac, count =>
+        {
+            rating.ShowGames(add(count));
+            return close();
+        });
+    }
 
     private IScreen? ChooseTeam(ScoreChoice choice, int position, ScoreTeamScreen screen) =>
         choice == ScoreChoice.Statistics

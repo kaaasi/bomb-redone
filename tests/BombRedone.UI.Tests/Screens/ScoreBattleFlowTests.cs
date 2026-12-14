@@ -123,14 +123,50 @@ public sealed class ScoreBattleFlowTests
     }
 
     [Fact]
-    public void Add_keeps_the_status_screen()
+    public void Add_opens_the_dialog_raises_the_games_and_returns_to_the_status_screen()
     {
-        var (flow, battle, _) = Flow(1, teamPlay: false);
+        var (flow, battle, kinds) = Flow(1, teamPlay: false);
 
         var screen = flow.Start();
+        var dialog = Press(screen!, 0x1E61); // 'a'
+        Assert.IsType<StatisticAddDialog>(dialog);
+        Assert.Same(dialog, Press(dialog!, 0x0332)); // '2'
+        Assert.Same(screen, Press(dialog!, BiosKey.Escape)); // Esc takes the number too (statistik.md ST8)
 
-        Assert.Same(screen, Press(screen!, 0x1E61)); // 'a'
+        Assert.Equal(3, battle.Games);
+        Assert.Equal(3, ((ScoreScreen)screen!).GamesTotal);
         Assert.Equal(BattleStepKind.Rating, battle.Current.Kind);
+        // The battle goes on: the shop of the winner and game 2.
+        Assert.NotNull(Press(screen!, BiosKey.Enter));
+        Assert.DoesNotContain("finished", kinds);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void After_the_last_game_with_all_computers_the_team_status_screen_has_buttons_unless_add_was_used(bool add,
+        bool buttons)
+    {
+        var records = new BattleRecords(Enumerable.Range(1, 4).Select(i =>
+            new BattlePlayer(new PlayerAccount(i, PlayerSlot.DefaultName(i)), PlayerControl.Computer, null, 1 + (i % 2))));
+        var battle = new BattleSequence(records, 1, true, new TurboPascalRandom(0x12345678), new DoubleRound(),
+            ItemCatalog.Original);
+        var flow = new ScoreBattleFlow(ShopScreenTests.Fonts, battle, ItemCatalog.Original, true, _ => (63, 0, 0),
+            t => $"Team {t}", () => null);
+
+        var rating = flow.Start()!;
+        if (add)
+        {
+            var dialog = Press(rating, 0x1E61);
+            Assert.Same(rating, Press(Press(dialog!, 0x0231)!, BiosKey.Enter)); // '1', Enter
+        }
+
+        var team = Press(rating, BiosKey.Enter);
+        Assert.IsType<ScoreTeamScreen>(team);
+        // [ORIGINAL] statistik.md ST11 (probe cases 17, 18): with buttons the team status screen waits for a key, without it
+        // continues after 5 s.
+        var after = team!.Update(TimeSpan.FromSeconds(6), ScreenInput.None);
+        Assert.Equal(buttons, ReferenceEquals(after, team));
     }
     private static (ScoreBattleFlow Flow, BattleSequence Battle, MemorySaveStorage Files) SavingFlow(int games)
     {

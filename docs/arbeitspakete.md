@@ -160,7 +160,7 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
 ### Status statistik
 
 - 14.12.2026: geplant.
-- 14.12.2026: Teil 1 begonnen (Claude Code, `paket/statistik`).
+- 14.12.2026: Teile 1–4 fertig (Claude Code, PR #340): Probe und Analyse, Statistik Spieler und Team, Dialog „Add“; Review offen.
 
 ### Status tastenhilfe
 

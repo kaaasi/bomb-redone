@@ -118,10 +118,14 @@ Wertung (`O3:6379–65AD`, Mausposition `UDBD:022A/0256` nach `DS:4746/4748`): Z
 Teamwertung: Zeile 1..n wie in der Wertung, Knöpfe ohne „Add“. Statistik und Dialog: jeder Mausknopf beendet die Statistik (ST5);
 der Dialog liest nur Tasten.
 
-## Folgen für das Remake
+## Umsetzung im Remake
 
-- `ScoreBattleFlow` öffnet Statistik und Dialog über dem Bild der Wertung bzw. Teamwertung und zeichnet beim Schließen wie das
-  Original (ST5, ST7 mit dem Hintergrund `ScoreScreen.Background`); die Wertung zeichnet nach „Add“ den Titel neu (ST10).
-- `BattleSequence.AddGames` bekommt den Wert von ST9; die Teamwertung nach dem letzten Spiel hat Knöpfe, wenn alle Computer sind und
-  kein „Add“ kam (ST11).
-- Zahlen über `Str(Real:w:d)` nach ST12 (ersetzt die Rundungsannahme von A068 in `ScoreTeamScreen`, Datei der Spur nur bei Bedarf).
+- `Core/Battle/StatisticText` (ST12, Prüfsumme über alle 7865 Werte der Probe), `Core/Battle/StatisticValues` (ST3, ST4, Teamsummen
+  wie `O3:6713–6A79`).
+- `UI/Screens/StatisticScreen` (ST2–ST5) und `UI/Screens/StatisticAddDialog` (ST6–ST9) zeichnen in den Bildspeicher der Wertung
+  bzw. Teamwertung und stellen ihn beim Schließen wie das Original wieder her; `ScoreScreen.ShowGames` (ST10);
+  `ScoreBattleFlow` öffnet beides und setzt ST11 um (`BattleSequence.AddGames`).
+- Tests: `StatisticProbeTests` (alle 19 Fälle, 64000 Pixel je Wartung bitgleich), `StatisticS7Tests` (`s7_20` pixelgleich bis auf
+  den Mauszeiger), `StatisticTextProbeTests`, `ScoreBattleFlowTests` (Ablauf, ST11).
+- Offen: Mauswege nur nach der Disassembly (keine Maus in der Probe); `[APPROX]` Zehnerpotenzen über 10^16 in `Str` (nicht nötig
+  für die Werte der Statistik).

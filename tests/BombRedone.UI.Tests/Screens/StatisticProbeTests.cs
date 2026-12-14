@@ -118,13 +118,27 @@ public sealed class StatisticProbeTests(ITestOutputHelper output)
         }
         else
         {
+            // ScoreBattleFlow: DS:4812 is cleared after the last game and set back by "Add" (statistik.md ST11).
+            var allComputers = c.AllComputer && c.Game != c.Games;
+            List<BattlePlayer> sorted = [];
             current = rating = new ScoreScreen(fonts, [.. records.Select(r => new ScoreLine(r.Account, Color(r)))], c.Game,
-                games, !c.AllComputer || c.Game == c.Games, (choice, line, screen) => choice == ScoreChoice.Statistics
-                    ? ScoreBattleFlow.PlayerStatistic(fonts, screen, records, line, c.Game,
-                        teamPlay ? n => TeamName(c, n) : null, Color, () => screen)
-                    : choice == ScoreChoice.Continue || choice == ScoreChoice.Save ? null : screen);
+                games, !c.AllComputer || c.Game == c.Games, (choice, line, screen) => choice switch
+                {
+                    ScoreChoice.Statistics => ScoreBattleFlow.PlayerStatistic(fonts, screen, sorted, line, c.Game,
+                        teamPlay ? n => TeamName(c, n) : null, Color, () => screen),
+                    ScoreChoice.Add => ScoreBattleFlow.AddDialog(fonts, screen, n =>
+                    {
+                        allComputers = c.AllComputer;
+                        return games += n;
+                    }, () => screen),
+                    _ when c.Kind == "rating+team" => team = new ScoreTeamScreen(fonts, screen.Background, screen.Dac,
+                        sorted.GroupBy(r => r.Team).Select(g => new Team(g.Key, TeamName(c, g.Key), [.. g.Select(r => r.Account)])),
+                        c.Game, games, !allComputers, (_, _, _) => null),
+                    _ => null,
+                });
             // The status screen sorts the records (O3:5B61); the statistics take record n = line n.
-            records = [.. rating.Standings.Select(s => records.Single(r => ReferenceEquals(r.Account, s.Player)))];
+            sorted.AddRange(rating.Standings.Select(s => records.Single(r => ReferenceEquals(r.Account, s.Player))));
+            records = sorted;
         }
 
         var waits = c.Waits.Split('|');
@@ -137,7 +151,9 @@ public sealed class StatisticProbeTests(ITestOutputHelper output)
                 break;
             }
 
-            var surface = current is StatisticScreen ? (rating?.Screen ?? team!.Screen) : ScreenOf(current);
+            var surface = current is StatisticScreen or StatisticAddDialog
+                ? (current is StatisticScreen && team is not null && rating is null ? team.Screen : rating?.Screen ?? team!.Screen)
+                : ScreenOf(current);
             var hash = Convert.ToHexString(SHA256.HashData(surface.Pixels)).ToLowerInvariant();
             if (hash != parts[2])
                 differences.Add($"wait {i} ({parts[0]} before {parts[1]}): {hash[..12]} instead of {parts[2][..12]}");
@@ -148,12 +164,32 @@ public sealed class StatisticProbeTests(ITestOutputHelper output)
                 current = current.Update(TimeSpan.FromMilliseconds(15), ScreenInput.None);
         }
 
+        if (current is ScoreTeamScreen auto)
+        {
+            // Without buttons the team status screen continues after 5 s (O3:7469); with buttons it waits.
+            if (auto.Update(TimeSpan.FromSeconds(6), ScreenInput.None) is not null)
+                differences.Add("the team status screen waits for a key");
+        }
+
+        if (games != c.GamesAfter)
+            differences.Add($"games {games} instead of {c.GamesAfter}");
         return differences;
     }
 
     [GameDataTheory]
     [MemberData(nameof(Cases), "rating,stats")]
     public void Player_statistics_match_the_probe(int index)
+    {
+        var c = StatisticProbeData.All.Single(x => x.Index == index);
+        var differences = Run(c);
+        foreach (var d in differences)
+            output.WriteLine(d);
+        Assert.Empty(differences);
+    }
+
+    [GameDataTheory]
+    [MemberData(nameof(Cases), "rating,stats,add,team")]
+    public void Add_dialog_matches_the_probe(int index)
     {
         var c = StatisticProbeData.All.Single(x => x.Index == index);
         var differences = Run(c);
