@@ -205,3 +205,4 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
 ### Status p3-runde-6
 
 - 14.12.2026: geplant (Leitstelle).
+- 14.12.2026: gestartet (Claude Code, geplanter Lauf).
