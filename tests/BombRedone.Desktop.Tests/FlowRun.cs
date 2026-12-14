@@ -23,7 +23,7 @@ internal sealed class FlowRun
     public FlowRun(string folder, bool withData)
     {
         Flow = new GameFlow(withData ? TestGameData.Load : () => throw new DirectoryNotFoundException("No original files."),
-            () => Clock, () => Sound, () => new bool[Scancode.Count], _ => folder, 'C', Errors);
+            () => Clock, () => Sound, () => Held, _ => folder, 'C', Errors);
         Host = new ScreenHost(Flow.BossKey);
     }
 
@@ -32,6 +32,9 @@ internal sealed class FlowRun
     public ScreenHost Host { get; }
 
     public StringWriter Errors { get; } = new();
+
+    /// <summary>The held-key table the game reads (DS:452A); all keys up unless a test holds some.</summary>
+    public bool[] Held { get; } = new bool[Scancode.Count];
 
     public SoundRecorder Sound { get; } = new();
 
