@@ -28,8 +28,9 @@ Spur `abdeckung` (Claude Opus 5.5), Teile 1–3 auf `main` `b8628b2` (11.12.2026
 
 **Schlusslauf (13.12.2026):** Farben, Bytes und Funktionen sind gegenüber `b8628b2` unverändert (jede Funktion behält Farbe und
 Größe). `abgleich-s7` hat keine Marker geändert, `p3-runde-5` Teil 2 (#328) hat A107–A110 von `Desktop/DesktopGame.cs` nach
-`Desktop/GameFlow.cs` verschoben (gleicher Wortlaut, gleiche ID); in `farben.csv` ändern sich daher nur Zeilennummern von
-Fundstellen. **Funktionskarte nach #327:** #327 hat `bombre.far_calls` korrigiert (Treffer dürfen sich überlappen; mehr
+`Desktop/GameFlow.cs` verschoben (gleicher Wortlaut, gleiche ID); in `farben.csv` ändern sich daher nur Fundstellen: Zeilennummern
+und neue Fundstellen aus `abgleich-s7`/#328 (7 Funktionen, u. a. `docs/analyse/bildvergleich-s7.md`, `Desktop/GameFlow.cs`), keine
+Farbänderung. **Funktionskarte nach #327:** #327 hat `bombre.far_calls` korrigiert (Treffer dürfen sich überlappen; mehr
 Aufrufe: `Random(n)` 141 statt 140, `11DC` 248 statt 238, `Sound` 108 statt 105). `funktionskarte.py` nutzt `far_calls` nicht,
 sondern erkennt Fernaufrufe im Listing von `ndisasm` (Befehle `9A`); dort waren die Aufrufe schon vorher vollständig (gezählt
 141 / 248 / 108, 5.365 Fernaufrufe gesamt). Probe: `abdeckung_grafik.py` mit dem `bombre.py` von `01826dc` (vor #327) ergibt
@@ -48,13 +49,15 @@ von O4–O7 und erscheinen deshalb nicht rot.
 
 | Gruppe | Funktionen | Bytes | Zuordnung |
 |---|---|---:|---|
-| Marker veraltet | O3:2508 (Statistik eines Spielers) | 1.923 | im Remake umgesetzt (`ScoreScreen`), rot nur wegen `[APPROX]` A065 (Klasse V, „nicht Teil dieses Pakets“). Marker A065 anpassen (ebenso A059, A063, Teil „kein Ton“ von A122; Spalte Verdacht der Restliste) – war nicht Teil von `p3-runde-5`, weiter offen → **Gesamtabschluss** (Spur, die die Datei ändert). |
-| Offen, nicht geplant | O3:2C8B (Statistik eines Teams) | 2.215 | fehlt im Remake (`ScoreTeamScreen`, „not part of this package“). In Runde 5 nicht geplant → **Entscheidung Nutzer** beim Gesamtabschluss. |
+| Offen, nicht geplant | O3:2508 (Statistik eines Spielers), O3:2C8B (Statistik eines Teams), O3:5443, O3:5587 (Hilfen des Dialogs Add O3:5717) | 4.862 | Lücke **„Statistik Spieler/Team, Dialog Add“**, fehlt im Remake: `ScoreScreen` erkennt nur die Auswahl (`ScoreChoice.Statistics`/`Add`), `ScoreBattleFlow.cs:137` lässt den Bildschirm dann stehen; die Mehrspiel-Logik `BattleSequence.AddGames` (`BattleSequence.cs:148`) hat keinen Aufrufer; `ScoreTeamScreen` ohne Teamstatistik („not part of this package“). Marker A065 (Klasse V) ist **zutreffend**, nicht veraltet. O3:5717 selbst ist nach der Vorlage grün (Status `umgesetzt` über die `[ORIGINAL]`-Fundstelle an `AddGames`, Klasse V färbt nicht) – Grün ist dort nur eine Obergrenze, Farbe bleibt. In Runde 5 nicht geplant → **Entscheidung Nutzer** beim Gesamtabschluss. |
 | Offen, nicht geplant | 0431:1A63 (Tastenübersicht, gerufen vom Jederzeit-Handler 0C02:00BC) | 2.724 | keine Fundstelle im Remake; Bildschirm mit Maus und Palettenrotation. Nicht geplant → **Entscheidung Nutzer**. |
 | Offen, nicht geplant | 0431:0241 (Meldung beim Programmende), 0431:0C38 (Meldung beim Abbruch, gerufen von 0431:0C98) | 198 | ohne Fundstelle; Kandidaten für den Gesamtabschluss (**Entscheidung Nutzer**). |
-| Umgesetzt, Fundstelle fehlt | O3:5443, O3:5587 (Hilfen des Dialogs Add O3:5717), 0C79:0000, 0C79:001E, 0C79:0027, 0C79:0346 (kleine Hilfen der Rotation), 0431:0006, 0129:00B7, 0129:1612, 0CC8:011A, 0CC8:02F5, 0CC8:0CEB, 0CC8:0DCF, 0CC8:0F17, O10:0161, O10:021C | 1.738 | Aufrufer sind umgesetzt bzw. nur in `docs/analyse/` beschrieben; Fundstelle im Quelltext nachtragen; in Runde 5 nicht geschehen (`p3-runde-5` ohne diesen Punkt) → **Gesamtabschluss** bzw. Spur, die die Datei ohnehin ändert. |
+| Umgesetzt, Fundstelle fehlt | 0C79:0000, 0C79:001E, 0C79:0027, 0C79:0346 (kleine Hilfen der Rotation), 0431:0006, 0129:00B7, 0129:1612, 0CC8:011A, 0CC8:02F5, 0CC8:0CEB, 0CC8:0DCF, 0CC8:0F17, O10:0161, O10:021C | 1.014 | Aufrufer sind umgesetzt bzw. nur in `docs/analyse/` beschrieben; Fundstelle im Quelltext nachtragen; in Runde 5 nicht geschehen (`p3-runde-5` ohne diesen Punkt) → **Gesamtabschluss** bzw. Spur, die die Datei ohnehin ändert. |
 | Plattform, Kandidat grau | 0C48 (8 Funktionen, Tastatur-Handler INT 09h), 0C02:0000, 0C02:044B (Einhängen des Handlers), O2:05D8 (Prozessorprüfung), 0129:2F4D, 0129:2FA1 (gerufen vom Hauptprogramm, vermutlich Initialisierung), 0CC8:0000, 0CC8:0025, O2:0000 | 1.279 | ersetzt durch .NET/MonoGame; grau erst mit Beleg in `GREY` (`abdeckung_grafik.py`). Bisher bewusst nicht grau (Tastentabelle im Remake nachgebildet). Im Schlusslauf **nicht** umgefärbt (Wahl ohne Beleg, `AGENTS.md` §2.10) → **Entscheidung Leitstelle/Nutzer beim Gesamtabschluss** (Optionen in der Übergabe von PR #332). |
 | Ohne Aufrufer | 0CC8:0C6E, 0CC8:0CC2, 0CC8:0D32, 0CC8:0D59, 0CC8:0D71, 0CC8:0D98, 0CC8:0DB0 | 237 | kein naher oder ferner Aufruf gefunden; vermutlich ungenutzt (oder über Zeiger gerufen). Nicht geplant. |
+
+Veraltete Marker ohne rote Funktion (A059, A063, Teil „kein Ton“ von A122; Spalte Verdacht der Restliste): Marker anpassen →
+**Gesamtabschluss** (Spur, die die Datei ändert); A065 gehört nicht dazu (s. o.).
 
 Keine rote Funktion gehört zu `ton` oder `abgleich-s7` (beide gemergt). Die offenen Prüflücken von `abgleich-s7` (#312 Gegenprobe
 Ton Spiel 3 und Zufallsteil, #318 Nr. 2 Vorlauf- und Optionsbilder) betreffen Prozeduren, die schon grün oder blau sind (O4–O7, Ton
@@ -97,7 +100,7 @@ Die Karte deckt 84.688 von 106.192 Byte von `BOMB.EXE` und 119.967 von 127.951 B
 
   Erstlauf (11.12.2026): Befund und behoben: `0000:0000` aus einem Kommentar (Nullzeiger, A101) färbte das Hauptprogramm `0000:0000`
   blau; `funktionskarte.py` wertet `0000:0000` nicht mehr als Adresse. Bekannte Unschärfen: `0B25:00BD` ist eine Tabelle, wird
-  aber als Funktion gezählt; O3:2508 ist rot nur wegen des veralteten Markers A065.
+  aber als Funktion gezählt; O3:2508 ist rot, weil die Spielerstatistik fehlt (A065 zutreffend, Review #333 P2-1).
 - Probe auf Originaltexte (`abdeckung_grafik.py <gamedata> --textprobe …`, Ergebnis im PR): 0 Treffer ohne Begründung. Seit dem
   Schlusslauf (#314) trennt `TEXT_SEP` auch an `( ) [ ] { } =`; die so gefundenen Einzelwörter `Interrupt`, `Rotation`,
   `hardware` stehen mit Begründung in `TEXT_OK`, `continue` auch für das Skript der Seite.
