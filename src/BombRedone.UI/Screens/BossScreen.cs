@@ -9,6 +9,10 @@ namespace BombRedone.UI.Screens;
 /// TextColor(7) (0x0D858), GotoXY(1, 2) (0x0D863), Write of the prompt (0x0D868–0x0D8BE), no line feed; then the loop
 /// over the held keys Esc (DS:452B, 0x0D8C3) and space (DS:4563, 0x0D8F1). Picture s5_13 (bilder/runde-1): "C:\&gt;" light
 /// grey (attribute 7) in row 2 from column 1, the cursor after it, black elsewhere.</para>
+/// <para>[ORIGINAL] The string constants of the unit, 0C02:0000–00BB: 0C02:00BC changes to the root directory with the
+/// first one (GetDir before and after, BOMB.EXE 0x0D875–0x0D891), writes that directory and the second one as the prompt,
+/// and saves with the third one appended to the directory of before (SaveSession.BossName); the three lines of SP14
+/// follow.</para>
 /// <para>[ORIGINAL] SP14 (not enough memory for the picture) never occurs in the remake: the picture of the interrupted
 /// screen is always kept, so the space bar always returns.</para>
 /// </remarks>

@@ -14,11 +14,11 @@ namespace BombRedone.UI.Screens;
 /// F2 builds the next round.
 /// </summary>
 /// <remarks>
-/// [APPROX] Until spur runde: no death and no end of the round (a tank with energy 0 counts as out, below two tanks the
-/// next round starts); weapons that Core/Shot cannot fire yet (laser, rollers, sonic, MIRV split, repulser in the field)
-/// skip the shot; the stock goes down by one per shot here (O4:01B7, later in Core/Shot); computer players need their
-/// intelligence on the record (<see cref="TurnPlayer.Computer"/>); stocks start like a new record (no shop yet); no sound
-/// (the host passes <see cref="TurnSettings.Sound"/> false).
+/// [APPROX] A reduced host for tests; the game plays its rounds in <see cref="PlayfieldRoundScreen"/>. Here no death
+/// pictures and no round end of Core (a tank with energy 0 counts as out, below two tanks the next round starts); weapons
+/// that <see cref="BombRedone.Core.Shot.Impact.IsSupported"/> rejects skip the shot; computer players need their
+/// intelligence on the record (<see cref="TurnPlayer.Computer"/>); no sound (the host passes
+/// <see cref="TurnSettings.Sound"/> false).
 /// </remarks>
 public sealed class PlayfieldTurnScreen : IScreen
 {

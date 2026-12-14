@@ -19,7 +19,7 @@ public sealed class PlayerSlot
         _team = number;
     }
 
-    /// <summary>Player number 1..10 (byte 0 of the record, O10:0161).</summary>
+    /// <summary>Player number 1..10 (byte 0 of the record). [ORIGINAL] O10:0161 sets it (O2:0216, O3:0000).</summary>
     public int Number { get; }
 
     /// <summary>Name, at most <see cref="MaxNameLength"/> characters.</summary>

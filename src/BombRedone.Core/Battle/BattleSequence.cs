@@ -268,6 +268,8 @@ public sealed class BattleSequence
     /// [ORIGINAL] O3:79A5: no shop after the last game; O3:0F1C: records after <paramref name="record"/>. A computer shops
     /// here at once without a step of its own (Core/Computer/ComputerShopping; the original draws the shop screen for it
     /// without waiting).
+    /// [APPROX] After the last record O3:23E2–2411 brings the saved screen DS:E5BC back from the edge inwards, frames
+    /// (i, i)–(319 − i, 199 − i) for i = 0..120 with UCC8:011A (four lines copied from the buffer); not animated here.
     /// </summary>
     private BattleStep ShopAfter(int record)
     {

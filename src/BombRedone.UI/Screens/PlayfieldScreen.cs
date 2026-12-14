@@ -47,8 +47,8 @@ public sealed class PlayfieldScreen : IScreen
     /// <param name="wind">Wind of the round (header).</param>
     /// <param name="names">Names of players 1..N.</param>
     /// <param name="next">
-    /// Called on a key press; returns the next screen. [APPROX] Preview only (Desktop): the turns of the round follow
-    /// later (runde.md section 6); without it the screen stays.
+    /// Called on a key press; returns the next screen. For a host that shows the playfield alone; in the game
+    /// <see cref="PlayfieldRoundScreen"/> drives the round (docs/analyse/runde.md section 6). Without it the screen stays.
     /// </param>
     /// <param name="rotation">
     /// Palette rotation of the program run (unit 0C79): the round turns it off, turns its direction when the set-up

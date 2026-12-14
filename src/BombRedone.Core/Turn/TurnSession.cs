@@ -624,6 +624,8 @@ public sealed class TurnSession
     /// </summary>
     private IEnumerable<TurnWait> TankInfo(int n, PlayerControl control)
     {
+        // [ORIGINAL] O9:0047–004F: UC48:02AB returns DS:4730 (1: the keys stay in the BIOS buffer), UC48:0269 empties the
+        // buffer and sets it; at the end, if it was 0 before, UC48:0227 (O9:0895) clears it and empties the buffer.
         var saved = _biosMode;
         _biosMode = true;
         Input.FlushBios();
@@ -676,6 +678,8 @@ public sealed class TurnSession
     /// </summary>
     private IEnumerable<TurnWait> SelectTarget(TurnPlayer shooter, PlayerControl control)
     {
+        // [ORIGINAL] O9:0935–093D: UC48:02AB returns DS:4730 (1: the keys stay in the BIOS buffer), UC48:0269 empties the
+        // buffer and sets it; at the end, if it was 0 before, UC48:0227 (O9:0DD1) clears it and empties the buffer.
         var saved = _biosMode;
         _biosMode = true;
         Input.FlushBios();
