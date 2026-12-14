@@ -165,6 +165,7 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
 ### Status tastenhilfe
 
 - 14.12.2026: geplant.
+- 14.12.2026: Teil 1 (Probe und Analyse, `docs/analyse/tastenhilfe.md`) fertig; Taste F1, nur in der Runde (PR #341).
 
 ### Status abgleich-s8
 
