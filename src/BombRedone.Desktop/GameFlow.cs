@@ -59,7 +59,7 @@ public sealed class GameFlow
         var font = BitmapFontSource.Load().Font;
         BossKey = new BossKeyScreen(new TitleScreen(LoadTitleImages(), CreateMenu), BossFont.Load(font), SaveBoss, drive);
         KeyHelp = new KeyHelpKeyScreen(BossKey, font, heldScancodes, () => _controlOnTurn?.Invoke(),
-            () => _speaker?.Play(SoundCommand.NoSound), Abort);
+            () => _speaker?.Play(SoundCommand.NoSound), Abort, () => _massKillOpen?.Invoke() == true);
     }
 
     /// <summary>Exit code of the program run: 0, or <see cref="KeyHelpQuitScreen.AbortExitCode"/> after Ctrl+Q and Y.</summary>
@@ -87,6 +87,9 @@ public sealed class GameFlow
 
     /// <summary>Control of the player on turn of the round in play for the key overview; null outside rounds.</summary>
     private Func<PlayerControl?>? _controlOnTurn;
+
+    /// <summary>The Mass Kill query of the round in play is open (DS:4766 = 0 meanwhile); null outside rounds.</summary>
+    private Func<bool>? _massKillOpen;
 
     /// <summary>
     /// The end result of the last battle (O3[1], <see cref="ScoreResults"/>), printed when the program ends like the original
@@ -300,6 +303,7 @@ public sealed class GameFlow
                     // [ORIGINAL] O4:4E6B: U431:0000 at the round end, the any-time keys (F1) are off.
                     KeyHelp.Enabled = false;
                     _controlOnTurn = null;
+                    _massKillOpen = null;
                     game.Finish();
                     image.TakeRound(game);
                     if (_bossTarget is not null)
@@ -311,6 +315,7 @@ public sealed class GameFlow
             // [ORIGINAL] O4:44AE: U431:0006 at the round start, the any-time keys (F1) are on; DS:47EE is the shooter while
             // Core's shot or deaths are played back (Core is already at the next turn then).
             KeyHelp.Enabled = true;
+            _massKillOpen = () => view.MassKillOpen;
             _controlOnTurn = () => round.PlayingBack || round.Round.ToMove < 1 ? null : controls[round.Round.ToMove - 1];
             return round;
         }

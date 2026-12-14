@@ -35,6 +35,7 @@ public sealed class KeyHelpKeyScreen : IScreen
     private readonly Func<PlayerControl?> _controlOnTurn;
     private readonly Action? _noSound;
     private readonly Func<IScreen?> _quit;
+    private readonly Func<bool> _queryOpen;
     private readonly Surface _capture = new();
     private PlayerControl _control;
     private bool _ctrlQ, _quitting;
@@ -49,12 +50,17 @@ public sealed class KeyHelpKeyScreen : IScreen
     /// DS:47EE = 0 and DS:E5A6 = 0 after the program start (probe tastenhilfe.py).
     /// </param>
     /// <param name="noSound">Crt.NoSound when the overview or the query opens (null: no sound output).</param>
+    /// <param name="queryOpen">
+    /// True while another query of the hook is open (the Mass Kill query): the any-time keys are off then. [ORIGINAL] UC02:0349
+    /// runs U431:0000 (DS:4766 = 0) before the Mass Kill query U431:0A6F and U431:0006 after it (probe tastenhilfe.py hook,
+    /// review T-1). Default: none.
+    /// </param>
     /// <param name="quit">
     /// Y in the quit query: the program ends with <see cref="KeyHelpQuitScreen.AbortMessage"/> and exit code
     /// <see cref="KeyHelpQuitScreen.AbortExitCode"/>; returns the next screen (null ends). Default: end.
     /// </param>
     public KeyHelpKeyScreen(BossKeyScreen boss, BitmapFont font, Func<bool[]> heldKeys, Func<PlayerControl?> controlOnTurn,
-        Action? noSound = null, Func<IScreen?>? quit = null)
+        Action? noSound = null, Func<IScreen?>? quit = null, Func<bool>? queryOpen = null)
     {
         ArgumentNullException.ThrowIfNull(boss);
         ArgumentNullException.ThrowIfNull(font);
@@ -66,6 +72,7 @@ public sealed class KeyHelpKeyScreen : IScreen
         _controlOnTurn = controlOnTurn;
         _noSound = noSound;
         _quit = quit ?? (() => null);
+        _queryOpen = queryOpen ?? (() => false);
     }
 
     /// <summary>DS:4766: the any-time keys are on (the game sets it at the round start and clears it at the round end).</summary>
@@ -112,7 +119,8 @@ public sealed class KeyHelpKeyScreen : IScreen
             return _quitting ? _quit() : this;
         }
 
-        if (Enabled && input.Keys.Contains(F1))
+        var on = Enabled && !_queryOpen();
+        if (on && input.Keys.Contains(F1))
         {
             _noSound?.Invoke();
             _boss.Draw(_capture);
@@ -120,7 +128,7 @@ public sealed class KeyHelpKeyScreen : IScreen
             return this;
         }
 
-        if (Enabled && ctrlQPressed)
+        if (on && ctrlQPressed)
         {
             _noSound?.Invoke();
             _boss.Draw(_capture);

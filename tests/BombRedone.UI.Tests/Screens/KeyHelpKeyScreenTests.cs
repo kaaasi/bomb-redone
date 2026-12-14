@@ -13,6 +13,7 @@ public class KeyHelpKeyScreenTests
     private readonly CountingScreen _game = new();
     private PlayerControl? _control = PlayerControl.Keyboard;
     private int _noSound, _quit;
+    private bool _queryOpen;
 
     private sealed class CountingScreen : IScreen
     {
@@ -38,7 +39,7 @@ public class KeyHelpKeyScreenTests
             {
                 _quit++;
                 return null;
-            });
+            }, () => _queryOpen);
         return (host, boss);
     }
 
@@ -60,6 +61,28 @@ public class KeyHelpKeyScreenTests
         Assert.Null(host.Help);
         Assert.Equal(1, _game.Updates);
         Assert.Equal([KeyHelpKeyScreen.F1], _game.Keys);
+    }
+
+    /// <summary>
+    /// Review T-1: [ORIGINAL] UC02:0349 sets DS:4766 = 0 while the Mass Kill query runs; F1 and Ctrl+Q reach the game, F10 works.
+    /// </summary>
+    [Fact]
+    public void F1_and_Ctrl_Q_do_nothing_while_another_query_is_open()
+    {
+        var (host, boss) = Create();
+        host.Enabled = true;
+        _queryOpen = true;
+        host.Update(Tick, Typed(KeyHelpKeyScreen.F1));
+        _held[Scancode.Ctrl] = _held[KeyHelpKeyScreen.ScanQ] = true;
+        host.Update(Tick, ScreenInput.None);
+        Assert.Null(host.Help);
+        Assert.Null(host.Quit);
+        Assert.Equal(2, _game.Updates);
+        Assert.Equal(0, _noSound);
+        Assert.True(host.Enabled);
+
+        host.Update(Tick, Typed(BossKeyScreen.F10));
+        Assert.NotNull(boss.Boss);
     }
 
     [Fact]
