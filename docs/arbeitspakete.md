@@ -128,7 +128,8 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
 - **Teile:** 1. Fundstellen; 2. Ohne Aufrufer und Plattformgruppe (Belege); 3. Marker; 4. **Schlusslauf** erst nach Merge von `abgleich-s8` und
   `p3-runde-6` (eigener kleiner PR, rebased auf den dann aktuellen `main`).
 - **Inhalt:** Gruppe „Umgesetzt, Fundstelle fehlt“ mit `[ORIGINAL]`-Fundstellen versehen; Gruppe „Ohne Aufrufer“ per Disassembly als
-  ungenutzt belegen (grau mit Beleg) oder Aufruf über Zeiger finden; veraltete Marker A059/A063/A122 anpassen; Plattformgruppe grau mit
+  ungenutzt belegen (grau mit Beleg) oder Aufruf über Zeiger finden; veraltete Marker A059/A063/A122 anpassen; Startabfrage `DEBUG` grau mit Beleg „nur mit `DEBUG`, Entwicklerfunktion“
+  (R6-B1 = C); Plattformgruppe grau mit
   Beleg je Funktion (`re-grundlagen.md` erweitern, Liste `GREY`); danach Schlusslauf der Abdeckung (Werkzeuge der Spur `abdeckung`).
 - **Dateien:** Marker-Kommentare in `src/**` (nur Kommentare), `docs/analyse/re-grundlagen.md`, `tools/reverse-engineering/abdeckung_grafik.py`
   (Liste `GREY`), `tools/reverse-engineering/bombre.py` bzw. ein neues Beleg-Skript `tools/reverse-engineering/belege*.py`,
