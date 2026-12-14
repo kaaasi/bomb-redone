@@ -202,7 +202,7 @@ Stand als „offen“ ab, nicht als Strg+M-Stand.
 
 ### Sitzung 7 – Ton und Restlücken aus Sitzung 5 (Plan Leitstelle 11.12.2026; Runde 5, R5-D2 = B, R5-D3 = A)
 
-Startet erst nach dem Leitstellen-PR, der `ton/` und `.wav` schützt (`docs/arbeitspakete.md`, Runde 5). Kurzaufruf:
+Startet erst nach dem Leitstellen-PR, der `ton/` und `.wav` schützt (#296; Plan in `docs/archiv/runde-5.md`). Kurzaufruf:
 `Aufnahme: runde-1, Sitzung 7, automatisch`. Konfiguration `bilder/runde-1/dosbox-0.74-3.conf` unverändert (Schritt 3). Spiel mit `BOMB PT`
 starten. Bilder `s7_<nn>_<inhalt>.png` und Videos `s7_<nn>_<inhalt>.avi` nach `bilder/runde-1/`, Ton `s7_<nn>_<inhalt>.wav` nach
 `ton/runde-1/` (eigene README mit Tabelle und SHA-256), Spielstände nach `original/spielstaende/` (`s7-<nr>-<zweck>.TWS`, abweichende
