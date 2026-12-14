@@ -92,3 +92,51 @@ Wörter statt Fundstellen. Keine Änderung nötig.
   Ergebnis: bestanden.
 - **Akzeptierte `[APPROX]`:** keine neuen. **Annahmen:** Bezeichnung „Meldung beim Programmende/Abbruch“ für 0431:0241/0C38 nur
   aus Aufrufort geschlossen, nicht inhaltlich geprüft (keine Farbwirkung).
+
+## Nachprüfung
+
+**Reviewer:** Claude Code (geplanter Lauf „Bomb R5 abdeckung Teil 4 – Nachprüfung“, Claude Sonnet 5.5), frische Sitzung ohne
+Implementierungskontext · **Datum:** 14.12.2026 · **Delta:** `bbe678b..7d08449a4dc7b7e1f9a047e7f4aa09ad0b31da1b`
+(`git rev-parse HEAD` = Head, `git status --porcelain` leer) · Geprüft: nur Delta und Befunde P2-1, P3-1.
+
+### Merge-Empfehlung
+
+**Ja** für Head `7d08449`: beide Befunde behoben, Farben und Summen unverändert, Textprobe 0 Treffer ohne Begründung, keine neuen
+Befunde. Das Delta betrifft nur 4 Doku-Dateien (`git diff --stat`: README, `restliste-v1.md`, `restliste-v1-klassen.csv`,
+`arbeitspakete.md`); kein C#, keine Werkzeuge, kein `farben.csv`.
+
+### Befunde
+
+- **P2-1 – behoben.** [README.md:52](https://github.com/kaaasi/bomb-redone/blob/7d08449a4dc7b7e1f9a047e7f4aa09ad0b31da1b/docs/analyse/abdeckung-grafik/README.md#L52):
+  O3:2508, O3:2C8B, O3:5443, O3:5587 stehen jetzt in „Offen, nicht geplant“ (Lücke „Statistik Spieler/Team, Dialog Add“,
+  Entscheidung Nutzer), A065 ist „zutreffend“; O3:5443/O3:5587 sind aus „Umgesetzt, Fundstelle fehlt“ entfernt. Beleg am Head:
+  - `ScoreBattleFlow.cs:137` unverändert `return choice is ScoreChoice.Continue or ScoreChoice.Save ? Next() : screen;`
+    (Add/Statistik lassen den Bildschirm stehen), `ScoreBattleFlow.cs:13` Marker A065 „not part of this package“.
+  - `grep -rn "ScoreChoice.Statistics" src | grep -v return` → leer; `grep -rn "AddGames" src` → nur Definition
+    `BattleSequence.cs:148`, kein Aufrufer. Aussage „`AddGames` ohne Aufrufer“ stimmt.
+  - O3:5717 bleibt grün (`farben.csv`: `umgesetzt`, `grün`, A065=V, Fundstelle `BattleSequence.cs:145`); der Text sagt das offen
+    („Grün nur Obergrenze, Farbe bleibt“) – korrekt, keine Farbänderung nötig.
+  - Spalte Verdacht A065 in `restliste-v1-klassen.csv:66` und `restliste-v1.md:149` (gleichlautend, `diff` der beiden Zeilen:
+    identischer Text): „zutreffend (Review #333 P2-1) … offen → Entscheidung Nutzer“. Der Zusatzabsatz nimmt A065 aus „veraltete
+    Marker“ (A059, A063, A122-Teil) heraus. Zeile 103 „O3:2508 rot, weil die Spielerstatistik fehlt“ passt.
+  - Summen: Gruppe 4.862 = 1.923 + 2.215 + 324 + 400 (`farben.csv`); „Fundstelle fehlt“ 1.738 − 724 = 1.014; alle Gruppen
+    4.862 + 2.724 + 198 + 1.014 + 1.279 + 237 = 10.314 = rot gesamt.
+- **P3-1 – behoben.** [README.md:31](https://github.com/kaaasi/bomb-redone/blob/7d08449a4dc7b7e1f9a047e7f4aa09ad0b31da1b/docs/analyse/abdeckung-grafik/README.md#L31)
+  lautet jetzt „ändern sich nur Fundstellen: Zeilennummern und neue Fundstellen aus `abgleich-s7`/#328 (7 Funktionen …), keine
+  Farbänderung“ – deckt sich mit der Probe aus dem Erstreview (7 Funktionen).
+- **Neue Befunde im Delta:** keine.
+
+### Ausgeführte Prüfungen
+
+- **Farben/Summen unverändert:** `git diff --stat bbe678b 7d08449 -- docs/analyse/abdeckung-grafik/farben.csv` → leer. Summe je
+  Farbe aus `farben.csv` (Bytes): EXE grün 43.014, grau 25.539, rot 5.064, blau 10.362, gelb 709; OVR grün 95.295, rot 5.250, blau
+  19.158, gelb 264; rot gesamt 10.314 = Tabelle README Zeile 27/48. `git diff --stat -- src tests tools .github` → leer.
+- **Textprobe Werkzeug:** `abdeckung_grafik.py ~/referenz/original/gamedata --textprobe docs/analyse/abdeckung-grafik
+  docs/analyse/restliste-v1.md docs/analyse/restliste-v1-klassen.csv` → „5 Dateien, 7652 Läufe ab 8 Zeichen, 352 Pascal-Texte ab
+  8 Zeichen, 0 Treffer ohne Begründung“ (vorher 7621 Läufe, Mehrwert nur durch die neuen Textzeilen).
+- **Textprobe unabhängig:** alle 12 hinzugefügten Doku-Zeilen des Deltas, Trennung an allem außer `A-Za-z0-9 .:!?-`, Läufe
+  ≥ 8 Zeichen mit Leerzeichen gegen `BOMB.EXE`+`BOMB.OVR` (cp437) → 0 Mehrwort-Treffer. Kein Originaltext.
+- **`tools/pruefen.sh`:** nicht erneut ausgeführt – das Delta enthält nur Doku, kein Code, keine Tests, keine Werkzeuge
+  (Erstreview-Läufe am Vorgänger-Head: 3103 / 2656 / Pflichtlauf scheitert wie gewollt). Kein Testnachweis für `7d08449` selbst.
+- **Annahmen:** Die Zuordnung der Hilfen O3:5443/O3:5587 zum Dialog Add folgt dem PR-Text; im Delta nicht neu am Disassembly
+  geprüft (keine Farbwirkung). Akzeptierte `[APPROX]`: keine neuen.
