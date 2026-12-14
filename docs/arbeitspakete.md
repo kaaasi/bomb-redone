@@ -67,8 +67,10 @@ Abdeckungskarte zählt sie sonst als „dokumentiert“); Adressen stehen in den
 |---|---|---|
 | Welle 1 | Spuren `statistik` und `tastenhilfe` (parallel) | Go Nutzer |
 | Sitzung 8 | DOSBox-Aufnahme `runde-1`, Sitzung 8, automatisch (`docs/vorlagen/dosbox-aufnahme.md`) | Go Nutzer; Taste der Tastenübersicht aus `tastenhilfe` Teil 1 in der Vorlage |
-| Welle 2 | Spuren `abgleich-s8` und `marker-abschluss` (parallel) | Merge Welle 1, Ablage Sitzung 8 (nur `abgleich-s8`) |
-| Rundenende | P3-Lauf `p3-runde-6`, Schlusslauf der Abdeckung (in `marker-abschluss`), Abschlussprüfung | Welle 2 |
+| Welle 2 | Spuren `abgleich-s8` und `marker-abschluss` Teile 1–3 (parallel) | Merge Welle 1, Ablage Sitzung 8 (nur `abgleich-s8`) |
+| Rundenende | P3-Lauf `p3-runde-6` (u. a. #331 Rest, #338) | Merge Welle 2 außer Schlusslauf |
+| Rundenende | `marker-abschluss` Teil 4 = Schlusslauf der Abdeckung (zuletzt) | Merge `abgleich-s8` und `p3-runde-6` |
+| Rundenende | Abschlussprüfung | Schlusslauf |
 
 ### Welle 1
 
@@ -83,7 +85,9 @@ Abdeckungskarte zählt sie sonst als „dokumentiert“); Adressen stehen in den
 - **Teile:** 1. Probe und Analyse (`docs/analyse/statistik.md`); 2. Statistik eines Spielers; 3. Statistik eines Teams; 4. Dialog „Add“.
 - **Dateien:** `tools/reverse-engineering/statistik*.py`, `docs/analyse/statistik.md`, `docs/analyse/README.md` (eigene Zeile),
   `docs/anforderungen/wertung-einkauf.md` (Abschnitte der Wertung), `src/BombRedone.UI/Screens/Score*`, `ScoreBattleFlow.cs`,
-  `src/BombRedone.Core/Battle/*` bzw. die Datei von `AddGames`, neue `Statistic*`-Dateien in Core/UI, Tests dazu.
+  `src/BombRedone.Core/Battle/*` bzw. die Datei von `AddGames`, neue `Statistic*`-Dateien in Core/UI, Tests dazu. **Minimal, Begründung im PR:**
+  `src/BombRedone.Core/Economy/*` (Summen der Teamstatistik), `src/BombRedone.Desktop/GameFlow.cs` (Konstruktor von `ScoreBattleFlow`);
+  `GameFlow.cs` ändert auch `tastenhilfe` – wer später mergt, rebased.
 - **Abnahme:** Bildschirme und Werte bitgleich zur Probe (mehrere Spieler, Teams, Grenzfälle der Eingabe); `s7_20` pixelgleich oder
   begründete Abweichung; Rückkehr in die Wertung wie im Original; `tools/pruefen.sh --schnell` mit Originaldaten.
 - **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
@@ -97,7 +101,7 @@ Abdeckungskarte zählt sie sonst als „dokumentiert“); Adressen stehen in den
 - **Teile:** 1. Probe und Analyse (`docs/analyse/tastenhilfe.md`); 2. Bildschirm samt Palettenrotation und Maus; 3. Meldungen.
 - **Dateien:** `tools/reverse-engineering/tastenhilfe*.py`, `docs/analyse/tastenhilfe.md`, `docs/analyse/README.md` (eigene Zeile),
   neue Dateien `UI/Screens/KeyHelp*` und Tests, Weitergabe der Taste in `src/BombRedone.Desktop/GameFlow.cs` bzw. `DesktopGame.cs` (minimal,
-  Begründung im PR), `docs/anforderungen/bildschirme.md` (eigener Abschnitt).
+  Begründung im PR; `GameFlow.cs` ändert auch `statistik` – wer später mergt, rebased), `docs/anforderungen/bildschirme.md` (eigener Abschnitt).
 - **Abnahme:** Bildschirmfolge und Palette bitgleich zur Probe; Taste wirkt in denselben Zuständen wie im Original; Meldungen
   wortgleich mit Auslöser; nach Sitzung 8 Bildvergleich in `abgleich-s8`; `tools/pruefen.sh --schnell` mit Originaldaten.
 - **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
@@ -105,7 +109,8 @@ Abdeckungskarte zählt sie sonst als „dokumentiert“); Adressen stehen in den
 ### DOSBox-Sitzung 8 (R6-D3 = A)
 
 Plan und Blöcke in `docs/vorlagen/dosbox-aufnahme.md` („Sitzung 8“); die Leitstelle trägt die Taste der Tastenübersicht nach Teil 1 von
-`tastenhilfe` ein, erst dann Kurzaufruf an den Nutzer. Ablage durch den Aufnahme-Agenten (P-0912); Issue „… Sitzung 8: abgelegt“.
+`tastenhilfe` ein, erst dann Kurzaufruf an den Nutzer. Ablage durch den Aufnahme-Agenten (P-0912); Issue „… Sitzung 8: abgelegt“. Dazu die Leitstelle per Daten-PR im Referenz-Repo:
+Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, #312).
 
 ### Welle 2
 
@@ -120,13 +125,17 @@ Plan und Blöcke in `docs/vorlagen/dosbox-aufnahme.md` („Sitzung 8“); die Le
 
 #### Spur `marker-abschluss` – Fundstellen, Marker, Plattformgruppe, Schlusslauf (R6-D2 = B)
 
+- **Teile:** 1. Fundstellen; 2. Ohne Aufrufer und Plattformgruppe (Belege); 3. Marker; 4. **Schlusslauf** erst nach Merge von `abgleich-s8` und
+  `p3-runde-6` (eigener kleiner PR, rebased auf den dann aktuellen `main`).
 - **Inhalt:** Gruppe „Umgesetzt, Fundstelle fehlt“ mit `[ORIGINAL]`-Fundstellen versehen; Gruppe „Ohne Aufrufer“ per Disassembly als
   ungenutzt belegen (grau mit Beleg) oder Aufruf über Zeiger finden; veraltete Marker A059/A063/A122 anpassen; Plattformgruppe grau mit
   Beleg je Funktion (`re-grundlagen.md` erweitern, Liste `GREY`); danach Schlusslauf der Abdeckung (Werkzeuge der Spur `abdeckung`).
 - **Dateien:** Marker-Kommentare in `src/**` (nur Kommentare), `docs/analyse/re-grundlagen.md`, `tools/reverse-engineering/abdeckung_grafik.py`
-  (Liste `GREY`), `docs/analyse/abdeckung-grafik/*`, `docs/analyse/restliste-v1*`.
+  (Liste `GREY`), `tools/reverse-engineering/bombre.py` bzw. ein neues Beleg-Skript `tools/reverse-engineering/belege*.py`,
+  `docs/analyse/abdeckung-grafik/*`, `docs/analyse/restliste-v1*`.
 - **Abnahme:** jedes verbleibende Rot einer Entscheidung zugeordnet; jede graue Funktion mit Beleg; Werkzeuge deterministisch, Summen-
-  und Textprobe wie Spur `abdeckung`; nur Kommentare im Quelltext geändert; `tools/pruefen.sh --schnell`. **Modell:** Claude Opus 5.5.
+  und Textprobe wie Spur `abdeckung`; nur Kommentare im Quelltext geändert (Beleg im PR: Build-Ausgabe der geänderten Projekte
+  bytegleich, z. B. `dotnet build -p:Deterministic=true` und Vergleich der DLLs, oder Diff ohne Kommentarzeilen leer); `tools/pruefen.sh --schnell`. **Modell:** Claude Opus 5.5.
 
 ### Rundenende
 

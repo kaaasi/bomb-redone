@@ -278,20 +278,30 @@ Video (Computerschüsse ebenfalls), höchstens 45 min Spielzeit; ohne Blitz „o
 
 ### Sitzung 8 – Statistik, Add, Tastenübersicht und Reste aus Sitzung 7 (Plan Leitstelle 14.12.2026; Runde 6, R6-D3 = A)
 
-**Erst nach Eintrag der Taste der Tastenübersicht durch die Leitstelle starten** (Ergebnis von `tastenhilfe` Teil 1). Kurzaufruf:
-`Aufnahme: runde-1, Sitzung 8, automatisch`. Konfiguration, Ablage und Namen wie Sitzung 7 mit Präfix `s8_` bzw. `s8-`; Ton nach
-`ton/runde-1/`. Hintergrund per Auswahl **Stars**, erstes Rundenbild jeder Runde als Bild. Ohne Schummeltaste und ohne Strg+M.
+**Voraussetzung:** Unten ist die Taste der Tastenübersicht eingetragen (Ergebnis von `tastenhilfe` Teil 1). Steht dort noch der Platzhalter,
+melden und nichts aufnehmen. Kurzaufruf: `Aufnahme: runde-1, Sitzung 8, automatisch`. Konfiguration, Ablage und Namen wie Sitzung 7 mit
+Präfix `s8_` bzw. `s8-`; Ton nach `ton/runde-1/`. Hintergrund per Auswahl **Stars**, erstes Rundenbild jeder Runde als Bild. Ohne
+Schummeltaste und ohne Strg+M. **Sichern** wie Sitzung 7 Nr. 1: in der Wertung **S**, Vorschlag `GAMEn` behalten und notieren, mit S sichern,
+Datei sofort kopieren. Teams einrichten wie Sitzung 5 Nr. 4 bzw. Sitzung 6 Nr. 2. Je Block höchstens die genannte Zeit, sonst „offen“.
 
-| Block | Inhalt | Zweck | Zeit |
+| Block | Inhalt | Zweck | Zeit (Grenze) |
 |---|---|---|---|
-| **A – Statistik und Add** | Einzelwertung mit drei Menschen nach mindestens drei Spielen: Statistik jedes Spielers (Ziffer und Mausklick), Dialog „Add“ (A, Eingabe 1, 5, ungültig/leer, Esc), Wertung danach; Spielstand vor jeder Wertung | `statistik` | ca. 40 min |
-| **B – Teamstatistik** | Teams (zwei Teams à zwei Menschen), Teamwertung nach mindestens zwei Spielen: Statistik jedes Platzes, auch eines leeren | `statistik` | ca. 30 min |
-| **C – Tastenübersicht** | Taste laut Eintrag unten in Titel, Menü, Runde und Wertung; Bilder und ein Video der Palettenrotation; Mausbewegung und Klick; Rückkehr | `tastenhilfe` | ca. 20 min |
-| **D – Ton Spiel 3 und Einkauf** | Stand `s7-2-schild-vorlauf` laden, erstes Rundenbild, ein ganzes Spiel mit Video und je Ereignis WAV (Flug, Explosion, Tod, Wertung), danach Einkauf mit Kauf (WAV) | #312 | ca. 30 min |
-| **E – Vorlauf-Bilder** | Neuer Spielstart wie ein Vorlauf der Sitzung 7 (zwei Menschen), jede Wertung und jeder Einkauf als Bild, Spielstand vor jeder Wertung | #318 Nr. 2 | ca. 30 min |
+| **A – Statistik und Add** | Einzelwertung mit drei Menschen nach mindestens drei Spielen: in derselben Wertung zuerst sichern, dann Statistik jedes Spielers (Ziffer und Mausklick), dann Dialog „Add“ (A, Eingabe 1, 5, ungültig/leer, Esc) und die Wertung danach | `statistik` | 60 min |
+| **B – Teamstatistik** | Teams (zwei Teams à zwei Menschen), Teamwertung nach mindestens zwei Spielen: sichern, dann Statistik jedes Platzes, auch eines leeren | `statistik` | 45 min |
+| **C – Tastenübersicht** | Taste laut Eintrag unten in Titel, Menü, Runde und Wertung; Bilder und ein Video der Palettenrotation; Mausbewegung und Klick; Rückkehr | `tastenhilfe` | 30 min |
+| **D – Ton Spiel 3 und Einkauf** | siehe unten | #312 | 45 min |
+| **E – Vorlauf-Bilder** | siehe unten | #318 Nr. 2 | 60 min |
+
+**D – Ton Spiel 3 und Einkauf:** vorher die Tonprüfung aus Sitzung 7 (Strg+F6-Probeaufnahme, `CONFIG -get speaker pcspeaker`, `CONFIG -get
+mixer rate`). **D1 (Flugton):** Stand `s7-1-ton` laden (Flying an, Effect an, laut Stand); erstes Rundenbild, ein ganzes Spiel mit Video und
+je Ereignis eine WAV (Flug, Explosion, Tod, Wertung). **D2 (Einkauf):** Stand `s7-2-schild-vorlauf` laden (Player 1 hat 2000 Geld); Player 1
+muss das Spiel gewinnen (+4000), dann im Einkauf einen Incinerator (3000) kaufen, WAV von Kauf und Done; gewinnt Player 1 nicht, D2 „offen“.
+
+**E – Vorlauf-Bilder:** neuer Spielstart wie ein Vorlauf der Sitzung 7 (zwei Menschen, 20 Spiele). In **jeder** Wertung sichern (Name notieren,
+sofort kopieren), dann Wertung und Einkauf als Bild; **jeder** Schuss zwischen zwei Wertungen als Video (Winkel, Kraft, Wind, Waffe, Ziel
+notieren). So lange, bis mindestens ein Einkauf mit Kauf erschienen ist (Geld ≥ 3000).
 
 Programmende und Abbruch (Meldungen): am Ende der Sitzung einmal regulär beenden und einmal abbrechen, wie in `tastenhilfe` Teil 1
 beschrieben; Bildschirm/Konsole als Bild.
 
 **Taste der Tastenübersicht:** _(trägt die Leitstelle nach `tastenhilfe` Teil 1 ein)_
-
