@@ -81,3 +81,50 @@ im Spiel, bis zu 3 Videos mit Sekundenverzug und rund 20 Bilder knapp; „offen�
 - `grep` auf Platzhalter („_(trägt“) → keiner mehr; Strg+F1-Hinweis vorhanden und richtig (DOSBox 0.74: Strg+F1 = Keymapper).
 - Nicht ausgeführt: `tools/pruefen.sh` (kein `dotnet`, Doku-PR ohne Code), kein Lauf in DOSBox, keine Originaldaten. CI hat für den Head keine Check-Runs.
 - Akzeptierte `[APPROX]`: keine in diesem PR. Annahme (nicht belegt): Strg+Q ist in der DOSBox-Zuordnung nicht belegt.
+
+## 4. Nachprüfung (Delta `a3d33cd..ce09c63`)
+
+**Prüfer:** Claude Code (geplanter Lauf „Bomb R6 Sitzung 8 Taste – Nachprüfung“, Claude Sonnet 5.5; Sitzungsname nicht setzbar, hier genannt), frische
+Sitzung ohne Implementierungskontext · **Datum:** 14.12.2026 · **Head #342:** `ce09c631aa002dfed2fc9c0931d42719bf0fb82f` (`git rev-parse origin/prozess/sitzung8-taste`).
+Delta: `git diff --stat a3d33cd ce09c63` → nur `docs/vorlagen/dosbox-aufnahme.md` (+22/−16). Maßstab: `docs/analyse/tastenhilfe.md` auf `paket/tastenhilfe`
+(Head jetzt `409d678`; die in §0 genannten Hashes `4c3f0df`/`626a148` sind im Klon nicht mehr vorhanden, der Zweig wurde neu aufgebaut – §1–5 wurden daher
+am jetzigen Stand gelesen, nicht per Diff verglichen). Kein SDK, nur Doku; `tools/pruefen.sh` nicht ausgeführt, CI hat für den Head keine Check-Runs.
+
+### 4.1 Ergebnis je Befund
+
+| Befund | Stand | Beleg (Head `ce09c63`, `dosbox-aufnahme.md`) gegen `T` = `tastenhilfe.md` |
+|---|---|---|
+| P2-1 Reihenfolge | **behoben** | Tabelle Z. 288–293 endet mit Block C; Z. 294 „**Reihenfolge verbindlich A, B, D, E, C** (auch bei der Auswahl nach Schritt 3a): C beendet das Programm.“ Schritt 3a (Z. 27) verweist auf die Reihenfolge des Plans, kein Widerspruch. |
+| P2-2 Rotation im Video | **behoben** | Z. 297–298 und 307–310: Rotation und Mauszeiger „still bzw. aus“, danach wieder; Video „vom Öffnen bis nach dem Schließen“, Erwartung „Rotation steht, kein Mauszeiger, danach wieder wie vorher“. Entspricht T §3 Schritt 1 und 7, §3.1 „Palette“. |
+| P2-3 `DEBUG`-Ablauf | **behoben** | Z. 317–322: „Start **ohne** `PT`“, zuerst zwei Abfragen einer anderen Prozedur (T §5: `0DBD:01C0`), dann je Schritt „`<SCHRITT> - Press any key to continue`“, erster `EXITPROC INSTALL`; Speicherübersicht und Mausmeldung ohne Abfrage genannt (Reihenfolge wie T §5); letzte zwei Schritte ohne Text, trotzdem Enter; Esc „an der Abfrage `EXITPROC INSTALL` (nicht an den zwei ersten)“, `IF ERRORLEVEL 10` (T §5: `Halt(10)`). |
+| P2-4 Rückkehr | **behoben** | Z. 308–309: Bild unmittelbar vor F1, Bild der Übersicht, Video, Bild nach dem Schließen (Belegt T §3 Schritt 7 „Bildschirm bytegleich“). |
+| P3-1 Schließwege | **behoben** | Z. 297 und 310–312: Tastatur Esc, Maus Mausklick, Computer Leertaste, einmal F1 im offenen Fenster; „F1, A, Q, F10 schließen nicht“ = T §1. |
+| P3-2 Schritt 2 | **behoben** | Z. 314: „Bild vor und nach F1 – es erscheint **keine** Übersicht“; Z. 299–300 „Vor Schritt 2 kein F10“ (T §1 „Eigenheit des Originals“). |
+| P3-3 Erwartungswerte | **behoben** | Z. 315–317: Video der Abfrage mit Frage nach der Rotation (T §4: läuft im Original weiter, T §6 `[APPROX]` Remake steht); „`  Game Aborted......`“ in Zeile 1 (T §4); `IF ERRORLEVEL 1 ECHO ja` / `IF ERRORLEVEL 2 ECHO zwei` ohne Ausgabe (`Halt(1)`). |
+| P3-4 toter Verweis, Zeit, Platzhaltersatz | **behoben** | Verweis jetzt „`tastenhilfe`, PR #341“ ohne Dateipfad (PR #341 offen, Zweig `paket/tastenhilfe`); Zeit 45 min; Platzhaltersatz ersetzt durch „ist unten eingetragen (F1)“. |
+
+### 4.2 Neue Befunde im geänderten Teil
+
+Keine P1/P2. Zwei P3 (Verdacht bzw. Schönheit), kein Merge-Hindernis:
+
+**P3-5 – Wie `BOMB DEBUG` ein zweites Mal gestartet wird, steht nicht da.**
+Z. 321: „Enter bis zum Titel. Danach neu `BOMB DEBUG` und Esc …“. Das Programm läuft nach dem Titel weiter; der Weg zurück an die DOSBox-Eingabe
+(Menü beenden? Strg+Q gilt nur in der Runde, T §1) fehlt. Ein Agent ohne Rückfrage kann hängen bleiben. Der Satz war schon im alten Block ähnlich
+unbestimmt, die Zeile ist aber umgeschrieben. Fix: „Programm über das übliche Beenden (Menü/Titel) verlassen“ oder: zweiter Start gleich als eigener Schritt
+„Esc an `EXITPROC INSTALL`“ und die erste Durchlauf-Aufnahme danach (dann braucht es keinen Neustart nach dem Titel, nur einen nach dem Abbruch).
+
+**P3-6 – Zeile 281 und Zeile 321 sind überlang (184 bzw. mehr als 150 Zeichen).**
+Die übrigen Absätze der Vorlage sind bei etwa 140 Zeichen umbrochen; Zeile 281 hat den Umbruch verloren („Voraussetzung … Kurzaufruf … Konfiguration, Ablage“ in einer Zeile).
+Nur Form.
+
+### 4.3 Empfehlung
+
+**Merge: ja** für Head `ce09c63` (Delta-Prüfung; Doku-PR, Merge-Prüfung Nr. 5: alle P2 behoben, P3 offen und benannt). P3-5 kann mit dem nächsten Doku-Fix oder
+vor dem Go der Sitzung 8 erledigt werden; die Leitstelle entscheidet. Merge-Reihenfolge nicht mehr wichtig (kein Dateiverweis auf `tastenhilfe.md`).
+
+### 4.4 Ausgeführte Prüfungen (Nachprüfung)
+
+- `git rev-parse origin/prozess/sitzung8-taste` = `ce09c63…`; `gh api pulls/342` → offen, Label `review-nein`, Head wie oben.
+- `git diff a3d33cd ce09c63` vollständig gelesen; jede Zeile der Spalte „Stand“ oben mit `git show ce09c63:docs/vorlagen/dosbox-aufnahme.md` und `tastenhilfe.md` §1–5 abgeglichen.
+- `git grep` nach „Block C“/„Tastenübersicht“ außerhalb der Vorlage: `docs/arbeitspakete.md` nennt keine Reihenfolge oder Zeit für Block C → keine Folgeänderung nötig.
+- Nicht ausgeführt: DOSBox-Lauf, `tools/pruefen.sh`, Originaldaten.
