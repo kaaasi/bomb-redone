@@ -5,7 +5,8 @@ Texttabelle liegen nur im Referenz-Repo (`analyse/re-grundlagen/`, R1-D2 = B, R1
 
 **Beleg für jede Aussage:** `python3 tools/reverse-engineering/bombre.py befunde` prüft die Befunde A1–H6 gegen die
 Originaldateien in `gamedata/` (Ergebnis zum Head: **40 von 40 bestätigt**), `… karte` die Bildschirmkarte (26 von 26),
-`… segments`, `… overlays` und `… fonts` erzeugen die Tabellen unten. Die Befundnummer steht hinter jeder Aussage.
+`… segments`, `… overlays` und `… fonts` erzeugen die Tabellen unten; die Befunde P1–P9 (§10) prüft `belege.py befunde`. Die
+Befundnummer steht hinter jeder Aussage.
 Werkzeuge: Python 3 und `ndisasm` (Paket `nasm`, nur für `listings`).
 
 **Adressen:** `Seg:Ofs` bezieht sich auf das Ladebild von `BOMB.EXE`: Dateioffset = `0x16A0 + Seg × 16 + Ofs`. Overlay-Code:
@@ -173,3 +174,50 @@ Computernamen). Die Tabelle liegt im Referenz-Repo, nicht hier.
 
 `bombre.py listings` erzeugt 27 Listings (`ndisasm`, Texte übersprungen, bekannte Ziele als Kommentar) nach
 `analyse/re-grundlagen/listings/`. Abgelegt per PR im Referenz-Repo (Branch `daten/listings-re-grundlagen`, nur `analyse/`).
+
+## 10. Plattform und Weggefallenes je Funktion (Runde 6)
+
+Spur `marker-abschluss` (14.12.2026, Claude Opus 5.5), Entscheidungen R6-D2 = B (Plattformgruppe grau mit Beleg je Funktion) und
+R6-B1 = C (Startabfrage `DEBUG` grau). Die Funktionen unten sind in der Abdeckung **grau** (Liste `GREY_FUNC` in
+`tools/reverse-engineering/abdeckung_grafik.py`): Sie haben im Remake kein Gegenstück, weil .NET/MonoGame ihre Aufgabe übernimmt
+oder weil sie nur einer Entwicklerfunktion dienen. **Beleg:** `python3 -I tools/reverse-engineering/belege.py befunde` prüft P1–P9
+an den Originaldateien (Aufrufer, Zeiger, Ports, Prüfsumme je Funktion; Ergebnis zum Head: **58 von 58 bestätigt**) und dass
+`GREY_FUNC` genau diese Funktionen nennt.
+
+- **P1 – Destruktor der Computerobjekte** `0129:00B7` (15 Byte): Die VMT aller sieben Computerarten (`DS:0002` … `DS:004A`, +8) zeigt
+  auf ihn; er hat keinen direkten Aufruf und besteht nur aus dem Destruktor-Ausgang der Laufzeit (`12CE:0539`, Freigabe auf dem
+  Heap). Das Remake legt die Computer als .NET-Objekte an (`Core/Computer/Intelligence`); Freigabe übernimmt die Laufzeit.
+- **P2 – Freigabe am Programmende** `0129:2F4D` (84 Byte): einziger Aufruf im Hauptprogramm vor `CloseGraph`; für 1..10 ruft er
+  den Destruktor über VMT +8 und setzt den Zeiger `DS:3BE8 + 4n` auf nil. Nach ihm endet das Programm; kein Spielzustand hängt daran.
+- **P3 – größte Objektgröße** `0129:2FA1` (223 Byte): einziger Aufruf in der Init des Hauptprogramms vor `0059:0B82`; schreibt nur
+  `DS:3C14/3C16` (Maximum der Objektgrößen 14h, 2Ah, 40h). Ohne Index liest diesen Wert nur die Speicherübersicht `0059` (§1, grau).
+- **P4 – Startabfrage `DEBUG`** `0431:0241` (102 Byte): acht Aufrufe, alle im Hauptprogramm und nur bei `DS:E8C0` ≠ 0, das allein
+  die Befehlszeile in O2 beim Parameter `DEBUG` setzt; schreibt eine Zeile und wartet auf eine Taste (`0DBD:016F`). Ablauf und
+  Texte: [tastenhilfe.md](tastenhilfe.md) §5. Entwicklerfunktion, nicht nachgebaut (R6-B1 = C, Nutzer 14.12.2026).
+- **P5 – Tastatur-Handler INT 09h** (G5, Einheit `0C48`): `0C48:0000` sichert die Register und läuft in den Handler `0C48:0008`
+  (Variante „X+“, Tastentabelle aus Make-/Break-Codes); `0C48:008F`/`0097` ist die Variante „X-“ (liest den BIOS-Puffer, löscht die
+  Tabelle `DS:452A` je Taste und ruft den alten INT 09h); `0C48:0179` hängt eine der beiden an INT 09h (`GetIntVec`/`SetIntVec`),
+  einziger Aufruf im Hauptprogramm mit der Variante aus `DS:E8B0` (Voreinstellung 1, Befehlszeile `X+`/`X-`, nur O2 schreibt es);
+  `0C48:0200` hängt ihn aus (Hauptprogramm und Abbruch `0431:0C38`); `0C48:02FA` ist der Start der Einheit (nicht eingehängt, Haken
+  nil). Das Remake liest den Tastenzustand von MonoGame in die Tabelle (`Desktop/DesktopGame`, A025, Klasse E); die Variante „X-“
+  für Tastaturen ohne erweiterten Satz hat kein Gegenstück, die Option `Xkey` liest das Remake nur (`Formats/GameConfig`). Die
+  übrigen Funktionen der Einheit sind umgesetzt oder blau (`0008`, `0227`, `0269`, `02AB`, `02C9`, `02DD`).
+- **P6 – Rotation: Exit-Prozedur und Rücklauf-Interrupt:** `0C79:04B9` trägt `0C79:0000` als `ExitProc` (`DS:3AC6`) ein;
+  `0C79:0000` baut den Rotor bei `DS:E8DC` aus (`0C79:03A7`, umgesetzt in `Core/Graphics/PaletteRotation.Remove`) und setzt
+  `ExitProc` zurück – am Programmende stellt das den Interruptvektor wieder her. `0C79:0346` gibt nach dem Textmodus des
+  Boss-Bildschirms den Rücklauf-Interrupt wieder frei (CRTC-Register 11h, IRQ2 in der PIC-Maske, Port 21h); einziger Aufruf
+  `0C02:031A`. Beides ist Hardware ohne Gegenstück (das Remake rotiert im Takt, `feld.md` §10).
+- **P7 – Modus 13h** `0CC8:0000` (6 Byte, G1): `INT 10h` mit AX = 13h, einziger Aufruf im Hauptprogramm. Im Remake: Puffer
+  320 × 200 (`UI/Surface`).
+- **P8 – DAC-Ausgabe und Start der VGA-Einheit:** `0CC8:0DCF` trägt nach Prozessor (`DS:477C`, P9) und den Optionen
+  `DS:E8BD`/`DS:E8B7` (Aufruf aus O2 nach der Konfiguration) die Ausgaberoutinen in die Zeiger `DS:E8F2` (Block), `DS:E8EE` (Block
+  der Rotation) und `DS:E8F6` (ein Eintrag) ein. Die Routinen `0CC8:0C6E`, `0CC2`, `0CEB`, `0D32` (Block) und `0D59`, `0D71`, `0D98`,
+  `0DB0` (ein Eintrag) haben keinen direkten Aufruf; jede schreibt den DAC über Port 3C8h/3C9h oder `INT 10h` (1010h/1012h), `0C6E`,
+  `0CC2` und `0D71` warten vorher auf den Rücklauf (3DAh Bit 3). Sie unterscheiden sich nur im Weg zur Hardware und im Warten,
+  nicht in den geschriebenen Einträgen; das Remake schreibt die Einträge direkt (`Core/Graphics/VgaPalette`; die Wege `0C95` und
+  `0D08` sind dort als Fundstelle genannt und grün). `0CC8:0F17` ist der Start der Einheit: `0DCF(56h, 0, 0)`, Fenster
+  0..319 × 0..199 mit Clip, `VideoSeg` = A000h, Bildspeicher löschen (`0CC8:0C5A`); im Remake der Anfangszustand von `Surface`
+  und `Viewport`.
+- **P9 – Prozessortest** `O2:05D8` (229 Byte, `O2[0]`): einziger Aufruf im Hauptprogramm; Prozessortyp aus `0DBD:04EE` nach
+  `DS:477C` (56h, BAh, 11Eh, 182h und zwei weitere Werte), je Wert eine Textzeile vor dem Grafikstart. `DS:477C` lesen nur O2
+  (Test, Auswahl der DAC-Ausgabe P8, Ausgabe der Einstellungen). Das Remake braucht keinen Prozessortest.
