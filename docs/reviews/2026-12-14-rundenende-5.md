@@ -73,3 +73,26 @@ Zeilen 168/184, Doppelklammer Zeile 146/147) → `Fixes #326` hätte es geschlos
 - `abdeckung_grafik.py` mit `~/bomb-referenz/original/gamedata` auf `main` (`74544fa`) und Head: Ausgabe von `main` entspricht dem eingecheckten `farben.csv` bis auf
   eine Zeile; keine Farbänderung. `tools/pruefen.sh` nicht ausgeführt (nur Doku), CI auf dem Head: keine Check-Runs gemeldet (Annahme: Pfadfilter).
 - Keine `[APPROX]` betroffen. Annahme: Rundenende-PR ändert keinen Code; Existenz weiterer Aufnahmebilder (Team, Add, Tasten) nur per README-Suche belegt.
+
+## 5. Nachprüfung (Delta `cc80d7f..b559ff3`)
+
+**Prüfer:** Claude Code (geplanter Lauf „Bomb R5 Rundenende – Nachprüfung“, Claude Sonnet 5.5), frische Sitzung ohne Implementierungskontext ·
+**Datum:** 14.12.2026 · **Head PR #334:** `b559ff3f890b98eaf3c1d42ebab1b9ce4cbd59bb` (`gh api pulls/334` = Head). Geprüft nur das Delta
+(4 Dateien, `git diff cc80d7f b559ff3`), `tools/pruefen.sh` nicht ausgeführt (nur Doku und Kommentar im Skript).
+
+### Empfehlung: **Ja** (Merge von #334 am Head `b559ff3`, nach Merge-Prüfung der Leitstelle)
+
+| Befund | Ergebnis | Beleg |
+|---|---|---|
+| P2-1 | behoben | `docs/archiv/runde-5.md:15-20` nennt jetzt „Umgesetzt, Fundstelle fehlt“ (14 Fkt., 1.014 Byte), „Ohne Aufrufer“ (7 Fkt., 237 Byte), `ScreenInput` (#328, Review #330 §3). Entwurf: Abschnitt „Ohne Entscheidung geplant“ mit Kleinspur „Fundstellen und Marker“ (beide Gruppen, A059/A063/A122), P3-Lauf (#331 Rest, `ScreenInput`), Abschlussprüfung. Gruppennamen und Bytes stimmen mit `analyse/abdeckung-grafik/README.md` Z. 55/57 überein. Rechnung 4.862 + 2.724 + 198 + 1.279 + 1.014 + 237 = 10.314 ✓ (= Summe der 44 roten Funktionen, Neulauf). |
+| P3-1 | behoben | `arbeitspakete.md` R6-D1/D3 nennen `s7_20`; Datei `bilder/runde-1/s7_20_b-statistik-p1.png` im Referenz-Repo vorhanden (README Z. 760). Option A/D3-A nennen nur noch fehlende Bilder (Team, Add, Tasten). |
+| P3-2 | behoben | R6-D2 ohne Adressen: Option C = nur INT-09h-Handler (Beleg `re-grundlagen.md` Z. 32, G5), „je Funktion“, Tastentabelle nachgebildet; Zweck der übrigen Funktionen als „in `docs/analyse/` noch nicht belegt“. Gruppenname „Plattform, Kandidat grau“ = README Z. 56. |
+| P3-3 | behoben | `abdeckung_grafik.py` mit Originaldaten (`bomb-referenz`) auf Head und auf `main` (`74544fa`): **keine Adresse roter Funktionen in `docs/arbeitspakete.md`** (`grep` Adressmuster im Head-`arbeitspakete.md` → 0 Treffer; in `farben.csv` des Neulaufs kein roter Eintrag mit `arbeitspakete.md`; 44 rote Funktionen, 10.314 Byte, wie vorher). Farben `main` ↔ Head identisch; Unterschied nur die Treffer `arbeitspakete.md:88/89/248` bei `11F8:029C/02C7/02F4` und `O3:2508`, die im Head entfallen (`diff farben.csv`, 3 Zeilen). Entwurf hat zudem den Hinweis, dass Adressen in Plänen die Karte färben. Die im Head verbliebenen Treffer `arbeitspakete.md:88/89` der Review §P3-3 sind nicht mehr vorhanden: Zeilen 88/89 sind jetzt Text ohne Adressen (`grep` → 0). |
+| P3-4 | behoben | `dosbox-aufnahme.md:205` → „#296; Plan in `docs/archiv/runde-5.md`“; Kommentar `abdeckung_grafik.py:24` → „now in docs/archiv/runde-5.md“ (nur Kommentar, `python3 -I` läuft fehlerfrei); Zuständigkeit: Entwurf verweist auf `docs/archiv/runde-5.md`, Abschnitt „Zuständigkeit für gemeinsame Dateien (Runde 5)“ existiert (Z. 214). |
+| P3-5 | behoben (Hinweis) | Commit `b559ff3` trägt `Fixes #326` (Merge per Merge-Commit auf `main` schließt #326); PR-Text zeigt weiter „Refs #326, #331“ – unkritisch, #331 bleibt bewusst offen (Rest im P3-Lauf, siehe P2-1). Vor dem Merge prüfen, dass #326 danach geschlossen ist. |
+
+**Mergeable:** `gh api pulls/334` → `mergeable: true`, `mergeable_state: clean`, nicht Draft, Base `main`. `origin/main` = `74544fa` = Merge-Base (kein weiterer Merge seit Base; Fast-Forward-Lage, keine Konflikte). Links in `arbeitspakete.md` und `archiv/runde-5.md`: 0 kaputt (Skript).
+
+**Neue Befunde im geänderten Teil:** keine.
+
+**Annahmen:** Teamstatistik/Add/Tasten ohne Bild nur per README-Suche belegt (wie §4). CI auf dem Head nicht ausgewertet (Pfadfilter, keine Check-Runs).
