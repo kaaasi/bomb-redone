@@ -1,4 +1,6 @@
 using BombRedone.Core.Setup;
+using BombRedone.Core.Sound;
+using BombRedone.Core.Turn;
 using BombRedone.Tests.Support;
 using BombRedone.UI.Screens;
 
@@ -75,5 +77,41 @@ public sealed class GameFlowKeyHelpTests : IDisposable
         Click(host);
         Assert.Null(run.Flow.KeyHelp.Help);
         Assert.Same(round, run.Inner);
+    }
+
+    [Fact]
+    public void Ctrl_Q_and_Y_end_the_program_with_Game_Aborted_and_exit_code_1()
+    {
+        // Without original files: the boss key switches the any-time keys on (UC02:0367), so Ctrl+Q works on the placeholder.
+        var held = new bool[Scancode.Count];
+        var errors = new StringWriter();
+        var sound = new SoundRecorder();
+        var flow = new GameFlow(() => throw new DirectoryNotFoundException("No original files."), () => FlowRun.Clock,
+            () => sound, () => held, _ => _folder, 'C', errors);
+        var host = new ScreenHost(flow.KeyHelp);
+        host.Update(FlowRun.Frame, ScreenInput.None);
+        Press(host, BossKeyScreen.F10);
+        Press(host, BiosKey.Space);
+
+        held[Scancode.Ctrl] = held[KeyHelpKeyScreen.ScanQ] = true;
+        host.Update(FlowRun.Frame, new ScreenInput(true));
+        Assert.NotNull(flow.KeyHelp.Quit);
+        Array.Clear(held);
+        held[Scancode.N] = true;
+        host.Update(FlowRun.Frame, ScreenInput.None);
+        Assert.Null(flow.KeyHelp.Quit);
+        Assert.True(host.IsRunning);
+        Array.Clear(held);
+        host.Update(FlowRun.Frame, ScreenInput.None);
+
+        held[Scancode.RightCtrl] = held[KeyHelpKeyScreen.ScanQ] = true;
+        host.Update(FlowRun.Frame, new ScreenInput(true));
+        held[Scancode.Y] = true;
+        host.Update(FlowRun.Frame, ScreenInput.None);
+
+        Assert.False(host.IsRunning);
+        Assert.Equal(1, flow.ExitCode);
+        Assert.Equal(["  Game Aborted......"], flow.Results.Select(r => r.Text));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(_folder));
     }
 }

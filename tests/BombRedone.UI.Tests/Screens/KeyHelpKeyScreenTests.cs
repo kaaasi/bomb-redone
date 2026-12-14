@@ -12,7 +12,7 @@ public class KeyHelpKeyScreenTests
     private readonly bool[] _held = new bool[Scancode.Count];
     private readonly CountingScreen _game = new();
     private PlayerControl? _control = PlayerControl.Keyboard;
-    private int _noSound;
+    private int _noSound, _quit;
 
     private sealed class CountingScreen : IScreen
     {
@@ -34,7 +34,11 @@ public class KeyHelpKeyScreenTests
     {
         var boss = new BossKeyScreen(_game, BossFont.FromBitmapFont(BitmapFontSubstitute.Create()), () => null);
         var host = new KeyHelpKeyScreen(boss, BitmapFontSubstitute.Create(), () => _held, () => _control,
-            () => _noSound++);
+            () => _noSound++, () =>
+            {
+                _quit++;
+                return null;
+            });
         return (host, boss);
     }
 
@@ -146,5 +150,56 @@ public class KeyHelpKeyScreenTests
         host.Update(Tick, Typed(KeyHelpKeyScreen.F1));
         Assert.Null(host.Help);
         Assert.NotNull(boss.Boss);
+    }
+
+    [Theory]
+    [InlineData(Scancode.Ctrl)]
+    [InlineData(Scancode.RightCtrl)]
+    public void Ctrl_Q_in_a_round_opens_the_quit_query_and_Y_quits(int ctrl)
+    {
+        var (host, _) = Create();
+        host.Enabled = true;
+        _held[ctrl] = true;
+        _held[KeyHelpKeyScreen.ScanQ] = true;
+        host.Update(Tick, new ScreenInput(true));
+        Assert.NotNull(host.Quit);
+        Assert.Equal(0, _game.Updates);
+        Assert.Equal(1, _noSound);
+        Array.Clear(_held);
+        _held[Scancode.Y] = true;
+        Assert.Null(host.Update(Tick, ScreenInput.None));
+        Assert.Equal(1, _quit);
+    }
+
+    [Fact]
+    public void N_closes_the_quit_query_and_holding_Ctrl_Q_does_not_open_it_again()
+    {
+        var (host, _) = Create();
+        host.Enabled = true;
+        _held[Scancode.Ctrl] = _held[KeyHelpKeyScreen.ScanQ] = true;
+        host.Update(Tick, new ScreenInput(true));
+        _held[Scancode.N] = true;
+        host.Update(Tick, ScreenInput.None);
+        Assert.Null(host.Quit);
+        host.Update(Tick, ScreenInput.None);
+        Assert.Null(host.Quit);
+        Assert.Equal(1, _game.Updates);
+        Assert.Equal(0, _quit);
+    }
+
+    [Fact]
+    public void Ctrl_Q_does_nothing_outside_a_round_and_F1_wins_over_it()
+    {
+        var (host, _) = Create();
+        _held[Scancode.Ctrl] = _held[KeyHelpKeyScreen.ScanQ] = true;
+        host.Update(Tick, new ScreenInput(true));
+        Assert.Null(host.Quit);
+        Array.Clear(_held);
+        host.Enabled = true;
+        host.Update(Tick, ScreenInput.None);
+        _held[Scancode.Ctrl] = _held[KeyHelpKeyScreen.ScanQ] = true;
+        host.Update(Tick, Typed(KeyHelpKeyScreen.F1));
+        Assert.NotNull(host.Help);
+        Assert.Null(host.Quit);
     }
 }

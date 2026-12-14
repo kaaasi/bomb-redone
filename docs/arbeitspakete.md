@@ -167,6 +167,8 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
 - 14.12.2026: geplant.
 - 14.12.2026: Teil 1 (Probe und Analyse, `docs/analyse/tastenhilfe.md`) fertig; Taste F1, nur in der Runde (PR #341).
 - 14.12.2026: Teil 2 (Tastenübersicht `KeyHelpScreen`/`KeyHelpKeyScreen`, F1 im Desktop) fertig, bitgleich zur Probe.
+- 14.12.2026: Teil 3: Strg+Q mit Abfrage und „Game Aborted......“ fertig; Startabfrage `DEBUG` blockiert – Entscheidung Nutzer
+  (Optionen in `docs/analyse/tastenhilfe.md` §6).
 
 ### Status abgleich-s8
 

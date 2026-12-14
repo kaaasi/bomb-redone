@@ -99,7 +99,10 @@ public sealed class DesktopGame : Game
 
         _screens.Update(gameTime.ElapsedGameTime, ReadInput(keys));
         if (!_screens.IsRunning)
+        {
+            Environment.ExitCode = _flow.ExitCode;
             Exit();
+        }
         _previousKeys = keys;
         _speaker?.Pump();
         base.Update(gameTime);
@@ -161,6 +164,7 @@ public sealed class DesktopGame : Game
         Keys.LeftControl => Scancode.Ctrl,
         Keys.RightControl => Scancode.RightCtrl,
         Keys.M => Scancode.M,
+        Keys.Q => KeyHelpKeyScreen.ScanQ,
         Keys.Y => Scancode.Y,
         Keys.N => Scancode.N,
         Keys.D => Scancode.D,

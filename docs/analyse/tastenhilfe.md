@@ -140,10 +140,24 @@ abgelehnte DOS-Funktion ließe sonst jedes `Write` ausfallen).
   Zug, Schrift DefaultFont (Ausnahmen §3.1 als `[APPROX]`), Rotation aus/an, Mauszeiger aus/an, `NoSound`; Schließen und Warten auf
   Loslassen; F1 nur in der Runde (zuständig: `PlayfieldRoundScreen` bzw. der Ort der übrigen Jederzeit-Tasten) und nach F10 wie im
   Original. Tests gegen die Prüfsummen der Probe (synthetisches Startbild, Ersatzschrift wie `StatusWindow`).
-- **Teil 3 (Meldungen):** Strg+Q mit Abfrage und „Game Aborted......“ (Textbildschirm wie `BossScreen`, dann Programmende).
-  Für `DEBUG` braucht das Remake einen Befehlszeilenparameter und eine Textausgabe vor dem Grafikstart; wie weit das geht
-  (nur die acht Abfragen, mit Speicherübersicht und Konfigurationsausgabe, oder gar nicht und grau mit Beleg), ist offen:
-  Entscheidung nach `AGENTS.md` §2.10, Optionen in der Übergabe von Teil 3.
+- **Teil 3 (Meldungen) – Strg+Q umgesetzt:** `UI/Screens/KeyHelpQuitScreen` (Abfrage bitgleich zur Probe), Strg+Q in
+  `KeyHelpKeyScreen` (Freigabe wie F1, F1 hat Vorrang), Y beendet mit „`  Game Aborted......`“ auf der Konsole (wie das
+  Endergebnis `Results`, `TextMode(3)` löscht den Bildschirm) und Rückgabewert 1, N kehrt zurück (`bildschirme.md` B4b).
+  `[APPROX]`: Die Palettenrotation steht, solange die Abfrage offen ist (im Original läuft sie weiter); Farbe der Meldung 8
+  (Textattribut nach dem Start laut Probe).
+- **`DEBUG` (`0431:0241`) – offen, Entscheidung Nutzer** (`AGENTS.md` §2.9/§2.10). Problem: Die Meldung erscheint nur mit dem
+  Befehlszeilenparameter `DEBUG` vor dem Grafikstart; das Remake hat weder diesen Parameter noch die Startschritte, die sie
+  benennen (`EXITPROC INSTALL`, `INSTALL XKEY`, …), und der Parameter liegt in `Program.cs` (nicht in den Dateien der Spur).
+
+  | Option | Vorteil | Nachteil |
+  |---|---|---|
+  | A: `DEBUG` als Parameter, die acht Abfragen als Textbildschirm 80 × 25 vor dem Titel (Schrift des Boss-Bildschirms), Esc beendet mit Rückgabewert 10 | Meldung mit Auslöser wie im Original | Schritte ohne Gegenstück im Remake; `Program.cs` minimal ändern |
+  | B: wie A, dazu Speicherübersicht und Konfigurationsausgabe | ganzer `DEBUG`-Modus | DOS-Speicherzahlen ohne Bedeutung, eigene Probe nötig, viel Aufwand |
+  | C: nicht nachbauen, `0431:0241` grau mit Beleg „nur mit `DEBUG`, Entwicklerfunktion“ (Liste `GREY`, `marker-abschluss`) | kein Aufwand, ehrlich in der Abdeckung | kleine Lücke bleibt (im normalen Spiel unsichtbar) |
+  | D: die Abfragen auf der Konsole vor dem Fenster | nah am Textmodus | Konsole unter Windows meist unsichtbar, Eingabe über die Konsole |
+
+  Empfehlung: **A** (kleiner Umfang, entspricht R6-D1 = A „Original vollständig“); C, falls Entwicklerfunktionen bewusst
+  außen vor bleiben sollen.
 
 ## 7. Probe `tools/reverse-engineering/tastenhilfe.py`
 

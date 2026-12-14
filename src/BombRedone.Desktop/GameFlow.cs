@@ -59,7 +59,21 @@ public sealed class GameFlow
         var font = BitmapFontSource.Load().Font;
         BossKey = new BossKeyScreen(new TitleScreen(LoadTitleImages(), CreateMenu), BossFont.Load(font), SaveBoss, drive);
         KeyHelp = new KeyHelpKeyScreen(BossKey, font, heldScancodes, () => _controlOnTurn?.Invoke(),
-            () => _speaker?.Play(SoundCommand.NoSound));
+            () => _speaker?.Play(SoundCommand.NoSound), Abort);
+    }
+
+    /// <summary>Exit code of the program run: 0, or <see cref="KeyHelpQuitScreen.AbortExitCode"/> after Ctrl+Q and Y.</summary>
+    public int ExitCode { get; private set; }
+
+    /// <summary>
+    /// Y in the quit query (Ctrl+Q): the program ends with "  Game Aborted......" in text mode and Halt(1), written to the
+    /// console like <see cref="Results"/> (TextMode(3) clears the screen, so only this line remains); no saved game.
+    /// </summary>
+    private IScreen? Abort()
+    {
+        Results = [KeyHelpQuitScreen.AbortMessage];
+        ExitCode = KeyHelpQuitScreen.AbortExitCode;
+        return null;
     }
 
     /// <summary>The boss key over the title and everything after it.</summary>

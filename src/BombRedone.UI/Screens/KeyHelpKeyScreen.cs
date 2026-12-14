@@ -1,21 +1,24 @@
 using BombRedone.Core.Setup;
+using BombRedone.Core.Turn;
 using BombRedone.Formats;
 
 namespace BombRedone.UI.Screens;
 
 /// <summary>
-/// F1 over all screens: while the any-time keys are on (<see cref="Enabled"/>, DS:4766) F1 shows the key overview
-/// <see cref="KeyHelpScreen"/> over the screen of the moment; the game gets no time until it closes. Lies around the
-/// <see cref="BossKeyScreen"/>, whose F10 works also inside the overview.
+/// F1 and Ctrl+Q over all screens: while the any-time keys are on (<see cref="Enabled"/>, DS:4766) F1 shows the key overview
+/// <see cref="KeyHelpScreen"/> and Ctrl+Q the quit query <see cref="KeyHelpQuitScreen"/> over the screen of the moment; the
+/// game gets no time until they close. Lies around the <see cref="BossKeyScreen"/>, whose F10 works also inside them.
 /// </summary>
 /// <remarks>
 /// [ORIGINAL] The keyboard handler calls the hook UC02:0349 (BOMB.EXE 0x0DA09) after every key press (docs/analyse/tastenhilfe.md
 /// §2): F10 runs the boss screen whatever DS:4766 holds; otherwise, with DS:4766 = 1, the hook sets DS:4766 = 0 and for
-/// F1 (DS:4565) runs U431:1A63, then sets DS:4766 = 1. DS:4766 is set at the round start (O4:44AE) and cleared at the round
+/// F1 (DS:4565) runs U431:1A63, else for Ctrl (DS:4547 or DS:4647) and Q (DS:453A) U431:0C98, then sets DS:4766 = 1. DS:4766 is set at the round start (O4:44AE) and cleared at the round
 /// end (O4:4E6B) – and set by every return from the boss screen (UC02:0367 → U431:0006), so after F10 and Space outside a
 /// round F1 works in menus too, until the next round end. The overview runs inside the interrupt: the interrupted code
 /// stands still (palette rotation off, UC79:001E/0027), the sound is switched off (NoSound).
 /// [APPROX] Keys typed in the same update as F1 are dropped with it (the original would see later keys after closing).
+/// Ctrl+Q opens on the update in which the pair becomes held (the hook runs on every make code: with Ctrl and Q held,
+/// any further key would open it again in the original).
 /// The mouse pointer is not drawn by the remake, so hiding and showing it (UE11:005A/004D) has no counterpart.
 /// </remarks>
 public sealed class KeyHelpKeyScreen : IScreen
@@ -23,13 +26,18 @@ public sealed class KeyHelpKeyScreen : IScreen
     /// <summary>BIOS key word of F1 (scan code 3Bh).</summary>
     public const ushort F1 = 0x3B00;
 
+    /// <summary>Scan code of Q (key table DS:452A + 10h = DS:453A).</summary>
+    public const int ScanQ = 0x10;
+
     private readonly BossKeyScreen _boss;
     private readonly BitmapFont _font;
     private readonly Func<bool[]> _heldKeys;
     private readonly Func<PlayerControl?> _controlOnTurn;
     private readonly Action? _noSound;
+    private readonly Func<IScreen?> _quit;
     private readonly Surface _capture = new();
     private PlayerControl _control;
+    private bool _ctrlQ, _quitting;
 
     /// <param name="boss">The boss key with the game inside.</param>
     /// <param name="font">8 x 8 DefaultFont.</param>
@@ -40,9 +48,13 @@ public sealed class KeyHelpKeyScreen : IScreen
     /// outside rounds (DS:47EE keeps the last player). Before the first answer: <see cref="PlayerControl.None"/>, as
     /// DS:47EE = 0 and DS:E5A6 = 0 after the program start (probe tastenhilfe.py).
     /// </param>
-    /// <param name="noSound">Crt.NoSound when the overview opens (null: no sound output).</param>
+    /// <param name="noSound">Crt.NoSound when the overview or the query opens (null: no sound output).</param>
+    /// <param name="quit">
+    /// Y in the quit query: the program ends with <see cref="KeyHelpQuitScreen.AbortMessage"/> and exit code
+    /// <see cref="KeyHelpQuitScreen.AbortExitCode"/>; returns the next screen (null ends). Default: end.
+    /// </param>
     public KeyHelpKeyScreen(BossKeyScreen boss, BitmapFont font, Func<bool[]> heldKeys, Func<PlayerControl?> controlOnTurn,
-        Action? noSound = null)
+        Action? noSound = null, Func<IScreen?>? quit = null)
     {
         ArgumentNullException.ThrowIfNull(boss);
         ArgumentNullException.ThrowIfNull(font);
@@ -53,6 +65,7 @@ public sealed class KeyHelpKeyScreen : IScreen
         _heldKeys = heldKeys;
         _controlOnTurn = controlOnTurn;
         _noSound = noSound;
+        _quit = quit ?? (() => null);
     }
 
     /// <summary>DS:4766: the any-time keys are on (the game sets it at the round start and clears it at the round end).</summary>
@@ -61,6 +74,9 @@ public sealed class KeyHelpKeyScreen : IScreen
     /// <summary>The key overview while it shows, otherwise null.</summary>
     public KeyHelpScreen? Help { get; private set; }
 
+    /// <summary>The quit query while it shows, otherwise null.</summary>
+    public KeyHelpQuitScreen? Quit { get; private set; }
+
     /// <summary>The boss key with the game inside.</summary>
     public BossKeyScreen BossKey => _boss;
 
@@ -68,18 +84,32 @@ public sealed class KeyHelpKeyScreen : IScreen
     {
         if (_boss.Boss is null && _controlOnTurn() is { } control)
             _control = control;
+        var held = _heldKeys();
+        var ctrlQ = (held[Scancode.Ctrl] || held[Scancode.RightCtrl]) && held[ScanQ];
+        var ctrlQPressed = ctrlQ && !_ctrlQ;
+        _ctrlQ = ctrlQ;
 
-        // [ORIGINAL] UC02:0349: F10 is tested before DS:4766, also while the overview runs (nested interrupt).
+        // [ORIGINAL] UC02:0349: F10 is tested before DS:4766, also while the overview or the query runs (nested interrupt).
         if (_boss.Boss is not null)
             return BossUpdate(elapsed, input);
+        var open = Help is not null || Quit is not null;
         if (input.Keys.Contains(BossKeyScreen.F10))
-            return BossUpdate(elapsed, Help is null ? input : input with { Keys = [BossKeyScreen.F10] });
+            return BossUpdate(elapsed, open ? input with { Keys = [BossKeyScreen.F10] } : input);
 
         if (Help is not null)
         {
             if (Help.Update(elapsed, input) != Help)
                 Help = null;
             return this;
+        }
+
+        if (Quit is not null)
+        {
+            var next = Quit.Update(elapsed, input);
+            if (next == Quit)
+                return this;
+            Quit = null;
+            return _quitting ? _quit() : this;
         }
 
         if (Enabled && input.Keys.Contains(F1))
@@ -90,13 +120,26 @@ public sealed class KeyHelpKeyScreen : IScreen
             return this;
         }
 
+        if (Enabled && ctrlQPressed)
+        {
+            _noSound?.Invoke();
+            _boss.Draw(_capture);
+            _quitting = false;
+            Quit = new KeyHelpQuitScreen(_font, _capture, _heldKeys, () =>
+            {
+                _quitting = true;
+                return null;
+            }, () => null);
+            return this;
+        }
+
         return BossUpdate(elapsed, input);
     }
 
     public void Draw(Surface surface)
     {
-        if (Help is not null && _boss.Boss is null)
-            Help.Draw(surface);
+        if (_boss.Boss is null && (Help as IScreen ?? Quit) is { } open)
+            open.Draw(surface);
         else
             _boss.Draw(surface);
     }
@@ -104,7 +147,7 @@ public sealed class KeyHelpKeyScreen : IScreen
     private IScreen? BossUpdate(TimeSpan elapsed, ScreenInput input)
     {
         var wasOpen = _boss.Boss is not null;
-        if (Help is not null && !wasOpen)
+        if ((Help is not null || Quit is not null) && !wasOpen)
         {
             // Only F10 reaches the boss key: it opens the boss screen without running the interrupted game.
             _boss.Update(TimeSpan.Zero, input);
