@@ -95,6 +95,34 @@ public sealed class ScoreBattleFlowTests
     }
 
     [Fact]
+    public void A_digit_opens_the_statistics_of_the_line_and_a_key_returns_to_the_status_screen()
+    {
+        var (flow, battle, _) = Flow(2, teamPlay: false);
+        var rating = flow.Start();
+        var before = ((ScoreScreen)rating!).Screen.Pixels.ToArray();
+
+        var statistic = Press(rating, 0x0332); // '2'
+        Assert.IsType<StatisticScreen>(statistic);
+        Assert.NotEqual(before, ((ScoreScreen)rating).Screen.Pixels);
+        // [ORIGINAL] O3:2B8A–2BB2: the key ends the statistics, it does not reach the status screen (buffer emptied).
+        Assert.Same(rating, Press(statistic!, BiosKey.Enter));
+        Assert.Equal(before, ((ScoreScreen)rating).Screen.Pixels);
+        Assert.Equal(BattleStepKind.Rating, battle.Current.Kind);
+    }
+
+    [Fact]
+    public void A_digit_opens_the_statistics_of_a_team_and_a_key_returns_to_the_team_status_screen()
+    {
+        var (flow, _, _) = Flow(1, teamPlay: true);
+        var team = Press(flow.Start()!, BiosKey.Enter);
+        Assert.IsType<ScoreTeamScreen>(team);
+
+        var statistic = Press(team!, 0x0231); // '1'
+        Assert.IsType<StatisticScreen>(statistic);
+        Assert.Same(team, Press(statistic!, BiosKey.Space));
+    }
+
+    [Fact]
     public void Add_keeps_the_status_screen()
     {
         var (flow, battle, _) = Flow(1, teamPlay: false);
