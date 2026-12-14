@@ -109,3 +109,59 @@ aber begründet und klein; Farbe 8 der Meldung (TextAttr nach dem Start laut Pro
 
 **Annahmen (nicht geprüft):** Pixelgleichheit mit DOSBox-Bildern (folgt in `abgleich-s8`); die Probe nutzt die Referenzschrift
 DOSBox 0.74-3.
+
+## Nachprüfung
+
+- **Reviewer:** Claude Code (Opus 5.5), geplanter Lauf „Bomb R6 tastenhilfe – Nachprüfung“, ohne Implementierungskontext
+- **Bisher geprüft:** `409d678` · **Head:** `8176cc2418a578c04a46ef65989816a77e814c3e` · **Delta:** `409d678..05591e7` (drei
+  Commits); `8176cc2` ist ein konfliktfreier Merge von `main` (`2b744e9`, `git show --cc` leer), nicht geprüft
+- **Checkout:** `git rev-parse HEAD` = Head, `git status --porcelain` leer; SDK 10.0.402
+
+### Merge-Empfehlung
+
+**Ja** für genau diesen Head. T-1 ist behoben und durch rote Tests belegt, T-2 hat Tests, die bei M7/M14 rot werden, T-3 ist
+nachgezogen. Keine neuen Befunde im geänderten Teil.
+
+### Befunde
+
+- **T-1 behoben.** `KeyHelpKeyScreen` sperrt F1 und Strg+Q zusätzlich über `queryOpen`
+  ([Z. 122](https://github.com/kaaasi/bomb-redone/blob/8176cc2418a578c04a46ef65989816a77e814c3e/src/BombRedone.UI/Screens/KeyHelpKeyScreen.cs#L122)),
+  `GameFlow` meldet `view.MassKillOpen` je Runde
+  ([Z. 318](https://github.com/kaaasi/bomb-redone/blob/8176cc2418a578c04a46ef65989816a77e814c3e/src/BombRedone.Desktop/GameFlow.cs#L318)).
+  F10 bleibt unberührt (läuft vor der Sperre). Das passt zur neu ausgeführten Probe `tastenhilfe.py hook`:
+  `Strg+M aktiv=1 Aufrufe=off,mass kill query,on`, `F1 inaktiv … Aufrufe=-`, `Strg+Q inaktiv … Aufrufe=-`,
+  `F10 inaktiv … Aufrufe=off,boss,on`.
+  **Commitfolge:** Auf `06b1153` (nur Tests) mit Originaldaten
+  `Any_time_keys_are_off_while_the_mass_kill_query_is_open(f1: True)` und `(f1: False)` **rot** (2 von 8 in
+  `GameFlowKeyHelpTests`), die T-2-Tests dort grün (Verhalten war schon richtig); auf dem Head grün.
+- **T-2 behoben.** Neue Tests `After_the_round_end_F1_does_nothing_on_the_status_screen` und
+  `During_the_play_back_F1_keeps_the_control_of_the_shooter` werden bei M7 bzw. M14 rot (Tabelle unten).
+- **T-3 behoben.** Status in `docs/arbeitspakete.md` und PR-Text nennen R6-B1 = C, Head `8176cc2`, Teil 3 erledigt;
+  `docs/analyse/tastenhilfe.md` §6 entsprechend.
+- **Neu:** keine. `_massKillOpen = null` am Rundenende (MH unten) ist nicht beobachtbar, weil `Enabled` dann ohnehin `false` ist
+  und der nächste Rundenstart neu setzt – rein defensiv, kein Befund.
+
+### Ausgeführte Prüfungen
+
+**`tools/pruefen.sh --schnell`** (Head `8176cc2`, nach `fetch-reference.sh`, `bilder`, `ton`):
+
+| Lauf | bestanden | fehlgeschlagen | übersprungen |
+|---|---:|---:|---:|
+| Mit Originaldaten (`BOMB_REQUIRE_GAMEDATA=1`) | 3177 | 0 | 0 |
+
+Ergebnis: bestanden. CI auf dem Head: `build` success.
+
+**Mutationen** (temporäre Kopie des Heads, `dotnet test` Desktop vollständig + UI Filter `KeyHelp`, mit Originaldaten):
+
+| Nr. | Mutation | Ergebnis |
+|---|---|---|
+| M7 | `KeyHelp.Enabled = false;` am Rundenende entfernt | rot `After_the_round_end_F1_does_nothing_on_the_status_screen` |
+| M14 | `round.PlayingBack ||` entfernt | rot `During_the_play_back_F1_keeps_the_control_of_the_shooter` |
+| MF | `var on = Enabled;` (ohne `!_queryOpen()`) | rot `Any_time_keys_…(f1: True/False)`, `F1_and_Ctrl_Q_do_nothing_while_another_query_is_open` |
+| MG | `_massKillOpen = () => view.MassKillOpen;` entfernt | rot `Any_time_keys_…(f1: True/False)` |
+| MH | `_massKillOpen = null;` entfernt | grün (nicht beobachtbar, s. o.) |
+
+**Dateigrenzen:** Delta berührt nur `GameFlow.cs` (minimal), `KeyHelpKeyScreen.cs`, Tests, `FlowRun.cs` (Testhilfe außerhalb
+`Support/`, öffentliche Tastentabelle `Held`), eigene Analyse und eigenen Status.
+
+**Akzeptierte `[APPROX]`:** unverändert gegenüber dem Erstreview; keine neuen.
