@@ -56,12 +56,40 @@ public sealed class GameFlow
         _heldScancodes = heldScancodes;
         _saveFolder = saveFolder;
         _errors = errors;
-        BossKey = new BossKeyScreen(new TitleScreen(LoadTitleImages(), CreateMenu),
-            BossFont.Load(BitmapFontSource.Load().Font), SaveBoss, drive);
+        var font = BitmapFontSource.Load().Font;
+        BossKey = new BossKeyScreen(new TitleScreen(LoadTitleImages(), CreateMenu), BossFont.Load(font), SaveBoss, drive);
+        KeyHelp = new KeyHelpKeyScreen(BossKey, font, heldScancodes, () => _controlOnTurn?.Invoke(),
+            () => _speaker?.Play(SoundCommand.NoSound), Abort, () => _massKillOpen?.Invoke() == true);
     }
 
-    /// <summary>The first screen of the run: the boss key over the title and everything after it.</summary>
+    /// <summary>Exit code of the program run: 0, or <see cref="KeyHelpQuitScreen.AbortExitCode"/> after Ctrl+Q and Y.</summary>
+    public int ExitCode { get; private set; }
+
+    /// <summary>
+    /// Y in the quit query (Ctrl+Q): the program ends with "  Game Aborted......" in text mode and Halt(1), written to the
+    /// console like <see cref="Results"/> (TextMode(3) clears the screen, so only this line remains); no saved game.
+    /// </summary>
+    private IScreen? Abort()
+    {
+        Results = [KeyHelpQuitScreen.AbortMessage];
+        ExitCode = KeyHelpQuitScreen.AbortExitCode;
+        return null;
+    }
+
+    /// <summary>The boss key over the title and everything after it.</summary>
     public BossKeyScreen BossKey { get; }
+
+    /// <summary>
+    /// The first screen of the run: F1 (key overview, docs/analyse/tastenhilfe.md) around the boss key. The rounds switch
+    /// its any-time keys on and off (DS:4766, O4:44AE and O4:4E6B).
+    /// </summary>
+    public KeyHelpKeyScreen KeyHelp { get; }
+
+    /// <summary>Control of the player on turn of the round in play for the key overview; null outside rounds.</summary>
+    private Func<PlayerControl?>? _controlOnTurn;
+
+    /// <summary>The Mass Kill query of the round in play is open (DS:4766 = 0 meanwhile); null outside rounds.</summary>
+    private Func<bool>? _massKillOpen;
 
     /// <summary>
     /// The end result of the last battle (O3[1], <see cref="ScoreResults"/>), printed when the program ends like the original
@@ -267,10 +295,15 @@ public sealed class GameFlow
                 options.SoundEffects, options.ShotTrail, Output: _speaker, FlySound: options.FlySound,
                 Speeds: new SpeedOptions(cfg.TurretSpeed, cfg.FallSpeed, cfg.ExplosionSpeed, cfg.LaserSpeed));
             var turn = new TurnSettings(Sound: options.SoundEffects, Delay: cfg.TurretSpeed, TeamPlay: options.TeamPlay);
-            return new PlayfieldRoundScreen(screen, view, game.Players, [.. records.InOrder.Select(r => r.Control)],
+            PlayerControl[] controls = [.. records.InOrder.Select(r => r.Control)];
+            var round = new PlayfieldRoundScreen(screen, view, game.Players, controls,
                 game.Start, _heldScancodes, roundSettings, random, ShotTiming.FromOptions(cfg.ExplosionSpeed, cfg.FallSpeed),
                 turn, winner =>
                 {
+                    // [ORIGINAL] O4:4E6B: U431:0000 at the round end, the any-time keys (F1) are off.
+                    KeyHelp.Enabled = false;
+                    _controlOnTurn = null;
+                    _massKillOpen = null;
                     game.Finish();
                     image.TakeRound(game);
                     if (_bossTarget is not null)
@@ -279,6 +312,12 @@ public sealed class GameFlow
                     menu.Rotation.Set(RotationSetting.Off);
                     return complete(winner);
                 });
+            // [ORIGINAL] O4:44AE: U431:0006 at the round start, the any-time keys (F1) are on; DS:47EE is the shooter while
+            // Core's shot or deaths are played back (Core is already at the next turn then).
+            KeyHelp.Enabled = true;
+            _massKillOpen = () => view.MassKillOpen;
+            _controlOnTurn = () => round.PlayingBack || round.Round.ToMove < 1 ? null : controls[round.Round.ToMove - 1];
+            return round;
         }
 
         return new ScoreBattleFlow(shopFonts, battle, ItemCatalog.Original, allComputers, RecordColor,

@@ -6,6 +6,8 @@ dahin kommen keine Listings und keine Auszüge aus den Originaldateien in dieses
 
 - [statistik.md](statistik.md) – Statistik eines Spielers und eines Teams, Dialog „# TO ADD:“ der Wertung, `Str(Real:w:d)`;
   Probe `tools/reverse-engineering/statistik.py` (Spur `statistik`, Runde 6).
+- [tastenhilfe.md](tastenhilfe.md) – Tastenübersicht „Control List“ (F1, nur in der Runde), Jederzeit-Haken, Abfrage Beenden mit
+  „Game Aborted......“ und Startabfrage `DEBUG`, Probe `tools/reverse-engineering/tastenhilfe.py` (Spur `tastenhilfe`, Runde 6).
 - [ton.md](ton.md) – Tonfolgen: alle 108 Aufrufe von `Crt.Sound` mit Bedingung (Effect, Flying) und Ereignis, Probe
   `tools/reverse-engineering/ton.py` (Spur `ton`, Runde 5); Gegenprobe mit den Aufnahmen der Sitzung 7 (§10, Spur `abgleich-s7`).
 - [bildvergleich-s7.md](bildvergleich-s7.md) – Bild- und Videovergleich der Sitzung 7, Blöcke B–E, aus den geladenen Spielständen

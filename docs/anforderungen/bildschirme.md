@@ -194,6 +194,31 @@ mit Cursor-Unterstrich. Länge der Namen unbekannt.
   ([analyse/feld.md](../analyse/feld.md) §2, §3a). Die Werte von Winkel, Kraft, Richtung und Men zeichnet erst der Zug
   (`O7:040C`, Spur `schuss`/später); Palettenrotation nicht umgesetzt.
 
+#### B4a Tastenübersicht „Control List“ (F1, Spur `tastenhilfe`)
+
+- **Auslöser:** F1, nur bei eingeschalteten Jederzeit-Tasten (`DS:4766`): in der ganzen Runde und nach F10 + Leertaste auch
+  außerhalb bis zum nächsten Rundenende ([analyse/tastenhilfe.md](../analyse/tastenhilfe.md) §1–2). Das Spiel steht, solange
+  sie offen ist (Rotation aus, `NoSound`); F10 wirkt auch darüber.
+- **Bild:** schwarze Fläche `(1,1)–(319,199)` mit zwei Rahmen Farbe 13, Titel Farbe 15, Überschriften Farbe 1, Bezeichnung
+  Farbe 2, Taste Farbe 4; Inhalt nach Steuerart des Spielers am Zug (Tastatur, Maus, Computer, sonst nur „Any Time:“), Zeile
+  und Spalte 0 bleiben, Palette unverändert. Zeichen, deren 8×8-Zelle aus dem Bild ragt, fehlen (letzte Zeile „Mass Kill“,
+  „#“ der Maus-Zeile „Increase Power“).
+- **Schließen:** Esc, Enter, Leertaste, linke oder rechte Maustaste, dann Loslassen; das Bild darunter kommt unverändert zurück.
+- **Umsetzung:** `UI/Screens/KeyHelpScreen` (Bild, Schließen), `KeyHelpKeyScreen` (F1, Freigabe, Boss-Taste darin), angebunden
+  in `Desktop/GameFlow` (Freigabe bei Rundenbeginn/-ende). Tests: `KeyHelpScreenOriginalTests` (bitgleich zur Probe für alle
+  vier Steuerarten, Referenzschrift), `KeyHelpScreenTests`, `KeyHelpKeyScreenTests`, `GameFlowKeyHelpTests`. Bildvergleich mit
+  DOSBox nach Sitzung 8 (`abgleich-s8`).
+
+#### B4b Abfrage Beenden (Strg+Q, Spur `tastenhilfe`)
+
+- **Auslöser:** Strg (links oder rechts) + Q bei eingeschalteten Jederzeit-Tasten wie F1 (F1 hat Vorrang).
+- **Bild:** schwarze Fläche `(85,88)–(235,112)` mit zwei Rahmen Farbe 13, zentriert in Farbe 15 „ARE YOU SURE YOU“ (y = 96) und
+  „WISH TO QUIT (Y/N)“ (y = 105), der Rest des Bildes bleibt.
+- **Tasten:** Y → Programmende mit „`  Game Aborted......`“ im Textmodus, Rückgabewert 1, kein Spielstand; N → zurück ins Spiel
+  (Bild wieder hergestellt); andere Tasten nichts.
+- **Umsetzung:** `UI/Screens/KeyHelpQuitScreen`, `KeyHelpKeyScreen`; die Meldung schreibt der Desktop am Ende auf die Konsole
+  (wie das Endergebnis). Tests: `KeyHelpQuitScreenTests` (bitgleich zur Probe), `KeyHelpKeyScreenTests`, `GameFlowKeyHelpTests`.
+
 ### B5 Wertung (Status)
 
 - **Zweck:** Zwischenstand nach jeder Runde. Fundstellen: LP 00064–00066, 00106–00108, 00140–00141, 00167–00168, 00212–00213,
