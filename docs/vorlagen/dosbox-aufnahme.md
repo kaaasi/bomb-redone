@@ -278,8 +278,7 @@ Video (Computerschüsse ebenfalls), höchstens 45 min Spielzeit; ohne Blitz „o
 
 ### Sitzung 8 – Statistik, Add, Tastenübersicht und Reste aus Sitzung 7 (Plan Leitstelle 14.12.2026; Runde 6, R6-D3 = A)
 
-**Voraussetzung:** Unten ist die Taste der Tastenübersicht eingetragen (Ergebnis von `tastenhilfe` Teil 1). Steht dort noch der Platzhalter,
-melden und nichts aufnehmen. Kurzaufruf: `Aufnahme: runde-1, Sitzung 8, automatisch`. Konfiguration, Ablage und Namen wie Sitzung 7 mit
+**Voraussetzung:** Die Taste der Tastenübersicht ist unten eingetragen (F1). Kurzaufruf: `Aufnahme: runde-1, Sitzung 8, automatisch`. Konfiguration, Ablage und Namen wie Sitzung 7 mit
 Präfix `s8_` bzw. `s8-`; Ton nach `ton/runde-1/`. Hintergrund per Auswahl **Stars**, erstes Rundenbild jeder Runde als Bild. Ohne
 Schummeltaste und ohne Strg+M. **Sichern** wie Sitzung 7 Nr. 1: in der Wertung **S**, Vorschlag `GAMEn` behalten und notieren, mit S sichern,
 Datei sofort kopieren. Teams einrichten wie Sitzung 5 Nr. 4 bzw. Sitzung 6 Nr. 2. Je Block höchstens die genannte Zeit, sonst „offen“.
@@ -288,9 +287,11 @@ Datei sofort kopieren. Teams einrichten wie Sitzung 5 Nr. 4 bzw. Sitzung 6 Nr. 2
 |---|---|---|---|
 | **A – Statistik und Add** | Einzelwertung mit drei Menschen nach mindestens drei Spielen: in derselben Wertung zuerst sichern, dann Statistik jedes Spielers (Ziffer und Mausklick), dann Dialog „Add“ (A, Eingabe 1, 5, ungültig/leer, Esc) und die Wertung danach | `statistik` | 60 min |
 | **B – Teamstatistik** | Teams (zwei Teams à zwei Menschen), Teamwertung nach mindestens zwei Spielen: sichern, dann Statistik jedes Platzes, auch eines leeren | `statistik` | 45 min |
-| **C – Tastenübersicht** | Taste laut Eintrag unten in Titel, Menü, Runde und Wertung; Bilder und ein Video der Palettenrotation; Mausbewegung und Klick; Rückkehr | `tastenhilfe` | 30 min |
 | **D – Ton Spiel 3 und Einkauf** | siehe unten | #312 | 45 min |
 | **E – Vorlauf-Bilder** | siehe unten | #318 Nr. 2 | 60 min |
+| **C – Tastenübersicht und Abbruch** | siehe unten | `tastenhilfe` | 45 min |
+
+**Reihenfolge verbindlich A, B, D, E, C** (auch bei der Auswahl nach Schritt 3a): C beendet das Programm.
 
 **D – Ton Spiel 3 und Einkauf:** vorher die Tonprüfung aus Sitzung 7 (Strg+F6-Probeaufnahme, `CONFIG -get speaker pcspeaker`, `CONFIG -get
 mixer rate`). **D1 (Flugton):** Stand `s7-1-ton` laden (Flying an, Effect an, laut Stand); erstes Rundenbild, ein ganzes Spiel mit Video und
@@ -301,7 +302,21 @@ muss das Spiel gewinnen (+4000), dann im Einkauf einen Incinerator (3000) kaufen
 sofort kopieren), dann Wertung und Einkauf als Bild; **jeder** Schuss zwischen zwei Wertungen als Video (Winkel, Kraft, Wind, Waffe, Ziel
 notieren). So lange, bis mindestens ein Einkauf mit Kauf erschienen ist (Geld ≥ 3000).
 
-Programmende und Abbruch (Meldungen): am Ende der Sitzung einmal regulär beenden und einmal abbrechen, wie in `tastenhilfe` Teil 1
-beschrieben; Bildschirm/Konsole als Bild.
+**Taste der Tastenübersicht: F1** (ohne Strg – Strg+F1 öffnet den Keymapper von DOSBox; `tastenhilfe`, PR #341). Wirkt nur während einer
+Runde. Beim Öffnen stehen Palettenrotation und Mauszeiger still bzw. sind aus; nach dem Schließen läuft beides wieder, das Bild ist wie vorher.
+Schließen mit Esc, Enter, Leertaste, linker oder rechter Maustaste; F1, A, Q, F10 schließen nicht.
 
-**Taste der Tastenübersicht:** _(trägt die Leitstelle nach `tastenhilfe` Teil 1 ein)_
+**C – Tastenübersicht und Abbruch:** in einer Runde (zwei Menschen, einer mit Tastatur, einer mit Maus, dazu ein Computer). Vor Schritt 2
+kein F10 drücken (nach F10 und Leertaste wirkt F1 auch außerhalb der Runde).
+1. F1 je einmal, wenn ein Tastatur-, ein Maus- und ein Computerspieler am Zug ist: Bild unmittelbar vor F1, Bild der Übersicht, Video vom
+   Öffnen bis nach dem Schließen (Erwartung: Rotation steht, kein Mauszeiger, danach wieder wie vorher), Bild nach dem Schließen. Schließen:
+   Tastatur mit Esc, Maus mit Mausklick, Computer mit Leertaste; einmal im geöffneten Fenster F1 drücken (bleibt offen, Bild).
+2. F1 in Titel, Menü und Wertung: Bild vor und nach F1 – es erscheint **keine** Übersicht.
+3. Strg+Q in der Runde → Bild und ein Video von etwa 5 s der Abfrage „ARE YOU SURE YOU / WISH TO QUIT (Y/N)“ (läuft die Palettenrotation?)
+   → **N**, Bild nach der Rückkehr. Dann Strg+Q → **Y** → Bild des Textbildschirms (Erwartung: „`  Game Aborted......`“ in Zeile 1), danach
+   in DOSBox `IF ERRORLEVEL 1 ECHO ja` (Erwartung „ja“; `IF ERRORLEVEL 2 ECHO zwei` ohne Ausgabe).
+4. Start **ohne** `PT`: `BOMB DEBUG`. Erwartung: zuerst zwei Abfragen einer anderen Prozedur, dann je Startschritt
+   „`<SCHRITT> - Press any key to continue`“ (der erste heißt `EXITPROC INSTALL`), dazwischen ohne Abfrage „Memory Usage Summery…“ und
+   „Checking for Microsoft Compatible Mouse....“; die letzten zwei Schritte zeigen im Grafikmodus **keinen** Text, trotzdem Enter drücken. Je
+   Abfrage und Zwischenmeldung ein Bild, Enter bis zum Titel. Danach neu `BOMB DEBUG` und **Esc an der Abfrage `EXITPROC INSTALL`** (nicht an
+   den zwei ersten): Bild danach, `IF ERRORLEVEL 10 ECHO ja` (Erwartung „ja“).
