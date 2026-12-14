@@ -288,7 +288,7 @@ Datei sofort kopieren. Teams einrichten wie Sitzung 5 Nr. 4 bzw. Sitzung 6 Nr. 2
 |---|---|---|---|
 | **A – Statistik und Add** | Einzelwertung mit drei Menschen nach mindestens drei Spielen: in derselben Wertung zuerst sichern, dann Statistik jedes Spielers (Ziffer und Mausklick), dann Dialog „Add“ (A, Eingabe 1, 5, ungültig/leer, Esc) und die Wertung danach | `statistik` | 60 min |
 | **B – Teamstatistik** | Teams (zwei Teams à zwei Menschen), Teamwertung nach mindestens zwei Spielen: sichern, dann Statistik jedes Platzes, auch eines leeren | `statistik` | 45 min |
-| **C – Tastenübersicht** | Taste laut Eintrag unten in Titel, Menü, Runde und Wertung; Bilder und ein Video der Palettenrotation; Mausbewegung und Klick; Rückkehr | `tastenhilfe` | 30 min |
+| **C – Tastenübersicht und Abbruch** | siehe unten | `tastenhilfe` | 30 min |
 | **D – Ton Spiel 3 und Einkauf** | siehe unten | #312 | 45 min |
 | **E – Vorlauf-Bilder** | siehe unten | #318 Nr. 2 | 60 min |
 
@@ -301,7 +301,16 @@ muss das Spiel gewinnen (+4000), dann im Einkauf einen Incinerator (3000) kaufen
 sofort kopieren), dann Wertung und Einkauf als Bild; **jeder** Schuss zwischen zwei Wertungen als Video (Winkel, Kraft, Wind, Waffe, Ziel
 notieren). So lange, bis mindestens ein Einkauf mit Kauf erschienen ist (Geld ≥ 3000).
 
-Programmende und Abbruch (Meldungen): am Ende der Sitzung einmal regulär beenden und einmal abbrechen, wie in `tastenhilfe` Teil 1
-beschrieben; Bildschirm/Konsole als Bild.
+**Taste der Tastenübersicht: F1** (ohne Strg – Strg+F1 öffnet den Keymapper von DOSBox; `tastenhilfe` Teil 1, PR #341,
+`docs/analyse/tastenhilfe.md`). Wirkt nur während einer Runde; zurück mit Esc, Enter, Leertaste oder Maustaste.
 
-**Taste der Tastenübersicht:** _(trägt die Leitstelle nach `tastenhilfe` Teil 1 ein)_
+**C – Tastenübersicht und Abbruch:** in einer Runde (zwei Menschen, einer mit Tastatur, einer mit Maus, dazu ein Computer):
+1. F1 je einmal, wenn ein Tastatur-, ein Maus- und ein Computerspieler am Zug ist (je Bild der Übersicht und ein Video von etwa 5 s mit
+   Palettenrotation; Maus bewegen), zurück mit Esc.
+2. F1 in Titel, Menü und Wertung drücken: Bild, dass nichts geschieht.
+3. Strg+Q in der Runde → Bild der Abfrage → **N** (Bild nach der Rückkehr); dann Strg+Q → **Y** → Bild des Textbildschirms (DOSBox
+   bleibt offen, Programm ist beendet).
+4. `BOMB DEBUG` starten → Bild der ersten Abfrage „… - Press any key to continue“; Enter bis zum Titel, je Abfrage ein Bild; einmal neu mit
+   `BOMB DEBUG` starten und in der ersten Abfrage **Esc** (Bild danach).
+
+Block C am besten zuletzt, weil 3. das Programm beendet.
