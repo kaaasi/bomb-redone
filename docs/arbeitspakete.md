@@ -243,6 +243,9 @@ Issue „DOSBox-Aufnahme runde-1, Sitzung 7: abgelegt“. #260 schließt die Lei
 - 11.12.2026: geplant (Übernahme von #183; Nutzer 11.12.2026: B). Go für `ton` und DOSBox-Sitzung 7 am selben Tag (Nutzer).
 - 11.12.2026: begonnen (Claude Code, geplanter Lauf), Branch `paket/abdeckung`, Base `b8628b2`, PR #309; #183 übernommen (Head `aa1341b`).
 - 11.12.2026: Teile 1–3 fertig (Werkzeuge ohne Originaltexte, Restliste A084–A127, Zuordnung rot/grau im README); Review offen (PR #309). Teil 4 nach Merge `abgleich-s7`.
+- 13.12.2026: Teil 4 (Schlusslauf) begonnen (Claude Code, geplanter Lauf), Branch `paket/abdeckung-schluss`, Base `f1b025a`.
+- 13.12.2026: Teil 4 fertig: Stand `f1b025a`, Farben unverändert (#327 ohne Auswirkung auf die Karte), Zuordnung auf Rundenende, #314 erledigt (Textprobe 0 Treffer ohne Begründung); Review offen (PR #332).
+- 14.12.2026: Fixlauf zu Review #333 (P2-1, P3-1): O3:2508/Dialog Add als offene Lücke „Statistik Spieler/Team, Dialog Add“ (Entscheidung Nutzer), A065 zutreffend; Farben unverändert. Delta-Prüfung Leitstelle offen.
 
 ### Status p3-runde-5
 

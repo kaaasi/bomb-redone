@@ -63,7 +63,7 @@ A061,D,Zeit,Flugtakt,"Original ohne Verzögerung (Maschinentempo), Remake mit fe
 A062,K,Bedienung/Plattform,Tastenwiederholung,Typematic-Wiederholung nicht nachgebildet.,Zug nutzt den Live-Zustand der Tasten,,
 A063,V,Spielablauf,Zug-Bildschirm: Umfang,"Kein Tod/Rundenende, nicht schießbare Waffen übersprungen, Computer sofort, kein Einkauf, kein Ton.",Marker,"vermutlich veraltet (Tod, Rundenende, Einkauf, Computer, Ton inzwischen umgesetzt); Marker im P3-Lauf Runde 5 prüfen",M
 A064,V,Computergegner,MIRV-Dialog der Computer,Computer feuern ohne Dialog mit Vorgaben von WeaponShot.,R3-D1 = A (Computer Runde 4),,S
-A065,V,Spielfolge,"Wertung: Add, Statistik, Sichern","Dialog Add O3:5717, Statistik O3:2508/O3:2C8B, Sichern fehlen; Wischen O3:79B2 nicht animiert.",R3-D1 = A (Sichern Runde 4),"teils veraltet: Add und Statistik O3:2508 in ScoreScreen umgesetzt, offen Teamstatistik O3:2C8B und Wischen; Marker im P3-Lauf Runde 5 anpassen",M
+A065,V,Spielfolge,"Wertung: Add, Statistik, Sichern","Dialog Add O3:5717, Statistik O3:2508/O3:2C8B, Sichern fehlen; Wischen O3:79B2 nicht animiert.",R3-D1 = A (Sichern Runde 4),"zutreffend (Review #333 P2-1): ScoreScreen erkennt nur die Auswahl, Dialog Add O3:5717 und Statistik O3:2508/O3:2C8B fehlen (AddGames ohne Aufrufer), Wischen nicht animiert; Sichern seit Runde 4 umgesetzt; offen → Entscheidung Nutzer",M
 A066,K,Bedienung/Pixel,Wertung: lange Zeilen,Umbruch über 80 Spalten nicht nachgebildet.,nicht erreichbar bei Namenslänge 13,,
 A067,K,Darstellung/Farben,Wertung: Palettenrotation,Rotation (UC79:003D) im Wertungsbild nicht gestartet.,kosmetisch,,
 A068,K,Zahlen,Str(x:5:2),Rundung exakter Hälften weg von 0 angenommen (12CE:1BDE nicht verfolgt).,Randfall,,

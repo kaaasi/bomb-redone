@@ -214,7 +214,7 @@ document.querySelectorAll('.filter input').forEach(i=>i.onchange=()=>{{
 """
 
 
-TEXT_SEP = re.compile(r"[^\x20-\x7E]|[,\t;|\"'`<>]")
+TEXT_SEP = re.compile(r"[^\x20-\x7E]|[,\t;|\"'`<>()\[\]{}=]")
 MIN_TEXT = 8
 # Hits that are own words of the outputs, each with its reason (acceptance (4): "jeder Treffer einzeln als eigenes
 # Wort begründet"). Everything else is a finding.
@@ -225,7 +225,10 @@ TEXT_OK = {
     "Computer": "deutsches Wort (Computergegner, Steuerart 3) und Ordner src/BombRedone.Core/Computer/ des Remakes",
     "Rifleman": "Klassenname im Remake (src/BombRedone.Core/Computer/Rifleman.cs), nur als Fundstelle",
     "Randomize": "Name der Turbo-Pascal-Routine (Laufzeitbibliothek), Bereich der Restliste",
-    "continue": "C#-Schlüsselwort in einer Markerzeile der Restliste (Wortlaut aus src/)",
+    "continue": "Schlüsselwort von C# (Markerzeile der Restliste, Wortlaut aus src/) und JavaScript (Skript von abdeckung.html)",
+    "Interrupt": "eigenes Wort im Grund der Restliste (Plattformersatz Interrupt), Fachbegriff",
+    "Rotation": "eigenes Wort der Restliste (Palettenrotation, Takt der Rotation), Fachbegriff",
+    "hardware": "englisches Wort im Quelltextkommentar der Restliste (hardware, not measured)",
     "Vertical": "englisches Wort im Quelltextkommentar der Restliste (Vertical retrace)",
 }
 
