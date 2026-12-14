@@ -14,8 +14,10 @@ Entscheidungen R5-D1 bis R5-D3 vom 11.12.2026, R5-D4 vom 11.12.2026 (`entscheidu
 
 **In Runde 6 übernommen:** Lücke „Statistik Spieler/Team, Dialog Add“ (O3:2508, O3:2C8B, O3:5443, O3:5587, O3:5717; `ScoreBattleFlow`
 lässt den Bildschirm stehen); Tastenübersicht 0431:1A63; Meldungen 0431:0241/0C38; Plattformgruppe der Abdeckung (rot, 1.279 Byte);
-veraltete Marker A059/A063/A122; #312 (Gegenprobe Ton Spiel 3, Zufallsteil); #318 Nr. 2 (Vorlauf- und Optionsbilder); #331
-(Rundung `ton.md` §10.1, Boss-Taste Rundenabschluss im Test). Grundlage: `analyse/abdeckung-grafik/README.md`.
+veraltete Marker A059/A063/A122; Gruppe „Umgesetzt, Fundstelle fehlt“ (14 Funktionen, 1.014 Byte) und Gruppe „Ohne Aufrufer“ (7 Funktionen,
+237 Byte); Restlücke Eingabe MonoGame → `ScreenInput` in `DesktopGame` (#328, Review #330 §3); #312 (Gegenprobe Ton Spiel 3, Zufallsteil);
+#318 Nr. 2 (Vorlauf- und Optionsbilder); #331 (Rundung `ton.md` §10.1, Boss-Taste Rundenabschluss im Test). Grundlage:
+`analyse/abdeckung-grafik/README.md`.
 
 ## Plan und Status (Stand Rundenende)
 

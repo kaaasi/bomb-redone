@@ -21,8 +21,8 @@ From the originals only addresses and sizes leave the script, never texts (AGENT
 docs/reviews/2026-12-11-plan-abdeckung.md, P1). The date in the page is the commit date of the checked-out
 state, so two runs on the same commit give the same bytes.
 
---textprobe checks result files for texts of the originals (acceptance (4) in docs/arbeitspakete.md, spur
-abdeckung): every maximal run of printable ASCII characters (split at the separators of the outputs: comma, tab,
+--textprobe checks result files for texts of the originals (acceptance (4) of spur abdeckung, now in
+docs/archiv/runde-5.md): every maximal run of printable ASCII characters (split at the separators of the outputs: comma, tab,
 semicolon, pipe, quotes, backtick, brackets of tags) with at least 8 characters, stripped of spaces, is searched in
 BOMB.EXE and BOMB.OVR (cp437, case-sensitive). As a second, stricter check every Pascal string of the originals
 with at least 8 characters is searched as a substring of the files. Exit code 1 if anything is found.
