@@ -180,3 +180,4 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
 ### Status marker-abschluss
 
 - 14.12.2026: geplant (Welle 2).
+- 14.12.2026: Teile 1–3 in Arbeit (Claude Code, Draft-PR).
