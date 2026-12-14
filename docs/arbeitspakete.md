@@ -176,6 +176,8 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
 ### Status abgleich-s8
 
 - 14.12.2026: geplant (Welle 2).
+- 14.12.2026: Teil ohne Sitzung 8 (Claude Code): Game Options `s7_16`/`s7_48`/`s7_81`/`s7_107` und Spielerauswahl `s7_108`
+  pixelgleich bis auf den Zeiger (#318 Nr. 2, erster Teil); Statistik `s7_20` bestätigt. Wartet auf Sitzung 8.
 
 ### Status marker-abschluss
 
