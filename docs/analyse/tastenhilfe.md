@@ -140,12 +140,15 @@ abgelehnte DOS-Funktion ließe sonst jedes `Write` ausfallen).
   Zug, Schrift DefaultFont (Ausnahmen §3.1 als `[APPROX]`), Rotation aus/an, Mauszeiger aus/an, `NoSound`; Schließen und Warten auf
   Loslassen; F1 nur in der Runde (zuständig: `PlayfieldRoundScreen` bzw. der Ort der übrigen Jederzeit-Tasten) und nach F10 wie im
   Original. Tests gegen die Prüfsummen der Probe (synthetisches Startbild, Ersatzschrift wie `StatusWindow`).
+  Bei offener Mass-Kill-Abfrage wirken F1 und Strg+Q nicht (`DS:4766` = 0 während `0431:0A6F`, §2; Review T-1): `GameFlow`
+  meldet die offene Abfrage an `KeyHelpKeyScreen`, F10 wirkt weiter.
 - **Teil 3 (Meldungen) – Strg+Q umgesetzt:** `UI/Screens/KeyHelpQuitScreen` (Abfrage bitgleich zur Probe), Strg+Q in
   `KeyHelpKeyScreen` (Freigabe wie F1, F1 hat Vorrang), Y beendet mit „`  Game Aborted......`“ auf der Konsole (wie das
   Endergebnis `Results`, `TextMode(3)` löscht den Bildschirm) und Rückgabewert 1, N kehrt zurück (`bildschirme.md` B4b).
   `[APPROX]`: Die Palettenrotation steht, solange die Abfrage offen ist (im Original läuft sie weiter); Farbe der Meldung 8
   (Textattribut nach dem Start laut Probe).
-- **`DEBUG` (`0431:0241`) – offen, Entscheidung Nutzer** (`AGENTS.md` §2.9/§2.10). Problem: Die Meldung erscheint nur mit dem
+- **`DEBUG` (`0431:0241`) – entschieden: R6-B1 = C** (Nutzer 14.12.2026): nicht nachgebaut; Beleg „nur mit `DEBUG`,
+  Entwicklerfunktion“ und Grau in der Abdeckung übernimmt `marker-abschluss`. Vorgelegt war (`AGENTS.md` §2.9/§2.10): Problem: Die Meldung erscheint nur mit dem
   Befehlszeilenparameter `DEBUG` vor dem Grafikstart; das Remake hat weder diesen Parameter noch die Startschritte, die sie
   benennen (`EXITPROC INSTALL`, `INSTALL XKEY`, …), und der Parameter liegt in `Program.cs` (nicht in den Dateien der Spur).
 
