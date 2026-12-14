@@ -206,3 +206,6 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
 
 - 14.12.2026: geplant (Leitstelle).
 - 14.12.2026: gestartet (Claude Code, geplanter Lauf).
+- 14.12.2026: Teile 1–3 fertig (Claude Code, PR #356): #331 Rest (`ton.md` §10.1 2,52 %, Tests Boss-Taste in der Runde), #338
+  (Flying im Desktop über Menü und Spielstand, WAV-Suchpfad), Rest #328 (`DesktopInput` mit Tabellentests, Kommentare
+  „No DOSBox image … yet“ berichtigt). Spur fertig, Review offen.
