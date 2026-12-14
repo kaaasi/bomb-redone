@@ -135,7 +135,8 @@ abgelehnte DOS-Funktion ließe sonst jedes `Write` ausfallen).
 
 ## 6. Folgerungen für Teil 2 und 3
 
-- **Teil 2 (Bildschirm):** neue `UI/Screens/KeyHelp*`: über dem aktuellen Bild wie oben, Inhalt nach Steuerart des Spielers am
+- **Teil 2 (Bildschirm) – umgesetzt:** `UI/Screens/KeyHelpScreen`, `KeyHelpKeyScreen`, angebunden in `Desktop/GameFlow`
+  (`anforderungen/bildschirme.md` B4a); alle vier Bilder bitgleich zur Probe. Plan war: über dem aktuellen Bild wie oben, Inhalt nach Steuerart des Spielers am
   Zug, Schrift DefaultFont (Ausnahmen §3.1 als `[APPROX]`), Rotation aus/an, Mauszeiger aus/an, `NoSound`; Schließen und Warten auf
   Loslassen; F1 nur in der Runde (zuständig: `PlayfieldRoundScreen` bzw. der Ort der übrigen Jederzeit-Tasten) und nach F10 wie im
   Original. Tests gegen die Prüfsummen der Probe (synthetisches Startbild, Ersatzschrift wie `StatusWindow`).

@@ -72,7 +72,7 @@ public sealed class DesktopGame : Game
         _flow = new GameFlow(() => GameData.Locate(), () => DateTime.Now, () => _speaker ??= new SpeakerOutput(), HeldScancodes,
             gameData => gameData.RootDirectory, GameFlow.CurrentDrive(), Console.Error);
         _bossKey = _flow.BossKey;
-        _screens = new ScreenHost(_bossKey);
+        _screens = new ScreenHost(_flow.KeyHelp);
         // Printable characters come from the text input (keyboard layout and Shift applied: "?", punctuation, letters).
         Window.TextInput += (_, e) =>
         {
@@ -239,6 +239,7 @@ public sealed class DesktopGame : Game
         Keys.Home => 0x4700,
         Keys.End => 0x4F00,
         Keys.Delete => 0x5300,
+        Keys.F1 => KeyHelpKeyScreen.F1,
         Keys.F10 => BossKeyScreen.F10,
         _ => 0,
     };
