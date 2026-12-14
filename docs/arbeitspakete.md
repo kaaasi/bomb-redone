@@ -8,16 +8,16 @@ Den Status pflegt jede Spur nur in ihrem eigenen Abschnitt. Abgeschlossene Runde
 (Rollen: [prozess/zusammenarbeit.md](prozess/zusammenarbeit.md)). **Spuren starten erst nach dem Go des Nutzers.**
 
 
-## Aktuelle Runde: Runde 6 – Abschluss der originalgetreuen Fassung (Entwurf 14.12.2026)
+## Aktuelle Runde: Runde 6 – Abschluss der originalgetreuen Fassung (Entwurf 14.12.2026, R6-D1 bis R6-D3 entschieden 14.12.2026)
 
 Runde 5 abgeschlossen: [archiv/runde-5.md](archiv/runde-5.md) (Übernommenes oben dort). Grundlage: Abdeckungskarte
 [analyse/abdeckung-grafik/README.md](analyse/abdeckung-grafik/README.md) (rot 10.314 Byte, 5,0 %; Zuordnung der roten Bereiche),
 Wertung [anforderungen/wertung-einkauf.md](anforderungen/wertung-einkauf.md). Spuren und Startaufrufe schneidet die Leitstelle nach den
 Entscheidungen; Regeln wie Runde 5.
 
-### Entscheidungen der Runde (Vorlage Leitstelle 14.12.2026, offen)
+### Entscheidungen der Runde (Vorlage Leitstelle 14.12.2026; entschieden vom Nutzer 14.12.2026)
 
-**R6-D1 – Umfang.** Problem: Dem Remake fehlen noch drei Teile des Originals (Abdeckung, Gruppe „Offen, nicht geplant“): die
+**R6-D1 – Umfang – entschieden: A (Nutzer 14.12.2026).** Problem: Dem Remake fehlen noch drei Teile des Originals (Abdeckung, Gruppe „Offen, nicht geplant“): die
 Statistik eines Spielers bzw. Teams und der Dialog „Add“ der Wertung (4.862 Byte; gewählt bleibt der Bildschirm stehen), die
 Tastenübersicht (2.724 Byte, Bildschirm mit Maus und Palettenrotation) und zwei Meldungen beim Programmende bzw. Abbruch (198 Byte).
 Danach steht die Abschlussprüfung der originalgetreuen Fassung an. Vorhandene Originalbilder: Statistik eines Spielers (`s7_20`); für
@@ -32,7 +32,7 @@ Teamstatistik, Add-Dialog und Tastenübersicht keines.
 
 Empfehlung: **A**.
 
-**R6-D2 – Plattformgruppe in der Abdeckung.** Problem: Funktionen, die das Remake durch die Plattform ersetzt, sind rot (1.279 Byte,
+**R6-D2 – Plattformgruppe in der Abdeckung – entschieden: B (Nutzer 14.12.2026).** Problem: Funktionen, die das Remake durch die Plattform ersetzt, sind rot (1.279 Byte,
 Gruppe „Plattform, Kandidat grau“): der Tastatur-Handler INT 09h (`re-grundlagen.md` §1, G5; einzelne Funktionen derselben Einheit sind
 schon blau oder grün, weil die Tastentabelle nachgebildet ist), dazu Funktionen, die laut Abdeckungs-README den Handler einhängen, den
 Prozessor prüfen oder initialisieren – deren Zweck ist in `docs/analyse/` noch nicht belegt.
@@ -46,7 +46,7 @@ Prozessor prüfen oder initialisieren – deren Zweck ist in `docs/analyse/` noc
 
 Empfehlung: **B**.
 
-**R6-D3 – Reste aus Sitzung 7 (#312, #318 Nr. 2).** Problem: Gegenprobe Ton für Spiel 3 und den Zufallsteil sowie Vorlauf- und
+**R6-D3 – Reste aus Sitzung 7 (#312, #318 Nr. 2) – entschieden: A (Nutzer 14.12.2026).** Problem: Gegenprobe Ton für Spiel 3 und den Zufallsteil sowie Vorlauf- und
 Optionsbilder sind nicht verglichen; die betroffenen Prozeduren sind schon grün oder blau.
 
 | Option | Vorteil | Nachteil |
@@ -57,18 +57,109 @@ Optionsbilder sind nicht verglichen; die betroffenen Prozeduren sind schon grün
 
 Empfehlung: **A** (bei R6-D1 = A oder B sind ohnehin Bilder nötig).
 
-### Ohne Entscheidung geplant (Leitstelle)
+### Ablauf (Plan Leitstelle 14.12.2026)
 
-- **Kleinspur „Fundstellen und Marker“:** Gruppe „Umgesetzt, Fundstelle fehlt“ (1.014 Byte) mit `[ORIGINAL]`-Fundstellen versehen; Gruppe
-  „Ohne Aufrufer“ (237 Byte) per Disassembly als ungenutzt belegen (dann grau mit Beleg) oder Aufruf über Zeiger finden; veraltete Marker
-  A059/A063/A122 anpassen. Ziel: vor der Abschlussprüfung ist jedes Rot einer Entscheidung zugeordnet.
-- **P3-Lauf der Runde:** #331 Rest (Rundung `ton.md` §10.1, Boss-Taste Rundenabschluss im Test), Restlücke Eingabe MonoGame →
-  `ScreenInput` in `DesktopGame` (#328).
-- **Zuständigkeit für gemeinsame Dateien:** wie Runde 5 (`docs/archiv/runde-5.md`, Abschnitt „Zuständigkeit für gemeinsame Dateien“);
-  die Spuren der Runde 6 ergänzen die Liste beim Schneiden.
-- **Abschlussprüfung:** neu laufen lassen der Abdeckung; Rot nur noch mit Entscheidung. Hinweis: Text in `docs/arbeitspakete.md` mit
-  Adressen färbt Funktionen in der Karte als „dokumentiert“ – Pläne nennen deshalb keine Adressen roter Funktionen.
+Regeln wie Runde 5 (Base aktueller `main`, reproduzieren → roter Test → grün, `[ORIGINAL]`/`[APPROX]`, höchstens drei Fortsetzungen je
+Spur, Originalmaterial nur in Schutzordnern bzw. im Referenz-Repo). Pläne und Statuszeilen nennen keine Adressen roter Funktionen (die
+Abdeckungskarte zählt sie sonst als „dokumentiert“); Adressen stehen in den Analysen der Spuren.
+
+| Schritt | Inhalt | Voraussetzung |
+|---|---|---|
+| Welle 1 | Spuren `statistik` und `tastenhilfe` (parallel) | Go Nutzer |
+| Sitzung 8 | DOSBox-Aufnahme `runde-1`, Sitzung 8, automatisch (`docs/vorlagen/dosbox-aufnahme.md`) | Go Nutzer; Taste der Tastenübersicht aus `tastenhilfe` Teil 1 in der Vorlage |
+| Welle 2 | Spuren `abgleich-s8` und `marker-abschluss` (parallel) | Merge Welle 1, Ablage Sitzung 8 (nur `abgleich-s8`) |
+| Rundenende | P3-Lauf `p3-runde-6`, Schlusslauf der Abdeckung (in `marker-abschluss`), Abschlussprüfung | Welle 2 |
+
+### Welle 1
+
+#### Spur `statistik` – Statistik eines Spielers und eines Teams, Dialog „Add“ (R6-D1 = A)
+
+- **Ziel:** In der Wertung öffnen Ziffer/Klick auf eine Zeile die Statistik des Spielers (Einzelwertung) bzw. des Platzes (Teamwertung),
+  `A`/Knopf „Add“ den Dialog „# TO ADD:“ mit Erhöhung der Spielzahl – wie das Original (`anforderungen/wertung-einkauf.md`, Bedienung der
+  Wertung und der Teamwertung).
+- **Inhalt:** Probe (Emulator wie `speichern.py`) für beide Statistikbildschirme und den Dialog samt Eingabe, Grenzen und Rückkehr;
+  Ablauf in `ScoreBattleFlow` (heute bleibt der Bildschirm stehen) und `BattleSequence.AddGames` (heute ohne Aufrufer) anschließen;
+  Bildschirme pixelgleich zur Probe, Statistik eines Spielers zusätzlich gegen `s7_20`.
+- **Teile:** 1. Probe und Analyse (`docs/analyse/statistik.md`); 2. Statistik eines Spielers; 3. Statistik eines Teams; 4. Dialog „Add“.
+- **Dateien:** `tools/reverse-engineering/statistik*.py`, `docs/analyse/statistik.md`, `docs/analyse/README.md` (eigene Zeile),
+  `docs/anforderungen/wertung-einkauf.md` (Abschnitte der Wertung), `src/BombRedone.UI/Screens/Score*`, `ScoreBattleFlow.cs`,
+  `src/BombRedone.Core/Battle/*` bzw. die Datei von `AddGames`, neue `Statistic*`-Dateien in Core/UI, Tests dazu.
+- **Abnahme:** Bildschirme und Werte bitgleich zur Probe (mehrere Spieler, Teams, Grenzfälle der Eingabe); `s7_20` pixelgleich oder
+  begründete Abweichung; Rückkehr in die Wertung wie im Original; `tools/pruefen.sh --schnell` mit Originaldaten.
+- **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
+
+#### Spur `tastenhilfe` – Tastenübersicht und Meldungen beim Programmende/Abbruch (R6-D1 = A)
+
+- **Ziel:** Die Tastenübersicht des Originals (Bildschirm mit Maus und Palettenrotation, aus dem jederzeit aktiven Tastenhandler) und die
+  beiden Meldungen beim Programmende bzw. Abbruch wie im Original.
+- **Inhalt:** Probe: auslösende Taste(n), Zustand davor/danach, Bildschirm, Maus und Palettenrotation, Rückkehr; Meldungen samt Auslöser
+  (Text, Modus, Ausgabe auf Konsole oder Bildschirm). **Teil 1 meldet die Taste der Leitstelle** (Übergabe), damit Sitzung 8 sie aufnimmt.
+- **Teile:** 1. Probe und Analyse (`docs/analyse/tastenhilfe.md`); 2. Bildschirm samt Palettenrotation und Maus; 3. Meldungen.
+- **Dateien:** `tools/reverse-engineering/tastenhilfe*.py`, `docs/analyse/tastenhilfe.md`, `docs/analyse/README.md` (eigene Zeile),
+  neue Dateien `UI/Screens/KeyHelp*` und Tests, Weitergabe der Taste in `src/BombRedone.Desktop/GameFlow.cs` bzw. `DesktopGame.cs` (minimal,
+  Begründung im PR), `docs/anforderungen/bildschirme.md` (eigener Abschnitt).
+- **Abnahme:** Bildschirmfolge und Palette bitgleich zur Probe; Taste wirkt in denselben Zuständen wie im Original; Meldungen
+  wortgleich mit Auslöser; nach Sitzung 8 Bildvergleich in `abgleich-s8`; `tools/pruefen.sh --schnell` mit Originaldaten.
+- **Modell:** Claude Opus 5.5. Geplanter Lauf mit Teilen, höchstens 3 Fortsetzungen.
+
+### DOSBox-Sitzung 8 (R6-D3 = A)
+
+Plan und Blöcke in `docs/vorlagen/dosbox-aufnahme.md` („Sitzung 8“); die Leitstelle trägt die Taste der Tastenübersicht nach Teil 1 von
+`tastenhilfe` ein, erst dann Kurzaufruf an den Nutzer. Ablage durch den Aufnahme-Agenten (P-0912); Issue „… Sitzung 8: abgelegt“.
+
+### Welle 2
+
+#### Spur `abgleich-s8` – Bildvergleich Sitzung 8 und Reste aus Sitzung 7
+
+- **Inhalt:** Statistik Spieler/Team, Dialog „Add“, Tastenübersicht gegen Sitzung 8; #312 (Ton Spiel 3 mit Rundenbild, Einkauf);
+  #318 Nr. 2 (Game Options und Spielerauswahl aus Sitzung 7 mit vorhandenen Bildern; Vorlauf-Bilder mit den Ständen der Sitzung 8).
+- **Dateien:** Tests `tests/**/*S8*`, `docs/analyse/bildvergleich-s8.md`, `docs/analyse/ton.md` (Abschnitt Gegenprobe), `docs/analyse/README.md`
+  (eigene Zeile); Fixes in den Dateien der Befunde mit rotem Test (Begründung im PR).
+- **Abnahme:** je Bild bzw. Video ein Test oder begründete Abweichung/Issue; #312 und #318 geschlossen oder Rest begründet;
+  `tools/pruefen.sh --schnell` mit Originaldaten. **Modell:** Claude Opus 5.5.
+
+#### Spur `marker-abschluss` – Fundstellen, Marker, Plattformgruppe, Schlusslauf (R6-D2 = B)
+
+- **Inhalt:** Gruppe „Umgesetzt, Fundstelle fehlt“ mit `[ORIGINAL]`-Fundstellen versehen; Gruppe „Ohne Aufrufer“ per Disassembly als
+  ungenutzt belegen (grau mit Beleg) oder Aufruf über Zeiger finden; veraltete Marker A059/A063/A122 anpassen; Plattformgruppe grau mit
+  Beleg je Funktion (`re-grundlagen.md` erweitern, Liste `GREY`); danach Schlusslauf der Abdeckung (Werkzeuge der Spur `abdeckung`).
+- **Dateien:** Marker-Kommentare in `src/**` (nur Kommentare), `docs/analyse/re-grundlagen.md`, `tools/reverse-engineering/abdeckung_grafik.py`
+  (Liste `GREY`), `docs/analyse/abdeckung-grafik/*`, `docs/analyse/restliste-v1*`.
+- **Abnahme:** jedes verbleibende Rot einer Entscheidung zugeordnet; jede graue Funktion mit Beleg; Werkzeuge deterministisch, Summen-
+  und Textprobe wie Spur `abdeckung`; nur Kommentare im Quelltext geändert; `tools/pruefen.sh --schnell`. **Modell:** Claude Opus 5.5.
+
+### Rundenende
+
+- **P3-Lauf `p3-runde-6`:** #331 Rest (Rundung `ton.md` §10.1, Boss-Taste Rundenabschluss im Test), Restlücke Eingabe MonoGame →
+  `ScreenInput` in `DesktopGame` (#328), P3 der Runde 6. Plan und Go vor dem Start.
+- **Abschlussprüfung der originalgetreuen Fassung:** Gesamtreview (ChatGPT) und unabhängiges Claude-Review über die ganze Fassung,
+  Abdeckung ohne ungeplantes Rot; Form legt die Leitstelle nach Welle 2 zur Entscheidung vor.
+
+### Zuständigkeit für gemeinsame Dateien (Runde 6)
+
+- `AGENTS.md`, `CLAUDE.md`, `docs/prozess/*`, `docs/vorlagen/*`, `docs/entscheidungen.md`, `docs/originaldateien.md`, `tools/pruefen*.sh`,
+  `tools/originalschutz-selbsttest.sh`, `tools/claude/*`, `.gitignore`, `.github/*`, `tests/**/Support/`: allein die Leitstelle.
+- Welle 1: `statistik` und `tastenhilfe` nur ihre Dateien; gemeinsam nur `docs/analyse/README.md` (je eigene Zeile, wer später mergt,
+  rebased). Welle 2: `abgleich-s8` und `marker-abschluss` nur ihre Dateien; `marker-abschluss` ändert in `src/**` nur Kommentare.
+- `docs/arbeitspakete.md`: jede Spur nur ihr eigener Statusabschnitt.
 
 ### Status
 
 - 14.12.2026: Runde 5 archiviert; Entwurf Runde 6 (Leitstelle).
+- 14.12.2026: R6-D1 = A, R6-D2 = B, R6-D3 = A (Nutzer). Welle 1, Sitzung 8, Welle 2 und Rundenende geplant (Leitstelle).
+
+### Status statistik
+
+- 14.12.2026: geplant.
+
+### Status tastenhilfe
+
+- 14.12.2026: geplant.
+
+### Status abgleich-s8
+
+- 14.12.2026: geplant (Welle 2).
+
+### Status marker-abschluss
+
+- 14.12.2026: geplant (Welle 2).

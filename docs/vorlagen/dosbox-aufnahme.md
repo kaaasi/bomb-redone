@@ -275,3 +275,23 @@ Maus anklicken (je Bild vor und nach dem Klick, Video des Schusses). Mauszeiger-
 Kein Kauf nötig: Vorlauf nur ein Spiel bis zum ersten Statusbildschirm, dort sichern (`s7-6-blitz-vorlauf`), laden; erscheint ein Einkauf,
 nur Done (Computer kaufen dort ggf. selbst – Bild). Alle Schüsse ab dem Laden als
 Video (Computerschüsse ebenfalls), höchstens 45 min Spielzeit; ohne Blitz „offen“.
+
+### Sitzung 8 – Statistik, Add, Tastenübersicht und Reste aus Sitzung 7 (Plan Leitstelle 14.12.2026; Runde 6, R6-D3 = A)
+
+**Erst nach Eintrag der Taste der Tastenübersicht durch die Leitstelle starten** (Ergebnis von `tastenhilfe` Teil 1). Kurzaufruf:
+`Aufnahme: runde-1, Sitzung 8, automatisch`. Konfiguration, Ablage und Namen wie Sitzung 7 mit Präfix `s8_` bzw. `s8-`; Ton nach
+`ton/runde-1/`. Hintergrund per Auswahl **Stars**, erstes Rundenbild jeder Runde als Bild. Ohne Schummeltaste und ohne Strg+M.
+
+| Block | Inhalt | Zweck | Zeit |
+|---|---|---|---|
+| **A – Statistik und Add** | Einzelwertung mit drei Menschen nach mindestens drei Spielen: Statistik jedes Spielers (Ziffer und Mausklick), Dialog „Add“ (A, Eingabe 1, 5, ungültig/leer, Esc), Wertung danach; Spielstand vor jeder Wertung | `statistik` | ca. 40 min |
+| **B – Teamstatistik** | Teams (zwei Teams à zwei Menschen), Teamwertung nach mindestens zwei Spielen: Statistik jedes Platzes, auch eines leeren | `statistik` | ca. 30 min |
+| **C – Tastenübersicht** | Taste laut Eintrag unten in Titel, Menü, Runde und Wertung; Bilder und ein Video der Palettenrotation; Mausbewegung und Klick; Rückkehr | `tastenhilfe` | ca. 20 min |
+| **D – Ton Spiel 3 und Einkauf** | Stand `s7-2-schild-vorlauf` laden, erstes Rundenbild, ein ganzes Spiel mit Video und je Ereignis WAV (Flug, Explosion, Tod, Wertung), danach Einkauf mit Kauf (WAV) | #312 | ca. 30 min |
+| **E – Vorlauf-Bilder** | Neuer Spielstart wie ein Vorlauf der Sitzung 7 (zwei Menschen), jede Wertung und jeder Einkauf als Bild, Spielstand vor jeder Wertung | #318 Nr. 2 | ca. 30 min |
+
+Programmende und Abbruch (Meldungen): am Ende der Sitzung einmal regulär beenden und einmal abbrechen, wie in `tastenhilfe` Teil 1
+beschrieben; Bildschirm/Konsole als Bild.
+
+**Taste der Tastenübersicht:** _(trägt die Leitstelle nach `tastenhilfe` Teil 1 ein)_
+
