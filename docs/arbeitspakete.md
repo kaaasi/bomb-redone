@@ -135,13 +135,30 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
   (Liste `GREY`), `tools/reverse-engineering/bombre.py` bzw. ein neues Beleg-Skript `tools/reverse-engineering/belege*.py`,
   `docs/analyse/abdeckung-grafik/*`, `docs/analyse/restliste-v1*`.
 - **Abnahme:** jedes verbleibende Rot einer Entscheidung zugeordnet; jede graue Funktion mit Beleg; Werkzeuge deterministisch, Summen-
-  und Textprobe wie Spur `abdeckung`; nur Kommentare im Quelltext geändert (Beleg im PR: Build-Ausgabe der geänderten Projekte
-  bytegleich, z. B. `dotnet build -p:Deterministic=true` und Vergleich der DLLs, oder Diff ohne Kommentarzeilen leer); `tools/pruefen.sh --schnell`. **Modell:** Claude Opus 5.5.
+  und Textprobe wie Spur `abdeckung`; nur Kommentare im Quelltext geändert (Beleg im PR: Diff ohne Kommentarzeilen
+  leer oder IL bytegleich mit `-p:DebugType=none`); `tools/pruefen.sh --schnell`. **Modell:** Claude Opus 5.5.
 
 ### Rundenende
 
-- **P3-Lauf `p3-runde-6`:** #331 Rest (Rundung `ton.md` §10.1, Boss-Taste Rundenabschluss im Test), Restlücke Eingabe MonoGame →
-  `ScreenInput` in `DesktopGame` (#328), P3 der Runde 6. Plan und Go vor dem Start.
+- **P3-Lauf `p3-runde-6`** (Plan Leitstelle 14.12.2026, Go Nutzer nötig):
+  - **Inhalt:** #331 Rest – `docs/analyse/ton.md` §10.1 „höchstens 2,5 %“ auf den nachgerechneten Wert (2,52 %) bringen; Test in
+    `GameFlowTests`: Boss-Taste in der Runde, danach Rundenabschluss wie ohne Boss-Taste. #338 – Testlücke Flying im Desktop (Übergang
+    Menü/Spielstand → `FlySound` → ausgegebene Tonbefehle; Mutation `FlySound: false` muss rot werden) und WAV-Suchpfad in
+    `SoundS7Recording` (Pfad neben dem aufgelösten `gamedata` umsetzen oder Kommentar berichtigen). Restpunkt aus #328: Übersetzung der
+    MonoGame-Eingabe in `ScreenInput` (`DesktopGame`) in eine testbare Funktion ohne MonoGame-Typen im Ergebnis ziehen und testen
+    (Tastenzuordnung, Maus); Verhalten gleich, Beleg im PR.
+  - **Dateien:** `docs/analyse/ton.md` (§10.1), `tests/BombRedone.Desktop.Tests/**`, `src/BombRedone.Desktop/DesktopGame.cs`,
+    `src/BombRedone.Desktop/GameFlow.cs` (minimal), neue Datei für die Eingabeübersetzung in `src/BombRedone.Desktop/`,
+    `tests/BombRedone.UI.Tests/Screens/SoundS7Recording.cs`, `tests/BombRedone.UI.Tests/Screens/*Original*` (nur Kommentare); in `docs/arbeitspakete.md` nur „Status p3-runde-6“.
+  - **Abnahme:** je Befund roter Test bzw. Mutation vor dem Fix, reine Doku mit Beleg im PR; `Fixes #331`, `Fixes #338`. Mutationen
+    mindestens: Flying – `FlySound: false` in `GameFlow` (beide Wege: Menü und Spielstand); Boss-Taste – Zurücksetzen der Runde nach
+    der Boss-Rückkehr entfernen (Test: Boss-Taste in der Runde, Leertaste zurück, Runde zu Ende wie ohne Boss-Taste). Eingabe: die
+    neue Funktion nimmt alle Eingaben als Werte (Tastenzustand, Vorzustand, getippte Zeichen, Mausposition/-tasten, Fenster- und Bildgröße,
+    Seitenverhältnis) und ist `public` (kein `InternalsVisibleTo`); Tabellentest je Zeile der Tastenzuordnung (`BiosKey`, Scancode),
+    Grenzwerte der Maus (0..639 bzw. 0..199 an Rand und Ecke), Mutation einer Zeile rot. `tools/pruefen.sh --schnell` mit Originaldaten.
+    Veraltete Kommentare „No DOSBox image … yet“ in `tests/BombRedone.UI.Tests/Screens/*Original*` mit erledigen (Hinweis aus #351).
+    **Modell:** Claude Opus 5.5. Läuft parallel zu `abgleich-s8`; gemeinsam ist nur `docs/analyse/ton.md` (P3-Lauf §10.1, `abgleich-s8`
+    Abschnitt Gegenprobe) – wer später mergt, rebased.
 - **Abschlussprüfung der originalgetreuen Fassung:** Gesamtreview (ChatGPT) und unabhängiges Claude-Review über die ganze Fassung,
   Abdeckung ohne ungeplantes Rot; Form legt die Leitstelle nach Welle 2 zur Entscheidung vor.
 
@@ -151,6 +168,7 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
   `tools/originalschutz-selbsttest.sh`, `tools/claude/*`, `.gitignore`, `.github/*`, `tests/**/Support/`: allein die Leitstelle.
 - Welle 1: `statistik` und `tastenhilfe` nur ihre Dateien; gemeinsam nur `docs/analyse/README.md` (je eigene Zeile, wer später mergt,
   rebased). Welle 2: `abgleich-s8` und `marker-abschluss` nur ihre Dateien; `marker-abschluss` ändert in `src/**` nur Kommentare.
+- Rundenende: `p3-runde-6` nur seine Dateien (gemeinsam mit `abgleich-s8` nur `docs/analyse/ton.md`, wer später mergt, rebased).
 - `docs/arbeitspakete.md`: jede Spur nur ihr eigener Statusabschnitt.
 
 ### Status
@@ -183,3 +201,7 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
 - 14.12.2026: Teile 1–3 fertig (Claude Code, PR #350): Fundstellen nachgetragen, Plattformgruppe und Funktionen ohne direkten
   Aufruf grau mit Beleg (`re-grundlagen.md` §10, `belege.py`), Startabfrage `DEBUG` grau (R6-B1 = C), Marker A059/A063/A122 angepasst,
   neue Marker klassifiziert; Probelauf der Abdeckung ohne Rot. Teil 4 (Schlusslauf) nach Merge von `abgleich-s8` und `p3-runde-6`.
+
+### Status p3-runde-6
+
+- 14.12.2026: geplant (Leitstelle).

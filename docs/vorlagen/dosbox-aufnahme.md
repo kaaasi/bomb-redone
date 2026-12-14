@@ -278,7 +278,8 @@ Video (Computerschüsse ebenfalls), höchstens 45 min Spielzeit; ohne Blitz „o
 
 ### Sitzung 8 – Statistik, Add, Tastenübersicht und Reste aus Sitzung 7 (Plan Leitstelle 14.12.2026; Runde 6, R6-D3 = A)
 
-**Voraussetzung:** Die Taste der Tastenübersicht ist unten eingetragen (F1). Kurzaufruf: `Aufnahme: runde-1, Sitzung 8, automatisch`. Konfiguration, Ablage und Namen wie Sitzung 7 mit
+**Voraussetzung:** Die Taste der Tastenübersicht ist unten eingetragen (F1). Kurzaufruf: `Aufnahme: runde-1, Sitzung 8, automatisch`.
+Konfiguration, Ablage und Namen wie Sitzung 7 mit
 Präfix `s8_` bzw. `s8-`; Ton nach `ton/runde-1/`. Hintergrund per Auswahl **Stars**, erstes Rundenbild jeder Runde als Bild. Ohne
 Schummeltaste und ohne Strg+M. **Sichern** wie Sitzung 7 Nr. 1: in der Wertung **S**, Vorschlag `GAMEn` behalten und notieren, mit S sichern,
 Datei sofort kopieren. Teams einrichten wie Sitzung 5 Nr. 4 bzw. Sitzung 6 Nr. 2. Je Block höchstens die genannte Zeit, sonst „offen“.
@@ -296,7 +297,7 @@ Datei sofort kopieren. Teams einrichten wie Sitzung 5 Nr. 4 bzw. Sitzung 6 Nr. 2
 **D – Ton Spiel 3 und Einkauf:** vorher die Tonprüfung aus Sitzung 7 (Strg+F6-Probeaufnahme, `CONFIG -get speaker pcspeaker`, `CONFIG -get
 mixer rate`). **D1 (Flugton):** Stand `s7-1-ton` laden (Flying an, Effect an, laut Stand); erstes Rundenbild, ein ganzes Spiel mit Video und
 je Ereignis eine WAV (Flug, Explosion, Tod, Wertung). **D2 (Einkauf):** Stand `s7-2-schild-vorlauf` laden (Player 1 hat 2000 Geld); Player 1
-muss das Spiel gewinnen (+4000), dann im Einkauf einen Incinerator (3000) kaufen, WAV von Kauf und Done; gewinnt Player 1 nicht, D2 „offen“.
+muss das Spiel gewinnen (+2000 Punkte, Geld dann 4000), dann im Einkauf einen Incinerator (3000) kaufen, WAV von Kauf und Done; gewinnt Player 1 nicht, D2 „offen“.
 
 **E – Vorlauf-Bilder:** neuer Spielstart wie ein Vorlauf der Sitzung 7 (zwei Menschen, 20 Spiele). In **jeder** Wertung sichern (Name notieren,
 sofort kopieren), dann Wertung und Einkauf als Bild; **jeder** Schuss zwischen zwei Wertungen als Video (Winkel, Kraft, Wind, Waffe, Ziel
@@ -316,7 +317,8 @@ kein F10 drücken (nach F10 und Leertaste wirkt F1 auch außerhalb der Runde).
    → **N**, Bild nach der Rückkehr. Dann Strg+Q → **Y** → Bild des Textbildschirms (Erwartung: „`  Game Aborted......`“ in Zeile 1), danach
    in DOSBox `IF ERRORLEVEL 1 ECHO ja` (Erwartung „ja“; `IF ERRORLEVEL 2 ECHO zwei` ohne Ausgabe).
 4. Start **ohne** `PT`: `BOMB DEBUG`. Erwartung: zuerst zwei Abfragen einer anderen Prozedur, dann je Startschritt
-   „`<SCHRITT> - Press any key to continue`“ (der erste heißt `EXITPROC INSTALL`), dazwischen ohne Abfrage „Memory Usage Summery…“ und
-   „Checking for Microsoft Compatible Mouse....“; die letzten zwei Schritte zeigen im Grafikmodus **keinen** Text, trotzdem Enter drücken. Je
-   Abfrage und Zwischenmeldung ein Bild, Enter bis zum Titel. Danach neu `BOMB DEBUG` und **Esc an der Abfrage `EXITPROC INSTALL`** (nicht an
-   den zwei ersten): Bild danach, `IF ERRORLEVEL 10 ECHO ja` (Erwartung „ja“).
+   „`<SCHRITT> - Press any key to continue`“ (der erste heißt `EXITPROC INSTALL`), dazwischen ohne Abfrage „Memory Usage Summery…“
+   und „Checking for Microsoft Compatible Mouse....“. Zuerst der Abbruch: an der Abfrage `EXITPROC INSTALL` (nicht an den zwei ersten)
+   **Esc**, Bild danach, `IF ERRORLEVEL 10 ECHO ja` (Erwartung „ja“). Dann erneut `BOMB DEBUG` und vollständig durchlaufen: je Abfrage
+   und Zwischenmeldung ein Bild, Enter; die letzten zwei Schritte zeigen im Grafikmodus **keinen** Text, trotzdem Enter drücken, bis
+   der Titel erscheint (Ende der Sitzung).
