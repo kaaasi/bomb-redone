@@ -10,8 +10,10 @@ namespace BombRedone.UI.Screens;
 /// the <see cref="IBattleRound"/> of the sequence.
 /// </summary>
 /// <remarks>
-/// [APPROX] "Add" (dialog "# TO ADD:" O3:5717) and the statistics (O3:2508, O3:2C8B) are not part of this package: the
-/// screen stays. The wipe O3:79B2 is not animated.
+/// Digits and clicks on a line open the statistics of a player (O3:2508) or of a team (O3:2C8B) over the status screen
+/// (<see cref="StatisticScreen"/>, docs/analyse/statistik.md ST1–ST5); afterwards the status screen waits again.
+/// "Add" opens the dialog "# TO ADD:" (O3:5717, <see cref="StatisticAddDialog"/>, ST6–ST10) and raises the games of the
+/// battle. [APPROX] The wipe O3:79B2 is not animated.
 /// "Save" on a status screen opens the dialog "SAVE GAME" after it ([ORIGINAL] O3:624A sets DS:4816, O3:7984/O3:799A,
 /// docs/analyse/speichern.md SP7) when the sequence has <see cref="BattleSequence.Saving"/> and
 /// <see cref="BattleSequence.Image"/>; without them Save continues like Continue.
@@ -28,6 +30,7 @@ public sealed class ScoreBattleFlow
     private readonly Func<Func<int, IScreen?>, IScreen?>? _playRound;
     private readonly Func<VgaPalette?>? _roundPalette;
     private ScoreScreen? _rating;
+    private bool _allComputersFlag;
 
     /// <param name="fonts">Fonts from BOMB.EXE.</param>
     /// <param name="battle">The sequence, not started yet.</param>
@@ -98,6 +101,9 @@ public sealed class ScoreBattleFlow
         switch (step.Kind)
         {
             case BattleStepKind.Rating:
+                // [ORIGINAL] O3:5AF6–5B06: the status screen keeps DS:4812 and clears it after the last game; only "Add"
+                // sets it back (O3:6349, statistik.md ST11), so the team status screen then has its buttons.
+                _allComputersFlag = _allComputers && _battle.Game != _battle.Games;
                 // [ORIGINAL] O3:5AFD: after the last game the status screen always has its buttons.
                 _rating = new ScoreScreen(_fonts, [.. records.InOrder.Select(r => new ScoreLine(r.Account, _color(r)))],
                     _battle.Game, _battle.Games, !_allComputers || _battle.Game == _battle.Games, Choose,
@@ -107,7 +113,7 @@ public sealed class ScoreBattleFlow
                 var teams = records.InOrder.GroupBy(r => r.Team)
                     .Select(g => new Team(g.Key, _teamName(g.Key), [.. g.Select(r => r.Account)]));
                 return new ScoreTeamScreen(_fonts, Rating.Background, Rating.Dac, teams, _battle.Game, _battle.Games,
-                    !_allComputers, (choice, _, screen) => Choose(choice, screen));
+                    !_allComputersFlag, ChooseTeam);
             case BattleStepKind.Shop:
                 var record = records[step.Record];
                 return new ShopScreen(_fonts, Rating.Background, Rating.Dac, new Shop(record.Account, _catalog),
@@ -128,7 +134,113 @@ public sealed class ScoreBattleFlow
 
     private ScoreScreen Rating => _rating ?? throw new InvalidOperationException("No status screen yet.");
 
-    private IScreen? Choose(ScoreChoice choice, int line, ScoreScreen screen) => Choose(choice, screen);
+    private IScreen? Choose(ScoreChoice choice, int line, ScoreScreen screen) => choice switch
+    {
+        ScoreChoice.Statistics => PlayerStatistic(_fonts, screen, _battle.Records.InOrder, line, _battle.Game,
+            _battle.TeamPlay ? _teamName : null, _color, () => screen),
+        ScoreChoice.Add => AddDialog(_fonts, screen, count =>
+        {
+            _battle.AddGames(count);
+            _allComputersFlag = _allComputers;
+            return _battle.Games;
+        }, () => screen),
+        _ => Choose(choice, (IScreen)screen),
+    };
+
+    /// <summary>
+    /// The dialog "# TO ADD:" over a status screen. [ORIGINAL] O3:626A–6355: mouse off, O3:5717 adds the number to
+    /// DS:E8A6, the status screen draws its title with the new total (<see cref="ScoreScreen.ShowGames"/>) and waits again.
+    /// </summary>
+    /// <param name="fonts">Fonts from BOMB.EXE.</param>
+    /// <param name="rating">The status screen; the dialog draws into its video memory.</param>
+    /// <param name="add">Adds the number to the games of the battle and returns the new total.</param>
+    /// <param name="close">Screen after the dialog.</param>
+    public static StatisticAddDialog AddDialog(ShopFonts fonts, ScoreScreen rating, Func<int, int> add,
+        Func<IScreen?> close)
+    {
+        ArgumentNullException.ThrowIfNull(rating);
+        ArgumentNullException.ThrowIfNull(add);
+        ArgumentNullException.ThrowIfNull(close);
+        return new StatisticAddDialog(fonts, rating.Screen, rating.Background, rating.Dac, count =>
+        {
+            rating.ShowGames(add(count));
+            return close();
+        });
+    }
+
+    private IScreen? ChooseTeam(ScoreChoice choice, int position, ScoreTeamScreen screen) =>
+        choice == ScoreChoice.Statistics
+            ? TeamStatistic(_fonts, screen, Rating.Background, _battle.Records.InOrder, position, _battle.Game, _teamName,
+                _color, () => screen)
+            : Choose(choice, screen);
+
+    /// <summary>
+    /// Statistics of line <paramref name="line"/> of a status screen. [ORIGINAL] O3:6230 / O3:6402: O3:2508 with the
+    /// record number; the status screen sorted the records, so record n is line n (docs/analyse/statistik.md ST1).
+    /// </summary>
+    /// <param name="fonts">Fonts from BOMB.EXE.</param>
+    /// <param name="rating">The status screen; the statistics draw into its video memory and return to it.</param>
+    /// <param name="records">Records in the order of the status screen (<see cref="BattleRecords.InOrder"/>).</param>
+    /// <param name="line">Line 1..records.</param>
+    /// <param name="game">Number of the game (DS:47E2).</param>
+    /// <param name="teamName">With Team Play the name of a team number (box at the bottom left), otherwise null.</param>
+    /// <param name="color">6-bit colour of a record at full energy.</param>
+    /// <param name="close">Screen after the statistics.</param>
+    public static StatisticScreen PlayerStatistic(ShopFonts fonts, ScoreScreen rating, IReadOnlyList<BattlePlayer> records,
+        int line, int game, Func<int, string>? teamName, Func<BattlePlayer, (int Red, int Green, int Blue)> color,
+        Func<IScreen?> close)
+    {
+        ArgumentNullException.ThrowIfNull(rating);
+        ArgumentNullException.ThrowIfNull(records);
+        ArgumentNullException.ThrowIfNull(color);
+        var record = records[line - 1];
+        return StatisticScreen.ForPlayer(fonts, rating.Screen, rating.Background, rating.Dac, record.Name, line,
+            color(record), StatisticValues.ForPlayer(record, game), teamName?.Invoke(record.Team), close);
+    }
+
+    /// <summary>
+    /// Statistics of position <paramref name="position"/> of a team status screen. [ORIGINAL] O3:7288–7467: O3:2C8B with
+    /// the team number of the sorted slot, also of an empty slot (the empty slots follow in ascending number,
+    /// docs/analyse/statistik.md ST1, ST4); the members are the records of that team in record order.
+    /// </summary>
+    /// <param name="fonts">Fonts from BOMB.EXE.</param>
+    /// <param name="screen">The team status screen; the statistics draw into its video memory and return to it.</param>
+    /// <param name="background">Background of the single status screen (buffer DS:E5BC).</param>
+    /// <param name="records">Records in record order.</param>
+    /// <param name="position">Position 1..10 in <see cref="TeamRanking.Order"/>.</param>
+    /// <param name="game">Number of the game (DS:47E2).</param>
+    /// <param name="teamName">Name of a team number (team records DS:4838).</param>
+    /// <param name="color">6-bit colour of a record at full energy.</param>
+    /// <param name="close">Screen after the statistics.</param>
+    public static StatisticScreen TeamStatistic(ShopFonts fonts, ScoreTeamScreen screen, Surface background,
+        IReadOnlyList<BattlePlayer> records, int position, int game, Func<int, string> teamName,
+        Func<BattlePlayer, (int Red, int Green, int Blue)> color, Func<IScreen?> close)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(records);
+        ArgumentNullException.ThrowIfNull(teamName);
+        ArgumentNullException.ThrowIfNull(color);
+        var number = TeamNumberAt(screen.Ranking, position);
+        var members = records.Select((r, i) => (Record: r, Number: i + 1)).Where(m => m.Record.Team == number).ToList();
+        var values = StatisticValues.ForTeam(StatisticValues.TeamSums(members.Select(m => m.Record)), members.Count,
+            members.All(m => m.Record.Control == Core.Setup.PlayerControl.Computer), game);
+        return StatisticScreen.ForTeam(fonts, screen.Screen, background, screen.Dac, teamName(number),
+            [.. members.Select(m => (new StatisticBox(m.Record.Name, m.Number), color(m.Record)))], values, close);
+    }
+
+    /// <summary>
+    /// Team number of a sorted slot: the team of the slot, or for an empty slot the next unused number in ascending order
+    /// ([ORIGINAL] O3:6A86: the sort by member count keeps the empty slots in index order).
+    /// </summary>
+    public static int TeamNumberAt(TeamRanking ranking, int position)
+    {
+        ArgumentNullException.ThrowIfNull(ranking);
+        if (ranking.Order[position - 1] is { } team)
+            return team.Number;
+        var used = ranking.Order.Where(t => t is not null).Select(t => t!.Number).ToHashSet();
+        var empty = ranking.Order.Take(position).Count(t => t is null);
+        return Enumerable.Range(1, TeamStandings.Slots).Where(n => !used.Contains(n)).ElementAt(empty - 1);
+    }
 
     private IScreen? Choose(ScoreChoice choice, IScreen screen)
     {

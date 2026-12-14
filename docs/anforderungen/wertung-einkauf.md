@@ -84,8 +84,10 @@ der Einkauf.
 
 Bedienung (`O3:61DE–65B2`): Ziffern 1..9, 0 = 10 → Statistik der Zeile; `A` → Spiele hinzufügen; `S` → Sichern; jede andere
 Taste → weiter. Maus: Zeile (45 < x < 275) → Statistik nach dem Loslassen; Knöpfe wie oben. Ohne Knöpfe (`DS:4812` ≠ 0, nach dem
-letzten Spiel immer mit Knöpfen) geht es nach 2000 ms von selbst weiter. Statistik (`O3:2508`), Dialog „# TO ADD:“ (`O3:5717`)
-und Sichern (`O3:46DE`) sind nicht Teil der Spur: der Bildschirm meldet nur die Wahl.
+letzten Spiel immer mit Knöpfen) geht es nach 2000 ms von selbst weiter. Statistik (`O3:2508`, `UI/Screens/StatisticScreen`) und
+Dialog „# TO ADD:“ (`O3:5717`, `UI/Screens/StatisticAddDialog`) zeichnen über die Wertung, danach wartet sie weiter; nach „Add“
+zeichnet sie den Titel mit der neuen Spielzahl neu (die Knopfaufschrift bleibt). Einzelheiten: [../analyse/statistik.md](../analyse/statistik.md)
+ST1–ST11. Sichern: [../analyse/speichern.md](../analyse/speichern.md) SP7.
 
 DAC: `O3:5AEF` setzt nur Rahmenfarben, Hintergrund 30..59 und die Spielerfarben 19 + i; alle anderen Einträge bleiben, wie die
 Runde sie hinterließ (`s3_08`: Knopftexte in Farbe 0 mit der DAC der Runde, #174). `ScoreBattleFlow` gibt dem `ScoreScreen`
@@ -130,8 +132,9 @@ ggf. Sichern und Einkauf. Zeichnet **keinen eigenen Hintergrund**, sondern über
 Bedienung (`O3:7288–7467`): Ziffern 1..9, 0 = 10 → Statistik des sortierten Platzes (`O3:2C8B`), wenn die Ziffer ≤ Spielerzahl
 ist (auch ein leerer Platz); `S`/`s` → Sichern und weiter; jede andere Taste → weiter; kein „Add“. Maus: Zeile 1..n
 (45 < x < 275) → Statistik nach dem Loslassen; Knöpfe wie oben. Ohne Knöpfe (`DS:4812` ≠ 0) nach **5000 ms** weiter
-(`O3:7469`); anders als die Einzelwertung erzwingt die Teamwertung nach dem letzten Spiel keine Knöpfe (die Einzelwertung stellt
-`DS:4812` beim Verlassen wieder her, `O3:6574`). `O10[1]` setzt für jeden Spieler DAC 19 + n (`O3:6DD9`), ungenutzt; die DAC des
+(`O3:7469`). Die Teamwertung erzwingt selbst keine Knöpfe; nach dem letzten Spiel hat sie trotzdem Knöpfe, weil die
+Einzelwertung `DS:4812` dann löscht und nur nach „Add“ wiederherstellt (`O3:6349`, `O3:6574`; [statistik.md](../analyse/statistik.md)
+ST11). Statistik eines Platzes: `UI/Screens/StatisticScreen` (ST4). `O10[1]` setzt für jeden Spieler DAC 19 + n (`O3:6DD9`), ungenutzt; die DAC des
 vorigen Bildes bleibt.
 
 `[APPROX]`: Die Schlussblende (`O3:7472–74B6`, `UCC8:0687` mit dem Puffer `DS:E5BC`) fehlt; `Str(…:5:2)` rundet exakte Hälften
