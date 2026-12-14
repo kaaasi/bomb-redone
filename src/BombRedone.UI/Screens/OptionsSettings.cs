@@ -65,7 +65,9 @@ public sealed class OptionsSettings
         };
     }
 
-    /// <summary>[ORIGINAL] O2:0007 (BOMB.OVR 0x005EF): a non-zero byte is "YES", zero "NO".</summary>
+    /// <summary>
+    /// [ORIGINAL] O2:0007 (BOMB.OVR 0x005EF): a non-zero byte is "YES", zero "NO" (the constants O2:0000 and O2:0004).
+    /// </summary>
     public static string YesNo(bool value) => value ? "YES" : "NO";
 
     /// <summary>

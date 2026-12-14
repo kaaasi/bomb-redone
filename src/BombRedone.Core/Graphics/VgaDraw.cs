@@ -264,6 +264,8 @@ public static class VgaDraw
         var cy = (short)(y + viewport.Y1);
         var clipped = viewport.Clip && !((short)(cx + rx) <= viewport.X2 && (short)(cx - rx) >= viewport.X1
                                          && (short)(cy + ry) <= viewport.Y2 && (short)(cy - ry) >= viewport.Y1);
+        // [ORIGINAL] The products with ry are UCC8:0025 (BOMB.EXE 0x0E345): DX:AX times CX, the low 32 bits (UCC8:0430 and
+        // UCC8:045E in UCC8:0351, UCC8:0766 and UCC8:0794 in UCC8:0687).
         var a2 = (int)((uint)(ushort)rx * (ushort)rx);
         var twoA2 = a2 << 1;
         var b2 = (int)((uint)(ushort)ry * (ushort)ry);
