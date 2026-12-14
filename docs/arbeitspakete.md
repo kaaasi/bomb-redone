@@ -140,8 +140,19 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
 
 ### Rundenende
 
-- **P3-Lauf `p3-runde-6`:** #331 Rest (Rundung `ton.md` §10.1, Boss-Taste Rundenabschluss im Test), Restlücke Eingabe MonoGame →
-  `ScreenInput` in `DesktopGame` (#328), P3 der Runde 6. Plan und Go vor dem Start.
+- **P3-Lauf `p3-runde-6`** (Plan Leitstelle 14.12.2026, Go Nutzer nötig):
+  - **Inhalt:** #331 Rest – `docs/analyse/ton.md` §10.1 „höchstens 2,5 %“ auf den nachgerechneten Wert (2,52 %) bringen; Test in
+    `GameFlowTests`: Boss-Taste in der Runde, danach Rundenabschluss wie ohne Boss-Taste. #338 – Testlücke Flying im Desktop (Übergang
+    Menü/Spielstand → `FlySound` → ausgegebene Tonbefehle; Mutation `FlySound: false` muss rot werden) und WAV-Suchpfad in
+    `SoundS7Recording` (Pfad neben dem aufgelösten `gamedata` umsetzen oder Kommentar berichtigen). Restpunkt aus #328: Übersetzung der
+    MonoGame-Eingabe in `ScreenInput` (`DesktopGame`) in eine testbare Funktion ohne MonoGame-Typen im Ergebnis ziehen und testen
+    (Tastenzuordnung, Maus); Verhalten gleich, Beleg im PR. Dazu neue P3 der Runde 6, die bis zum Start als Issue vorliegen.
+  - **Dateien:** `docs/analyse/ton.md` (§10.1), `tests/BombRedone.Desktop.Tests/**`, `src/BombRedone.Desktop/DesktopGame.cs`,
+    `src/BombRedone.Desktop/GameFlow.cs` (minimal), neue Datei für die Eingabeübersetzung in `src/BombRedone.Desktop/`,
+    `tests/BombRedone.UI.Tests/Screens/SoundS7Recording.cs`; Dateien weiterer P3 laut Issue; in `docs/arbeitspakete.md` nur „Status p3-runde-6“.
+  - **Abnahme:** je Befund roter Test bzw. Mutation vor dem Fix, reine Doku mit Beleg im PR; `Fixes #331`, `Fixes #338`;
+    `tools/pruefen.sh --schnell` mit Originaldaten. **Modell:** Claude Opus 5.5. Startet nach Merge von `marker-abschluss` Teile 1–3
+    (gemeinsam: keine Datei) – oder parallel, da ohne gemeinsame Dateien; vor dem Push rebasen.
 - **Abschlussprüfung der originalgetreuen Fassung:** Gesamtreview (ChatGPT) und unabhängiges Claude-Review über die ganze Fassung,
   Abdeckung ohne ungeplantes Rot; Form legt die Leitstelle nach Welle 2 zur Entscheidung vor.
 
@@ -180,3 +191,7 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
 ### Status marker-abschluss
 
 - 14.12.2026: geplant (Welle 2).
+
+### Status p3-runde-6
+
+- 14.12.2026: geplant (Leitstelle).
