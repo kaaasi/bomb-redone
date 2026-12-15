@@ -62,7 +62,7 @@ public class PlayerSelectTeamScreenTests
     private static bool TankAt(Surface screen, int player, int team)
     {
         var (x, y) = PlayerSelectTeamScreen.TankPoint(player, team);
-        return screen[x, y] == TankColor(player) && screen[x, y - 8] == TankColor(player);
+        return screen[x, y] == TankColor(player) && screen[x, y - 7] == TankColor(player);
     }
 
     [Fact]
@@ -70,10 +70,11 @@ public class PlayerSelectTeamScreenTests
     {
         var surface = new Surface();
         PlayerSelectTeamScreen.DrawTank(surface, 100, 100, 7);
+        // The barrel ends at y − 7: Trunc(Sin(Rad(90)) · 8) with Real48 (Playfield.BarrelOffset; DOSBox session 8, s8_30).
         string[] expected =
         [
-            "....#....", // y − 8 … y − 5: barrel
-            "....#....",
+            ".........", // y − 8: free
+            "....#....", // y − 7 … y − 5: barrel
             "....#....",
             "....#....",
             "...###...", // y − 4

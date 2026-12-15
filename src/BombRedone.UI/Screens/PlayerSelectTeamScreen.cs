@@ -1,6 +1,7 @@
 using System.Globalization;
 using BombRedone.Core;
 using BombRedone.Core.Graphics;
+using BombRedone.Core.Playfield;
 using BombRedone.Core.Setup;
 using BombRedone.Formats;
 using BombRedone.UI.Text;
@@ -127,18 +128,17 @@ public sealed class PlayerSelectTeamScreen : IScreen
     /// (x + Trunc(8 · cos a) · w, y − Trunc(8 · sin a)) with the angle a (word +1Dh, degrees) and the word +1Fh.
     /// </summary>
     /// <remarks>
-    /// [APPROX] Real48 is computed with double here. The setup only draws angle 90 (O2:0216 sets +1Dh = 90, +1Fh = 1):
-    /// the barrel is the vertical line from y − 8 to y either way.
+    /// [ORIGINAL] The barrel end is computed with Real48 as on the playfield (<see cref="Playfield.BarrelOffset"/>): at angle 90
+    /// (O2:0216 sets +1Dh = 90, +1Fh = 1) Trunc(Sin(Rad(90)) · 8) = 7, the barrel goes from y − 7 to y (DOSBox session 8,
+    /// s8_30; before, exact trigonometry drew it from y − 8).
     /// </remarks>
     public static void DrawTank(Surface target, int x, int y, byte color, int angle = 90, int width = 1)
     {
         ArgumentNullException.ThrowIfNull(target);
         VgaDraw.TankBody(target.Pixels, x, y, color);
 
-        var radians = angle * Math.PI / 180;
-        var x2 = x + (int)Math.Truncate(Math.Cos(radians) * 8) * width;
-        var y2 = y - (int)Math.Truncate(Math.Sin(radians) * 8);
-        MenuGraphics.Line(target, x, y, x2, y2, color);
+        var (dx, dy) = Playfield.BarrelOffset(angle);
+        MenuGraphics.Line(target, x, y, x + dx * width, y - dy, color);
     }
 
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)

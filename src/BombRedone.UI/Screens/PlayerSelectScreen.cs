@@ -209,7 +209,13 @@ public sealed class PlayerSelectScreen : IScreen
                     return this;
                 var setup = _roster.Start(_random);
                 if (_teams is { Options.TeamPlay: true })
+                {
+                    // [ORIGINAL] The team setup starts on the menu buffer DS:E5BC (end state of the wipe UCC8:0AC0), not on
+                    // the boxes of the selection: DOSBox session 8, s8_30 (spur abgleich-s8). [APPROX] The wipe itself is
+                    // not shown as a movement (docs/anforderungen/spielerauswahl.md §1).
+                    _menu.Saved.Pixels.CopyTo(Screen.Pixels, 0);
                     return new PlayerSelectTeamScreen(_menu, _roster, Screen, setup, _teams, _random, _start);
+                }
                 return _start(setup);
             }
 

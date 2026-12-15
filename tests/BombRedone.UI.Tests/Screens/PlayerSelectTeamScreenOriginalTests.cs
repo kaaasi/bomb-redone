@@ -8,8 +8,8 @@ using BombRedone.UI.Screens;
 namespace BombRedone.UI.Tests.Screens;
 
 /// <summary>
-/// Team setup and team names with the fonts of BOMB.EXE. [APPROX] Neither a DOSBox image nor a video frame of these
-/// screens exists yet: the checksums fix the current result.
+/// Team setup and team names with the fonts of BOMB.EXE. [APPROX] The checksums fix the current result (barrels 7 pixels
+/// high since DOSBox session 8); the team setup itself is compared with the picture s8_30 in TeamSetupS8Tests.
 /// </summary>
 public class PlayerSelectTeamScreenOriginalTests
 {
@@ -94,10 +94,10 @@ public class PlayerSelectTeamScreenOriginalTests
 
     private static readonly Dictionary<(int, string), string> Expected = new()
     {
-        [(3, "")] = "13894ca5847b0c95c9228ffa00bacbf25fa75e5b68312215350234816430125b",
-        [(10, "")] = "b7ad6bdab722e48cd705e806a6ad0207f05f8ed8396b727eb19a4c93569417eb",
-        [(3, "moved")] = "75ce09e90a76b83dc98810dca55d5e55a007419c8d110f22be288ec7a2f2a33a",
-        [(3, "cancel")] = "5921691454eb8e2e50c3208790d071044744eaf227912d4a33e5a9f450ab318b",
+        [(3, "")] = "3681240fe930ad1518709df4b51500936d89676f58be0d3304893affed834b25",
+        [(10, "")] = "5b442fa196a78820fded1d558463bc8f48400ea5e542c8d967312194b12ef7a7",
+        [(3, "moved")] = "74e51113dda3b05d3e5676e0e60a6219c41755c3bd2ceda491b621c66a9b201a",
+        [(3, "cancel")] = "bb542a36730404d3185509d1445d9bf3769e865c20ecd91f91ec3ab9ed56fcc1",
         [(3, "names")] = "a5137c4c5c49dd2b2b562c4643543302f3289e84daf89533b74a39d891719777",
     };
 
