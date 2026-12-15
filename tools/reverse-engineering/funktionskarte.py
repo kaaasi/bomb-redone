@@ -7,6 +7,9 @@ docs/analyse/abdeckung-grafik/README.md ("Abweichungen von der Vorlage").
 
 Usage:
     python3 tools/reverse-engineering/funktionskarte.py <gamedata dir> [--repo .] [--write] [--csv out.csv]
+    python3 tools/reverse-engineering/funktionskarte.py --selbsttest
+
+--selbsttest checks the address patterns on synthetic lines (no game data needed); exit code 1 on a failure.
 
 <gamedata dir> holds BOMB.EXE and BOMB.OVR. Without --write the generated Markdown is printed to stdout. With
 --write the block between the markers in docs/analyse/re-abdeckung.md is replaced (hand-written text outside the
@@ -310,7 +313,7 @@ class Analyzer:
 FILE_KW = re.compile(r"BOMB\.(EXE|OVR)\b", re.I)
 OVLREF = re.compile(r"(?<![\w.])O(\d{1,2})(?:\[(\d+)\]|:([0-9A-Fa-f]{3,4})(?:\s*(?:–|-|\.\.)\s*([0-9A-Fa-f]{3,4}))?)"
                     r"(?![0-9A-Fa-f])")
-SEGREF = re.compile(r"(?<![\w.:])U?(0?[0-9A-F]{3,4}):([0-9A-F]{4})(?:\s*(?:–|-|\.\.)\s*([0-9A-F]{4}))?(?![\w:])")
+SEGREF = re.compile(r"(?<![\w.:])U?(0?[0-9A-F]{3,4}):([0-9A-F]{4})(?:\s*(?:–|-|\.\.)\s*([0-9A-F]{4}))?(?![\w]|:[0-9A-Fa-f])")
 HEX = r"0x[0-9A-Fa-f]{3,5}"
 RANGE = re.compile(rf"({HEX})`?\s*(?:–|-|\.\.|bis)\s*`?({HEX})")
 BARE = re.compile(rf"(?<![\w:+]){HEX}(?![\w]|:[0-9A-Fa-f])")
@@ -598,13 +601,46 @@ def analyse(gamedata: Path, repo: Path) -> tuple[Analyzer, RefCollector]:
     return an, rc
 
 
+# (text, expected (segment, offset, range end or None) of every SEGREF match); synthetic lines, no game data
+SEGREF_CASES = [
+    ("[ORIGINAL] U431:0C38 (BOMB.EXE 0x065E8)", [(0x431, 0xC38, None)]),
+    ("[ORIGINAL] 0C79:003D–0060 rotates", [(0xC79, 0x3D, 0x60)]),
+    # address directly before a colon (review docs/reviews/2026-12-14-marker-abschluss.md, M-2; issue #355)
+    ("[ORIGINAL] U431:0D6B: colour 15 for both lines.", [(0x431, 0xD6B, None)]),
+    ("[ORIGINAL] 11F8:02F4: frequency", [(0x11F8, 0x2F4, None)]),
+    ("see 0CC8:0D08:", [(0xCC8, 0xD08, None)]),
+    # not an address: a third hex part, a preceding colon or word character, a word after it
+    ("dump 1234:5678:9ABC", []),
+    ("x:0431:0C38", []),
+    ("A0431:0C38", []),
+    ("0431:0C38h", []),
+]
+
+
+def self_test() -> int:
+    failed = 0
+    for text, want in SEGREF_CASES:
+        got = [(int(m.group(1), 16), int(m.group(2), 16), int(m.group(3), 16) if m.group(3) else None)
+               for m in SEGREF.finditer(text)]
+        ok = got == want
+        failed += not ok
+        print(f"{'ok    ' if ok else 'FEHLER'} {text!r}: {got}" + ("" if ok else f" (erwartet {want})"))
+    print(f"Selbsttest: {len(SEGREF_CASES) - failed} von {len(SEGREF_CASES)} bestanden")
+    return 1 if failed else 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("gamedata", type=Path)
+    ap.add_argument("gamedata", type=Path, nargs="?")
+    ap.add_argument("--selbsttest", action="store_true", help="check the address patterns (no game data needed)")
     ap.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[2])
     ap.add_argument("--write", action="store_true", help="update docs/analyse/re-abdeckung.md between the markers")
     ap.add_argument("--csv", type=Path, help="write all functions as CSV (outside the repo)")
     args = ap.parse_args()
+    if args.selbsttest:
+        return self_test()
+    if args.gamedata is None:
+        ap.error("gamedata is required")
     an, rc = analyse(args.gamedata, args.repo)
     text = render(an, rc)
     if args.csv:

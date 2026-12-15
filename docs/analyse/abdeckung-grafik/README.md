@@ -3,8 +3,9 @@
 Erstellt nach [docs/vorlagen/abdeckung-grafik.md](../../vorlagen/abdeckung-grafik.md) (übernommen aus
 `kaaasi/eishockey-manager-redone`). Erststand 26.11.2026 (Leitstelle, `main` `af4ad17`, Draft-PR #183); neu erzeugt in Runde 5,
 Spur `abdeckung` (Claude Opus 5.5), Teile 1–3 auf `main` `b8628b2` (11.12.2026, nach Merge der Spur `ton`). **Stand:** `main`
-`f1b025a` (13.12.2026, Rundenende: nach Merge von `abgleich-s7` #310/#321 und `p3-runde-5` #327/#328; Schlusslauf, Teil 4, PR #332)
-– Grundlage für den Gesamtabschluss.
+`a96fe0b` (15.12.2026, Rundenende Runde 6: nach Merge von `marker-abschluss` Teile 1–3 #350, `p3-runde-6` #356 und
+`abgleich-s8` #351; Schlusslauf `marker-abschluss` Teil 4, PR #361) – Grundlage für die Abschlussprüfung der originalgetreuen
+Fassung. Vorheriger Stand: `f1b025a` (13.12.2026, Schlusslauf Runde 5, PR #332).
 
 - [abdeckung.html](abdeckung.html) – selbständige Seite (Legende, Gesamtbalken, Karte je Bereich mit Filter, Tabellen).
 - [farben.csv](farben.csv) – je Funktion Dateioffset, Adresse, Bereich, Größe, Status, Farbe, Klassen, Grund, Fundstellen.
@@ -18,13 +19,30 @@ Spur `abdeckung` (Claude Opus 5.5), Teile 1–3 auf `main` `b8628b2` (11.12.2026
 
 514 Funktionen und Datenblöcke, 204.655 Byte.
 
-| Farbe | Bytes | Anteil | Funktionen | 26.11.2026 (`af4ad17`) |
-|---|---:|---:|---:|---:|
-| grün | 138.309 | 67,6 % | 196 | 69,8 % |
-| gelb | 973 | 0,5 % | 3 | 0,5 % |
-| blau | 29.520 | 14,4 % | 15 | 2,8 % |
-| grau | 25.539 | 12,5 % | 256 | 12,5 % |
-| rot | 10.314 | 5,0 % | 44 | 14,3 % |
+| Farbe | Bytes | Anteil | Funktionen | 13.12.2026 (`f1b025a`) | 26.11.2026 (`af4ad17`) |
+|---|---:|---:|---:|---:|---:|
+| grün | 147.778 | 72,2 % | 223 | 138.309 (196) | 69,8 % |
+| gelb | 922 | 0,5 % | 3 | 973 (3) | 0,5 % |
+| blau | 29.533 | 14,4 % | 16 | 29.520 (15) | 2,8 % |
+| grau | 26.422 | 12,9 % | 272 | 25.539 (256) | 12,5 % |
+| rot | 0 | 0,0 % | 0 | 10.314 (44) | 14,3 % |
+
+**Schlusslauf Runde 6 (15.12.2026, `marker-abschluss` Teil 4):** **kein Rot mehr.** Gegenüber `f1b025a` wechselten 52
+Funktionen die Farbe: rot → grün 20 (8.348 Byte; Statistik und Dialog Add aus `statistik` #340, Tastenübersicht und
+Meldungen aus `tastenhilfe` #341, Fundstellen aus `marker-abschluss` #350), rot → grau 23 (1.867 Byte; Liste `GREY_FUNC`,
+Beleg je Funktion in `re-grundlagen.md` §10), rot → gelb 1 (99 Byte; Schlussblende des Einkaufs, A135 K), grau → grün 6
+(971 Byte; Fundstellen im Quelltext, darunter die zwei Crt-Routinen aus M-2 unten), grau → blau 1 (13 Byte; A130 E an der
+Maus `0E11`), gelb → grün 1 (150 Byte). Neue Marker aus `abgleich-s8` #351 (A138, A139, A140; Nachfolger von A131/A132 bzw.
+neu) und `p3-runde-6` #356 (keiner) sind klassifiziert (K, `restliste-v1-klassen.csv`); sie liegen in Funktionen, die
+schon grün sind, und färben nichts um.
+
+**M-2 (Issue #355, Review `docs/reviews/2026-12-14-marker-abschluss.md`):** `funktionskarte.py` erkannte eine Adresse direkt
+vor einem Doppelpunkt (`SSSS:XXXX:`, z. B. „U431:0D6B: colour 15“) nicht; `SEGREF` schließt jetzt nur noch einen Doppelpunkt
+mit folgender Hexziffer aus (dritter Teil, wie `BARE`). Probe: `funktionskarte.py --selbsttest` (9 Fälle ohne Originaldaten,
+vor der Änderung 3 rot). Auswirkung: 32 Fundstellen in `src/` und `tests/` kommen neu dazu; nur zwei Funktionen ändern die
+Farbe, beide **grau → grün**: `11F8:029C` (Crt.Delay, 35 Byte) und `11F8:02F4` (Crt.NoSound, 7 Byte: Lautsprecherbits in Port 61h löschen),
+umgesetzt als `SoundCommandKind.Delay`/`NoSound` wie schon `11F8:02C7` (Crt.Sound, grün). Keine Fundstelle war dadurch rot
+oder zu schwach; die übrigen neuen Treffer liegen in Funktionen, die schon grün, blau oder grau sind.
 
 **Schlusslauf (13.12.2026):** Farben, Bytes und Funktionen sind gegenüber `b8628b2` unverändert (jede Funktion behält Farbe und
 Größe). `abgleich-s7` hat keine Marker geändert, `p3-runde-5` Teil 2 (#328) hat A107–A110 von `Desktop/DesktopGame.cs` nach
@@ -45,7 +63,23 @@ Originals, Takt aus der Maschine); blau hat Vorrang vor grün, daher sank grün 
 der Runde 5 (Feld nach dem Todesbild, Maus-Zielwahl, Todesexplosionen, Blitz) liegen in solchen grünen bzw. blauen Prozeduren
 von O4–O7 und erscheinen deshalb nicht rot.
 
-## Zuordnung der roten Bereiche (10.314 Byte, 44 Funktionen)
+## Zuordnung der roten Bereiche
+
+**Stand `a96fe0b`: keine rote Funktion.** Verbleib der 44 roten Funktionen von `f1b025a` je Gruppe (Entscheidung):
+
+| Gruppe (Stand `f1b025a`) | Verbleib | Entscheidung |
+|---|---|---|
+| Offen, nicht geplant: Statistik Spieler/Team, Dialog Add | grün | R6-D1 = A, Spur `statistik` (#340) |
+| Offen, nicht geplant: Tastenübersicht | grün | R6-D1 = A, Spur `tastenhilfe` (#341) |
+| Offen, nicht geplant: Meldung beim Programmende | grau (Startabfrage `DEBUG`, P4) | R6-B1 = C |
+| Offen, nicht geplant: Meldung beim Abbruch | grün | R6-D1 = A, Spur `tastenhilfe` (#341) |
+| Umgesetzt, Fundstelle fehlt | grün; eine Funktion gelb (A135 K), sechs grau (P1, P6, P8) | R6-D2 = B, `marker-abschluss` Teil 1/2 |
+| Plattform, Kandidat grau | grau mit Beleg je Funktion (P2–P8); Teile mit Spielfunktion grün | R6-D2 = B, `marker-abschluss` Teil 2 |
+| Ohne Aufrufer | grau (über Zeiger gerufen, P8) | R6-D2 = B, `marker-abschluss` Teil 2 |
+
+Die folgende Tabelle ist der Stand `f1b025a` (Runde 5) und bleibt zur Nachverfolgung stehen.
+
+### Stand `f1b025a` (10.314 Byte, 44 Funktionen)
 
 | Gruppe | Funktionen | Bytes | Zuordnung |
 |---|---|---:|---|
@@ -63,11 +97,14 @@ Keine rote Funktion gehört zu `ton` oder `abgleich-s7` (beide gemergt). Die off
 Ton Spiel 3 und Zufallsteil, #318 Nr. 2 Vorlauf- und Optionsbilder) betreffen Prozeduren, die schon grün oder blau sind (O4–O7, Ton
 `11F8:02C7`); sie ändern keine Farbe.
 
-## Graue Bereiche (25.539 Byte, 256 Funktionen)
+## Graue Bereiche (26.422 Byte, 272 Funktionen)
 
-Alle grau mit Beleg aus `docs/analyse/re-grundlagen.md` §1–§4 (Liste `GREY`), Plattformersatz ohne Gegenstück, **nicht geplant**:
-Borland Graph 11.459 Byte (95), System 5.879 (84), Speicherübersicht `0059` 3.328 (4), Overlay-Manager 1.856 (17), Crt 1.523 (23),
-Grafikstart `0DBD` 907 (11), Dos 288 (7), Maus `0E11` 235 (13), Printer 64 (2).
+Alle grau mit Beleg, Plattformersatz ohne Gegenstück, **nicht geplant**. Bereiche aus `docs/analyse/re-grundlagen.md` §1–§4 (Liste
+`GREY`): Borland Graph 11.459 Byte (95), System 4.950 (80), Speicherübersicht `0059` 3.328 (4), Overlay-Manager 1.856 (17), Crt
+1.481 (21), Grafikstart `0DBD` 907 (11), Dos 288 (7), Maus `0E11` 222 (12), Printer 64 (2). Einzelne Funktionen aus
+`re-grundlagen.md` §10 (Liste `GREY_FUNC`, R6-D2 = B, R6-B1 = C; geprüft von `belege.py befunde`, 58 von 58): 1.867 Byte (23).
+Gegenüber `f1b025a` sind System, Crt und Maus kleiner, weil Funktionen mit Fundstelle grün bzw. blau wurden (umgesetzt hat
+Vorrang vor grau).
 
 ## Nicht erfasste Bytes
 
@@ -98,10 +135,16 @@ Die Karte deckt 84.688 von 106.192 Byte von `BOMB.EXE` und 119.967 von 127.951 B
   - **rot** (10 von 44): `0431:0241`, `0431:1A63`, `0129:2FA1`, `0C48:02FA`, `0CC8:0025`, `O2:0000` (ohne Fundstelle), `0129:00B7`,
     `0CC8:02F5`, `O10:021C` (nur in `docs/analyse/` bzw. Kommentar ohne Marker), `O3:2508` (A065, V) – Gruppen wie oben.
 
+  Schlusslauf Runde 6 (`a96fe0b`, `--sample 10`, Zufall fest): rot 0 von 0. **grün** u. a. `0C79:001E` (`PaletteRotation.cs:140`,
+  Fundstelle aus #350), `O5:0000`, `O10:018B`, `0DBD:00D9`, `0CC8:0006`; **gelb** 3 von 3: `0E26:217D` (A081), `O2:04D0` (A054),
+  `0CC8:011A` (A135) – je K; **blau** je mindestens ein Marker E (u. a. `0E11:005A` A130); **grau** u. a. `0C79:0000`, `0C79:0346`,
+  `0CC8:0F17` (je `GREY_FUNC` mit Befund aus §10), Rest Bereiche aus `GREY`. M-2-Funktionen gegen die Bytes geprüft (s. o.).
+
   Erstlauf (11.12.2026): Befund und behoben: `0000:0000` aus einem Kommentar (Nullzeiger, A101) färbte das Hauptprogramm `0000:0000`
   blau; `funktionskarte.py` wertet `0000:0000` nicht mehr als Adresse. Bekannte Unschärfen: `0B25:00BD` ist eine Tabelle, wird
   aber als Funktion gezählt; O3:2508 ist rot, weil die Spielerstatistik fehlt (A065 zutreffend, Review #333 P2-1).
-- Probe auf Originaltexte (`abdeckung_grafik.py <gamedata> --textprobe …`, Ergebnis im PR): 0 Treffer ohne Begründung. Seit dem
+- Probe auf Originaltexte (`abdeckung_grafik.py <gamedata> --textprobe …`, Ergebnis im PR): 0 Treffer ohne Begründung (Schlusslauf
+  Runde 6: Seite, CSV, Restliste, Klassen, `funktionskarte.py`). Seit dem
   Schlusslauf (#314) trennt `TEXT_SEP` auch an `( ) [ ] { } =`; die so gefundenen Einzelwörter `Interrupt`, `Rotation`,
   `hardware` stehen mit Begründung in `TEXT_OK`, `continue` auch für das Skript der Seite.
 
@@ -113,7 +156,7 @@ Die Karte deckt 84.688 von 106.192 Byte von `BOMB.EXE` und 119.967 von 127.951 B
    über Stub-Einsprünge in die Overlays. Hinweise nennen nur Aufrufer nach Adresse, keine Texte (Vorlage: Bildnummern und
    DGROUP-Globale; die erste Fassung hier: geladene Pascal-Texte, entfernt wegen `AGENTS.md` §2.1).
 3. **BGI-Dateien in `0431`:** VGA256-Treiber und Schriften LITT, EURO, TINY als je ein Datenblock (keine Funktionen).
-4. **Adressformen:** `On:XXXX`, `On[k]`, `[U]SSSS:XXXX`, `BOMB.EXE 0x…`/`BOMB.OVR 0x…` (blanke Werte im selben Satz gehören zur
+4. **Adressformen:** `On:XXXX`, `On[k]`, `[U]SSSS:XXXX` (auch direkt vor „:“, nicht vor „:“ mit Hexziffer), `BOMB.EXE 0x…`/`BOMB.OVR 0x…` (blanke Werte im selben Satz gehören zur
    zuletzt genannten Datei). Ein blanker Wert ohne Dateinamen zählt nur als genauer Funktionsanfang in genau einer Datei.
    `0000:0000` ist der Nullzeiger, keine Adresse.
 5. **Systembereiche** (`BASE_KIND`) nach re-grundlagen §1; **grau** mit Beleg je Bereich: Borland System, Crt, Dos, Printer,
