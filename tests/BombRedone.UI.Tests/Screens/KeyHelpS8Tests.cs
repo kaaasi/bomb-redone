@@ -231,4 +231,28 @@ public sealed class KeyHelpS8Tests(ITestOutputHelper output)
         int pa = Math.Abs(p - a), pb = Math.Abs(p - b), pc = Math.Abs(p - c);
         return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
     }
+
+    /// <summary>
+    /// The videos of block C: while the overview of F1 shows (frames equal to its picture) the palette stays the same
+    /// (rotation off, U431:1A63 with UC79:001E), while the quit query shows it changes (rotation on, U431:0C98 without
+    /// UC79:001E; <see cref="KeyHelpQuitRotationS8Tests"/>).
+    /// </summary>
+    [GameDataTheory]
+    [InlineData("s8_92_c-f1-maus-video.avi", "s8_91_c-f1-maus-uebersicht.png", false)]
+    [InlineData("s8_97_c-f1-tastatur-video.avi", "s8_95_c-f1-tastatur-uebersicht.png", false)]
+    [InlineData("s8_101_c-f1-computer-video.avi", "s8_100_c-f1-computer-uebersicht.png", false)]
+    [InlineData("s8_104_c-ctrlq-abfrage-video.avi", "s8_105_c-ctrlq-abfrage.png", true)]
+    public void Palette_rotation_in_the_videos(string video, string open, bool rotates)
+    {
+        var frames = S5Video.Read(PlayfieldSession.PicturePath(video));
+        var (pixels, _) = S7Pictures.Read(open);
+        var shown = frames.Where(f => S7Pictures.Differences(pixels, f.Pixels).All(d => d.Y == 0)).ToList();
+        var palettes = shown.Select(f => Convert.ToHexString(f.Palette)).Distinct().Count();
+        output.WriteLine($"{video}: {frames.Count} frames, {shown.Count} show {open}, {palettes} different palettes among them");
+        Assert.True(shown.Count >= 10, $"{shown.Count} frames");
+        if (rotates)
+            Assert.True(palettes > 1);
+        else
+            Assert.Equal(1, palettes);
+    }
 }
