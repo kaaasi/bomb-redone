@@ -8,8 +8,10 @@ namespace BombRedone.UI.Tests.Screens;
 
 /// <summary>
 /// Shop with the fonts of BOMB.EXE in the situation of the short video, frame TW 00100 (player "ZZZ", 12930 dollars,
-/// one 5 Meg Nuke selected). [APPROX] No DOSBox image of the shop yet: the checksum fixes the current result; tile order,
-/// texts and layout were compared with TW 00100 by position and shape (docs/anforderungen/wertung-einkauf.md §4).
+/// one 5 Meg Nuke selected). [APPROX] The checksum fixes the current result for this situation, of which there is no
+/// DOSBox picture; tile order, texts and layout were compared with TW 00100 by position and shape
+/// (docs/anforderungen/wertung-einkauf.md §4). The shop is compared pixel by pixel with DOSBox pictures in
+/// ScoreScreenS5Tests (s5_115) and PlayfieldShieldS7SessionTests (s7_34).
 /// </summary>
 public class ShopScreenOriginalTests
 {

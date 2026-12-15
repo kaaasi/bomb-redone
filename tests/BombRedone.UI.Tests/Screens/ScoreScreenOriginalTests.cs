@@ -8,8 +8,10 @@ namespace BombRedone.UI.Tests.Screens;
 
 /// <summary>
 /// Status screen with the fonts of BOMB.EXE in the situation of Longplay frame 00064 ("1. Javier 1 4260",
-/// "2. Lob &amp; Shoot 0 0", game 1 of 10). [APPROX] No DOSBox image yet: the checksum fixes the current result; layout,
-/// texts and colours were compared with LP 00064 by position and shape (docs/anforderungen/wertung-einkauf.md §5).
+/// "2. Lob &amp; Shoot 0 0", game 1 of 10). [APPROX] The checksum fixes the current result for this situation, of which
+/// there is no DOSBox picture; layout, texts and colours were compared with LP 00064 by position and shape
+/// (docs/anforderungen/wertung-einkauf.md §5). Status screens are compared pixel by pixel with DOSBox pictures in
+/// ScoreScreenS5Tests (s5_52 and others) and LoadResumePictureTests.
 /// </summary>
 public class ScoreScreenOriginalTests
 {

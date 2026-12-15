@@ -7,8 +7,9 @@ namespace BombRedone.UI.Tests.Screens;
 
 /// <summary>
 /// Game Options with the fonts of BOMB.EXE over the main menu (background pattern 1, 8 x 8 substitute font).
-/// [APPROX] No DOSBox image of the options yet: the checksum fixes the current result; the layout was compared with
-/// Longplay frame 00017 by position and shape (docs/anforderungen/menue.md §6).
+/// [APPROX] The checksum fixes the current result; the layout was compared with Longplay frame 00017 by position and
+/// shape (docs/anforderungen/menue.md §6). DOSBox pictures of Game Options exist (s4_04, s7_16 and others); the pixel
+/// comparison with them is OptionsSelectS7Tests (spur abgleich-s8, #318).
 /// </summary>
 public class OptionsScreenOriginalTests
 {

@@ -182,8 +182,8 @@ Auswertung in C# nach dem Verfahren von `ton_wav.py` (§8): `SoundS7Recording.cs
   - *Abtastrate:* die Frequenz eines gefundenen Tons ist Periodenzahl `N` durch die Zeit von der ersten bis zur letzten
     steigenden Flanke. Bei einer harten Rechteckwelle liegt jede Flanke nur auf einen Abtastwert genau (die Interpolation
     hilft wenig), die Zeit also auf ±1 Abtastwert: relativer Fehler höchstens `f / (44100 · N)`. Über alle gefundenen Töne der
-    Aufnahmen `s7_01`–`s7_10` (`ton_wav.py analyse`) mit `N ≥ 6` (Töne, die gefunden werden müssen) ist das höchstens 2,5 % (Laserladung in `s7_03`,
-    8,9 kHz über 8 Perioden), in den übrigen Aufnahmen höchstens 0,44 %. Kürzere Stücke dürfen ohne Partner bleiben
+    Aufnahmen `s7_01`–`s7_10` (`ton_wav.py analyse`) mit `N ≥ 6` (Töne, die gefunden werden müssen) ist das höchstens 2,52 % (Laserladung in `s7_03`,
+    8882,1 Hz über 8 Perioden: `8882,1 / (44100 · 8)`), in den übrigen Aufnahmen höchstens 0,44 %. Kürzere Stücke dürfen ohne Partner bleiben
     (Übergang); bis 5,6 % (9,8 kHz über 4 Perioden, `s7_03`). 3 % liegt damit über dem Fehler jedes Tons, der gefunden werden
     muss, und lässt Spielraum für das Nachbilden des Lautsprechers durch DOSBox.
     Gemessen ist die Grenze wirksam: 1 % macht 5 von 11 Tontests rot, ein um 2,9 % verstimmter Ton (1750 → 1800 Hz) ist

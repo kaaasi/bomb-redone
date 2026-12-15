@@ -1,5 +1,6 @@
 using System.Globalization;
 using BombRedone.Core.Sound;
+using BombRedone.Tests.Support;
 
 namespace BombRedone.UI.Tests.Screens;
 
@@ -40,12 +41,19 @@ internal static class SoundS7Recording
     /// <summary>Above the gap of the lowest tone (Crt.Sound changes nothing for Hz ≤ 18).</summary>
     private const double MaxGap = 1.0 / 18;
 
-    /// <summary>The recording <paramref name="name"/> (BOMB_TON, ton/runde-1 next to the gamedata, ~/referenz/ton/runde-1).</summary>
+    /// <summary>
+    /// The recording <paramref name="name"/>: BOMB_TON, then ton/runde-1 of the reference checkout the resolved gamedata lies
+    /// in (original/gamedata there, so two levels up; like the saved games next to it, LoadResumePictureTests.StandPath),
+    /// then ~/referenz/ton/runde-1.
+    /// </summary>
     public static string Path(string name)
     {
+        var gamedata = new DirectoryInfo(TestGameData.Load().RootDirectory);
+        var resolved = gamedata.ResolveLinkTarget(returnFinalTarget: true) as DirectoryInfo ?? gamedata;
         var candidates = new List<string?>
         {
             Environment.GetEnvironmentVariable("BOMB_TON"),
+            resolved.Parent?.Parent is { } checkout ? System.IO.Path.Combine(checkout.FullName, "ton", "runde-1") : null,
             System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "referenz", "ton", "runde-1"),
         };
         foreach (var dir in candidates)
@@ -55,7 +63,8 @@ internal static class SoundS7Recording
         }
 
         throw new InvalidOperationException(
-            $"{name} not found (BOMB_TON, ~/referenz/ton/runde-1). Load it with tools/claude/fetch-reference.sh ton.");
+            $"{name} not found (BOMB_TON, ton/runde-1 of the reference checkout of the gamedata, ~/referenz/ton/runde-1). " +
+            "Load it with tools/claude/fetch-reference.sh ton.");
     }
 
     /// <summary>Samples (channels mixed) and sample rate of a PCM WAV file with 8 or 16 bits.</summary>
