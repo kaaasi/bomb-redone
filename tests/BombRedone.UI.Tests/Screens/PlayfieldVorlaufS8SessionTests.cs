@@ -6,8 +6,8 @@ using Xunit.Abstractions;
 namespace BombRedone.UI.Tests.Screens;
 
 /// <summary>
-/// DOSBox session 8, block E (issue #318 no. 2, docs/analyse/bildvergleich-s8.md §6) and the round start of block D2: a new
-/// battle of two humans (20 games, background Stars), saved at every status screen (s8-3-vorlauf-a after game 1,
+/// DOSBox session 8: the first picture of every round of blocks A, B, D2 and E, and block E (issue #318 no. 2,
+/// docs/analyse/bildvergleich-s8.md §6) in detail: a new battle of two humans (20 games, background Stars), saved at every status screen (s8-3-vorlauf-a after game 1,
 /// s8-4-vorlauf-b after game 2). The rounds are built as in <see cref="S5Session"/> from RandSeed before O8:0984, found from
 /// the stars of the first picture of each round (search over all 2^32 values, whole sky equal, ton.md section 10.2); games 2
 /// and 3 from the records of the saved game before them. Pictures are never committed (AGENTS.md 2.1).
@@ -35,11 +35,29 @@ public sealed class PlayfieldVorlaufS8SessionTests(ITestOutputHelper output)
     /// <summary>Block D2 (s8_59): records of s7-2-schild-vorlauf, Player 1 left, wind 14 ←, Player 1 moves first.</summary>
     private static S5Session D2() => Loaded("s7-2-schild-vorlauf.TWS", 0xA926DEA5, [1, 2], -14, 1);
 
-    private static S5Session Loaded(string file, uint seed, int[] accounts, int wind, int start)
+    private static S5Session Loaded(string file, uint seed, int[] accounts, int wind, int start, string? startedBefore = null)
     {
         var image = S7Saves.Load(file);
+        if (startedBefore is not null)
+            image.Records.InOrder.Single(r => r.Name == startedBefore).RoundsStarted++;
         return new S5Session(S7Saves.Round(image.Records, S7Saves.Options(image.Globals), seed, accounts, wind, start));
     }
+
+    /// <summary>
+    /// The round after D2 (s8_64, game 24): records of s7-2-schild-vorlauf with the start of Player 1 in game 23 counted
+    /// (the shop changes nothing the first picture shows), Player 1 left, wind 180 →, Player 2 moves first.
+    /// </summary>
+    private static S5Session D2Next() => Loaded("s7-2-schild-vorlauf.TWS", 0x37907940, [1, 2], 180, 2, "Player 1");
+
+    /// <summary>
+    /// A round of block A or B without a saved game before it: new records (weapon 1), the counters of the games before
+    /// (+70h: the player who started a game gets 1, [ORIGINAL] the lowest counter starts, ties by Random).
+    /// </summary>
+    private static S5Session New(uint seed, int[] accounts, int[] started, int wind, int start, GameConfig options) =>
+        new(new S5Round(seed, accounts, [.. accounts.Select(_ => 1)], started, wind, start, [], options));
+
+    /// <summary>Block B: standard.CFG with background Stars, Wind Force None, Team Play YES (s8_27).</summary>
+    private static GameConfig TeamOptions => Options with { Wind = WindSetting.None, TeamPlay = true };
 
     /// <summary>Game 1: Player 2 fires the Incinerator 75° → with power 0 on itself.</summary>
     private static readonly S4Shot Game1Shot = new(1, 75, 1, 0, 1);
@@ -53,14 +71,31 @@ public sealed class PlayfieldVorlaufS8SessionTests(ITestOutputHelper output)
         { "s8_73_e-spiel2-start.png", "game 2" },
         { "s8_83_e-nach-einkauf.png", "game 3" },
         { "s8_59_d2-rundenbild.png", "D2" },
+        { "s8_64_d2-nach-done.png", "D2 next" },
+        { "s8_02_a-spiel1-start.png", "A1" },
+        { "s8_04_a-spiel2-start.png", "A2" },
+        { "s8_05_a-spiel3-start.png", "A3" },
+        { "s8_31_b-spiel1-start.png", "B1" },
+        { "s8_34_b-spiel2-start.png", "B2" },
     };
 
+    /// <summary>
+    /// Block A (three humans, 15 games): game 1 Player 3, 1, 2 from left, wind 56 ←, Player 3 starts; game 2 order 3, 1, 2,
+    /// wind 76 ←, Player 2 starts; game 3 order 2, 1, 3, wind 20 →, Player 1 starts. Block B (four humans in two teams):
+    /// game 1 order 4, 2, 3, 1, wind 0, Player 1 starts; game 2 order 1..4, Player 4 starts.
+    /// </summary>
     private static S5Session Of(string game) => game switch
     {
         "game 1" => Game1(),
         "game 2" => Game2(),
         "game 3" => Game3(),
-        _ => D2(),
+        "D2" => D2(),
+        "D2 next" => D2Next(),
+        "A1" => New(0x6C31DA80, [3, 1, 2], [0, 0, 0], -56, 1, Options),
+        "A2" => New(0x4E169A39, [3, 1, 2], [1, 0, 0], -76, 3, Options),
+        "A3" => New(0x914E653D, [2, 1, 3], [1, 0, 1], 20, 2, Options),
+        "B1" => New(0x011B3CE6, [4, 2, 3, 1], [0, 0, 0, 0], 0, 4, TeamOptions),
+        _ => New(0x0086DE8E, [1, 2, 3, 4], [1, 0, 0, 0], 0, 4, TeamOptions),
     };
 
     /// <summary>The first picture of each round equals the round start in all indices and the DAC of the used colours.</summary>
