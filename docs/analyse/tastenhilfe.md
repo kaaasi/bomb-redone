@@ -149,7 +149,8 @@ abgelehnte DOS-Funktion ließe sonst jedes `Write` ausfallen).
   Endergebnis `Results`, `TextMode(3)` löscht den Bildschirm) und Rückgabewert 1, N kehrt zurück (`bildschirme.md` B4b).
   Die Palettenrotation läuft in der Runde weiter, solange die Abfrage offen ist (`KeyHelpKeyScreen`, Parameter `rotate`;
   bestätigt durch DOSBox-Sitzung 8, Video `s8_104`, Spur `abgleich-s8`); `[APPROX]` nur noch außerhalb einer Runde (nach F10):
-  dort steht sie. Farbe der Meldung 8 (Textattribut nach dem Start laut Probe).
+  dort steht sie. Farbe der Meldung 7 (hellgrau, DOSBox-Sitzung 8 `s8_109`; die Probe hatte nach dem Start das Textattribut
+  8 gefunden).
 - **`DEBUG` (`0431:0241`) – entschieden: R6-B1 = C** (Nutzer 14.12.2026): nicht nachgebaut; Beleg „nur mit `DEBUG`,
   Entwicklerfunktion“ und Grau in der Abdeckung übernimmt `marker-abschluss`. Vorgelegt war (`AGENTS.md` §2.9/§2.10): Problem: Die Meldung erscheint nur mit dem
   Befehlszeilenparameter `DEBUG` vor dem Grafikstart; das Remake hat weder diesen Parameter noch die Startschritte, die sie

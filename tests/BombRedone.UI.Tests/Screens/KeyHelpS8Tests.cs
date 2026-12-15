@@ -145,4 +145,90 @@ public sealed class KeyHelpS8Tests(ITestOutputHelper output)
         AssertPixels("s8_103_c-ctrlq-vor.png", quit.Screen.Pixels);
         AfterClosing("s8_103_c-ctrlq-vor.png", "s8_106_c-ctrlq-nach-n.png");
     }
+
+    /// <summary>
+    /// s8_109 (text screen after Ctrl+Q and Y, 640 × 400): "  Game Aborted......" in row 1 in light grey (170, 170, 170),
+    /// the text attribute 7 of the DOS prompt (DOSBox session 8, program started from the prompt, no end result before).
+    /// The probe had found attribute 8 (docs/analyse/tastenhilfe.md §6); the recording decides.
+    /// </summary>
+    [GameDataFact]
+    public void Game_aborted_is_light_grey_as_in_s8_109()
+    {
+        var path = PlayfieldSession.PicturePath("s8_109_c-quit-textbild.png");
+        var rgb = PngRgb(path);
+        var text = rgb.Where(c => c != (0, 0, 0)).Distinct().ToList();
+        Assert.Equal([(170, 170, 170)], text);
+        Assert.All(KeyHelpQuitScreen.AbortMessage.Colors, c => Assert.Equal(7, c));
+    }
+
+    /// <summary>All pixel colours of a PNG with palette (DOSBox screenshots) as RGB.</summary>
+    private static List<(int, int, int)> PngRgb(string path)
+    {
+        var data = File.ReadAllBytes(path);
+        var pos = 8;
+        int width = 0, height = 0;
+        byte[] palette = [];
+        using var idat = new MemoryStream();
+        while (pos < data.Length)
+        {
+            var length = (data[pos] << 24) | (data[pos + 1] << 16) | (data[pos + 2] << 8) | data[pos + 3];
+            var type = System.Text.Encoding.ASCII.GetString(data, pos + 4, 4);
+            var body = data.AsSpan(pos + 8, length);
+            if (type == "IHDR")
+            {
+                width = (body[0] << 24) | (body[1] << 16) | (body[2] << 8) | body[3];
+                height = (body[4] << 24) | (body[5] << 16) | (body[6] << 8) | body[7];
+                Assert.Equal(8, body[8]);
+                Assert.Equal(3, body[9]);
+            }
+            else if (type == "PLTE")
+            {
+                palette = body.ToArray();
+            }
+            else if (type == "IDAT")
+            {
+                idat.Write(body);
+            }
+
+            pos += length + 12;
+        }
+
+        idat.Position = 0;
+        using var z = new System.IO.Compression.ZLibStream(idat, System.IO.Compression.CompressionMode.Decompress);
+        using var raw = new MemoryStream();
+        z.CopyTo(raw);
+        var bytes = raw.ToArray();
+        var result = new List<(int, int, int)>(width * height);
+        var previous = new byte[width];
+        for (var y = 0; y < height; y++)
+        {
+            var filter = bytes[y * (width + 1)];
+            var line = bytes.AsSpan(y * (width + 1) + 1, width).ToArray();
+            for (var x = 0; x < width; x++)
+            {
+                int a = x > 0 ? line[x - 1] : 0, b = previous[x], c = x > 0 ? previous[x - 1] : 0;
+                line[x] = filter switch
+                {
+                    0 => line[x],
+                    1 => (byte)(line[x] + a),
+                    2 => (byte)(line[x] + b),
+                    3 => (byte)(line[x] + (a + b) / 2),
+                    _ => (byte)(line[x] + Paeth(a, b, c)),
+                };
+            }
+
+            foreach (var i in line)
+                result.Add((palette[3 * i], palette[3 * i + 1], palette[3 * i + 2]));
+            previous = line;
+        }
+
+        return result;
+    }
+
+    private static int Paeth(int a, int b, int c)
+    {
+        var p = a + b - c;
+        int pa = Math.Abs(p - a), pb = Math.Abs(p - b), pc = Math.Abs(p - c);
+        return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+    }
 }
