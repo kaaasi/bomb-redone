@@ -152,7 +152,7 @@ public sealed class KeyHelpS8Tests(ITestOutputHelper output)
     /// The probe had found attribute 8 (docs/analyse/tastenhilfe.md §6); the recording decides.
     /// </summary>
     [GameDataFact]
-    public void Game_aborted_is_light_grey_as_in_s8_109()
+    public void Quit_message_is_light_grey_as_in_s8_109()
     {
         var path = PlayfieldSession.PicturePath("s8_109_c-quit-textbild.png");
         var rgb = PngRgb(path);
