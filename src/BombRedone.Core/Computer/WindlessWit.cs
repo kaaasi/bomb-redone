@@ -13,7 +13,9 @@ public sealed class WindlessWit : Intelligence
     /// <summary>[ORIGINAL] Real48 constant at U129:197D (CX:SI:DI = CD7C:CCCC:4CCC): 0.05.</summary>
     private static readonly Real48 Twentieth = Real48.FromHex("7CCDCCCCCC4C");
 
-    /// <summary>Init with the set {1, 2, 4}, player, kind 5 (computer.md section 2).</summary>
+    /// <summary>
+    /// [ORIGINAL] U129:1612 (BOMB.EXE 0x03F42): init with the set {1, 2, 4}, player, kind 5 (computer.md section 2).
+    /// </summary>
     public WindlessWit(int player, Func<int, int> random)
         : base(ComputerKind.WindlessWit, player, random, DecisionsOf(ComputerKind.WindlessWit))
     {

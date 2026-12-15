@@ -57,11 +57,11 @@ A055,K,Bedienung/Pixel,Teamnamen: Wischen,Wischen nicht animiert.,kosmetisch (An
 A056,K,Grafik,Teamauswahl: Rohr,"Real48 mit double gerechnet; nur Winkel 90, gleiche Pixel.",ohne Spielwirkung,,
 A057,V,Computergegner,"Spielfeld: Computer, Flugzeit",Computer feuern sofort; kein Ton; Flug mit 15 ms je Bild statt Maschinentempo.,R3-D1 = A (Computer Runde 4),,M
 A058,D,Darstellung/Farben,Nicht gesetzte DAC-Einträge,Werte früherer Bildschirme durch die 16 Standardfarben ersetzt.,DOSBox-Bild nötig,,
-A059,V,Spielablauf,Spielfeld-Vorschau,Vorschau im Desktop; Züge folgen später.,Marker,vermutlich veraltet (Züge und Runden seit Runde 2/3 im Remake); Marker im P3-Lauf Runde 5 prüfen,S
+A059,V,Spielablauf,Spielfeld-Vorschau,Vorschau im Desktop; Züge folgen später.,Marker,"erledigt (marker-abschluss, 14.12.2026): veraltet, Marker entfernt (PlayfieldRoundScreen spielt die Runde)",S
 A060,K,Grafik,Leiste: Linienclipping,je Pixel geclippt; für gerade und diagonale Linien gleiche Pixel.,ohne Spielwirkung,,
 A061,D,Zeit,Flugtakt,"Original ohne Verzögerung (Maschinentempo), Remake mit festem Takt.",Tempo nur in DOSBox/Video messbar,,
 A062,K,Bedienung/Plattform,Tastenwiederholung,Typematic-Wiederholung nicht nachgebildet.,Zug nutzt den Live-Zustand der Tasten,,
-A063,V,Spielablauf,Zug-Bildschirm: Umfang,"Kein Tod/Rundenende, nicht schießbare Waffen übersprungen, Computer sofort, kein Einkauf, kein Ton.",Marker,"vermutlich veraltet (Tod, Rundenende, Einkauf, Computer, Ton inzwischen umgesetzt); Marker im P3-Lauf Runde 5 prüfen",M
+A063,V,Spielablauf,Zug-Bildschirm: Umfang,"Kein Tod/Rundenende, nicht schießbare Waffen übersprungen, Computer sofort, kein Einkauf, kein Ton.",Marker,"erledigt (marker-abschluss, 14.12.2026): Wortlaut angepasst, Nachfolger A137",M
 A064,V,Computergegner,MIRV-Dialog der Computer,Computer feuern ohne Dialog mit Vorgaben von WeaponShot.,R3-D1 = A (Computer Runde 4),,S
 A065,V,Spielfolge,"Wertung: Add, Statistik, Sichern","Dialog Add O3:5717, Statistik O3:2508/O3:2C8B, Sichern fehlen; Wischen O3:79B2 nicht animiert.",R3-D1 = A (Sichern Runde 4),"zutreffend (Review #333 P2-1): ScoreScreen erkennt nur die Auswahl, Dialog Add O3:5717 und Statistik O3:2508/O3:2C8B fehlen (AddGames ohne Aufrufer), Wischen nicht animiert; Sichern seit Runde 4 umgesetzt; offen → Entscheidung Nutzer",M
 A066,K,Bedienung/Pixel,Wertung: lange Zeilen,Umbruch über 80 Spalten nicht nachgebildet.,nicht erreichbar bei Namenslänge 13,,
@@ -120,9 +120,19 @@ A118,D,Zeit,Rücklauftakt mit PV,Rücklauftakt angenommen (wie A094).,DOSBox-Mes
 A119,K,Darstellung,Menü nach Rückkehr,Hintergrund wird nicht neu gezeichnet (kein neues Random(2)).,Bildvergleich offen,Prüfen in Spur abgleich-s7,
 A120,E,Zeit,Taktlängen der Rotation,Taktlängen aus PC-Hardware.,Plattformersatz (Interrupt); Nachfolger von A047,,
 A121,E,Computergegner,Sichtlinien: Anzeigedauer,Dauer im Original ist die Rechenzeit der Planung; Remake mit fester Dauer.,Plattformersatz (Maschinentempo),,
-A122,E,Spielablauf,Flugzeit,Flug mit 15 ms je Bild statt Maschinentempo.,Plattformersatz (Maschinentempo); Nachfolger von A057,Teil „kein Ton“ des Markers ist seit Spur ton veraltet (Ton über Core und Desktop) – Marker anpassen,
+A122,E,Spielablauf,Flugzeit,Flug mit 15 ms je Bild statt Maschinentempo.,Plattformersatz (Maschinentempo); Nachfolger von A057,"erledigt (marker-abschluss, 14.12.2026): Teil „kein Ton“ entfernt, Nachfolger A136",
 A123,K,Bedienung/Plattform,Mass-Kill-Abfrage mit Strg,Abfrage öffnet im Update des Tastendrucks.,ohne Spielwirkung,,
 A124,E,Zeit,Zeitbudget je Bild,Höchstzeit je Bild statt Crt.Delay ohne Bilder.,Plattformersatz (Bildtakt),,
 A125,E,Zeit,Rohrbewegung der Computer,Ein Befehl je Bild statt Maschinentempo.,Plattformersatz (Maschinentempo),,
 A126,D,Computergegner,Planung: sichtbare Zwischenstände,Aufrufe einer Planung in einem Update gezeichnet und nicht sichtbar; im Original für die Dauer der Planung sichtbar.,DOSBox-Video nötig,,
 A127,K,Spielfolge,Sichern: Wischen,Wischen O3:4CE8–4D41 nicht animiert.,Endbild gleich,,
+A128,K,Wertung,Statistik: Zehnerpotenzen,Tabelle der Zehnerpotenzen selbst berechnet; Potenzen über 10^16 nicht unterstützt.,Werte der Statistik liegen weit darunter,,
+A129,K,Wertung,Statistik: Steuerart,Andere Steuerwörter lassen den Puffer im Original stehen; kommen nicht vor.,ohne Spielwirkung,,
+A130,E,Bedienung/Plattform,Tastenübersicht: Tasten und Mauszeiger,Tasten im selben Update wie F1 fallen weg; Strg+Q öffnet im Update des Drückens; Mauszeiger nicht gezeichnet (Aus-/Einblenden ohne Gegenstück).,"Plattformersatz (Update statt Interrupt, Mauszeiger des Systems)",,
+A131,K,Bedienung/Plattform,Abfrage Beenden: Rotation,Palettenrotation steht während der Abfrage (im Original läuft sie weiter).,ohne Spielwirkung,,
+A132,K,Darstellung/Farben,Meldung beim Abbruch: Farbe,Textattribut 8 aus der Probe; ein früheres Endergebnis kann ein anderes hinterlassen.,Probe tastenhilfe.py,,
+A133,K,Darstellung/Schrift,Tastenübersicht: Schrift,Schrift des Augenblicks nicht verfolgt (DefaultFont; Ausnahmen beim Rundenbeginn und bei der Wandbeschriftung).,Randfall in wenigen Bildern,,
+A134,K,Spielfolge,Wertung: Wischen,Wischen nach dem Spiel nicht animiert.,Endbild gleich,,
+A135,K,Spielfolge,Einkauf: Schlussblende,Schlussblende nach dem letzten Spieler (Rahmen aus dem gesicherten Bild von außen nach innen) nicht animiert.,Endbild gleich; Nachfolger des Hinweises in wertung-einkauf.md §4,,
+A136,E,Spielablauf,Flugzeit,Flug mit 15 ms je Bild statt Maschinentempo.,Plattformersatz (Maschinentempo); Nachfolger von A122,,
+A137,K,Spielablauf,Zug-Bildschirm für Tests,"Verkürzter Wirt nur für Tests (ohne Todesbilder, Rundenende, Ton); das Spiel nutzt den Rundenbildschirm.",ohne Spielwirkung (nicht im Spiel); Nachfolger von A063,,

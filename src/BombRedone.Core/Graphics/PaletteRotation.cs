@@ -137,10 +137,10 @@ public sealed class PaletteRotation
     /// <summary>[ORIGINAL] 0C79:008D: the current state as a record (Cycle Delay O2:1C05 changes the ticks and sets it back).</summary>
     public RotationSetting Get() => new(First, Span, Enabled, Position, Speed, _buffer);
 
-    /// <summary>[ORIGINAL] 0C79:001E: DS:E8D4 − 1.</summary>
+    /// <summary>[ORIGINAL] 0C79:001E (BOMB.EXE 0x0DE4E): DS:E8D4 − 1.</summary>
     public void Disable() => Enabled = (Enabled - 1) & 0xFFFF;
 
-    /// <summary>[ORIGINAL] 0C79:0027: DS:E8D4 + 1, at most 1.</summary>
+    /// <summary>[ORIGINAL] 0C79:0027 (BOMB.EXE 0x0DE57): DS:E8D4 + 1, at most 1.</summary>
     public void Enable()
     {
         Enabled = (Enabled + 1) & 0xFFFF;

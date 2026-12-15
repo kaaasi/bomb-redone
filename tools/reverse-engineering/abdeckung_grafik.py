@@ -12,7 +12,8 @@ from docs/analyse/restliste-v1-klassen.csv and colours each function:
   blue   a hit belongs to an [APPROX] of class E (wins over green and yellow)
   green  status "umgesetzt"
   yellow status "genähert" with an [APPROX] of class K or D (and none of class V or without class)
-  grey   status "dokumentiert" or "unbekannt" in an area with a documented drop reason (GREY, with Beleg)
+  grey   status "dokumentiert" or "unbekannt" in an area with a documented drop reason (GREY, with Beleg) or a single
+         function with such a reason (GREY_FUNC, with Beleg per function, round 6)
   red    everything else
 
 Writes <out>/abdeckung.html (self-contained, no external scripts or fonts), <out>/farben.csv (one row per function:
@@ -70,6 +71,36 @@ GREY = {
              "Fehlermeldung, PIC (Befund F6)"),
     0x0059: ("Speicherprüfung", "docs/analyse/re-grundlagen.md §1: Speicherübersicht, EMS-/Overlay-Meldungen"),
 }
+# Single functions outside those areas that count as dropped (address -> reason, Beleg), round 6, decisions R6-D2 = B
+# (platform group grey with a Beleg per function) and R6-B1 = C (start query DEBUG). Each Beleg names its finding of
+# docs/analyse/re-grundlagen.md section 10; tools/reverse-engineering/belege.py befunde checks the findings and that this
+# list matches its own.
+_P = "docs/analyse/re-grundlagen.md §10 "
+GREY_FUNC = {
+    "0129:00B7": ("Destruktor der Computerobjekte (nur Freigabe auf dem Heap)", _P + "P1"),
+    "0129:2F4D": ("Freigabe der Computerobjekte am Programmende", _P + "P2"),
+    "0129:2FA1": ("Größte Objektgröße für die Speicherübersicht 0059", _P + "P3"),
+    "0431:0241": ("Startabfrage nur mit dem Parameter DEBUG, Entwicklerfunktion (R6-B1 = C)", _P + "P4"),
+    "0C48:0000": ("Tastatur-Handler INT 09h: Einsprung (Register sichern)", _P + "P5"),
+    "0C48:0097": ("Tastatur-Handler INT 09h für die Option X- (BIOS-Puffer)", _P + "P5"),
+    "0C48:0179": ("Tastatur-Handler INT 09h einhängen", _P + "P5"),
+    "0C48:0200": ("Tastatur-Handler INT 09h aushängen", _P + "P5"),
+    "0C48:02FA": ("Start der Tastatureinheit (Handler nicht eingehängt)", _P + "P5"),
+    "0C79:0000": ("Exit-Prozedur der Rotation (Interruptvektor zurück)", _P + "P6"),
+    "0C79:0346": ("Rücklauf-Interrupt im CRTC und PIC wieder freigeben", _P + "P6"),
+    "0CC8:0000": ("Modus 13h über das BIOS", _P + "P7"),
+    "0CC8:0C6E": ("DAC-Ausgabe über das BIOS mit Warten auf den Rücklauf", _P + "P8"),
+    "0CC8:0CC2": ("DAC-Ausgabe über Ports (ab 286) mit Warten auf den Rücklauf", _P + "P8"),
+    "0CC8:0CEB": ("DAC-Ausgabe über das BIOS", _P + "P8"),
+    "0CC8:0D32": ("DAC-Ausgabe über Ports (ab 286)", _P + "P8"),
+    "0CC8:0D59": ("DAC-Eintrag über das BIOS", _P + "P8"),
+    "0CC8:0D71": ("DAC-Eintrag über Ports mit Warten auf den Rücklauf", _P + "P8"),
+    "0CC8:0D98": ("DAC-Eintrag über das BIOS (zweite Variante)", _P + "P8"),
+    "0CC8:0DB0": ("DAC-Eintrag über Ports", _P + "P8"),
+    "0CC8:0DCF": ("Auswahl der DAC-Ausgabe nach Prozessor und Optionen", _P + "P8"),
+    "0CC8:0F17": ("Start der VGA-Einheit (Auswahl, Fenster, Bild löschen)", _P + "P8"),
+    "O2:05D8": ("Prozessortest beim Start", _P + "P9"),
+}
 GREY_BLOCK = {"BGI-Treiber VGA256": ("DOS-Treiber Grafik", "docs/analyse/re-grundlagen.md §4: eingebundener VGA256-Treiber "
                                      "2.00 (Befund F1)")}
 
@@ -91,6 +122,8 @@ def classify(an, classes_by_line):
             grey = GREY_BLOCK[f.region.data]
         elif not f.region.data and f.region.seg in GREY:
             grey = GREY[f.region.seg]
+        elif f.address() in GREY_FUNC:
+            grey = GREY_FUNC[f.address()]
         if "E" in kinds:
             colour = "blau"
         elif status == "umgesetzt":
