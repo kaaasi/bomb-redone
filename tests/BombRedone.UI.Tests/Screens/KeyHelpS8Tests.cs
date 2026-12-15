@@ -121,4 +121,28 @@ public sealed class KeyHelpS8Tests(ITestOutputHelper output)
         Assert.Null(rating.Update(TimeSpan.FromMilliseconds(15), new ScreenInput(KeyPressed: true) { Keys = [KeyHelpKeyScreen.F1] }));
         Assert.Equal(ScoreChoice.Continue, chosen);
     }
+
+    /// <summary>
+    /// Ctrl+Q in the round (s8_103 → s8_105 → N → s8_106): the query over the round in all indices and the
+    /// screen given back by N. The palette rotation runs on meanwhile (<see cref="KeyHelpQuitRotationS8Tests"/>), indices
+    /// do not change with it.
+    /// </summary>
+    [GameDataFact]
+    public void Quit_query_over_the_round_matches_s8_105_and_N_gives_back_s8_106()
+    {
+        _ = TestGameData.Load();
+        var held = new bool[0x200];
+        var back = false;
+        var quit = new KeyHelpQuitScreen(ReferenceFont(), SurfaceOf("s8_103_c-ctrlq-vor.png"), () => held, () => null, () =>
+        {
+            back = true;
+            return null;
+        });
+        AssertPixels("s8_105_c-ctrlq-abfrage.png", quit.Screen.Pixels);
+        held[Scancode.N] = true;
+        Assert.Null(quit.Update(TimeSpan.FromMilliseconds(15), ScreenInput.None));
+        Assert.True(back);
+        AssertPixels("s8_103_c-ctrlq-vor.png", quit.Screen.Pixels);
+        AfterClosing("s8_103_c-ctrlq-vor.png", "s8_106_c-ctrlq-nach-n.png");
+    }
 }
