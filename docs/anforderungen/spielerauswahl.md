@@ -90,8 +90,8 @@ Generator; Random wird erst beim Start aufgelöst. Mit Team Play setzt `TeamPlay
 
 Aufruf in `O2:3D49` nach `O2:52DD`, wenn kein Spielstand geladen ist (`DS:4817`) und Team Play (`DS:E8BC`) an ist. Zeichnet auf den
 Puffer `DS:E5BC` (Hintergrund und Kopfzeile, ohne die Kästen der Auswahl): DOSBox-Sitzung 8, `s8_30` – außerhalb der Tafel steht
-der Puffer, das Wischen am Ende der Auswahl (`O2:5ACB–5AE3`, Endzustand ganzer Puffer) liegt also vor den Teams (früher: „auf das
-Bild der Spielerauswahl“).
+der Puffer (früher: „auf das Bild der Spielerauswahl“). Welche Stelle den Puffer vor `O2:2749` zurückschreibt, ist im Disassembly
+nicht untersucht (`[APPROX]` im Code: der Puffer wird beim Übergang zur Teamaufstellung kopiert).
 
 - **Bild:** SmallFont, `SetUserCharSize(1,1,1,1)`; Knopf (60,62)–(260,182); Knopf (130,47)–(190,57) mit „Team Setup“ hellgrün (10)
   Mitte/unten bei (160,55); Knopf (130,187)–(190,197) mit „-- Done --“ magenta (5) Mitte/oben bei (160,186); „Team # -->“ gelb (14)

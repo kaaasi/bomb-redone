@@ -9,9 +9,8 @@ namespace BombRedone.UI.Tests.Screens;
 /// <summary>
 /// Team setup of DOSBox session 8, block B (s8_30, docs/analyse/bildvergleich-s8.md §7): four players, Player 1–2 in team 1,
 /// Player 3–4 in team 2, markers on Player 4. Two findings of the picture: (1) outside the panel the screen is the menu
-/// buffer DS:E5BC (background and header, the boxes of the player selection are gone): the wipe UCC8:0AC0 at the end of
-/// the selection (O2:5ACB–5AE3, end state the whole buffer, docs/anforderungen/spielerauswahl.md §8) runs before the team
-/// setup; (2) the barrels are 7 pixels high: U431:07BA with Real48 gives Trunc(Sin(Rad(90)) · 8) = 7
+/// buffer DS:E5BC (background and header, the boxes of the player selection are gone; which code of the original puts
+/// it back is not traced, docs/anforderungen/spielerauswahl.md §7); (2) the barrels are 7 pixels high: U431:07BA with Real48 gives Trunc(Sin(Rad(90)) · 8) = 7
 /// (<see cref="Playfield.BarrelOffset"/>). Pictures are never committed (AGENTS.md 2.1).
 /// </summary>
 public sealed class TeamSetupS8Tests(ITestOutputHelper output)
