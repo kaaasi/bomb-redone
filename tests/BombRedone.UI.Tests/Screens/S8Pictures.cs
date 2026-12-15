@@ -16,13 +16,18 @@ internal static class S8Pictures
     /// <summary>A loaded saved game: the battle, its flow and the first screen (the status screen of the saved game).</summary>
     public sealed record Loaded(SaveImage Image, BattleSequence Battle, ScoreBattleFlow Flow, IScreen First);
 
-    public static Loaded Load(string file)
+    /// <param name="file">Saved game in the reference repository.</param>
+    /// <param name="name">
+    /// Name it is loaded as: the dialog "SAVE GAME" then proposes this name (docs/analyse/speichern.md SP9), as the
+    /// recording proposed it when the game was saved.
+    /// </param>
+    public static Loaded Load(string file, string name = "GAME1")
     {
         var storage = new MemorySaveStorage();
-        storage.Write("GAME1", File.ReadAllBytes(S7Saves.PathOf(file)));
+        storage.Write(name, File.ReadAllBytes(S7Saves.PathOf(file)));
         var saving = new SaveSession(storage);
         var random = new TurboPascalRandom(0);
-        var image = saving.Load("GAME1", random);
+        var image = saving.Load(name, random);
         var battle = BattleSequence.FromSave(image, saving, random, null, ItemCatalog.Original);
         var flow = new ScoreBattleFlow(S7Pictures.Fonts(), battle, ItemCatalog.Original, image.Globals.AllComputers,
             r => S7Pictures.Color(r.Account.Number), image.TeamName, () => null);
