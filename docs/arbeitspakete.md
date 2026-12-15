@@ -231,6 +231,8 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
 - 14.12.2026: Teile 1–3 fertig (Claude Code, PR #350): Fundstellen nachgetragen, Plattformgruppe und Funktionen ohne direkten
   Aufruf grau mit Beleg (`re-grundlagen.md` §10, `belege.py`), Startabfrage `DEBUG` grau (R6-B1 = C), Marker A059/A063/A122 angepasst,
   neue Marker klassifiziert; Probelauf der Abdeckung ohne Rot. Teil 4 (Schlusslauf) nach Merge von `abgleich-s8` und `p3-runde-6`.
+- 15.12.2026: Teil 4 (Schlusslauf) fertig (Claude Code, PR #361): Abdeckung auf `a96fe0b` abgelegt, **rot 0**; neue Marker
+  A138–A140 aus `abgleich-s8` klassifiziert (K); #355: M-2 (`SSSS:XXXX:` in `funktionskarte.py`, `--selbsttest`), M-1, R-1. Spur fertig – Review.
 
 ### Status p3-runde-6
 
