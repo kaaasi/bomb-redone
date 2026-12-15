@@ -13,8 +13,9 @@ namespace BombRedone.UI.Screens;
 /// reads the held-key table until Y (DS:453F) or N (DS:455B) is down (U431:0DBD–0DDB); N restores everything without
 /// waiting for the key to go up. Y runs U431:0C38: CloseGraph, NoSound, keyboard handler off, TextMode(3),
 /// Writeln("  Game Aborted......"), Halt(1); no saved game is written.
-/// [APPROX] The palette rotation goes on in the original while the query is open (no UC79:001E); here the game stands still
-/// with it.
+/// [ORIGINAL] The palette rotation goes on while the query is open (no UC79:001E; DOSBox session 8, video s8_104): the query
+/// keeps the palette of the screen below, <see cref="KeyHelpKeyScreen"/> runs the rotation and draws it in the palette of
+/// the moment.
 /// </remarks>
 public sealed class KeyHelpQuitScreen : IScreen
 {
@@ -28,10 +29,11 @@ public sealed class KeyHelpQuitScreen : IScreen
     public const int AbortExitCode = 1;
 
     /// <summary>
-    /// [ORIGINAL] U431:0C23 written with Writeln after TextMode(3) (row 1, column 1). [APPROX] Colour 8: the text attribute
-    /// the probe finds after the program start (TextAttr 08h); an earlier end result (O3[1]) may have left another one.
+    /// [ORIGINAL] U431:0C23 written with Writeln after TextMode(3) (row 1, column 1) in colour 7: DOSBox session 8, s8_109
+    /// (light grey 170, 170, 170; program started from the DOS prompt). [APPROX] An earlier end result (O3[1]) may have
+    /// left another text attribute; the probe had found 08h after its start, the recording shows 07h.
     /// </summary>
-    public static TextLine AbortMessage { get; } = new("  Game Aborted......", Enumerable.Repeat((byte)8, 20).ToArray());
+    public static TextLine AbortMessage { get; } = new("  Game Aborted......", Enumerable.Repeat((byte)7, 20).ToArray());
 
     private readonly Surface _saved = new();
     private readonly Func<bool[]> _heldKeys;

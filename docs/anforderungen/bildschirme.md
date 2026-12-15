@@ -207,15 +207,15 @@ mit Cursor-Unterstrich. Länge der Namen unbekannt.
 - **Umsetzung:** `UI/Screens/KeyHelpScreen` (Bild, Schließen), `KeyHelpKeyScreen` (F1, Freigabe, Boss-Taste darin), angebunden
   in `Desktop/GameFlow` (Freigabe bei Rundenbeginn/-ende). Tests: `KeyHelpScreenOriginalTests` (bitgleich zur Probe für alle
   vier Steuerarten, Referenzschrift), `KeyHelpScreenTests`, `KeyHelpKeyScreenTests`, `GameFlowKeyHelpTests`. Bildvergleich mit
-  DOSBox nach Sitzung 8 (`abgleich-s8`).
+  DOSBox-Sitzung 8: `KeyHelpS8Tests` (`s8_91`, `s8_95`, `s8_96`, `s8_100` bitgleich über dem Bild davor; `abgleich-s8`).
 
 #### B4b Abfrage Beenden (Strg+Q, Spur `tastenhilfe`)
 
 - **Auslöser:** Strg (links oder rechts) + Q bei eingeschalteten Jederzeit-Tasten wie F1 (F1 hat Vorrang).
 - **Bild:** schwarze Fläche `(85,88)–(235,112)` mit zwei Rahmen Farbe 13, zentriert in Farbe 15 „ARE YOU SURE YOU“ (y = 96) und
-  „WISH TO QUIT (Y/N)“ (y = 105), der Rest des Bildes bleibt.
-- **Tasten:** Y → Programmende mit „`  Game Aborted......`“ im Textmodus, Rückgabewert 1, kein Spielstand; N → zurück ins Spiel
-  (Bild wieder hergestellt); andere Tasten nichts.
+  „WISH TO QUIT (Y/N)“ (y = 105), der Rest des Bildes bleibt; die Palettenrotation läuft weiter (Sitzung 8, `s8_104`).
+- **Tasten:** Y → Programmende mit „`  Game Aborted......`“ hellgrau (Farbe 7, `s8_109`) im Textmodus, Rückgabewert 1, kein
+  Spielstand; N → zurück ins Spiel (Bild wieder hergestellt); andere Tasten nichts.
 - **Umsetzung:** `UI/Screens/KeyHelpQuitScreen`, `KeyHelpKeyScreen`; die Meldung schreibt der Desktop am Ende auf die Konsole
   (wie das Endergebnis). Tests: `KeyHelpQuitScreenTests` (bitgleich zur Probe), `KeyHelpKeyScreenTests`, `GameFlowKeyHelpTests`.
 

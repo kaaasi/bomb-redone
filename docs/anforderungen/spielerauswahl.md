@@ -88,8 +88,10 @@ Generator; Random wird erst beim Start aufgelöst. Mit Team Play setzt `TeamPlay
 
 ## 7. Teams `O2:2749` (`BOMB.OVR 0x02D31`, `[ORIGINAL]`)
 
-Aufruf in `O2:3D49` nach `O2:52DD`, wenn kein Spielstand geladen ist (`DS:4817`) und Team Play (`DS:E8BC`) an ist. Zeichnet auf das
-Bild der Spielerauswahl.
+Aufruf in `O2:3D49` nach `O2:52DD`, wenn kein Spielstand geladen ist (`DS:4817`) und Team Play (`DS:E8BC`) an ist. Zeichnet auf den
+Puffer `DS:E5BC` (Hintergrund und Kopfzeile, ohne die Kästen der Auswahl): DOSBox-Sitzung 8, `s8_30` – außerhalb der Tafel steht
+der Puffer (früher: „auf das Bild der Spielerauswahl“). Welche Stelle den Puffer vor `O2:2749` zurückschreibt, ist im Disassembly
+nicht untersucht (`[APPROX]` im Code: der Puffer wird beim Übergang zur Teamaufstellung kopiert).
 
 - **Bild:** SmallFont, `SetUserCharSize(1,1,1,1)`; Knopf (60,62)–(260,182); Knopf (130,47)–(190,57) mit „Team Setup“ hellgrün (10)
   Mitte/unten bei (160,55); Knopf (130,187)–(190,197) mit „-- Done --“ magenta (5) Mitte/oben bei (160,186); „Team # -->“ gelb (14)
@@ -98,7 +100,8 @@ Bild der Spielerauswahl.
   (`DS:E8F6`).
 - **Panzer** `U431:07BA` (`BOMB.EXE 0x0616A`) bei (140+10·Team, 71+10p), Farbe 19+p: Körper `U431:05ED` (Zeilen y: x−4..x+4;
   y−1: x−4..x−2, x, x+2..x+4; y−2, y−3: x−3..x+3; y−4: x−1..x+1), Rohr `UCC8:09E4` von (x,y) nach (x + Trunc(8·cos a)·w,
-  y − Trunc(8·sin a)), a = Wort +1Dh (90), w = Wort +1Fh (1) – hier senkrecht bis y−8. `[APPROX]` Real48 als `double`.
+  y − Trunc(8·sin a)), a = Wort +1Dh (90), w = Wort +1Fh (1) – mit Real48 senkrecht bis y−7 (`Trunc(Sin(Rad(90))·8)` = 7, wie
+  `Playfield.BarrelOffset`; DOSBox-Sitzung 8, `s8_30`, Spur `abgleich-s8`).
 - **Bedienung** (je Durchlauf): `UpCase(ReadKey)`; Enter, Esc, D (Menge `O2:26DF`) = Done; auf/ab 1..Spielerzahl ohne Umlauf,
   rechts/links = Team + 1 / − 1 (Grenzen 1 und Spielerzahl). Maus (Taste 1 oder 2): 60<x<260 und 64+10p ≤ y ≤ 71+10p wählt p,
   Taste 1 = links, Taste 2 = rechts, dann `Delay(40)`; 130<x<190, 187<y<197 = Done. Gehaltene Taste wiederholt.

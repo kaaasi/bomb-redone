@@ -238,5 +238,28 @@ Optionen `standard.CFG` mit Hintergrund Stars fest (Game Options vor `s7_03`, im
 ### 10.4 Offen
 
 - Spiel 3 (`s7_05`–`s7_07`): Flugton, Explosion, Tod und Wertung (`s7_07`) ohne Bild des Felds nicht nachstellbar; ebenso der zufällige
-  Teil von `s7_02`–`s7_04` (frühere Schüsse von Spiel 2 nicht aufgenommen).
-- Nicht aufgenommen: Einkauf (kein Geld), Titel/Menü (stumm, wie in Core); Blöcke B–E der Sitzung 7 (Teil 1 der Spur).
+  Teil von `s7_02`–`s7_04` (frühere Schüsse von Spiel 2 nicht aufgenommen). Ersatz: Sitzung 8, Block D1 (§11).
+- Nicht aufgenommen: Einkauf (kein Geld), Titel/Menü (stumm, wie in Core); Blöcke B–E der Sitzung 7 (Teil 1 der Spur). Einkauf:
+  Sitzung 8, Block D2 (§11).
+
+## 11. Gegenprobe Sitzung 8, Block D (Spur `abgleich-s8`, #312)
+
+Aufnahmen `ton/runde-1/s8_01`–`s8_05` (eine WAV je Schuss) und die stummen Aufnahmen von Kauf und Done (nicht abgelegt, #357).
+Tests: `tests/BombRedone.UI.Tests/Screens/PlayfieldSoundS8SessionTests.cs`, Verfahren wie §10.1.
+
+- **Runde:** Spiel 2 nach Laden von `s7-1-ton` (Flying und Effect an), `RandSeed` vor `O8:0984` = `48D0BC39` aus den Sternen von
+  `s8_46` (wie §10.2, ein Kandidat); Rundenbild und alle Bilder vor den Schüssen pixelgleich. Mit bekanntem `RandSeed` gilt der
+  Vergleich der **ganzen** Folge, auch des zufälligen Teils (Explosion, Todesbild).
+- **Ergebnis:**
+
+| Aufnahme | Schuss | gefundene Töne | Ergebnis |
+|---|---|---:|---|
+| `s8_01` | Player 1, 75° ←, 600, Incinerator | 63 | alle in Reihenfolge, keiner fehlt |
+| `s8_02` | Player 2, 75° →, 400 | 31 | alle in Reihenfolge, keiner fehlt |
+| `s8_03` | Player 1, 46° ←, 400 | 42 | alle in Reihenfolge, keiner fehlt |
+| `s8_04` | Player 2, 47° →, 200 | 23 | alle in Reihenfolge, keiner fehlt |
+| `s8_05` | Player 1, 46° ←, 0 (trifft sich, Tod, Wertung) | 168 | alle in Reihenfolge, kein unerwarteter; zwei Töne des Todesbilds mit `Delay` 8 (1142 Hz, 1940 Hz) nur kürzer aufgenommen (6 Perioden bzw. 1 Periode zwischen ihren Nachbarn) – Dauern werden nicht verglichen (§9) |
+
+- **Einkauf (D2):** Kauf und Done stumm – im Original gibt es im Einkauf keine Tonstelle (§3), `ShopScreen` gibt keinen Ton aus:
+  gleich. Die Wertung ist in beiden stumm.
+- **Kein Befund gegen Core.** #312 ist damit bis auf Spiel 3 der Sitzung 7 (ohne Feldbild, durch D1 ersetzt) geprüft.

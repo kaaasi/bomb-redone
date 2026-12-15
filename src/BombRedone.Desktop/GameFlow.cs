@@ -59,7 +59,8 @@ public sealed class GameFlow
         var font = BitmapFontSource.Load().Font;
         BossKey = new BossKeyScreen(new TitleScreen(LoadTitleImages(), CreateMenu), BossFont.Load(font), SaveBoss, drive);
         KeyHelp = new KeyHelpKeyScreen(BossKey, font, heldScancodes, () => _controlOnTurn?.Invoke(),
-            () => _speaker?.Play(SoundCommand.NoSound), Abort, () => _massKillOpen?.Invoke() == true);
+            () => _speaker?.Play(SoundCommand.NoSound), Abort, () => _massKillOpen?.Invoke() == true,
+            elapsed => _rotateRound?.Invoke(elapsed));
     }
 
     /// <summary>Exit code of the program run: 0, or <see cref="KeyHelpQuitScreen.AbortExitCode"/> after Ctrl+Q and Y.</summary>
@@ -90,6 +91,13 @@ public sealed class GameFlow
 
     /// <summary>The Mass Kill query of the round in play is open (DS:4766 = 0 meanwhile); null outside rounds.</summary>
     private Func<bool>? _massKillOpen;
+
+    /// <summary>
+    /// The palette rotation of the round on screen while the quit query is open (KeyHelpKeyScreen, DOSBox session 8 s8_104).
+    /// [APPROX] Outside a round (Ctrl+Q after F10 and Space) the rotation of the menu screens stands while the query is open;
+    /// the original rotates on there too.
+    /// </summary>
+    private Action<TimeSpan>? _rotateRound;
 
     /// <summary>
     /// The end result of the last battle (O3[1], <see cref="ScoreResults"/>), printed when the program ends like the original
@@ -304,6 +312,7 @@ public sealed class GameFlow
                     KeyHelp.Enabled = false;
                     _controlOnTurn = null;
                     _massKillOpen = null;
+                    _rotateRound = null;
                     game.Finish();
                     image.TakeRound(game);
                     if (_bossTarget is not null)
@@ -316,6 +325,7 @@ public sealed class GameFlow
             // Core's shot or deaths are played back (Core is already at the next turn then).
             KeyHelp.Enabled = true;
             _massKillOpen = () => view.MassKillOpen;
+            _rotateRound = screen.RunPaletteRotation;
             _controlOnTurn = () => round.PlayingBack || round.Round.ToMove < 1 ? null : controls[round.Round.ToMove - 1];
             return round;
         }

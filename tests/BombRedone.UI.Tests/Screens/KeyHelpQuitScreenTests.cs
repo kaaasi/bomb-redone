@@ -81,7 +81,7 @@ public class KeyHelpQuitScreenTests
     public void Message_is_the_line_of_the_original()
     {
         Assert.Equal("  Game Aborted......", KeyHelpQuitScreen.AbortMessage.Text);
-        Assert.All(KeyHelpQuitScreen.AbortMessage.Colors, c => Assert.Equal(8, c));
+        Assert.All(KeyHelpQuitScreen.AbortMessage.Colors, c => Assert.Equal(7, c));
         Assert.Equal(1, KeyHelpQuitScreen.AbortExitCode);
     }
 }

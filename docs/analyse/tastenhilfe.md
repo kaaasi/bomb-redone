@@ -124,8 +124,10 @@ der Meldung mit.
 (`DS:EC3A` dabei vorübergehend 0) und wartet mit `0DBD:016F` auf eine Taste (`KeyPressed`/`ReadKey`); **Esc** → `Halt(10)`.
 Aufrufer: nur das Hauptprogramm, achtmal, jeweils nur bei `DS:E8C0` ≠ 0. `DS:E8C0` setzt allein die Befehlszeilenauswertung
 `O2:7149` beim Parameter `DEBUG` (`konfiguration.md`). Schritte in dieser Reihenfolge: `EXITPROC INSTALL`, `REGISTER DRIVER`,
-`REGISTER FONTS`, `INSTALL XKEY`, `MOUSE`, `INITGRAPH` (alle im Textmodus 3), `CYCLER`, `TITLE` (schon im Grafikmodus 13h: der
-Text geht in den Textspeicher und ist nicht zu sehen, die Taste wird trotzdem abgewartet). Zwischen `INSTALL XKEY` und `MOUSE`
+`REGISTER FONTS`, `INSTALL XKEY`, `MOUSE`, `INITGRAPH` (alle im Textmodus 3), `CYCLER`, `TITLE` (schon im Grafikmodus 13h; die Taste wird
+abgewartet). Berichtigt nach DOSBox-Sitzung 8 (`s8_125`, `s8_126`, Spur `abgleich-s8`): auch diese beiden Zeilen **sind zu sehen**,
+gelb in der 8 × 8-Schrift oben im Grafikbild (Zeile 1 bzw. 2, der Rest schwarz); die frühere Annahme „nicht zu sehen“ stimmte nicht.
+Ohne Folge für den Code (`DEBUG` nicht nachgebaut, R6-B1 = C). Zwischen `INSTALL XKEY` und `MOUSE`
 schreibt das Programm ohne Abfrage eine Speicherübersicht („Memory Usage Summery……“), zwischen `MOUSE` und `INITGRAPH`
 „Checking for Microsoft Compatible Mouse....“; vor dem ersten Schritt warten zwei Abfragen einer anderen Prozedur (`ReadKey` aus
 `0DBD:01C0`, Esc dort ebenfalls Rückgabewert 10) – beides gehört nicht zu `0431:0241`. Probe (Start mit `DEBUG`, Enter je
@@ -145,8 +147,10 @@ abgelehnte DOS-Funktion ließe sonst jedes `Write` ausfallen).
 - **Teil 3 (Meldungen) – Strg+Q umgesetzt:** `UI/Screens/KeyHelpQuitScreen` (Abfrage bitgleich zur Probe), Strg+Q in
   `KeyHelpKeyScreen` (Freigabe wie F1, F1 hat Vorrang), Y beendet mit „`  Game Aborted......`“ auf der Konsole (wie das
   Endergebnis `Results`, `TextMode(3)` löscht den Bildschirm) und Rückgabewert 1, N kehrt zurück (`bildschirme.md` B4b).
-  `[APPROX]`: Die Palettenrotation steht, solange die Abfrage offen ist (im Original läuft sie weiter); Farbe der Meldung 8
-  (Textattribut nach dem Start laut Probe).
+  Die Palettenrotation läuft in der Runde weiter, solange die Abfrage offen ist (`KeyHelpKeyScreen`, Parameter `rotate`;
+  bestätigt durch DOSBox-Sitzung 8, Video `s8_104`, Spur `abgleich-s8`); `[APPROX]` nur noch außerhalb einer Runde (nach F10):
+  dort steht sie. Farbe der Meldung 7 (hellgrau, DOSBox-Sitzung 8 `s8_109`; die Probe hatte nach dem Start das Textattribut
+  8 gefunden).
 - **`DEBUG` (`0431:0241`) – entschieden: R6-B1 = C** (Nutzer 14.12.2026): nicht nachgebaut; Beleg „nur mit `DEBUG`,
   Entwicklerfunktion“ und Grau in der Abdeckung übernimmt `marker-abschluss`. Vorgelegt war (`AGENTS.md` §2.9/§2.10): Problem: Die Meldung erscheint nur mit dem
   Befehlszeilenparameter `DEBUG` vor dem Grafikstart; das Remake hat weder diesen Parameter noch die Startschritte, die sie
