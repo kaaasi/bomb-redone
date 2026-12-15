@@ -173,7 +173,7 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
     `spur-wartet` mit Optionen.
   - **Dateien:** Tests `tests/**/*S9*`, `docs/analyse/bildvergleich-s9.md`, `docs/analyse/README.md` (eigene Zeile); Fixes nur in
     `src/BombRedone.Core/**`, `src/BombRedone.UI/**`, `src/BombRedone.Desktop/**` und den zugehörigen Bestandstests, je Datei mit rotem
-    Test (Begründung im PR). Nicht: Abdeckungswerkzeuge und -ablage (`tools/reverse-engineering/*`, `docs/analyse/abdeckung-grafik/*`,
+    Test (Begründung im PR); liegt eine Ursache anderswo (z. B. `Formats`, `Audio`), `spur-wartet` mit Optionen. Nicht: Abdeckungswerkzeuge und -ablage (`tools/reverse-engineering/*`, `docs/analyse/abdeckung-grafik/*`,
     `docs/analyse/restliste-v1*`), die führt die Leitstelle in der Abdeckungsprobe nach.
   - **Abnahme:** jedes Spiel des Abnahmespiels vollständig verglichen (je Bild bzw. Video ein Test oder begründete Abweichung); keine
     offene Abweichung ohne Issue; neue `[ORIGINAL]`/`[APPROX]`-Marker im PR aufgelistet (die Leitstelle klassifiziert sie in der

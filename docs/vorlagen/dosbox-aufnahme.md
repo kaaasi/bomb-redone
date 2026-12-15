@@ -345,7 +345,7 @@ notieren); Namen unverändert; Bild der Spielerauswahl mit allen Zeilen lesbar.
    und Reihenfolge; gezählt wird das Loslassen (`analyse/bildvergleich-s7.md` §4, `anforderungen/menue.md` §4). Die Menschen zielen auf
    einen Gegner (Ziel notieren), nicht auf sich selbst.
 2. **Wertung** nach Spiel 1 und 2 als Bild, dann sichern (siehe oben). **Einkauf:** Bild je Spieler, der in den Einkauf kommt (auch
-   Computer). Ein Mensch mit mindestens 3000 Geld kauft genau **einen Incinerator** (Bild vor und nach dem Kauf, Bestände notieren), sonst
+   Computer). Ein Mensch mit mindestens 3000 Geld kauft genau **ein Bündel Incinerator** (100 für 3000: einmal +, dann Purchase; Bild vor und nach dem Kauf, Bestand danach 100 mehr), sonst
    nur **Done**.
 3. **Ende:** nach Spiel 3 kein Einkauf; Schlusswertung als Bild, dort **Exit** (kein S, kein Add), dann je Bild: Schlussblende, schwarzes
    Bild, Titelbild (Ende der Sitzung).
