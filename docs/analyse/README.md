@@ -12,7 +12,7 @@ dahin kommen keine Listings und keine Auszüge aus den Originaldateien in dieses
   `tools/reverse-engineering/ton.py` (Spur `ton`, Runde 5); Gegenprobe mit den Aufnahmen der Sitzung 7 (§10, Spur `abgleich-s7`).
 - [bildvergleich-s7.md](bildvergleich-s7.md) – Bild- und Videovergleich der Sitzung 7, Blöcke B–E, aus den geladenen Spielständen
   (Spur `abgleich-s7`, Runde 5); Restlücken #318.
-- [bildvergleich-s8.md](bildvergleich-s8.md) – Game Options und Spielerauswahl der Sitzung 7 (#318 Nr. 2), Statistik `s7_20`;
-  Bildvergleich der Sitzung 8 folgt (Spur `abgleich-s8`, Runde 6).
+- [bildvergleich-s8.md](bildvergleich-s8.md) – Bild-, Video- und Tonvergleich der Sitzung 8 (Statistik, Add, Teams, Ton D1/D2,
+  Vorlauf, Tastenübersicht, Strg+Q; vier Befunde im Code behoben, einer in der Doku) und Game Options/Spielerauswahl der Sitzung 7 (#318 Nr. 2)
 - [abdeckung-grafik/](abdeckung-grafik/README.md) – Abdeckungsüberblick `BOMB.EXE`/`BOMB.OVR` (belegt, angenähert, offen) und
   [restliste-v1.md](restliste-v1.md) mit allen `[APPROX]`-Markern (Spur `abdeckung`, Runde 5).

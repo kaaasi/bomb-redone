@@ -196,6 +196,10 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
 - 14.12.2026: geplant (Welle 2).
 - 14.12.2026: Teil ohne Sitzung 8 (Claude Code): Game Options `s7_16`/`s7_48`/`s7_81`/`s7_107` und Spielerauswahl `s7_108`
   pixelgleich bis auf den Zeiger (#318 Nr. 2, erster Teil); Statistik `s7_20` bestätigt. Wartet auf Sitzung 8.
+- 15.12.2026: Fortsetzung 1 (Claude Code): Sitzung 8 verglichen (`bildvergleich-s8.md` §4–§9): Statistik, Teamstatistik, Add,
+  SAVE GAME, Menüs, Rundenbilder (RandSeed aus den Sternen), Ton D1 (#312) und Einkauf D2, Vorlauf E (#318 Nr. 2), Tastenübersicht
+  und Strg+Q. Befunde behoben: Rotation in der Strg+Q-Abfrage, „Game Aborted“ Farbe 7, Teamaufstellung auf dem Menüpuffer, Rohr
+  7 Pixel; Doku `DEBUG`. Fertig – Review.
 
 ### Status marker-abschluss
 
