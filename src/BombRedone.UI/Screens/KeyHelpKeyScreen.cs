@@ -15,7 +15,8 @@ namespace BombRedone.UI.Screens;
 /// F1 (DS:4565) runs U431:1A63, else for Ctrl (DS:4547 or DS:4647) and Q (DS:453A) U431:0C98, then sets DS:4766 = 1. DS:4766 is set at the round start (O4:44AE) and cleared at the round
 /// end (O4:4E6B) – and set by every return from the boss screen (UC02:0367 → U431:0006), so after F10 and Space outside a
 /// round F1 works in menus too, until the next round end. The overview runs inside the interrupt: the interrupted code
-/// stands still (palette rotation off, UC79:001E/0027), the sound is switched off (NoSound).
+/// stands still (palette rotation off, UC79:001E/0027), the sound is switched off (NoSound). The quit query also runs
+/// inside the interrupt but leaves the rotation on (no UC79:001E; DOSBox session 8, s8_104): see the parameter rotate.
 /// [APPROX] Keys typed in the same update as F1 are dropped with it (the original would see later keys after closing).
 /// Ctrl+Q opens on the update in which the pair becomes held (the hook runs on every make code: with Ctrl and Q held,
 /// any further key would open it again in the original).
@@ -36,6 +37,7 @@ public sealed class KeyHelpKeyScreen : IScreen
     private readonly Action? _noSound;
     private readonly Func<IScreen?> _quit;
     private readonly Func<bool> _queryOpen;
+    private readonly Action<TimeSpan>? _rotate;
     private readonly Surface _capture = new();
     private PlayerControl _control;
     private bool _ctrlQ, _quitting;
@@ -59,8 +61,13 @@ public sealed class KeyHelpKeyScreen : IScreen
     /// Y in the quit query: the program ends with <see cref="KeyHelpQuitScreen.AbortMessage"/> and exit code
     /// <see cref="KeyHelpQuitScreen.AbortExitCode"/>; returns the next screen (null ends). Default: end.
     /// </param>
+    /// <param name="rotate">
+    /// Runs the palette rotation of the interrupted screen for the given time (null: none). [ORIGINAL] The quit query
+    /// U431:0C98 does not turn the rotation off (no UC79:001E, docs/analyse/tastenhilfe.md §4; DOSBox session 8, video
+    /// s8_104): while it is open the rotation goes on, the game itself stands still. The key overview turns it off.
+    /// </param>
     public KeyHelpKeyScreen(BossKeyScreen boss, BitmapFont font, Func<bool[]> heldKeys, Func<PlayerControl?> controlOnTurn,
-        Action? noSound = null, Func<IScreen?>? quit = null, Func<bool>? queryOpen = null)
+        Action? noSound = null, Func<IScreen?>? quit = null, Func<bool>? queryOpen = null, Action<TimeSpan>? rotate = null)
     {
         ArgumentNullException.ThrowIfNull(boss);
         ArgumentNullException.ThrowIfNull(font);
@@ -73,6 +80,7 @@ public sealed class KeyHelpKeyScreen : IScreen
         _noSound = noSound;
         _quit = quit ?? (() => null);
         _queryOpen = queryOpen ?? (() => false);
+        _rotate = rotate;
     }
 
     /// <summary>
@@ -117,6 +125,8 @@ public sealed class KeyHelpKeyScreen : IScreen
 
         if (Quit is not null)
         {
+            // [ORIGINAL] U431:0C98 leaves the palette rotation on (no UC79:001E): it runs on, the game stands still.
+            _rotate?.Invoke(elapsed);
             var next = Quit.Update(elapsed, input);
             if (next == Quit)
                 return this;
@@ -151,10 +161,20 @@ public sealed class KeyHelpKeyScreen : IScreen
 
     public void Draw(Surface surface)
     {
-        if (_boss.Boss is null && (Help as IScreen ?? Quit) is { } open)
-            open.Draw(surface);
-        else
+        if (_boss.Boss is null && Help is not null)
+        {
+            Help.Draw(surface);
+        }
+        else if (_boss.Boss is null && Quit is not null)
+        {
+            // The query in the palette of the moment: the interrupted screen gives the rotated DAC.
             _boss.Draw(surface);
+            Quit.Screen.Pixels.CopyTo(surface.Pixels, 0);
+        }
+        else
+        {
+            _boss.Draw(surface);
+        }
     }
 
     private IScreen? BossUpdate(TimeSpan elapsed, ScreenInput input)

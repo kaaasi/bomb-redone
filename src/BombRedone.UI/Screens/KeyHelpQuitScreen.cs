@@ -13,8 +13,9 @@ namespace BombRedone.UI.Screens;
 /// reads the held-key table until Y (DS:453F) or N (DS:455B) is down (U431:0DBD–0DDB); N restores everything without
 /// waiting for the key to go up. Y runs U431:0C38: CloseGraph, NoSound, keyboard handler off, TextMode(3),
 /// Writeln("  Game Aborted......"), Halt(1); no saved game is written.
-/// [APPROX] The palette rotation goes on in the original while the query is open (no UC79:001E); here the game stands still
-/// with it.
+/// [ORIGINAL] The palette rotation goes on while the query is open (no UC79:001E; DOSBox session 8, video s8_104): the query
+/// keeps the palette of the screen below, <see cref="KeyHelpKeyScreen"/> runs the rotation and draws it in the palette of
+/// the moment.
 /// </remarks>
 public sealed class KeyHelpQuitScreen : IScreen
 {
