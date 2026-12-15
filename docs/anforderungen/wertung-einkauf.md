@@ -64,7 +64,7 @@ rechts/links ±9 (eine Spalte). Maus (`O3:14B4–15F6`): Treffer beim Drücken, 
 wählt ab. Nach einem Kauf mit Inhalt werden die Kacheln neu aufgebaut, der Cursor bleibt im Bereich (`O3:2247–2280`).
 
 `[APPROX]`: Das „+“ zeichnet `UCC8:017D` als Ellipse mit Radien 1/1 (nicht im Einzelnen verfolgt; hier die vier Nachbarn des
-Mittelpunkts). Die Schlussblende nach dem letzten Spieler (`O3:23E2`, `UCC8:011A`) fehlt noch. Vergleich mit TW 00100: Reihenfolge,
+Mittelpunkts). Die Schlussblende nach dem letzten Spieler (`O3:23E2`, `UCC8:011A`) ist nicht animiert, das Endbild ist gleich (`[APPROX]` A135 in `Core/Battle/BattleSequence`). Vergleich mit TW 00100: Reihenfolge,
 Texte, Spaltenaufbau und Farben stimmen nach Lage und Form; Prüfsumme bis zu einem DOSBox-Bild vorläufig.
 
 ## 5. Wertung einzeln (`Core/Economy/Standings`, `UI/Screens/ScoreScreen`)

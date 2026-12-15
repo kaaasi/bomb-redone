@@ -9,7 +9,9 @@ namespace BombRedone.UI.Tests.Screens;
 /// Main menu with the fonts of BOMB.EXE. The 8 x 8 font is the built-in substitute so the checksums do not depend on
 /// the optional reference font. [APPROX] The checksums fix the current result, the layout was compared with Longplay
 /// frame 00010 by position and shape (docs/anforderungen/menue.md). The menu is compared pixel by pixel with DOSBox
-/// pictures in PlayfieldRotationPictureTests (s4_08–s4_10), LoadDialogPictureTests and SoundOptionsPictureTests.
+/// pictures in MenuScreensS8Tests (main menu alone) and behind the dialogs in LoadDialogPictureTests and
+/// SoundOptionsPictureTests; PlayfieldRotationPictureTests compares only the menu pictures s4_08–s4_10 with each other
+/// and the DAC ramp, it renders no menu.
 /// </summary>
 public class MenuScreenOriginalTests
 {
