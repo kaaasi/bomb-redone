@@ -8,9 +8,10 @@ using BombRedone.UI.Screens;
 namespace BombRedone.UI.Tests.Screens;
 
 /// <summary>
-/// Player selection with the fonts of BOMB.EXE and the 8 x 8 substitute. [APPROX] No DOSBox image of the screen yet:
-/// the checksums fix the current result; the layout was compared with Longplay frames 00027, 00028 and 00031 by
-/// position and shape (docs/anforderungen/spielerauswahl.md).
+/// Player selection with the fonts of BOMB.EXE and the 8 x 8 substitute. [APPROX] The checksums fix the current result
+/// with the substitute font; the layout was compared with Longplay frames 00027, 00028 and 00031 by position and shape
+/// (docs/anforderungen/spielerauswahl.md). DOSBox pictures of the screen exist since session 2 (s2_41, s3_01, s7_108); the
+/// pixel comparison with them is OptionsSelectS7Tests (spur abgleich-s8, #318).
 /// </summary>
 public class PlayerSelectScreenOriginalTests
 {

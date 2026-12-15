@@ -177,6 +177,163 @@ public sealed class GameFlowTests : IDisposable
     }
 
     /// <summary>
+    /// #331 (review p3-runde-5 part 2, P3-1): F10 + Esc within a round finishes the round before saving, so BOSS.TWS holds
+    /// the remains of the round in play (wind, wall, tank positions), not those of the loaded file. The round of the
+    /// reference run, ended by Mass Kill and saved in the dialog "SAVE GAME", is the same round (same clock, same input).
+    /// </summary>
+    [GameDataFact]
+    public void The_boss_key_within_a_round_saves_the_remains_of_the_round_in_play()
+    {
+        Put("s5-1-grundfall", "GAME");
+        var reference = new FlowRun(_folder, withData: true);
+        reference.Load("GAME");
+        reference.Press(BiosKey.Char('x'));
+        reference.UntilRound();
+        MassKill(reference);
+        reference.Until<ScoreScreen>();
+        SaveAs(reference, "REF");
+
+        var run = new FlowRun(_folder, withData: true);
+        run.Load("GAME");
+        run.Press(BiosKey.Char('x'));
+        run.UntilRound();
+        run.BossKeyAndEsc();
+        Assert.False(run.Host.IsRunning);
+
+        var loaded = Image("GAME");
+        var expected = Image("REF");
+        var saved = Image("BOSS");
+        var round = expected.Globals;
+        // The new round must differ from the loaded one, else the comparison proves nothing.
+        Assert.NotEqual((loaded.Globals.WindValue, loaded.Globals.RoundWind), (round.WindValue, round.RoundWind));
+        Assert.Equal((round.WindValue, round.RoundWind, round.RoundWall, round.RoundWallStopsOrBounces, round.RoundWallWarps),
+            (saved.Globals.WindValue, saved.Globals.RoundWind, saved.Globals.RoundWall, saved.Globals.RoundWallStopsOrBounces,
+                saved.Globals.RoundWallWarps));
+        for (var i = 0; i < saved.Records.Count; i++)
+        {
+            var number = saved.Records.InOrder[i].Account.Number;
+            var want = expected.RoundFields(expected.Records.InOrder.Single(p => p.Account.Number == number));
+            var got = saved.RoundFields(saved.Records.InOrder[i]);
+            Assert.Equal((want.TankX, want.TankY), (got.TankX, got.TankY));
+        }
+    }
+
+    /// <summary>
+    /// #331 (review p3-runde-5 part 2, P3-1): F10 within a round and the space bar back leave the round as it was; ended by
+    /// Mass Kill it gives the same status screen, the same tones and the same saved game as without the boss key.
+    /// [ORIGINAL] The boss screen runs inside the keyboard interrupt (BOMB.EXE 0x0DA09) and returns to the interrupted code.
+    /// </summary>
+    [GameDataFact]
+    public void After_the_boss_key_and_space_within_a_round_the_round_ends_as_without_it()
+    {
+        Put("s5-1-grundfall", "GAME");
+        var (plainPixels, plainSound) = PlayRoundToTheEnd(boss: false, "PLAIN");
+        var (bossPixels, bossSound) = PlayRoundToTheEnd(boss: true, "BOSSED");
+
+        Assert.Equal(plainPixels, bossPixels);
+        Assert.Equal(plainSound, bossSound);
+        Assert.Equal(File.ReadAllBytes(FileIn("PLAIN.TWS")), File.ReadAllBytes(FileIn("BOSSED.TWS")));
+        Assert.False(File.Exists(FileIn("BOSS.TWS")));
+    }
+
+    /// <summary>
+    /// #331: after the round end the boss key has no round to finish any more (GameFlow clears it at the round end); F10 +
+    /// Esc on the status screen saves the records as the dialog "SAVE GAME" does, the round is not finished a second time
+    /// (stocks back, counters).
+    /// </summary>
+    [GameDataFact]
+    public void The_boss_key_after_the_round_end_saves_the_records_as_the_dialog()
+    {
+        Put("s5-1-grundfall", "GAME");
+        PlayRoundToTheEnd(boss: false, "PLAIN");
+
+        var run = new FlowRun(_folder, withData: true);
+        run.Load("GAME");
+        run.Press(BiosKey.Char('x'));
+        run.UntilRound();
+        MassKill(run);
+        run.Until<ScoreScreen>();
+        run.BossKeyAndEsc();
+        Assert.False(run.Host.IsRunning);
+
+        var plain = Image("PLAIN");
+        var saved = Image("BOSS");
+        Assert.Equal(plain.Globals.Game, saved.Globals.Game);
+        Assert.Equal(plain.Records.Count, saved.Records.Count);
+        for (var i = 0; i < plain.Records.Count; i++)
+            Assert.Equal(plain.RecordBytes(plain.Records.InOrder[i], i + 1), saved.RecordBytes(saved.Records.InOrder[i], i + 1));
+    }
+
+    /// <summary>
+    /// Loads GAME, starts the round, lets the shot of the round start play back (with the boss key and the space bar in
+    /// between if <paramref name="boss"/>), ends the round by Mass Kill and saves the status as <paramref name="name"/>.
+    /// </summary>
+    private (byte[] Pixels, Core.Sound.SoundCommand[] Sound) PlayRoundToTheEnd(bool boss, string name)
+    {
+        var run = new FlowRun(_folder, withData: true);
+        run.Load("GAME");
+        run.Press(BiosKey.Char('x'));
+        var round = run.UntilRound();
+        for (var i = 0; i < 3; i++)
+            run.Wait();
+        if (boss)
+        {
+            run.Press(BossKeyScreen.F10);
+            Assert.NotNull(run.Flow.BossKey.Boss);
+            for (var i = 0; i < 5; i++)
+                run.Wait();
+            run.Press(BiosKey.Space);
+            Assert.Null(run.Flow.BossKey.Boss);
+            Assert.Same(round, run.Inner);
+        }
+
+        MassKill(run);
+        var status = run.Until<ScoreScreen>();
+        var pixels = status.Screen.Pixels.ToArray();
+        var sound = run.Sound.Commands.ToArray();
+        SaveAs(run, name);
+        Assert.Equal("", run.Errors.ToString());
+        return (pixels, sound);
+    }
+
+    /// <summary>Waits for the turn of the player to move, then Ctrl+M and Y (Mass Kill, DS:4547 + DS:453F) and a shot.</summary>
+    private static void MassKill(FlowRun run)
+    {
+        var round = Assert.IsType<PlayfieldRoundScreen>(run.Inner);
+        for (var i = 0; i < 1000 && round.PlayingBack; i++)
+            run.Wait();
+        Assert.False(round.PlayingBack);
+        run.Wait();
+        run.Held[Core.Turn.Scancode.Ctrl] = run.Held[Core.Turn.Scancode.M] = true;
+        run.Wait();
+        Array.Clear(run.Held);
+        run.Held[Core.Turn.Scancode.Y] = true;
+        run.Wait();
+        Array.Clear(run.Held);
+        // Mass Kill takes effect after the next shot (RoundPlay.MassKill): Space fires.
+        run.Held[Core.Turn.Scancode.Space] = true;
+        run.Wait();
+        Array.Clear(run.Held);
+        Assert.True(round.Round.Over, "Mass Kill and the next shot did not end the round.");
+    }
+
+    /// <summary>"S" on the status screen, a new name in the dialog "SAVE GAME", saved.</summary>
+    private void SaveAs(FlowRun run, string name)
+    {
+        run.Press(BiosKey.Char('s'));
+        run.Until<SaveDialog>();
+        run.Press(BiosKey.Char('n'));
+        run.Press(0x4700);
+        run.Type(name);
+        run.Press(BiosKey.Enter);
+        run.Press(BiosKey.Char('s'));
+        Assert.True(File.Exists(FileIn(name + ".TWS")));
+    }
+
+    private SaveImage Image(string name) =>
+        SaveImage.Load(Formats.SavedGame.Read(File.ReadAllBytes(FileIn(name + ".TWS"))), new Core.Numerics.TurboPascalRandom(1));
+
+    /// <summary>
     /// SP-R3: the file is gone between the load dialog and reading it. [APPROX] decision R4-B4: the message goes to the
     /// console and the main menu comes back.
     /// </summary>
