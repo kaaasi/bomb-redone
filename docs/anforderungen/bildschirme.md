@@ -207,7 +207,7 @@ mit Cursor-Unterstrich. Länge der Namen unbekannt.
 - **Umsetzung:** `UI/Screens/KeyHelpScreen` (Bild, Schließen), `KeyHelpKeyScreen` (F1, Freigabe, Boss-Taste darin), angebunden
   in `Desktop/GameFlow` (Freigabe bei Rundenbeginn/-ende). Tests: `KeyHelpScreenOriginalTests` (bitgleich zur Probe für alle
   vier Steuerarten, Referenzschrift), `KeyHelpScreenTests`, `KeyHelpKeyScreenTests`, `GameFlowKeyHelpTests`. Bildvergleich mit
-  DOSBox nach Sitzung 8 (`abgleich-s8`).
+  DOSBox-Sitzung 8: `KeyHelpS8Tests` (`s8_91`, `s8_95`, `s8_96`, `s8_100` bitgleich über dem Bild davor; `abgleich-s8`).
 
 #### B4b Abfrage Beenden (Strg+Q, Spur `tastenhilfe`)
 

@@ -61,4 +61,9 @@ public sealed class StatusS8Tests(ITestOutputHelper output)
         S8Pictures.Assert("s8_36_b-teamwertung-2.png", team, Centre, output);
         AssertDialog("s8_37_b-save-dialog.png", team);
     }
+
+    /// <summary>Block D1: the status of s7-1-ton after loading ("1 Game Played out of 10", s8_45).</summary>
+    [GameDataFact]
+    public void Status_of_s7_1_ton_matches_s8_45() =>
+        S8Pictures.Assert("s8_45_d1-wertung-geladen.png", S8Pictures.Load("s7-1-ton.TWS", "BOSS").First, Centre, output);
 }
