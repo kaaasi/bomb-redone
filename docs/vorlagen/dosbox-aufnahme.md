@@ -322,3 +322,28 @@ kein F10 drücken (nach F10 und Leertaste wirkt F1 auch außerhalb der Runde).
    **Esc**, Bild danach, `IF ERRORLEVEL 10 ECHO ja` (Erwartung „ja“). Dann erneut `BOMB DEBUG` und vollständig durchlaufen: je Abfrage
    und Zwischenmeldung ein Bild, Enter; die letzten zwei Schritte zeigen im Grafikmodus **keinen** Text, trotzdem Enter drücken, bis
    der Titel erscheint (Ende der Sitzung).
+
+### Sitzung 9 – Abnahmespiel (Plan Leitstelle 15.12.2026; Runde 6, R6-D4 = C)
+
+Kurzaufruf: `Aufnahme: runde-1, Sitzung 9, automatisch`. Zweck: ein ganzes Spiel im Original, das die Spur `abgleich-s9` im Port
+nachspielt und Bild für Bild vergleicht. Konfiguration, Ablage und Namen wie Sitzung 7 mit Präfix `s9_` bzw. `s9-`; kein Ton (Videos
+enthalten ihn ohnehin). Ohne Schummeltaste und ohne Strg+M. Spielstände nur, wo unten verlangt (Sichern wie Sitzung 7 Nr. 1: in der Wertung
+**S**, Vorschlag `GAMEn` behalten und notieren, mit S sichern, Datei sofort kopieren).
+
+**Ausgangsstand:** neuer Spielstart mit `BOMB PT` aus `standard.CFG`; in Game Options **Spiele = 3** (sonst Standard), Hintergrund per
+Auswahl **Stars**. Spielerauswahl: Player 1 Mensch mit Tastatur, Player 2 Mensch mit Maus, Player 3–5 Computer mit **drei verschiedenen**
+Gegnern aus der Computerliste; Namen unverändert. Bilder: Game Options, Spielerauswahl (jede Zeile lesbar, Computerliste beim Auswählen).
+
+**Ablauf (Grenze 3 h, sonst Rest „offen“):**
+
+1. **Je Spiel:** erstes Rundenbild als Bild (Sterne sichtbar – bestimmt den Startwert). Ab dort **jeder** Schuss als Video (über 30 s in
+   mehrere Videos teilen; kein Schuss ohne Video, keine verworfenen Videos). Vor jedem Menschenschuss ein Bild mit der Kopfzeile;
+   Winkel, Kraft, Waffe, Wind und die gedrückten Tasten bzw. Mausaktionen je Zug in die README. Die Menschen zielen auf einen Gegner
+   (Ziel notieren), nicht auf sich selbst.
+2. **Wertung** nach jedem Spiel als Bild; nach Spiel 2 zusätzlich sichern (`s9-1-nach-spiel-2.TWS`). **Einkauf:** Bild je Spieler, der in den
+   Einkauf kommt (auch Computer); hat ein Mensch mindestens 3000 Geld, kauft er genau einen Gegenstand (Bild vor und nach dem Kauf,
+   Bestände notieren), sonst nur **Done**.
+3. **Ende:** nach Spiel 3 Schlusswertung, Schlussblende und alle folgenden Bildschirme als Bild bis zur Rückkehr ins Menü bzw. zum Titel.
+4. Geht ein Schuss oder Bild verloren: nicht neu spielen (das Spiel ist nicht wiederholbar), sondern in der Kontrollliste „fehlt“ mit
+   Nummer des Zugs vermerken und weiterspielen. Bricht das Spiel ab (Absturz, falscher Bildschirm), mit dem Stand `s9-1` neu laden und ab
+   Spiel 3 weiter (README: „ab Spiel 3 aus Stand“).
