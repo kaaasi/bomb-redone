@@ -69,8 +69,11 @@ Abdeckungskarte zählt sie sonst als „dokumentiert“); Adressen stehen in den
 | Sitzung 8 | DOSBox-Aufnahme `runde-1`, Sitzung 8, automatisch (`docs/vorlagen/dosbox-aufnahme.md`) | Go Nutzer; Taste der Tastenübersicht aus `tastenhilfe` Teil 1 in der Vorlage |
 | Welle 2 | Spuren `abgleich-s8` und `marker-abschluss` Teile 1–3 (parallel) | Merge Welle 1, Ablage Sitzung 8 (nur `abgleich-s8`) |
 | Rundenende | P3-Lauf `p3-runde-6` (u. a. #331 Rest, #338) | Merge Welle 2 außer Schlusslauf |
-| Rundenende | `marker-abschluss` Teil 4 = Schlusslauf der Abdeckung (zuletzt) | Merge `abgleich-s8` und `p3-runde-6` |
-| Rundenende | Abschlussprüfung | Schlusslauf |
+| Rundenende | `marker-abschluss` Teil 4 = Schlusslauf der Abdeckung | Merge `abgleich-s8` und `p3-runde-6` |
+| Sitzung 9 | DOSBox-Aufnahme `runde-1`, Sitzung 9 = Abnahmespiel, automatisch (R6-D4 = C) | Merge dieses Plans; Start durch den Nutzer auf dem NUC |
+| Rundenende | Spur `abgleich-s9` (Bildvergleich Abnahmespiel) | Ablage Sitzung 9, Merge `marker-abschluss` Teil 4 |
+| Rundenende | Abdeckungsprobe der Leitstelle (Werkzeuge der Spur `abdeckung`, ohne ungeplantes Rot; Ablage wie Teil 4) | Merge `abgleich-s9` |
+| Rundenende | Abschlussprüfung: Gesamtreview (ChatGPT) und Claude-Review (Opus) parallel, danach gemeinsamer Fixlauf (R6-D4 = C) | Abdeckungsprobe |
 
 ### Welle 1
 
@@ -159,8 +162,25 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
     Veraltete Kommentare „No DOSBox image … yet“ in `tests/BombRedone.UI.Tests/Screens/*Original*` mit erledigen (Hinweis aus #351).
     **Modell:** Claude Opus 5.5. Läuft parallel zu `abgleich-s8`; gemeinsam ist nur `docs/analyse/ton.md` (P3-Lauf §10.1, `abgleich-s8`
     Abschnitt Gegenprobe) – wer später mergt, rebased.
-- **Abschlussprüfung der originalgetreuen Fassung:** Gesamtreview (ChatGPT) und unabhängiges Claude-Review über die ganze Fassung,
-  Abdeckung ohne ungeplantes Rot; Form legt die Leitstelle nach Welle 2 zur Entscheidung vor.
+- **`feld-s7e` entfällt** (R6-D5 hinfällig, 15.12.2026): #318 Nr. 1 ist durch #321 erledigt; #318 Nr. 2 durch `abgleich-s8` (#351).
+- **DOSBox-Sitzung 9 – Abnahmespiel** (R6-D4 = C): Plan in `docs/vorlagen/dosbox-aufnahme.md` („Sitzung 9“); Ablage durch den
+  Aufnahme-Agenten (P-0912), Issue „Aufnahme runde-1 Sitzung 9: abgelegt“.
+- **Spur `abgleich-s9` – Bildvergleich des Abnahmespiels** (R6-D4 = C):
+  - **Inhalt:** das Abnahmespiel der Sitzung 9 im Port nachspielen: Optionen und Spieler wie aufgenommen, Startwert je Spiel aus dem ersten
+    Rundenbild (Bildmethode `bildvergleich-s5.md` §1: Sätze, Startspieler, `RandSeed`), Arten der Computer aus der Spielerauswahl,
+    Eingaben der Menschen laut README (Tasten; Maus mit Hotspot, Taste und Bild je Klick). Pixelvergleich je Spiel: erstes Rundenbild, Bild vor jedem Menschenschuss, letztes Bild
+    jedes Schussvideos, Wertung, Einkauf, Schlusswertung bis zur Rückkehr ins Menü. Abweichung → reproduzieren, roter Test, Fix; unklar →
+    `spur-wartet` mit Optionen.
+  - **Dateien:** Tests `tests/**/*S9*`, `docs/analyse/bildvergleich-s9.md`, `docs/analyse/README.md` (eigene Zeile); Fixes nur in
+    `src/BombRedone.Core/**`, `src/BombRedone.UI/**`, `src/BombRedone.Desktop/**` und den zugehörigen Bestandstests, je Datei mit rotem
+    Test (Begründung im PR); liegt eine Ursache anderswo (z. B. `Formats`, `Audio`), `spur-wartet` mit Optionen. Nicht: Abdeckungswerkzeuge und -ablage (`tools/reverse-engineering/*`, `docs/analyse/abdeckung-grafik/*`,
+    `docs/analyse/restliste-v1*`), die führt die Leitstelle in der Abdeckungsprobe nach.
+  - **Abnahme:** jedes Spiel des Abnahmespiels vollständig verglichen (je Bild bzw. Video ein Test oder begründete Abweichung); keine
+    offene Abweichung ohne Issue; neue `[ORIGINAL]`/`[APPROX]`-Marker im PR aufgelistet (die Leitstelle klassifiziert sie in der
+    Abdeckungsprobe); `tools/pruefen.sh --schnell` mit Originaldaten. **Modell:** Claude Opus 5.5.
+- **Abschlussprüfung der originalgetreuen Fassung** (R6-D4 = C): Gesamtreview (ChatGPT, `docs/prozess/anhang.md` C) und unabhängiges
+  Claude-Review (Opus) parallel über die ganze Fassung, beide auf demselben Head von `main`; Befunde beider in einem gemeinsamen Fixlauf,
+  danach Nachprüfung. Voraussetzung: Abdeckung ohne ungeplantes Rot.
 
 ### Zuständigkeit für gemeinsame Dateien (Runde 6)
 
@@ -169,12 +189,16 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
 - Welle 1: `statistik` und `tastenhilfe` nur ihre Dateien; gemeinsam nur `docs/analyse/README.md` (je eigene Zeile, wer später mergt,
   rebased). Welle 2: `abgleich-s8` und `marker-abschluss` nur ihre Dateien; `marker-abschluss` ändert in `src/**` nur Kommentare.
 - Rundenende: `p3-runde-6` nur seine Dateien (gemeinsam mit `abgleich-s8` nur `docs/analyse/ton.md`, wer später mergt, rebased).
+- Rundenende (Teil 2): `abgleich-s9` nach Merge von Teil 4, nur ihre Dateien (oben); Abdeckungswerkzeuge und -ablage danach allein die
+  Leitstelle (Abdeckungsprobe).
 - `docs/arbeitspakete.md`: jede Spur nur ihr eigener Statusabschnitt.
 
 ### Status
 
 - 14.12.2026: Runde 5 archiviert; Entwurf Runde 6 (Leitstelle).
 - 14.12.2026: R6-D1 = A, R6-D2 = B, R6-D3 = A (Nutzer). Welle 1, Sitzung 8, Welle 2 und Rundenende geplant (Leitstelle).
+- 15.12.2026: R6-D4 = C, R6-D5 = A (Nutzer). Sitzung 9 (Abnahmespiel), `abgleich-s9` und Abschlussprüfung geplant (Leitstelle).
+- 15.12.2026: R6-D5 hinfällig – #318 Nr. 1 schon durch #321 erledigt (Fehler der Vorlage); `feld-s7e` entfällt.
 
 ### Status statistik
 
@@ -217,3 +241,7 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
 - 14.12.2026: Teile 1–3 fertig (Claude Code, PR #356): #331 Rest (`ton.md` §10.1 2,52 %, Tests Boss-Taste in der Runde), #338
   (Flying im Desktop über Menü und Spielstand, WAV-Suchpfad), Rest #328 (`DesktopInput` mit Tabellentests, Kommentare
   „No DOSBox image … yet“ berichtigt). Spur fertig, Review offen.
+
+### Status abgleich-s9
+
+- 15.12.2026: geplant (R6-D4 = C).

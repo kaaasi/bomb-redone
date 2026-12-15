@@ -322,3 +322,34 @@ kein F10 drücken (nach F10 und Leertaste wirkt F1 auch außerhalb der Runde).
    **Esc**, Bild danach, `IF ERRORLEVEL 10 ECHO ja` (Erwartung „ja“). Dann erneut `BOMB DEBUG` und vollständig durchlaufen: je Abfrage
    und Zwischenmeldung ein Bild, Enter; die letzten zwei Schritte zeigen im Grafikmodus **keinen** Text, trotzdem Enter drücken, bis
    der Titel erscheint (Ende der Sitzung).
+
+### Sitzung 9 – Abnahmespiel (Plan Leitstelle 15.12.2026; Runde 6, R6-D4 = C)
+
+Kurzaufruf: `Aufnahme: runde-1, Sitzung 9, automatisch`. Zweck: ein ganzes Spiel im Original, das die Spur `abgleich-s9` im Port
+nachspielt und Bild für Bild vergleicht. Konfiguration, Ablage und Namen wie Sitzung 7 mit Präfix `s9_` bzw. `s9-`; kein Ton (Videos
+enthalten ihn ohnehin). Ohne Schummeltaste und ohne Strg+M. **Sichern** in **jeder** Wertung außer der Schlusswertung wie Sitzung 7 Nr. 1:
+**S**, Vorschlag `GAMEn` behalten und notieren, mit S sichern, Datei sofort kopieren (Ablage `s9-<n>-nach-spiel-<n>.TWS`).
+
+**Ausgangsstand:** neuer Spielstart mit `BOMB PT` aus `standard.CFG` (dort „Computers Can Buy“ = YES). Im **Hauptmenü** (nicht in Game
+Options) **Players = 5** und **Games = 3** einstellen (Startwerte 2 und 10; Players: Taste rechts je + 1; Games: Taste links je − 1;
+`anforderungen/menue.md` §4); Bild des Hauptmenüs danach. In Game Options nur Hintergrund **Stars** (Bild). Spielerauswahl: Player 1 Mensch
+mit Tastatur, Player 2 Mensch mit Maus, Player 3–5 Computer mit **drei verschiedenen** Gegnern aus der Computerliste (Art je Spieler
+notieren); Namen unverändert; Bild der Spielerauswahl mit allen Zeilen lesbar.
+
+**Ablauf (Grenze 3 h; Richtwert etwa 45–60 min je Spiel):**
+
+1. **Je Spiel:** erstes Rundenbild als Bild (Sterne sichtbar – bestimmt den Startwert). Ab dort **jeder** Schuss als Video (über 30 s in
+   mehrere Videos teilen; kein Schuss ohne Video, keine verworfenen Videos). Vor jedem Menschenschuss ein Bild mit der Kopfzeile;
+   je Zug in die README: Winkel, Kraft, Waffe, Wind und die gedrückten Tasten in Reihenfolge. **Maus (Player 2):** je Klick ein Bild
+   unmittelbar davor mit sichtbarem Zeiger (nicht verdecken), Hotspot (x, y) = linkes oberes Pixel des Zeigers im Bild, Taste (links/rechts)
+   und Reihenfolge; gezählt wird das Loslassen (`analyse/bildvergleich-s7.md` §4, `anforderungen/menue.md` §4). Die Menschen zielen auf
+   einen Gegner (Ziel notieren), nicht auf sich selbst.
+2. **Wertung** nach Spiel 1 und 2 als Bild, dann sichern (siehe oben). **Einkauf:** Bild je Spieler, der in den Einkauf kommt (auch
+   Computer). Ein Mensch mit mindestens 3000 Geld kauft genau **ein Bündel Incinerator** (100 für 3000: einmal +, dann Purchase; Bild vor und nach dem Kauf, Bestand danach 100 mehr), sonst
+   nur **Done**.
+3. **Ende:** nach Spiel 3 kein Einkauf; Schlusswertung als Bild, dort **Exit** (kein S, kein Add), dann je Bild: Schlussblende, schwarzes
+   Bild, Titelbild (Ende der Sitzung).
+4. **Verlust und Abbruch:** Geht ein Schuss oder Bild verloren, nicht neu spielen, sondern in der Kontrollliste „fehlt“ mit Spiel und Zug
+   vermerken und weiterspielen. Bricht das Programm ab (Absturz, falscher Bildschirm): in Spiel 1 neu beginnen (höchstens zwei Versuche,
+   danach „offen“); ab Spiel 2 den letzten gesicherten Stand laden und das abgebrochene Spiel von vorn aufnehmen (README: „Spiel <n> aus
+   Stand“). Wird die Grenze mitten in einem Spiel erreicht, das laufende Spiel zu Ende aufnehmen und alles Aufgenommene ablegen; Rest „offen“.
