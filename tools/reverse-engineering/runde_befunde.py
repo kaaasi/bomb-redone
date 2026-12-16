@@ -1010,7 +1010,7 @@ def c7(R, g, a):
         R.real_at(g, a, "0129", 0x18B2, 8.0), R.real_at(g, a, "0129", 0x197D, 0.05), R.real_at(g, a, "0129", 0x19EA, 50.0))
 
 
-@finding("C8", "Twanger (6): wie Windless Wit, aber Winkel Random(180) (über 90: Richtung −1, 180 − a) und Wurfgleichung mit 0,05 und Wind·0,5/5000; Kraft auf ±32767 begrenzt")
+@finding("C8", "Wind Master (7, 1B60; R4-D7): wie Windless Wit, aber Winkel Random(180) (über 90: Richtung −1, 180 − a) und Wurfgleichung mit 0,05 und Wind·0,5/5000; Kraft auf ±32767 begrenzt")
 def c8(R, g, a):
     return R.all_of(
         R.seq(g, a, "0129", 0x1B60, 0x2190, [
@@ -1023,7 +1023,7 @@ def c8(R, g, a):
         R.real_at(g, a, "0129", 0x1E80, 0.5), R.real_at(g, a, "0129", 0x1E8C, 5000.0), R.real_at(g, a, "0129", 0x2033, 50.0))
 
 
-@finding("C9", "Wind Master (7): Wand 1–3 → Ziel nach Wert wie Rifleman, Kraft Random(51)+950, Winkel ArcTan über die Decke (dy + 2·(y_Ziel − 28)); sonst Hilfsobjekt Rifleman")
+@finding("C9", "Twanger (6, 2200; R4-D7): Wand 1–3 → Ziel nach Wert wie Rifleman, Kraft Random(51)+950, Winkel ArcTan über die Decke (dy + 2·(y_Ziel − 28)); sonst Hilfsobjekt Rifleman")
 def c9(R, g, a):
     return R.all_of(
         R.seq(g, a, "0129", 0x2200, 0x2F4B, [

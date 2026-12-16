@@ -22,7 +22,12 @@ Es gibt **keine automatische Integration**, nur weil ein Kontingent erschöpft i
 
 ## B. GitHub Free: was gilt, was nicht
 
-| Funktion | Lage im privaten Repo | Folge |
+Seit E7 (geändert 16.12.2026) ist `bomb-redone` **öffentlich**, `bomb-referenz` bleibt **privat**. Die Spalte „Lage“ beschreibt
+den Stand, der für das private Repo gemessen wurde; für das öffentliche `bomb-redone` sind Branch-Schutz und Rulesets bei GitHub
+Free grundsätzlich verfügbar und Actions-Minuten nicht begrenzt (nicht nachgemessen, nichts davon eingerichtet). Die Prozessregeln
+gelten unverändert für beide Repos.
+
+| Funktion | Lage im privaten Repo (`bomb-referenz`; bis 16.12.2026 auch `bomb-redone`) | Folge |
 |---|---|---|
 | Branch-Schutz, Rulesets, Pflicht-Checks, Pflicht-Reviews | nicht verfügbar (HTTP 403 „Upgrade to GitHub Pro“) | Prozessregeln (§6), keine technische Sperre |
 | Merge per REST mit `sha` | verfügbar | einzige serverseitige Bindung an den geprüften Head |

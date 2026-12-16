@@ -262,7 +262,8 @@ public sealed class GameFlow
     /// <summary>
     /// A battle after the player selection (O3[0], spur spielfolge and runde): new records (O2:0216 stocks), per game the
     /// shuffle, the round (<see cref="PlayfieldRoundScreen"/> on <see cref="RoundGame"/>), the status screens and the shop
-    /// (<see cref="ScoreBattleFlow"/>); after the last game the end result and back to <paramref name="menu"/>.
+    /// (<see cref="ScoreBattleFlow"/>); after the last game the program ends with the end result (O3[1]); there is no way
+    /// back to the main menu.
     /// </summary>
     private IScreen? Battle(MenuFonts fonts, ShopFonts shopFonts, GameConfig cfg, OptionsSettings options,
         SoundOptionsSettings sound, TurboPascalRandom random, GameSetup setup, MenuScreen menu, SaveSession saving)

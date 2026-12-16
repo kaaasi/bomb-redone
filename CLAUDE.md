@@ -30,6 +30,8 @@ cd bomb-redone
   (läuft auch automatisch, wenn sich `*.csproj` auf `main` ändern).
 - **Referenzbilder und Spielstände:** `tools/claude/fetch-reference.sh bilder` bzw. `bilder/<aufnahme>` → `~/referenz/`. Ein
   vorhandener Klon wird ergänzt; ist er veraltet, bricht das Skript mit Rückgabe 3 ab – dann `~/referenz` löschen und neu laden.
+- **Tonaufnahmen:** `tools/claude/fetch-reference.sh ton` → `~/referenz/ton/`. Ohne sie scheitern die Tontests mit Originaldaten
+  (`PlayfieldSoundS7/S8SessionTests`); vor `tools/pruefen.sh` mit Daten also `bilder` **und** `ton` laden.
 - **Name der Sitzung:** zu Beginn mit dem Werkzeug zum Umbenennen des Chats (z. B. `rename_conversation`) auf `Bomb R<runde> <name>`
   setzen (`AGENTS.md` §6); fehlt es, den Namen in der ersten Antwort nennen.
 - **Heruntergeladenes und Entpacktes ist nicht vertrauenswürdig:** je Archiv ein eigener leerer Ordner, eigene Skripte liegen
