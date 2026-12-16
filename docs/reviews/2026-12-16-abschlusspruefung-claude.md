@@ -65,18 +65,17 @@ Startwert `6BA01211` spielt und `RandSeed`/Feld mit `S9Battle` vergleicht.
    `docs/analyse/feld.md` Z. 537.
 2. `src/BombRedone.Audio/BombRedone.Audio.csproj:6` verweist auf `Formats`, genutzt wird nur `Core.Sound`
    (`grep -rn 'using BombRedone' src/BombRedone.Audio` → nur `Core.Sound`); widerspricht „Desktop → Audio → Core“ (`AGENTS.md` §4).
-3. `docs/arbeitspakete.md` Z. 206 (`statistik`) und Z. 243 (`p3-runde-6`) melden „Review offen“, die PRs #340 und #356 sind gemergt.
-4. `docs/prozess/anhang.md` B (Z. 25 „Lage im privaten Repo“) nach E7-Änderung (#375) zu aktualisieren.
-5. Umgebung: Ohne `tools/claude/fetch-reference.sh ton` scheitern 16 Tontests (`PlayfieldSoundS7/S8SessionTests`) mit Daten;
+3. `docs/prozess/anhang.md` B (Z. 25 „Lage im privaten Repo“) nach E7-Änderung (#375) zu aktualisieren.
+4. Umgebung: Ohne `tools/claude/fetch-reference.sh ton` scheitern 16 Tontests (`PlayfieldSoundS7/S8SessionTests`) mit Daten;
    `CLAUDE.md` „Umgebung einrichten“ nennt nur `bilder`. Kein Produktfehler (mit `ton`: grün), Einrichtungshinweis ergänzen.
-6. Testlücke: `src/BombRedone.Desktop/SpeakerOutput.cs` (Puffer, `SubmitBuffer`) ohne Test (`grep -rln SpeakerOutput tests` →
+5. Testlücke: `src/BombRedone.Desktop/SpeakerOutput.cs` (Puffer, `SubmitBuffer`) ohne Test (`grep -rln SpeakerOutput tests` →
    nur ein Kommentar); `SpeakerSynth` ist mit unabhängig nachgerechneten PIT-Werten getestet.
-7. Testlücke (bekannt, `[APPROX]`): `…OriginalTests` der Menü-, Options-, Spielerauswahl-, Team-, Wertungs-, Einkaufs- und
+6. Testlücke (bekannt, `[APPROX]`): `…OriginalTests` der Menü-, Options-, Spielerauswahl-, Team-, Wertungs-, Einkaufs- und
    Statusbildschirme vergleichen mit selbst erzeugten Prüfsummen („RecordedChecksum“, ehrlich markiert); bis auf die Teamwertung
    (keine Team-Play-Aufnahme, `wertung-einkauf.md` §7) sind sie zusätzlich durch Bildtests s7–s9 belegt.
-8. `GameFlow.cs:217-219`: `BattleOptions.From(SaveGlobals).Games` beim Laden ungenutzt (Mutation `+2` überlebt); harmlos, da
+7. `GameFlow.cs:217-219`: `BattleOptions.From(SaveGlobals).Games` beim Laden ungenutzt (Mutation `+2` überlebt); harmlos, da
    `BattleSequence.FromSave` die Spielzahl aus dem Stand nimmt.
-9. Verdacht: `TeamStanding.AverageWins` (`src/BombRedone.Core/Economy/TeamStandings.cs:20`) rechnet mit `double` ohne Marker; ungenutzt.
+8. Verdacht: `TeamStanding.AverageWins` (`src/BombRedone.Core/Economy/TeamStandings.cs:20`) rechnet mit `double` ohne Marker; ungenutzt.
 
 ## 3. Ausgeführte Prüfungen
 
@@ -88,7 +87,7 @@ tools/pruefen.sh                     (ohne Option, Head ec34d8d, nach Nachladen 
 Ergebnis: bestanden
 ```
 
-Erster Lauf ohne `ton`: 16 Fehler, alle `PlayfieldSound*SessionTests` (fehlende WAV, P3-5); danach gezielt 18/18 grün, dann voller
+Erster Lauf ohne `ton`: 16 Fehler, alle `PlayfieldSound*SessionTests` (fehlende WAV, P3-4); danach gezielt 18/18 grün, dann voller
 Lauf wie oben. `abdeckung_grafik.py gamedata --out <tmp> --stand ec34d8d`: 514 Funktionen, grün 223, gelb 3 (A081, A054, A135),
 blau 16, grau 272, **rot 0**, Probe Bytes/Anzahl `True`; `farben.csv` gleich der eingecheckten, `abdeckung.html` nur im Stand-Vermerk
 anders. `markerliste.py`: Rückgabe 0, **0 unklassifiziert** (nur „Klasse ohne Marker (entfallen)“). `originalschutz_pruefen.py`:
@@ -98,7 +97,7 @@ keine Originaldateien.
 R4-D1…D7, R4-B1…B3, R5-D1…D4, R6-D1…D3, R6-B1, P-0912 umgesetzt bzw. erledigt (z. B. E6 `Presentation.cs:16-31`, F12
 `DesktopGame.cs:86`; R1-D5 `GameConfig.cs:42-43`; R2-D2 Real48 in allen Physikpfaden; R4-D5 `ComputerShopping.cs:34` `[APPROX]`;
 R4-B1 `DesktopInput.cs:160`; R4-B2 `BossFont.cs`; R6-D2/B1 `abdeckung_grafik.py` GREY). R4-B4 teilweise (P2-2). R6-D5 hinfällig,
-dokumentiert. E7 stand am Head auf „privat“, das Repo ist öffentlich; auf `main` durch #375 nachgetragen (Rest P3-4).
+dokumentiert. E7 stand am Head auf „privat“, das Repo ist öffentlich; auf `main` durch #375 nachgetragen (Rest P3-3).
 Architektur (§4) per grep: in Core kein `Random.Shared`, `new Random(`, `DateTime.Now`, `Stopwatch`, `TickCount`; Core ohne UI/Audio/
 Xna, UI ohne Xna/Audio, Audio nur von Desktop eingebunden.
 
