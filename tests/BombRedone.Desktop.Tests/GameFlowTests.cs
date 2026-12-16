@@ -365,4 +365,28 @@ public sealed class GameFlowTests : IDisposable
         Assert.False(run.Host.IsRunning);
         Assert.StartsWith("Save File is not valid! ", run.Errors.ToString());
     }
+    /// <summary>
+    /// C1 (final check round 6): the games set in the main menu are the games of the battle. [ORIGINAL] Left and Right on
+    /// "Games" change DS:E8A6 itself (BOMB.OVR O2:25C3), the battle sequence compares with the same variable (O3:79A8).
+    /// </summary>
+    [GameDataFact]
+    public void The_games_set_in_the_menu_are_the_games_of_the_battle()
+    {
+        var run = new FlowRun(_folder, withData: true);
+        var menu = run.Until<MenuScreen>(pressing: true);
+        for (var i = 0; i < 3; i++)
+            run.Press(BiosKey.Down);
+        for (var i = 0; i < 7; i++)
+            run.Press(BiosKey.Left);
+        Assert.Equal(3, menu.Games);
+
+        run.Press(BiosKey.Down);
+        run.Press(BiosKey.Enter);
+        run.Until<PlayerSelectScreen>();
+        run.Type("s");
+        run.UntilRound();
+        run.BossKeyAndEsc();
+
+        Assert.Equal(3, Image("BOSS").Globals.GamesToPlay);
+    }
 }

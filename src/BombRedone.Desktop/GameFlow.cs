@@ -201,10 +201,14 @@ public sealed class GameFlow
         bool TeamPlay, int CrumblePercent, bool TanksFall, bool SoundEffects, bool ShotTrail, bool ComputersBuy, int Games,
         bool FlySound = false)
     {
-        public static BattleOptions From(OptionsSettings options, SoundOptionsSettings sound, GameConfig cfg) =>
+        /// <summary>
+        /// [ORIGINAL] The games are those of the main menu: Left/Right on "Games" change DS:E8A6 itself (BOMB.OVR O2:25C3),
+        /// the battle sequence compares with the same variable (O3:79A8); BOMB.CFG only gives the start value.
+        /// </summary>
+        public static BattleOptions From(OptionsSettings options, SoundOptionsSettings sound, GameConfig cfg, int games) =>
             new((int)options.Walls, options.Background, cfg.UserBackgroundMask, (int)options.Wind, options.InvisibleShot,
                 options.TeamPlay, options.CrumblePercent, options.TanksFall, sound.Effect, options.TrailVisible,
-                options.ComputersBuy, Math.Max(1, cfg.GamesToPlay), sound.Flying);
+                options.ComputersBuy, Math.Max(1, games), sound.Flying);
 
         public SaveGlobals Globals(bool allComputers) => new()
         {
@@ -229,7 +233,7 @@ public sealed class GameFlow
     {
         var records = BattleRecords.FromSetup(setup);
         RoundGame.InitializeRecords(records);
-        var battleOptions = BattleOptions.From(options, sound, cfg);
+        var battleOptions = BattleOptions.From(options, sound, cfg, menu.Games);
         var image = SaveImage.ForBattle(records, battleOptions.Globals(setup.AllComputers), SaveImage.TeamTableFor(setup));
         var battle = new BattleSequence(records, battleOptions.Games, options.TeamPlay, random, null, ItemCatalog.Original,
             options.ComputersBuy) { Saving = saving, Image = image };
