@@ -137,7 +137,8 @@ Einzelwertung `DS:4812` dann löscht und nur nach „Add“ wiederherstellt (`O3
 ST11). Statistik eines Platzes: `UI/Screens/StatisticScreen` (ST4). `O10[1]` setzt für jeden Spieler DAC 19 + n (`O3:6DD9`), ungenutzt; die DAC des
 vorigen Bildes bleibt.
 
-`[APPROX]`: Die Schlussblende (`O3:7472–74B6`, `UCC8:0687` mit dem Puffer `DS:E5BC`) fehlt; `Str(…:5:2)` rundet exakte Hälften
+`[APPROX]`: Die Schlussblende (`O3:7472–74B6`, Kreise `UCC8:0687` mit Radius 150 bis 0 aus dem Puffer `DS:E5BC`) ist nicht
+animiert, das Bild danach ist dasselbe (Marker in `ScoreTeamScreen`, wie A134 nach der Einzelwertung; #365); `Str(…:5:2)` rundet exakte Hälften
 (z. B. 1/8) hier von null weg, die Real48-Umwandlung `12CE:1BDE` ist nicht verfolgt. Kein Video mit Team Play: Prüfsumme
 (`ScoreTeamScreenOriginalTests`) hält den Stand der Disassembly fest. Ausgabe: `bombtool render team`.
 

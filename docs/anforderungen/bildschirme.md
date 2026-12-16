@@ -103,8 +103,11 @@ Zählprobe: 31 + 1 + 6 + 56 + 1 + 6 + 1 + 48 + 1 + 1 = 152 Bilder.
 - **Elemente:** Motiv: Panzer links unten vor grüner Hügelkette, orange-gelber Himmel (Rauschmuster), roter Mündungsblitz;
   Schriftzug „TANK WARS“ in zwei Zeilen; unten „Copyright 1990, 1991, 1992 Kenneth Morse“ (LP 00005–00008, wörtlich). Der
   Schriftzug erscheint von rechts nach links über mehrere Sekunden (LP 00000–00003).
-- **Übergänge:** → Hauptmenü ohne sichtbaren Wisch (LP 00008 → 00009). Am Programmende wieder Titelbild nach schwarzem Bild
-  (LP 00430–00432), also Rückkehr dorthin statt direktem Sprung in DOS (unsicher: kein DOS-Bild im Video).
+- **Übergänge:** → Hauptmenü ohne sichtbaren Wisch (LP 00008 → 00009). Am Programmende zeigt das frühe Video wieder das Titelbild
+  nach schwarzem Bild (LP 00430–00432). **Offen** (Abgleich s9, Review #370 P3-3 a): Das Hauptprogramm ruft nach der Spielfolge
+  `O3[0]` den Titel `O1` nicht auf (`0000:04DB–052C`: Freigaben, CloseGraph, Endergebnis `O3[1]`, Halt;
+  `analyse/bildvergleich-s9.md` §7), und Sitzung 9 hat schwarzes Bild und Titelbild nach Exit nicht aufgenommen. Das Remake endet
+  nach dem Endergebnis ohne Titelbild; zu klären mit einer Aufnahme des Programmendes Bild für Bild (`bildvergleich-s9.md` §8).
 - **Anleitung:** TXT „FILE NAMES“/„FILES“ nennt `BOMB1.RAW`/`BOMB2.RAW` als Grafikdateien (Zuordnung zu den Titelbildern ist Sache
   der Spur `formate`).
 

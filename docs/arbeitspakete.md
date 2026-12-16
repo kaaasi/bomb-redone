@@ -169,7 +169,8 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
   - **Inhalt:** das Abnahmespiel der Sitzung 9 im Port nachspielen: Optionen und Spieler wie aufgenommen, Startwert je Spiel aus dem ersten
     Rundenbild (Bildmethode `bildvergleich-s5.md` §1: Sätze, Startspieler, `RandSeed`), Arten der Computer aus der Spielerauswahl,
     Eingaben der Menschen laut README (Tasten; Maus mit Hotspot, Taste und Bild je Klick). Pixelvergleich je Spiel: erstes Rundenbild, Bild vor jedem Menschenschuss, letztes Bild
-    jedes Schussvideos, Wertung, Einkauf, Schlusswertung bis zur Rückkehr ins Menü. Abweichung → reproduzieren, roter Test, Fix; unklar →
+    jedes Schussvideos, Wertung, Einkauf, Schlusswertung bis zum Programmende (berichtigt im Fixlauf der Abschlussprüfung: das
+    Original kehrt nicht ins Menü zurück). Abweichung → reproduzieren, roter Test, Fix; unklar →
     `spur-wartet` mit Optionen.
   - **Dateien:** Tests `tests/**/*S9*`, `docs/analyse/bildvergleich-s9.md`, `docs/analyse/README.md` (eigene Zeile); Fixes nur in
     `src/BombRedone.Core/**`, `src/BombRedone.UI/**`, `src/BombRedone.Desktop/**` und den zugehörigen Bestandstests, je Datei mit rotem

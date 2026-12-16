@@ -11,6 +11,8 @@ namespace BombRedone.UI.Screens;
 /// <remarks>
 /// [ORIGINAL] O3:7981–79A2: shown after <see cref="ScoreScreen"/> when Team Play is on (DS:E8BC). The routine draws no
 /// background of its own: it draws over what the single status screen left on the screen.
+/// [APPROX] The closing wipe O3:7472–74B6 (circles UCC8:0687 of radius 150 down to 0 from the saved screen DS:E5BC) is
+/// not animated, like the wipe after the single status screen (ScoreBattleFlow); the screen after it is the same.
 /// </remarks>
 public sealed class ScoreTeamScreen : IScreen
 {

@@ -6,7 +6,8 @@ Vergleich der Aufnahmen `s9_01`–`s9_105` und der Spielstände `s9-1-nach-spiel
 
 **Ergebnis:** Das ganze Abnahmespiel (drei Spiele, 24 Züge der Menschen, alle Züge der Computer) läuft im Remake **bitgleich** zum
 Original: jedes Bild vor einem Klick oder Schuss, das erste Rundenbild der Spiele 1 und 3, die Wertungen, die Dialoge „SAVE GAME“, die
-Schlusswertung, der Endtext und alle 26 Videos (Feld jedes Bilds, erstes und letztes Bild ganz). Die Sätze nach Spiel 1 und 2 gleichen
+Schlusswertung, der Endtext; in allen 26 Videos ist jedes Bild **mit Partner** gleich, erstes und letztes Bild ganz (präzisiert nach
+Review #370, P3-1: Bilder ohne Partner siehe §1 „Vergleich“). Die Sätze nach Spiel 1 und 2 gleichen
 den Spielständen in jedem verglichenen Feld. Ein Befund: Das Original **beendet das Programm** nach der Schlusswertung, das Remake kehrte
 ins Hauptmenü zurück (§7, behoben).
 
@@ -33,6 +34,11 @@ ins Hauptmenü zurück (§7, behoben).
 - **Vergleich:** alle 64 000 Indizes außer dem Zeiger, DAC der benutzten Farben (Stars 30..49 als Drehung). Videos (`S5Video`,
   `S5VideoMatch`): Feld jedes Bilds gegen die Bildschirme des Remakes an jedem Bildpunkt, Rundenpunkt und Warten eines Computerzugs;
   erstes Bild = Bild vor dem Schuss, letztes Bild = ganzer Bildschirm am Beginn des nächsten Menschenzugs bzw. die Wertung.
+  Der Test verlangt je Video eine Mindestzahl an Bildern mit Partner (`MinMatches`); Bilder **ohne Partner** (Zwischenstände einer
+  Zeichnung, z. B. `s9_30` 565 von 1187 Bildern vor der Wertung, `s9_16` 262 von 549) begrenzt er nicht. Probe des Reviews #370: deren
+  Pixel liegen bis auf höchstens 6–76 je Video zwischen den Bildschirmen der umgebenden Partner, Ausreißer `s9_11` 225, `s9_18` 246,
+  `s9_30` 149, `s9_16` 1040 (Bild 349) – Zwischenstände wie in Sitzung 7 (Explosionen bis 4587 Pixel), kein Abweichungsbeleg. „Bitgleich“
+  gilt also für die Bilder mit Partner, nicht für jedes Videobild.
 
 ## 2. Eingaben der Menschen
 
@@ -110,8 +116,9 @@ Programmende aus (auch der Plan der Spur ging von einer „Rückkehr ins Menü�
   ihre Zwischenbilder und daher nicht verglichen. Die README-Vorlage erwartete danach ein schwarzes Bild und das Titelbild; beide sind
   nicht erfasst, und im Hauptprogramm nach `O3[0]` steht kein Aufruf des Titels (`O1`) – ob das Original am Ende ein Titelbild zeigt,
   bleibt offen (`anforderungen/bildschirme.md` B1 „unsicher“).
-- Veraltet, nicht in den Dateigrenzen dieser Spur: `analyse/feld.md` (Abschnitt Spur `runde`, Desktop „nach dem letzten Spiel zurück
-  ins Menü“).
+- `analyse/feld.md` (Abschnitt Spur `runde`, Desktop „nach dem letzten Spiel zurück ins Menü“) und die Abnahme in
+  `arbeitspakete.md` sind im Fixlauf der Abschlussprüfung berichtigt; das Titelbild am Ende ist in `anforderungen/bildschirme.md` B1
+  als offen geführt.
 
 ## 8. Nicht aufgenommen, nicht verglichen
 

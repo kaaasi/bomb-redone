@@ -54,7 +54,7 @@ A052,K,Bedienung/Pixel,Spielerauswahl: Feld als #0,Eingabe dort wird durch die G
 A053,K,Bedienung/Pixel,Übergänge aus dem Menü,Kreisübergänge UCC8:0687 / O2:3E63–3EFB nicht nachgebildet.,kosmetisch (Animation),,
 A054,K,Bedienung/Plattform,Maus gefunden/benutzt,DS:E8B6 und DS:E94E sind eine Einstellung.,ohne Spielwirkung,,
 A055,K,Bedienung/Pixel,Teamnamen: Wischen,Wischen nicht animiert.,kosmetisch (Animation),,
-A056,K,Grafik,Teamauswahl: Rohr,"Real48 mit double gerechnet; nur Winkel 90, gleiche Pixel.",ohne Spielwirkung,,
+A056,K,Grafik,Teamauswahl: Rohr,"Real48 mit double gerechnet; nur Winkel 90, gleiche Pixel.",ohne Spielwirkung,"erledigt (abgleich-s8, 15.12.2026): Rohr nach Real48 als [ORIGINAL]",
 A057,V,Computergegner,"Spielfeld: Computer, Flugzeit",Computer feuern sofort; kein Ton; Flug mit 15 ms je Bild statt Maschinentempo.,R3-D1 = A (Computer Runde 4),,M
 A058,D,Darstellung/Farben,Nicht gesetzte DAC-Einträge,Werte früherer Bildschirme durch die 16 Standardfarben ersetzt.,DOSBox-Bild nötig,,
 A059,V,Spielablauf,Spielfeld-Vorschau,Vorschau im Desktop; Züge folgen später.,Marker,"erledigt (marker-abschluss, 14.12.2026): veraltet, Marker entfernt (PlayfieldRoundScreen spielt die Runde)",S
@@ -117,7 +117,7 @@ A115,K,Bedienung/Plattform,Chefbildschirm: Tastenabfrage,Getippte Tasten statt T
 A116,K,Bedienung/Plattform,Ladedialog: Tastenschritt,Ein Tastendruck des Fensters ist ein Schritt.,ohne Spielwirkung,,
 A117,E,Zeit,Takt der Rotation ohne PV,Takt aus der PC-Hardware (wie A093).,Plattformersatz (Zeitgeber); Nachfolger von A045,,
 A118,D,Zeit,Rücklauftakt mit PV,Rücklauftakt angenommen (wie A094).,DOSBox-Messung nötig; Nachfolger von A046,,
-A119,K,Darstellung,Menü nach Rückkehr,Hintergrund wird nicht neu gezeichnet (kein neues Random(2)).,Bildvergleich offen,Prüfen in Spur abgleich-s7,
+A119,K,Darstellung,Menü nach Rückkehr,Hintergrund wird nicht neu gezeichnet (kein neues Random(2)).,Bildvergleich offen,"erledigt (Fixlauf Abschlussprüfung R6, 16.12.2026): Rückkehr ins Menü gibt es im Original nicht (0000:04DB–052C), MenuScreen.ResumeRotation entfernt",
 A120,E,Zeit,Taktlängen der Rotation,Taktlängen aus PC-Hardware.,Plattformersatz (Interrupt); Nachfolger von A047,,
 A121,E,Computergegner,Sichtlinien: Anzeigedauer,Dauer im Original ist die Rechenzeit der Planung; Remake mit fester Dauer.,Plattformersatz (Maschinentempo),,
 A122,E,Spielablauf,Flugzeit,Flug mit 15 ms je Bild statt Maschinentempo.,Plattformersatz (Maschinentempo); Nachfolger von A057,"erledigt (marker-abschluss, 14.12.2026): Teil „kein Ton“ entfernt, Nachfolger A136",
@@ -146,3 +146,4 @@ A144,E,Bedienung/Plattform,Jederzeit-Tasten F3/F4 und Strg+Buchstabe,"F3/F4 als 
 A145,K,Bedienung/Plattform,Statusfenster außerhalb der Runde,Strg+P öffnet das Statusfenster nur in einer Runde; im Original auch nach F10 und Leertaste außerhalb.,Randfall (Boss-Taste außerhalb der Runde),,
 A146,E,Ton,Ton bei angehaltenem Spiel,"Schon berechnete Samples eines Schusses warten, solange Boss-Bildschirm, Übersicht, Abfrage oder Statusfenster offen sind; bereits übergebene Puffer (höchstens 200 ms) klingen aus.",Folge der Pufferung A111; NoSound wie im Original,,
 A147,E,Dateien,Spielstand zu kurz beim Laden,"Zu kurze Datei mit richtigem Kopf: Meldung auf der Konsole und zurück ins Hauptmenü; das Original liest weiter und behält alte Werte.",Entscheidung R4-B4 (docs/entscheidungen.md),,
+A148,K,Wertung,Teamwertung: Schlussblende,"Schlussblende O3:7472–74B6 (Kreise aus dem gesicherten Bild) nicht animiert, wie A134.",Endbild gleich; keine Team-Play-Aufnahme (#365),,
