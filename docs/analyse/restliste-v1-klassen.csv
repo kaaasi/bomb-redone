@@ -139,3 +139,4 @@ A137,K,Spielablauf,Zug-Bildschirm für Tests,"Verkürzter Wirt nur für Tests (o
 A138,K,Bedienung/Plattform,Abfrage Beenden außerhalb der Runde: Rotation,Außerhalb einer Runde (Strg+Q nach F10 und Leertaste) steht die Rotation der Menübildschirme während der Abfrage; im Original läuft sie weiter.,ohne Spielwirkung; Nachfolger von A131 (Runde belegt mit s8_104),,
 A139,K,Darstellung/Farben,Meldung beim Abbruch: Farbe,Farbe 7 wie die Aufnahme; ein früheres Endergebnis kann ein anderes Textattribut hinterlassen.,Aufnahme s8_109 (07h); Nachfolger von A132,,
 A140,K,Darstellung,Teamaufstellung: Herkunft des Puffers,Bild der Teamaufstellung startet auf dem Menüpuffer wie s8_30; welcher Code den Puffer vorher zurückschreibt, ist nicht verfolgt (Kopie beim Öffnen).,Endbild gleich s8_30 (abgleich-s8),,
+A141,K,Spielfolge,Schlusswertung: Wischen nach Exit,"Wischen O3:79B2 nach Exit (s9_103, s9_104) nicht animiert, wie A134.",Endbild gleich (abgleich-s9),,
