@@ -7,5 +7,7 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <Authors>kaaasi</Authors>
     <Product>Bomb Redone</Product>
+    <!-- Version of the remake (R7-D1: test release 0.9); shown in the window title, checked by .github/workflows/release.yml. -->
+    <Version>0.9.0</Version>
   </PropertyGroup>
 </Project>

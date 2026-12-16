@@ -52,5 +52,37 @@ printf 'synthetic' > "$TMP/repo/docs/s7_01_flug.wav"
 pruefung "Tonaufnahme außerhalb der Schutzordner" abgelehnt
 rm "$TMP/repo/docs/s7_01_flug.wav"; git -C "$TMP/repo" rm -q --cached docs/s7_01_flug.wav
 
+# Release check (.github/scripts/release_pruefen.py): folder and ZIP, synthetic files only.
+release() {  # $1 = description, $2 = expected (bestanden|abgelehnt), rest = arguments
+  local text="$1" soll="$2"; shift 2
+  if python3 "$ROOT/.github/scripts/release_pruefen.py" "$@" > "$TMP/out.txt" 2>&1
+  then ist=bestanden; else ist=abgelehnt; fi
+  if [ "$ist" = "$soll" ]; then echo "ok: Release-Prüfung $text → $ist"
+  else echo "FEHLER: Release-Prüfung $text → $ist, erwartet $soll"; cat "$TMP/out.txt"; fehler=1; fi
+}
+mkdir -p "$TMP/rel/out/gamedata"
+printf 'own program' > "$TMP/rel/out/BombRedone.exe"
+printf 'own library' > "$TMP/rel/out/BombRedone.Formats.dll"
+printf 'hint' > "$TMP/rel/out/gamedata/LIESMICH.txt"
+verboten="$(printf 'synthetic original' | sha256sum | cut -d' ' -f1)"
+release "eigene Dateien (Ordner)" bestanden "$TMP/rel/out" --verboten "$verboten=SYNTHETISCH"
+(cd "$TMP/rel/out" && python3 -c "import shutil; shutil.make_archive('$TMP/rel/spiel', 'zip', '.')")
+release "eigene Dateien (ZIP)" bestanden "$TMP/rel/spiel.zip" --verboten "$verboten=SYNTHETISCH"
+printf 'synthetic original' > "$TMP/rel/out/gamedata/umbenannt.bin"
+release "Datei mit verbotener Prüfsumme (Ordner)" abgelehnt "$TMP/rel/out" --verboten "$verboten=SYNTHETISCH"
+(cd "$TMP/rel/out" && python3 -c "import shutil; shutil.make_archive('$TMP/rel/spiel2', 'zip', '.')")
+release "Datei mit verbotener Prüfsumme (ZIP)" abgelehnt "$TMP/rel/spiel2.zip" --verboten "$verboten=SYNTHETISCH"
+mkdir -p "$TMP/rel/leer"
+release "leerer Ordner" abgelehnt "$TMP/rel/leer"
+release "ohne Ziel" abgelehnt
+if python3 -c "
+import sys; sys.path.insert(0, '$ROOT/.github/scripts')
+import release_pruefen as r
+f = r.forbidden()
+assert len(f) == 15, len(f)
+assert '75c79a7e7fa423dda67ec6d6d76cec86b63f85677726368750c75b0920ddf319' in f
+"; then echo "ok: Release-Prüfung kennt 14 Originale und die DOSBox-Schrift"
+else echo "FEHLER: verbotene Prüfsummen der Release-Prüfung unvollständig"; fehler=1; fi
+
 rm -rf "$TMP"
 exit $fehler
