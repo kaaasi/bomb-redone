@@ -57,7 +57,8 @@ public sealed class GameFlow
         _saveFolder = saveFolder;
         _errors = errors;
         var font = BitmapFontSource.Load().Font;
-        BossKey = new BossKeyScreen(new TitleScreen(LoadTitleImages(), CreateMenu), BossFont.Load(font), SaveBoss, drive);
+        BossKey = new BossKeyScreen(new TitleScreen(LoadTitleImages(), CreateMenu), BossFont.Load(font), SaveBoss, drive,
+            () => _speaker?.Play(SoundCommand.NoSound));
         KeyHelp = new KeyHelpKeyScreen(BossKey, font, heldScancodes, () => _controlOnTurn?.Invoke(),
             () => _speaker?.Play(SoundCommand.NoSound), Abort, () => _massKillOpen?.Invoke() == true,
             elapsed => _rotateRound?.Invoke(elapsed), AnyTime, () => _statusData?.Invoke());
@@ -116,6 +117,13 @@ public sealed class GameFlow
 
     /// <summary>Ctrl+P within a round: the values of the status window; null outside rounds.</summary>
     private Func<StatusWindowData?>? _statusData;
+
+    /// <summary>
+    /// The game stands still inside the keyboard interrupt: boss screen, key overview, quit query or status window. The
+    /// window holds the sound output back meanwhile (<see cref="DesktopGame"/>).
+    /// </summary>
+    public bool Frozen => BossKey.Boss is not null || KeyHelp.Help is not null || KeyHelp.Quit is not null
+        || KeyHelp.Status is not null;
 
     /// <summary>Exit code of the program run: 0, or <see cref="KeyHelpQuitScreen.AbortExitCode"/> after Ctrl+Q and Y.</summary>
     public int ExitCode { get; private set; }
@@ -302,6 +310,8 @@ public sealed class GameFlow
     /// program like the original (T3d), the message "Save File is not valid!" goes to the console instead of the screen.
     /// [APPROX] A file that cannot be read any more (gone or locked, SP15) shows the same message the same way and returns
     /// to the main menu (decision R4-B4); the original reports nothing and plays on with the old memory contents.
+    /// [APPROX] Decision R4-B4 also for a file with the right header that ends early (SavedGameError.TooShort): message
+    /// and main menu; the original reads on ($I-) and keeps the old values of the unread variables.
     /// </summary>
     private IScreen? Load(MenuFonts fonts, ShopFonts shopFonts, GameConfig cfg, TurboPascalRandom random,
         string name, MenuScreen menu, SaveSession saving)
@@ -311,12 +321,12 @@ public sealed class GameFlow
         {
             image = saving.Load(name, random);
         }
-        catch (SavedGameException e)
+        catch (SavedGameException e) when (e.Error != SavedGameError.TooShort)
         {
             _errors.WriteLine("Save File is not valid! " + e.Message);
             return null;
         }
-        catch (SaveReadException e)
+        catch (Exception e) when (e is SaveReadException or SavedGameException)
         {
             _errors.WriteLine("Save File is not valid! " + e.Message);
             return menu;

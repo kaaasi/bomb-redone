@@ -19,12 +19,17 @@ public sealed class BossKeyScreen : IScreen
     private readonly BossFont _font;
     private readonly Func<IScreen?> _escape;
     private readonly char _drive;
+    private readonly Action? _noSound;
 
     /// <param name="first">The first screen of the game.</param>
     /// <param name="font">The characters of the boss screen.</param>
     /// <param name="escape">Esc on the boss screen: save as BOSS; the result is the next screen (null ends the program).</param>
     /// <param name="drive">Drive letter of the prompt.</param>
-    public BossKeyScreen(IScreen first, BossFont font, Func<IScreen?> escape, char drive = 'C')
+    /// <param name="noSound">
+    /// Crt.NoSound when the boss screen opens (null: no sound output). [ORIGINAL] UC02:013D (BOMB.EXE 0x0D7FD) calls
+    /// 11F8:02F4 before it saves the screen.
+    /// </param>
+    public BossKeyScreen(IScreen first, BossFont font, Func<IScreen?> escape, char drive = 'C', Action? noSound = null)
     {
         ArgumentNullException.ThrowIfNull(first);
         ArgumentNullException.ThrowIfNull(font);
@@ -33,6 +38,7 @@ public sealed class BossKeyScreen : IScreen
         _font = font;
         _escape = escape;
         _drive = drive;
+        _noSound = noSound;
     }
 
     /// <summary>The screen of the game (the interrupted one while the boss screen shows).</summary>
@@ -57,6 +63,7 @@ public sealed class BossKeyScreen : IScreen
 
         if (input.Keys.Contains(F10))
         {
+            _noSound?.Invoke();
             Boss = new BossScreen(_font, Inner, _escape, _drive);
             return this;
         }

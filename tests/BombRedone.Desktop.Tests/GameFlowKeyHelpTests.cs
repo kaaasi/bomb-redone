@@ -63,6 +63,14 @@ public sealed class GameFlowKeyHelpTests : IDisposable
         var toMove = round.Round.ToMove;
         var sound = run.Sound.Commands.Count;
 
+        // C4 (final check round 6): [ORIGINAL] the boss screen UC02:00BC calls Crt.NoSound (UC02:013D) when it opens.
+        Press(host, BossKeyScreen.F10);
+        Assert.NotNull(run.Flow.BossKey.Boss);
+        Assert.Equal(sound + 1, run.Sound.Commands.Count);
+        Assert.Equal(Core.Sound.SoundCommand.NoSound, run.Sound.Commands[^1]);
+        Press(host, BiosKey.Space);
+        sound = run.Sound.Commands.Count;
+
         Press(host, KeyHelpKeyScreen.F1);
         var help = run.Flow.KeyHelp.Help;
         Assert.NotNull(help);
