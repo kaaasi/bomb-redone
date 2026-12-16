@@ -58,3 +58,4 @@ Spieler, Startprüfung), R7-D4 = C (nur Windows), R7-D5 = C (Startprüfung nur d
 ### Status release-v09
 
 - 16.12.2026: geplant, wartet auf Go.
+- 16.12.2026: Teile 1–4 umgesetzt (PR #393, Claude Code, Opus 5.5); Probe des Release-Workflows auf dem PR grün; wartet auf Erstreview.

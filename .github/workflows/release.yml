@@ -116,7 +116,9 @@ jobs:
             'Put the original files of Tank Wars 3.2 here (see SPIELEN.md).' > out/gamedata/LIESMICH.txt
 
       - name: ZIP packen
-        run: cd out && zip -q -r -X "../${{ steps.version.outputs.zip }}" .
+        run: |
+          echo "Inhalt ohne DLLs:"; (cd out && find . -type f ! -name '*.dll' | sort)
+          cd out && zip -q -r -X "../${{ steps.version.outputs.zip }}" .
 
       # No file of the ZIP may be an original file of release 3.2 or the DOSBox font (R7-D3 = A).
       - name: Prüfschritt (keine Originale im ZIP)
@@ -130,9 +132,13 @@ jobs:
           cp -r out "$RUNNER_TEMP/gegenprobe"
           printf 'synthetic stand-in for an original file' > "$RUNNER_TEMP/gegenprobe/gamedata/BOMB.OVR"
           digest="$(sha256sum "$RUNNER_TEMP/gegenprobe/gamedata/BOMB.OVR" | cut -d' ' -f1)"
-          if python3 .github/scripts/release_pruefen.py "$RUNNER_TEMP/gegenprobe" --verboten "$digest=Gegenprobe"; then
+          # The output goes to a file, so the expected hit is not shown as an error annotation of the run.
+          if python3 .github/scripts/release_pruefen.py "$RUNNER_TEMP/gegenprobe" --verboten "$digest=Gegenprobe" \
+              > "$RUNNER_TEMP/gegenprobe.txt"; then
+            cat "$RUNNER_TEMP/gegenprobe.txt"
             echo "::error title=Gegenprobe::Prüfschritt hat die Datei mit verbotener Prüfsumme nicht erkannt"; exit 1
           fi
+          sed 's/^::error title=Release-Prüfung::/erwarteter Treffer: /' "$RUNNER_TEMP/gegenprobe.txt"
           echo "Gegenprobe: Prüfschritt schlägt wie erwartet an."
 
       - uses: actions/upload-artifact@v4
