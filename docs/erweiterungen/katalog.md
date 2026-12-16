@@ -1,4 +1,4 @@
-# Katalog der Erweiterungen (Entwurf Leitstelle 16.12.2026, R7-D1 = C)
+# Katalog der Erweiterungen (Entwurf Leitstelle 16.12.2026, R7-D1 = C; Priorisierung nach dem Test von v0.9, R7-D6 = D)
 
 Grundlage: Die originalgetreue Fassung ist abgeschlossen (`archiv/runde-6.md`). Erweiterungen dürfen das Originalverhalten nicht
 verändern, solange der Spieler sie nicht wählt: jede Erweiterung ist **abschaltbar** und standardmäßig aus, außer sie betrifft nur die
