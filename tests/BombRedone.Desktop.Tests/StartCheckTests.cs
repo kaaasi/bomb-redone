@@ -67,6 +67,19 @@ public sealed class StartCheckTests : IDisposable
     }
 
     [Fact]
+    public void A_wrong_reference_font_file_falls_back_to_the_substitute_font()
+    {
+        // P3-2: a file with the reference name but another checksum must not crash the start; the message still comes.
+        var (flow, first) = StartCheck.Create(() => throw new DirectoryNotFoundException("none"), CreateFlow, _errors,
+            loadFont: () => throw new FormatException("wrong font file"));
+
+        Assert.Null(flow);
+        var screen = Assert.IsType<MissingOriginalsScreen>(first);
+        Assert.Contains("Tank Wars 3.2", screen.PlainText);
+        Assert.Contains("Tank Wars 3.2", _errors.ToString());
+    }
+
+    [Fact]
     public void Matching_files_start_the_game()
     {
         var expected = new Dictionary<string, string>();

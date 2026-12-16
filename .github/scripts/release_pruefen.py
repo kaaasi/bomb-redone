@@ -5,7 +5,8 @@ Usage: release_pruefen.py <folder or .zip> [--verboten <sha256>=<name> ...]
 
 Every file of the folder (recursively) or of the ZIP archive is hashed with SHA-256 and compared with
 ORIGINAL_SHA256 of originalschutz_pruefen.py (package of release 3.2) and with the SHA-256 of the DOSBox reference
-font (BitmapFontSource.ReferenceSha256 in src/BombRedone.Formats/BitmapFontSource.cs). --verboten adds further
+font 8x8 (BitmapFontSource.ReferenceSha256 in src/BombRedone.Formats/BitmapFontSource.cs) and of the 8x16 font
+(BossFont.ReferenceSha256 in src/BombRedone.UI/Screens/BossFont.cs). --verboten adds further
 forbidden checksums (used by the self-test and the counter-check of the release workflow with synthetic files).
 Exit code 0: no match; 1: at least one match; 2: wrong call.
 """
@@ -20,6 +21,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from originalschutz_pruefen import ORIGINAL_SHA256  # noqa: E402
 
 FONT_SOURCE = ROOT / "src" / "BombRedone.Formats" / "BitmapFontSource.cs"
+BOSS_FONT_SOURCE = ROOT / "src" / "BombRedone.UI" / "Screens" / "BossFont.cs"
 
 
 def font_sha256(source=FONT_SOURCE):
@@ -33,6 +35,7 @@ def font_sha256(source=FONT_SOURCE):
 def forbidden(extra=()):
     result = dict(ORIGINAL_SHA256)
     result[font_sha256()] = "DOSBox-Schrift dosbox-0.74-3-vga-8x8.bin"
+    result[font_sha256(BOSS_FONT_SOURCE)] = "DOSBox-Schrift dosbox-0.74-3-vga-8x16.bin"
     for item in extra:
         digest, _, name = item.partition("=")
         if not re.fullmatch(r"[0-9a-f]{64}", digest):

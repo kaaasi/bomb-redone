@@ -25,9 +25,11 @@ public static class StartCheck
     /// <param name="createFlow">Builds the game for the checked files; only called if the check passes.</param>
     /// <param name="errors">The message goes here too (console).</param>
     /// <param name="expectedSha256">Checksums to check against; null for <see cref="GameDataCheck.RequiredSha256"/> (tests pass their own).</param>
+    /// <param name="loadFont">Loads the font of the message; null for <see cref="BitmapFontSource.Load()"/> (tests pass their own).</param>
     /// <returns>The game (null if the check failed) and the first screen.</returns>
     public static (GameFlow? Flow, IScreen First) Create(Func<GameData> locate, Func<GameData, GameFlow> createFlow,
-        TextWriter errors, IReadOnlyDictionary<string, string>? expectedSha256 = null)
+        TextWriter errors, IReadOnlyDictionary<string, string>? expectedSha256 = null,
+        Func<BitmapFont>? loadFont = null)
     {
         ArgumentNullException.ThrowIfNull(locate);
         ArgumentNullException.ThrowIfNull(createFlow);
@@ -39,8 +41,21 @@ public static class StartCheck
             return (flow, flow.KeyHelp);
         }
 
-        var screen = new MissingOriginalsScreen(BitmapFontSource.Load().Font, Version, result, waitForRelease: true);
+        var screen = new MissingOriginalsScreen(LoadMessageFont(loadFont), Version, result, waitForRelease: true);
         errors.WriteLine(screen.PlainText);
         return (null, screen);
+    }
+
+    // A reference font file with a wrong checksum (or an unreadable one) must not stop the message: use the substitute.
+    private static BitmapFont LoadMessageFont(Func<BitmapFont>? loadFont)
+    {
+        try
+        {
+            return loadFont is null ? BitmapFontSource.Load().Font : loadFont();
+        }
+        catch (Exception e) when (e is FormatException or IOException or UnauthorizedAccessException)
+        {
+            return BitmapFontSubstitute.Create();
+        }
     }
 }

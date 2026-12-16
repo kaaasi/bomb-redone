@@ -79,10 +79,24 @@ if python3 -c "
 import sys; sys.path.insert(0, '$ROOT/.github/scripts')
 import release_pruefen as r
 f = r.forbidden()
-assert len(f) == 15, len(f)
+assert len(f) == 16, len(f)
 assert '75c79a7e7fa423dda67ec6d6d76cec86b63f85677726368750c75b0920ddf319' in f
-"; then echo "ok: Release-Prüfung kennt 14 Originale und die DOSBox-Schrift"
+assert 'c7dd5990fa5401649cf69e9bbb4c8a51f86865939b9318281a27de7f314eda3a' in f
+"; then echo "ok: Release-Prüfung kennt 14 Originale und die beiden DOSBox-Schriften"
 else echo "FEHLER: verbotene Prüfsummen der Release-Prüfung unvollständig"; fehler=1; fi
+
+# 8x16 font: a synthetic file whose checksum is declared in a stand-in BossFont.cs must be found (the real font is never in the repo).
+mkdir -p "$TMP/rel/boss"
+printf 'synthetic 8x16 font' > "$TMP/rel/boss/font.bin"
+printf 'public const string ReferenceSha256 = "%s";\n' "$(sha256sum "$TMP/rel/boss/font.bin" | cut -d' ' -f1)" > "$TMP/rel/BossFont.cs"
+if python3 -c "
+import sys, pathlib; sys.path.insert(0, '$ROOT/.github/scripts')
+import release_pruefen as r
+r.BOSS_FONT_SOURCE = pathlib.Path('$TMP/rel/BossFont.cs')
+errors, count = r.check(pathlib.Path('$TMP/rel/boss'))
+assert count == 1 and len(errors) == 1 and '8x16' in errors[0], errors
+"; then echo "ok: Release-Prüfung erkennt die 8x16-Schrift (Stellvertreter)"
+else echo "FEHLER: Release-Prüfung erkennt die 8x16-Schrift nicht"; fehler=1; fi
 
 rm -rf "$TMP"
 exit $fehler
