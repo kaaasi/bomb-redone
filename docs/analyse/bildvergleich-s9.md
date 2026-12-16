@@ -117,7 +117,7 @@ Programmende aus (auch der Plan der Spur ging von einer „Rückkehr ins Menü�
   nicht erfasst, und im Hauptprogramm nach `O3[0]` steht kein Aufruf des Titels (`O1`) – ob das Original am Ende ein Titelbild zeigt,
   bleibt offen (`anforderungen/bildschirme.md` B1 „unsicher“).
 - `analyse/feld.md` (Abschnitt Spur `runde`, Desktop „nach dem letzten Spiel zurück ins Menü“) und die Abnahme in
-  `arbeitspakete.md` sind im Fixlauf der Abschlussprüfung berichtigt; das Titelbild am Ende ist in `anforderungen/bildschirme.md` B1
+  `archiv/runde-6.md` sind im Fixlauf der Abschlussprüfung berichtigt; das Titelbild am Ende ist in `anforderungen/bildschirme.md` B1
   als offen geführt.
 
 ## 8. Nicht aufgenommen, nicht verglichen

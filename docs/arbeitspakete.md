@@ -7,7 +7,46 @@ Den Status pflegt jede Spur nur in ihrem eigenen Abschnitt. Abgeschlossene Runde
 **Koordination:** Die Leitstelle verteilt Pakete, prüft und mergt Pull Requests und pflegt Plan und Doku
 (Rollen: [prozess/zusammenarbeit.md](prozess/zusammenarbeit.md)). **Spuren starten erst nach dem Go des Nutzers.**
 
-## Aktuelle Runde: keine
+## Aktuelle Runde: Runde 7 – Veröffentlichung v0.9 und Katalog der Erweiterungen (Entwurf 16.12.2026)
 
-Runde 6 ist abgeschlossen ([archiv/runde-6.md](archiv/runde-6.md)); die originalgetreue Fassung ist fertig. Die nächste Runde
-(Erweiterungen bzw. Veröffentlichung) legt die Leitstelle dem Nutzer zur Entscheidung vor.
+Runde 6 ist abgeschlossen ([archiv/runde-6.md](archiv/runde-6.md)); die originalgetreue Fassung ist fertig. Entscheidungen
+R7-D1 = C (v0.9 als Testversion, dazu Katalog der Erweiterungen), R7-D2 = C (zunächst keine Lizenz), R7-D3 = A (Originale beschafft der
+Spieler, Startprüfung), R7-D4 = C (nur Windows) vom 16.12.2026 (`entscheidungen.md`). Regeln wie Runde 6.
+
+### Ablauf (Plan Leitstelle 16.12.2026)
+
+| Schritt | Inhalt | Voraussetzung |
+|---|---|---|
+| Spur | `release-v09` (Opus) | Go des Nutzers |
+| Leitstelle | Katalog der Erweiterungen `docs/erweiterungen/katalog.md`, Vorlage zur Priorisierung (R7-D5) | – |
+| Veröffentlichung | Leitstelle startet den Release-Workflow für `v0.9.0` (Vorabversion) | Merge `release-v09`, Go des Nutzers |
+| Test | Nutzer testet v0.9 unter Windows; Befunde als Issues | Veröffentlichung |
+| Rundenende | Fixe aus dem Test, Archiv; v1.0 und erste Erweiterungen in Runde 8 | Test des Nutzers |
+
+### Spur `release-v09` – Veröffentlichung der Testversion
+
+- **Inhalt:**
+  1. **Startprüfung (R7-D3 = A):** Beim Start sucht das Remake die Originaldateien (`GameData.Locate`) und prüft sie gegen die
+     SHA-256-Werte des Release 3.2 (Werte aus `original/SHA256SUMS` des Referenz-Repos als Konstanten, keine Dateien). Fehlen Dateien
+     oder weichen sie ab: verständliche Meldung im Fenster (welche Datei, wohin legen, Version 3.2), kein Absturz, Beenden mit Taste.
+     Suchorte und Reihenfolge dokumentieren; neue Suchorte nur, wenn für Windows nötig (Ordner neben der EXE).
+  2. **Version:** `0.9.0` zentral (`Directory.Build.props`), im Fenstertitel sichtbar.
+  3. **Release-Workflow (R7-D4 = C):** neuer Workflow `.github/workflows/release.yml` (`workflow_dispatch` mit Eingaben Version und
+     „Probe“): `dotnet publish` nur `win-x64`, self-contained, eine ZIP mit dem Spiel (ohne `bombtool`, sofern nicht nötig);
+     Prüfschritt: `originalschutz_pruefen.py` auf den ZIP-Inhalt, keine Datei aus `bomb-referenz` (auch keine DOSBox-Schrift; der
+     Ersatz der Schrift greift); ohne „Probe“ Tag `v<version>` und GitHub-Release als **Vorabversion** mit Hinweistext (Testversion,
+     Originale erforderlich, keine Lizenz – alle Rechte vorbehalten). Mit „Probe“ nur Artefakt. `build.yml` bleibt (CI-Build aller Ziele).
+  4. **Anleitung für Spieler:** `docs/spielen.md` (Deutsch): Voraussetzungen, Originaldateien beschaffen und ablegen, Start, Steuerung
+     (Verweis auf die Tastenübersicht F1), bekannte Grenzen (R6-B1, R6-D6, Klassen K/E in Kurzform), Speicherorte der Spielstände;
+     Abschnitt „Spielen“ in `README.md`.
+- **Dateien:** `src/BombRedone.Desktop/**` (Startprüfung, Titel), `src/BombRedone.Formats/GameData.cs` und eine neue Datei für die
+  Prüfsummen, zugehörige Tests in `tests/**`, `.github/workflows/release.yml` (neu), `Directory.Build.props` (nur Version),
+  `README.md` (Abschnitt Spielen), `docs/spielen.md` (neu), `.github/originalschutz-erlaubt.txt` nur mit Begründung.
+- **Abnahme:** Startprüfung mit synthetischen Tests (fehlt, falsche Prüfsumme, richtig) und mit Originaldaten (richtig); kein
+  Absturz ohne Originale; Workflow-Probe auf dem Branch (`gh workflow run release.yml --ref paket/release-v09 -f probe=true`) grün,
+  Artefakt ohne Originale (Prüfschritt im Log); `tools/pruefen.sh` ohne Option (`.github/` geändert). Kein echtes Release aus der Spur.
+  **Modell:** Claude Opus 5.5.
+
+### Status release-v09
+
+- 16.12.2026: geplant, wartet auf Go.
