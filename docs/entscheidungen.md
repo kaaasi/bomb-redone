@@ -83,6 +83,7 @@ und Nachteilen, Empfehlung); hier steht nur das Ergebnis mit der gewählten Opti
 | R7-D4 | Plattformen der Veröffentlichung (16.12.2026) | **C:** nur Windows (win-x64). |
 | R7-D5 | Umfang der Startprüfung (16.12.2026) | **C:** nur die vier gelesenen Dateien (`BOMB.EXE`, `BOMB.OVR`, `BOMB1.RAW`, `BOMB2.RAW`) gegen SHA-256 des Release 3.2; übrige Paketdateien nicht geprüft. |
 | R7-D6 | Priorisierung der Erweiterungen (16.12.2026, `erweiterungen/katalog.md`) | **D:** erst nach dem Test von v0.9 durch den Nutzer entscheiden. |
+| R7-D7 | Lizenzhinweise vor dem Release (OpenAL Soft LGPL-2.0+, MS-PL nur verlinkt; 16.12.2026) | **C:** v0.9 nicht öffentlich veröffentlichen; Test über das Artefakt des Probe-Laufs. Vor jeder öffentlichen Veröffentlichung Lizenzhinweise vervollständigen. |
 | P-0912 | Merge der automatischen DOSBox-Aufnahme (09.12.2026) | Der Aufnahme-Agent merged seinen Daten-PR im Referenz-Repo selbst, ohne unabhängiges Review, unter den Bedingungen in `vorlagen/dosbox-aufnahme.md` „Automatische Aufnahme“ Nr. 5 (statt der Merge-Prüfung `zusammenarbeit.md` §6); Ausnahme zu `AGENTS.md` §2 Nr. 4 und §6. |
 | R4-B1 | Boss-Taste F10 im Desktop (11.12.2026, Spur `speichern`) | **A:** F10 = Boss-Bildschirm wie im Original; die 4:3-Umschaltung liegt auf F12 (`analyse/speichern.md` „Offene Entscheidungen“). |
 | R4-B2 | Schrift des Boss-Bildschirms (11.12.2026) | **A:** 8×16-Schrift `int10_font_16` aus DOSBox 0.74-3 im Referenz-Repo (`schriften/dosbox-0.74-3-vga-8x16.bin`, kaaasi/bomb-referenz#19), Boss pixelgleich zu `s5_13`. |

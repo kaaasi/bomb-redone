@@ -19,7 +19,7 @@ Spieler, Startprüfung), R7-D4 = C (nur Windows), R7-D5 = C (Startprüfung nur d
 |---|---|---|
 | Spur | `release-v09` (Opus) | Go des Nutzers |
 | Leitstelle | Katalog der Erweiterungen `docs/erweiterungen/katalog.md`, Vorlage zur Priorisierung (R7-D6) | – |
-| Veröffentlichung | Leitstelle startet den Release-Workflow für `v0.9.0` (Vorabversion) | Merge `release-v09`, Go des Nutzers |
+| Veröffentlichung | entfällt für v0.9 (R7-D7 = C): Test über das Artefakt des Probe-Laufs `BombRedone-0.9.0-win-x64-…` (Lauf 49846700208, bis 23.12.2026) | – |
 | Test | Nutzer testet v0.9 unter Windows; Befunde als Issues | Veröffentlichung |
 | Rundenende | Fixe aus dem Test, Archiv; v1.0 und erste Erweiterungen in Runde 8 | Test des Nutzers |
 
