@@ -19,6 +19,12 @@ originalgetreu (Pixel, Regeln, Abläufe), danach Erweiterungen.
 | `tests/` | xUnit, je Schicht ein Projekt |
 | `docs/` | Entscheidungen, Prozess, Arbeitspakete, Formate, Analysen, Reviews |
 
+## Spielen
+
+Testversion **0.9** für Windows (x64): ZIP unter [Releases](https://github.com/kaaasi/bomb-redone/releases) (Vorabversion).
+Die Originaldateien von Tank Wars 3.2 (`BOMB.EXE`, `BOMB.OVR`, `BOMB1.RAW`, `BOMB2.RAW`) gehören in den Ordner `gamedata`
+neben `BombRedone.exe`; das Spiel prüft sie beim Start. Anleitung, Steuerung und bekannte Grenzen: [docs/spielen.md](docs/spielen.md).
+
 ## Voraussetzungen und Start
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download) (Version in `global.json`)
