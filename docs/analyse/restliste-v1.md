@@ -37,8 +37,8 @@ E (blau) bzw. K/D (gelb); V bleibt wie unklassifiziert rot.
 |---|---|---:|
 | V | offene Lücke | 0 |
 | D | nur DOSBox/Video | 14 |
-| E | bewusst | 48 |
-| K | kosmetisch | 68 |
+| E | bewusst | 49 |
+| K | kosmetisch | 67 |
 | X | Marker veraltet | 0 |
 | – | unklassifiziert | 0 |
 
@@ -98,7 +98,7 @@ Stelle relativ zu `src/BombRedone.`; Schlüssel = Datei + Wortlaut (`markerliste
 | A026 | `Desktop/DesktopInput.cs:59` | `00695dc829` | [APPROX] Mouse driver coordinates from the window position: horizontal 0..639, vertical 0..199. | neu | E | Bedienung/Plattform | Mauskoordinaten | Maustreiber-Koordinaten aus der Fensterposition (0..639 × 0..199). | Plattformersatz (INT 33h) |  |  |
 | A027 | `Desktop/DesktopInput.cs:63` | `9913ebb6a1` | [APPROX] Keys without a character first, then the typed characters of this frame; the order between the two | neu | E | Bedienung/Plattform | Tastenreihenfolge je Bild | Tasten ohne Zeichen vor getippten Zeichen; Reihenfolge innerhalb eines Bildes unbekannt. | Plattformersatz (BIOS-Puffer) |  |  |
 | A025 | `Desktop/DesktopInput.cs:76` | `31db030bf7` | [APPROX] The window layer does not tell the keypad Enter from Enter. MonoGame maps SDL key codes, not scancod… | neu | E | Bedienung/Plattform | Ziffernblock-Enter | Fensterschicht unterscheidet Ziffernblock-Enter nicht von Enter (SDL-Tastencodes). | Plattformersatz (MonoGame/SDL) |  |  |
-| A143 | `Desktop/GameFlow.cs:112` | `98f42d2338` | Ctrl+R within a round: new background colours (U431:000C). [APPROX] Outside a round (after F10 and Space) the… | neu | K | Bedienung/Plattform | Strg+R außerhalb der Runde und beim Abspielen | Außerhalb einer Runde (nach F10 und Leertaste) ohne Wirkung; während ein Schuss abgespielt wird, folgen die neun Zufallszahlen denen des Schusses. | Randfall (Boss-Taste außerhalb der Runde bzw. Taste während des Flugs) |  |  |
+| A143 | `Desktop/GameFlow.cs:112` | `98f42d2338` | Ctrl+R within a round: new background colours (U431:000C). [APPROX] Outside a round (after F10 and Space) the… | neu | E | Bedienung/Plattform | Strg+R außerhalb der Runde und beim Abspielen | Außerhalb einer Runde (nach F10 und Leertaste) ohne Wirkung; während ein Schuss abgespielt wird, folgen die neun Zufallszahlen denen des Schusses. | Spielwirkung: Strg+R verbraucht Zufall des Spielgenerators (Sitzung 10, s10_09 und Zug von Mr. Stupid), der Zufallsverlauf weicht danach ab; Ursache wie A142 (vorausberechnete Schüsse), daher E (Review P3-3) |  |  |
 | A138 | `Desktop/GameFlow.cs:159` | `c072c9eac6` | [APPROX] Outside a round (Ctrl+Q after F10 and Space) the rotation of the menu screens stands while the query… | neu | K | Bedienung/Plattform | Abfrage Beenden außerhalb der Runde: Rotation | Außerhalb einer Runde (Strg+Q nach F10 und Leertaste) steht die Rotation der Menübildschirme während der Abfrage; im Original läuft sie weiter. | ohne Spielwirkung; Nachfolger von A131 (Runde belegt mit s8_104) |  |  |
 | A107 | `Desktop/GameFlow.cs:283` | `b58b1aac42` | SP2–SP4, SP9), which starts with the status screen of the saved game. [APPROX] A file with a wrong header end… | neu | E | Bedienung/Plattform | Laden mit falschem Kopf | Ablauf nach der Meldung wie A105. | Entscheidung R4-B4 |  |  |
 | A108 | `Desktop/GameFlow.cs:285` | `f2d8315ac9` | [APPROX] A file that cannot be read any more (gone or locked, SP15) shows the same message the same way and r… | neu | E | Bedienung/Plattform | Laden einer gesperrten Datei | Ablauf nach der Meldung wie A105. | Entscheidung R4-B4 |  |  |
