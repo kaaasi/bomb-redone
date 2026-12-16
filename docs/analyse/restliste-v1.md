@@ -31,14 +31,14 @@ E (blau) bzw. K/D (gelb); V bleibt wie unklassifiziert rot.
 
 <!-- BEGIN generiert: tools/reverse-engineering/markerliste.py – nicht von Hand ändern -->
 
-**Zählung:** 69 Dateien, 123 Markerzeilen (= `grep -rc '\[APPROX\]' src/ | awk -F: '$2>0{n++;s+=$2}END{print n,s}'`); 17 IDs entfallen.
+**Zählung:** 69 Dateien, 124 Markerzeilen (= `grep -rc '\[APPROX\]' src/ | awk -F: '$2>0{n++;s+=$2}END{print n,s}'`); 17 IDs entfallen.
 
 | Klasse | Bedeutung | Stellen |
 |---|---|---:|
 | V | offene Lücke | 0 |
 | D | nur DOSBox/Video | 14 |
 | E | bewusst | 44 |
-| K | kosmetisch | 65 |
+| K | kosmetisch | 66 |
 | X | Marker veraltet | 0 |
 | – | unklassifiziert | 0 |
 
@@ -97,10 +97,11 @@ Stelle relativ zu `src/BombRedone.`; Schlüssel = Datei + Wortlaut (`markerliste
 | A027 | `Desktop/DesktopInput.cs:63` | `9913ebb6a1` | [APPROX] Keys without a character first, then the typed characters of this frame; the order between the two | neu | E | Bedienung/Plattform | Tastenreihenfolge je Bild | Tasten ohne Zeichen vor getippten Zeichen; Reihenfolge innerhalb eines Bildes unbekannt. | Plattformersatz (BIOS-Puffer) |  |  |
 | A025 | `Desktop/DesktopInput.cs:76` | `31db030bf7` | [APPROX] The window layer does not tell the keypad Enter from Enter. MonoGame maps SDL key codes, not scancod… | neu | E | Bedienung/Plattform | Ziffernblock-Enter | Fensterschicht unterscheidet Ziffernblock-Enter nicht von Enter (SDL-Tastencodes). | Plattformersatz (MonoGame/SDL) |  |  |
 | A138 | `Desktop/GameFlow.cs:97` | `c072c9eac6` | [APPROX] Outside a round (Ctrl+Q after F10 and Space) the rotation of the menu screens stands while the query… | neu | K | Bedienung/Plattform | Abfrage Beenden außerhalb der Runde: Rotation | Außerhalb einer Runde (Strg+Q nach F10 und Leertaste) steht die Rotation der Menübildschirme während der Abfrage; im Original läuft sie weiter. | ohne Spielwirkung; Nachfolger von A131 (Runde belegt mit s8_104) |  |  |
-| A107 | `Desktop/GameFlow.cs:242` | `b58b1aac42` | SP2–SP4, SP9), which starts with the status screen of the saved game. [APPROX] A file with a wrong header end… | neu | E | Bedienung/Plattform | Laden mit falschem Kopf | Ablauf nach der Meldung wie A105. | Entscheidung R4-B4 |  |  |
-| A108 | `Desktop/GameFlow.cs:244` | `f2d8315ac9` | [APPROX] A file that cannot be read any more (gone or locked, SP15) shows the same message the same way and r… | neu | E | Bedienung/Plattform | Laden einer gesperrten Datei | Ablauf nach der Meldung wie A105. | Entscheidung R4-B4 |  |  |
-| A109 | `Desktop/GameFlow.cs:348` | `7a34765251` | [APPROX] Before the first battle of the program run there is no save image: the original then saves its varia… | neu | E | Bedienung/Plattform | Sichern vor der ersten Schlacht | Remake endet ohne Datei; Original sichert die Variablen nach dem Programmstart. | bewusst (kein Abbild ohne Schlacht) |  |  |
-| A110 | `Desktop/GameFlow.cs:372` | `ae077159e9` | Drive letter of the prompt. [APPROX] The original shows the drive of its current directory (GetDir(0)); the r… | neu | E | Bedienung/Plattform | Laufwerksbuchstabe der Abfrage | Laufwerk aus dem Remake statt GetDir(0) von DOS. | Plattformersatz (Dateisystem) |  |  |
+| A107 | `Desktop/GameFlow.cs:246` | `b58b1aac42` | SP2–SP4, SP9), which starts with the status screen of the saved game. [APPROX] A file with a wrong header end… | neu | E | Bedienung/Plattform | Laden mit falschem Kopf | Ablauf nach der Meldung wie A105. | Entscheidung R4-B4 |  |  |
+| A108 | `Desktop/GameFlow.cs:248` | `f2d8315ac9` | [APPROX] A file that cannot be read any more (gone or locked, SP15) shows the same message the same way and r… | neu | E | Bedienung/Plattform | Laden einer gesperrten Datei | Ablauf nach der Meldung wie A105. | Entscheidung R4-B4 |  |  |
+| A141 | `Desktop/GameFlow.cs:343` | `8d539bcea8` | [APPROX] The wipe O3:79B2 after Exit (s9_103, s9_104) is not animated, as after every game (ScoreBattleFlow). | neu | K | Spielfolge | Schlusswertung: Wischen nach Exit | Wischen O3:79B2 nach Exit (s9_103, s9_104) nicht animiert, wie A134. | Endbild gleich (abgleich-s9) |  |  |
+| A109 | `Desktop/GameFlow.cs:355` | `7a34765251` | [APPROX] Before the first battle of the program run there is no save image: the original then saves its varia… | neu | E | Bedienung/Plattform | Sichern vor der ersten Schlacht | Remake endet ohne Datei; Original sichert die Variablen nach dem Programmstart. | bewusst (kein Abbild ohne Schlacht) |  |  |
+| A110 | `Desktop/GameFlow.cs:379` | `ae077159e9` | Drive letter of the prompt. [APPROX] The original shows the drive of its current directory (GetDir(0)); the r… | neu | E | Bedienung/Plattform | Laufwerksbuchstabe der Abfrage | Laufwerk aus dem Remake statt GetDir(0) von DOS. | Plattformersatz (Dateisystem) |  |  |
 | A111 | `Desktop/SpeakerOutput.cs:13` | `368856e8c2` | [APPROX] The commands of a shot arrive at once when Core computes it, the frames of the shot are shown afterw… | neu | E | Ton | Gleichlauf Bild und Ton | Tonbefehle eines Schusses kommen gesammelt; Bild und Ton laufen nebeneinander; lange Töne werden gekürzt. | Plattformersatz (Ausgabe in Puffern) | Gegenprobe in Spur abgleich-s7 |  |
 | A028 | `Formats/BitmapFontSubstitute.cs:8` | `3ca15c69ed` | [APPROX] Not the font the original draws under DOSBox: the glyphs come from the machine (see &lt;see cref=„…“/&gt;), | neu | E | Darstellung/Schrift | 8×8-Ersatzschrift | Gemeinfreie font8x8 statt der Maschinenschrift unter DOSBox. | R1-schrift-1 = D (Nutzer 11.11.2026) |  |  |
 | A029 | `Formats/GameConfig.cs:194` | `a4437a6241` | [APPROX] The original does not check the length: BlockRead runs with $I- and without a result | neu | E | Dateien | BOMB.CFG zu kurz | Remake weist kurze Datei ab, Original liest ohne Prüfung weiter. | bewusst sicherer Import |  |  |
