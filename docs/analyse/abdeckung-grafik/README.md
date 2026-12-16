@@ -27,6 +27,12 @@ Fassung. Vorheriger Stand: `f1b025a` (13.12.2026, Schlusslauf Runde 5, PR #332).
 | grau | 26.422 | 12,9 % | 272 | 25.539 (256) | 12,5 % |
 | rot | 0 | 0,0 % | 0 | 10.314 (44) | 14,3 % |
 
+**Abdeckungsprobe der Leitstelle (16.12.2026, nach Fixlauf #378 und `abgleich-s10` #381, `079ba2a`+):** rot 0; grün 144.421, blau
+32.890 Byte; neue Marker A142–A148 im Fixlauf klassifiziert, A119 entfallen, `markerliste.py` 0 unklassifiziert. `O2:6611` (5659 Byte)
+bleibt blau: die Funktion wertet zuerst `BOMB.CFG` aus (umgesetzt, A029) und danach die Befehlszeile; den Teil Befehlszeile
+(`NEW`, `SKIP`, `PT`/`PV`, `SHOWMEM` u. a.) übernimmt das Remake nach **R6-D6 = C** bewusst nicht (`docs/entscheidungen.md`). Die
+Karte färbt je Funktion; „blau“ heißt hier nicht „vollständig umgesetzt“.
+
 **Abdeckungsprobe der Leitstelle (16.12.2026, nach `abgleich-s9` #369, `556a5bc`):** Summen unverändert, rot 0; neuer Marker
 A141 (Wischen nach Exit, K wie A134) klassifiziert, sonst nur Fundstellen verschoben. Toter Marker A119 (P3-2 aus Review #370) bleibt
 bis zum Fixlauf der Abschlussprüfung.
