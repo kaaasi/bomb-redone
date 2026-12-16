@@ -23,7 +23,7 @@ public sealed class DesktopGame : Game
     private readonly Surface _textSurface = new(BossScreen.Width, BossScreen.Height);
     private readonly uint[] _rgba;
     private readonly uint[] _textRgba;
-    private readonly BossKeyScreen _bossKey;
+    private readonly BossKeyScreen? _bossKey;
     private readonly ScreenHost _screens;
     private SpriteBatch? _batch;
     private Texture2D? _texture;
@@ -32,8 +32,11 @@ public sealed class DesktopGame : Game
     private readonly List<ushort> _typed = [];
     private bool _aspectCorrection = true;
 
-    /// <summary>The screens of the program run (title, menu, battles, saving, boss key) without MonoGame types.</summary>
-    private readonly GameFlow _flow;
+    /// <summary>
+    /// The screens of the program run (title, menu, battles, saving, boss key) without MonoGame types; null if the start
+    /// check of the original files failed (<see cref="StartCheck"/>).
+    /// </summary>
+    private readonly GameFlow? _flow;
 
     /// <summary>Tone output of the program run (docs/analyse/ton.md); created with the main menu.</summary>
     private SpeakerOutput? _speaker;
@@ -42,7 +45,7 @@ public sealed class DesktopGame : Game
     /// The end result of the last battle (O3[1], <see cref="ScoreResults"/>), printed when the program ends like the original
     /// in text mode; here on the console.
     /// </summary>
-    public IReadOnlyList<TextLine> Results => _flow.Results;
+    public IReadOnlyList<TextLine> Results => _flow?.Results ?? [];
 
     public DesktopGame()
     {
@@ -56,12 +59,15 @@ public sealed class DesktopGame : Game
         };
         IsMouseVisible = true;
         Window.AllowUserResizing = true;
-        Window.Title = "Bomb Redone";
+        Window.Title = StartCheck.WindowTitle;
+        // Start check of the original files (R7-D3 = A): without matching files a message replaces the game.
         // The saved games lie in the folder of the original files (GameFlow.CreateMenu, docs/analyse/speichern.md SP13).
-        _flow = new GameFlow(() => GameData.Locate(), () => DateTime.Now, () => _speaker ??= new SpeakerOutput(), HeldScancodes,
-            gameData => gameData.RootDirectory, GameFlow.CurrentDrive(), Console.Error);
-        _bossKey = _flow.BossKey;
-        _screens = new ScreenHost(_flow.KeyHelp);
+        var (flow, first) = StartCheck.Create(() => GameData.Locate(), gameData => new GameFlow(() => gameData,
+            () => DateTime.Now, () => _speaker ??= new SpeakerOutput(), HeldScancodes, data => data.RootDirectory,
+            GameFlow.CurrentDrive(), Console.Error), Console.Error);
+        _flow = flow;
+        _bossKey = flow?.BossKey;
+        _screens = new ScreenHost(first);
         // Printable characters come from the text input (keyboard layout and Shift applied: "?", punctuation, letters).
         Window.TextInput += (_, e) =>
         {
@@ -89,14 +95,15 @@ public sealed class DesktopGame : Game
         _screens.Update(gameTime.ElapsedGameTime, ReadInput(keys));
         if (!_screens.IsRunning)
         {
-            Environment.ExitCode = _flow.ExitCode;
+            // Without matching original files the program ends with exit code 1 after the message.
+            Environment.ExitCode = _flow?.ExitCode ?? 1;
             Exit();
         }
         _previousKeys = keys;
         // [APPROX] Samples of a shot Core has already computed (SpeakerOutput, A111) wait while the game stands still
         // (boss screen, overview, query, status window; the original stops with NoSound there): they would belong to
         // the flight after the return. Only the buffers already handed to the device (at most four of 50 ms) play on.
-        if (!_flow.Frozen)
+        if (_flow is { Frozen: false })
             _speaker?.Pump();
         base.Update(gameTime);
     }
@@ -104,7 +111,7 @@ public sealed class DesktopGame : Game
     protected override void Draw(GameTime gameTime)
     {
         // The boss screen is the text mode 80 x 25 (640 x 400), every other screen mode 13h (320 x 200).
-        var text = _bossKey.Boss is not null;
+        var text = _bossKey?.Boss is not null;
         var surface = text ? _textSurface : _surface;
         var rgba = text ? _textRgba : _rgba;
         var texture = text ? _textTexture! : _texture!;

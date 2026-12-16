@@ -70,6 +70,6 @@ public sealed class GameData
 
         throw new DirectoryNotFoundException(
             $"Original data not found: no folder \"{FolderName}\" with {MarkerFile} in the current directory, " +
-            "the application directory or their parents. See README (section \"Originaldateien bereitstellen\").");
+            "the application directory or their parents. See docs/spielen.md.");
     }
 }
