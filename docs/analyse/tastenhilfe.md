@@ -56,6 +56,12 @@ Je Tastendruck höchstens eine Wirkung (else-Kette). Alle Zeilen sind im Remake 
 `PlayfieldRoundScreen`; Abschlussprüfung Runde 6, P1-1, Tests `GameFlowAnyTimeKeysTests`); Abweichungen A142–A145 der Restliste. F2 und Q ohne Strg wirken nicht. Die Freigabe `DS:4766` setzen nur
 `0431:0006` (gerufen von `O4:44AE` und vom Haken) und löscht nur `0431:0000` (`O4:4E6B` und Haken).
 
+**Abgleich mit DOSBox-Sitzung 10** (Spur `abgleich-s10`, `bildvergleich-s10.md`): Strg+P (Fenster, Schließen mit Enter), Strg+R
+(neun `Random(64)` aus dem Spielgenerator: DAC 50..59 von `s10_09` exakt, der folgende Zug von Mr. Stupid nur mit diesen Zahlen
+gleich), F3/F4 (Drehung alle 3 Ticks nach 3 × F3, jeden Tick nach 6 × F4 – F4 hält bei 0) und Strg+S (Schuss ohne Ton mit
+stiller Tonspur, nach dem zweiten Strg+S mit Ton) stimmen mit dem Remake überein. Grenzen F3 = 100 und F4 = 0, Strg+S zurück
+an und in der Folgerunde: `GameFlowAnyTimeKeysS10Tests`.
+
 ## 3. Tastenübersicht `0431:1A63` (`BOMB.EXE 0x07413`, 2.724 Byte)
 
 Ablauf (Probe `tastenhilfe.py cases`, neun Fälle):
