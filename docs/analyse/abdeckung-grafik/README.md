@@ -27,6 +27,10 @@ Fassung. Vorheriger Stand: `f1b025a` (13.12.2026, Schlusslauf Runde 5, PR #332).
 | grau | 26.422 | 12,9 % | 272 | 25.539 (256) | 12,5 % |
 | rot | 0 | 0,0 % | 0 | 10.314 (44) | 14,3 % |
 
+**Abdeckungsprobe der Leitstelle (16.12.2026, nach `abgleich-s9` #369, `556a5bc`):** Summen unverändert, rot 0; neuer Marker
+A141 (Wischen nach Exit, K wie A134) klassifiziert, sonst nur Fundstellen verschoben. Toter Marker A119 (P3-2 aus Review #370) bleibt
+bis zum Fixlauf der Abschlussprüfung.
+
 **Schlusslauf Runde 6 (15.12.2026, `marker-abschluss` Teil 4):** **kein Rot mehr.** Gegenüber `f1b025a` wechselten 52
 Funktionen die Farbe: rot → grün 20 (8.348 Byte; Statistik und Dialog Add aus `statistik` #340, Tastenübersicht und
 Meldungen aus `tastenhilfe` #341, Fundstellen aus `marker-abschluss` #350), rot → grau 23 (1.867 Byte; Liste `GREY_FUNC`,
