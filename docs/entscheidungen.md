@@ -13,7 +13,7 @@ und Nachteilen, Empfehlung); hier steht nur das Ergebnis mit der gewählten Opti
 | E4 | Zeitverhalten | **A:** eine feste DOSBox-Einstellung ist die Referenz für Aufnahmen und Takt. Den Wert schlägt die Leitstelle in Runde 1 nach der Analyse vor (Entscheidung R1-D1). |
 | E5 | Audio | **C:** Runde 1 stumm, Projekt `Audio` nur als Gerüst; danach eigene Synthese aus belegten Tonfolgen. Keine Originalaufnahmen im Code-Repo. |
 | E6 | Darstellung im Fenster | **B:** ganzzahlige Skalierung, dazu optional die 4:3-Korrektur (320 × 200 hat nichtquadratische Pixel). |
-| E7 | Sichtbarkeit von `bomb-redone` | **B:** privat. Folge: GitHub Free ohne Branch-Schutz und mit begrenzten Actions-Minuten (`docs/prozess/anhang.md` B). |
+| E7 | Sichtbarkeit von `bomb-redone` | ~~**B:** privat~~ – **geändert 16.12.2026 (Nutzer, Abschlussprüfung C5, #374): öffentlich.** Originale bleiben ausschließlich im privaten `bomb-referenz` (`AGENTS.md` §2.1, CI-Originalschutz). Hinweise zu GitHub Free in `docs/prozess/anhang.md` B gelten nur noch, soweit sie private Repos betreffen. |
 
 ## Runde 1 (Vorbereitung)
 
