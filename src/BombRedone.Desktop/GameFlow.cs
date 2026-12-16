@@ -60,8 +60,62 @@ public sealed class GameFlow
         BossKey = new BossKeyScreen(new TitleScreen(LoadTitleImages(), CreateMenu), BossFont.Load(font), SaveBoss, drive);
         KeyHelp = new KeyHelpKeyScreen(BossKey, font, heldScancodes, () => _controlOnTurn?.Invoke(),
             () => _speaker?.Play(SoundCommand.NoSound), Abort, () => _massKillOpen?.Invoke() == true,
-            elapsed => _rotateRound?.Invoke(elapsed));
+            elapsed => _rotateRound?.Invoke(elapsed), AnyTime, () => _statusData?.Invoke());
     }
+
+    /// <summary>
+    /// F3, F4, Ctrl+S and Ctrl+R of the any-time hook UC02:0349 (docs/analyse/tastenhilfe.md §2, review P1-1 of the final
+    /// check round 6).
+    /// </summary>
+    private void AnyTime(AnyTimeKey key)
+    {
+        switch (key)
+        {
+            // [ORIGINAL] UC02:0394–03A2: below 100 (unsigned) DS:E8C2 + 1; UC02:03AF–03BD: above 0 DS:E8C2 − 1; both copy the
+            // low byte to DS:E8DD, the ticks of the running rotation (MenuScreen.PaletteSpeed writes both).
+            case AnyTimeKey.SlowerRotation when _menu is { } menu && (uint)menu.PaletteSpeed < 100:
+                menu.PaletteSpeed++;
+                break;
+            case AnyTimeKey.FasterRotation when _menu is { } menu && menu.PaletteSpeed != 0:
+                menu.PaletteSpeed--;
+                break;
+            // [ORIGINAL] UC02:03DF–03F7: DS:E8B3 on → 0 and NoSound (11F8:02F4); off → 1.
+            case AnyTimeKey.SoundSwitch when _effect is { } effect:
+                if (effect.Get())
+                {
+                    effect.Set(false);
+                    _speaker?.Play(SoundCommand.NoSound);
+                }
+                else
+                {
+                    effect.Set(true);
+                }
+
+                break;
+            case AnyTimeKey.NewColors:
+                _newColors?.Invoke();
+                break;
+        }
+    }
+
+    /// <summary>RandSeed of the run (created with the main menu); for tests.</summary>
+    internal TurboPascalRandom? Random { get; private set; }
+
+    /// <summary>The main menu of the run: "Pspeed" DS:E8C2 and the rotation (F3, F4).</summary>
+    private MenuScreen? _menu;
+
+    /// <summary>"Effect" DS:E8B3 as the screen of the moment holds it: the sound options, then the battle (Ctrl+S).</summary>
+    private (Func<bool> Get, Action<bool> Set)? _effect;
+
+    /// <summary>
+    /// Ctrl+R within a round: new background colours (U431:000C). [APPROX] Outside a round (after F10 and Space) the remake
+    /// does nothing; the original changes the colours of the menu screens too. While a shot plays back, Core has already
+    /// computed it, so the nine Random numbers follow those of the shot instead of falling inside it.
+    /// </summary>
+    private Action? _newColors;
+
+    /// <summary>Ctrl+P within a round: the values of the status window; null outside rounds.</summary>
+    private Func<StatusWindowData?>? _statusData;
 
     /// <summary>Exit code of the program run: 0, or <see cref="KeyHelpQuitScreen.AbortExitCode"/> after Ctrl+Q and Y.</summary>
     public int ExitCode { get; private set; }
@@ -169,7 +223,7 @@ public sealed class GameFlow
         var options = OptionsSettings.ForConfig(config);
         var sound = SoundOptionsSettings.ForConfig(config);
         _speaker ??= _createOutput();
-        var random = TurboPascalRandom.FromClock(_clock());
+        var random = Random = TurboPascalRandom.FromClock(_clock());
         var roster = new PlayerRoster();
         var teams = new PlayerSelectTeams(options, BgiFontLibrary.Load(gameData)[BgiFontLibrary.Tiny]);
         // [ORIGINAL] The saved games lie in the current directory of BOMB.EXE, the game folder (docs/analyse/speichern.md
@@ -179,7 +233,8 @@ public sealed class GameFlow
 
         // One palette rotation for the program run (unit 0C79: direction and tick counter stay between the screens).
         var rotation = new PaletteRotation();
-        return new MenuScreen(fonts, settings, random.Next, (choice, menu) =>
+        _effect = (() => sound.Effect, value => sound.Effect = value);
+        return _menu = new MenuScreen(fonts, settings, random.Next, (choice, menu) =>
         {
             // [ORIGINAL] O2:3DBA–3DD2: every main menu starts with the name QWERTYUI and autosave off.
             saving.Reset();
@@ -283,6 +338,17 @@ public sealed class GameFlow
         TurboPascalRandom random, BattleSequence battle, SaveImage image, bool allComputers, MenuScreen menu)
     {
         var records = battle.Records;
+        // "Effect" DS:E8B3 for the battle: Ctrl+S toggles it in the round in play, in the rounds after it and in the save
+        // image (the original saves the variable as it is, docs/analyse/speichern.md).
+        var effect = options.SoundEffects;
+        PlayfieldRoundScreen? inPlay = null;
+        _effect = (() => effect, value =>
+        {
+            effect = value;
+            image.Globals = image.Globals with { SoundEffects = value };
+            if (inPlay is not null)
+                inPlay.SoundEffects = value;
+        });
 
         IScreen? PlayRound(Func<int, IScreen?> complete)
         {
@@ -304,9 +370,9 @@ public sealed class GameFlow
             // The tones and the Random numbers of the pictures follow Effect (DS:E8B3) and Flying (DS:E8B2) as in the original
             // (docs/analyse/ton.md); the delays are TS, FS, ES, LS of BOMB.CFG.
             var roundSettings = new RoundSettings(cfg.ShotSpeed, game.Wind.Value, options.CrumblePercent, options.TanksFall,
-                options.SoundEffects, options.ShotTrail, Output: _speaker, FlySound: options.FlySound,
+                effect, options.ShotTrail, Output: _speaker, FlySound: options.FlySound,
                 Speeds: new SpeedOptions(cfg.TurretSpeed, cfg.FallSpeed, cfg.ExplosionSpeed, cfg.LaserSpeed));
-            var turn = new TurnSettings(Sound: options.SoundEffects, Delay: cfg.TurretSpeed, TeamPlay: options.TeamPlay);
+            var turn = new TurnSettings(Sound: effect, Delay: cfg.TurretSpeed, TeamPlay: options.TeamPlay);
             PlayerControl[] controls = [.. records.InOrder.Select(r => r.Control)];
             var round = new PlayfieldRoundScreen(screen, view, game.Players, controls,
                 game.Start, _heldScancodes, roundSettings, random, ShotTiming.FromOptions(cfg.ExplosionSpeed, cfg.FallSpeed),
@@ -317,6 +383,9 @@ public sealed class GameFlow
                     _controlOnTurn = null;
                     _massKillOpen = null;
                     _rotateRound = null;
+                    _newColors = null;
+                    _statusData = null;
+                    inPlay = null;
                     game.Finish();
                     image.TakeRound(game);
                     if (_bossTarget is not null)
@@ -330,6 +399,16 @@ public sealed class GameFlow
             KeyHelp.Enabled = true;
             _massKillOpen = () => view.MassKillOpen;
             _rotateRound = screen.RunPaletteRotation;
+            inPlay = round;
+            _newColors = () =>
+            {
+                Backgrounds.NewColors(game.Field.Palette, menu.Rotation, random);
+                screen.TakeDac(Backgrounds.FirstColor, Backgrounds.FirstColor + 29);
+            };
+            // [ORIGINAL] U431:0F1B shows the options (DS:E8A4 …), Effect and Fly, game DS:47E2 of DS:E8A6, wall DS:47EC and
+            // wind DS:47E4 of the round.
+            _statusData = () => new StatusWindowData(Settings(options), effect, options.FlySound, battle.Game, battle.Games,
+                (WallSetting)(int)game.Field.Wall, (WindSetting)game.Wind.Level);
             _controlOnTurn = () => round.PlayingBack || round.Round.ToMove < 1 ? null : controls[round.Round.ToMove - 1];
             return round;
         }
@@ -345,6 +424,14 @@ public sealed class GameFlow
                 return null;
             }, PlayRound, () => _lastField?.Palette);
     }
+
+    /// <summary>The game options of a battle as the status window shows them (the same variables, DS:E8A4 …).</summary>
+    private static OptionsSettings Settings(BattleOptions options) => new()
+    {
+        CrumblePercent = options.CrumblePercent, Walls = (WallSetting)options.Walls, TrailVisible = options.ShotTrail,
+        InvisibleShot = options.InvisibleShot, TanksFall = options.TanksFall, ComputersBuy = options.ComputersBuy,
+        Background = options.Background, Wind = (WindSetting)options.Wind, TeamPlay = options.TeamPlay,
+    };
 
     /// <summary>
     /// Esc on the boss screen: saves as BOSS and ends the program (docs/analyse/speichern.md SP13, Halt(0)). Within a round

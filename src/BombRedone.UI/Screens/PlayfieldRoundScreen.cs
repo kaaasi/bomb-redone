@@ -72,6 +72,16 @@ public sealed class PlayfieldRoundScreen : IScreen
     /// <summary>The round loop (state of the round, shot log).</summary>
     public RoundPlay Round => _round;
 
+    /// <summary>The playfield screen of the round.</summary>
+    public PlayfieldScreen Playfield => _playfield;
+
+    /// <summary>"Effect" DS:E8B3 for the rest of the round (Ctrl+S, <see cref="RoundPlay.Sound"/>).</summary>
+    public bool SoundEffects
+    {
+        get => _round.Sound;
+        set => _round.Sound = value;
+    }
+
     /// <summary>Whether frames between two turns are being shown.</summary>
     public bool PlayingBack => _frame < _frames.Count;
 

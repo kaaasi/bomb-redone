@@ -145,6 +145,24 @@ public sealed class PlayfieldScreen : IScreen
         MenuGraphics.ApplyDac(_dac, _screen);
     }
 
+    /// <summary>The palette rotation of the program run the round runs (null: none).</summary>
+    public PaletteRotation? Rotation => _rotation;
+
+    /// <summary>
+    /// Takes the DAC entries <paramref name="first"/>..<paramref name="last"/> from Core's palette, also those the rotation
+    /// writes: a direct DAC write (Ctrl+R, U431:000C) shows at once; the rotation overwrites its entries at its next step.
+    /// </summary>
+    public void TakeDac(int first, int last)
+    {
+        for (var i = first; i <= last; i++)
+        {
+            _dacWritten[i] = true;
+            Field.Palette.Rgb.Slice(3 * i, 3).CopyTo(_dac.AsSpan(3 * i));
+        }
+
+        MenuGraphics.ApplyDac(_dac, _screen);
+    }
+
     /// <summary>
     /// Frame and field of the playfield (everything a shot, a landslide or a falling tank draws, docs/analyse/feld.md
     /// section 5); the rest of the screen is header, weapon bar and wall label.
