@@ -11,13 +11,13 @@ Den Status pflegt jede Spur nur in ihrem eigenen Abschnitt. Abgeschlossene Runde
 
 Runde 6 ist abgeschlossen ([archiv/runde-6.md](archiv/runde-6.md)); die originalgetreue Fassung ist fertig. Entscheidungen
 R7-D1 = C (v0.9 als Testversion, dazu Katalog der Erweiterungen), R7-D2 = C (zunächst keine Lizenz), R7-D3 = A (Originale beschafft der
-Spieler, Startprüfung), R7-D4 = C (nur Windows) vom 16.12.2026 (`entscheidungen.md`). Regeln wie Runde 6.
+Spieler, Startprüfung), R7-D4 = C (nur Windows), R7-D5 = C (Startprüfung nur der gelesenen Dateien) vom 16.12.2026 (`entscheidungen.md`). Regeln wie Runde 6.
 
 ### Ablauf (Plan Leitstelle 16.12.2026)
 
 | Schritt | Inhalt | Voraussetzung |
 |---|---|---|
-| Spur | `release-v09` (Opus) | R7-D5, Go des Nutzers |
+| Spur | `release-v09` (Opus) | Go des Nutzers |
 | Leitstelle | Katalog der Erweiterungen `docs/erweiterungen/katalog.md`, Vorlage zur Priorisierung (R7-D6) | – |
 | Veröffentlichung | Leitstelle startet den Release-Workflow für `v0.9.0` (Vorabversion) | Merge `release-v09`, Go des Nutzers |
 | Test | Nutzer testet v0.9 unter Windows; Befunde als Issues | Veröffentlichung |
@@ -28,8 +28,8 @@ Spieler, Startprüfung), R7-D4 = C (nur Windows) vom 16.12.2026 (`entscheidungen
 - **Inhalt:**
   1. **Startprüfung (R7-D3 = A):** Beim Start sucht das Remake die Originaldateien (`GameData.Locate`, sucht `gamedata/` schon im
      Arbeitsordner, im Ordner der EXE und darüber – Suchorte nur dokumentieren) und prüft sie gegen die SHA-256-Werte des Release 3.2
-     (alle 13 Werte aus `original/SHA256SUMS` des Referenz-Repos als Konstanten, keine Dateien). Umfang der Pflichtprüfung nach R7-D5;
-     `BOMB.CFG` und `*.TWS` werden nicht geprüft. Fehlen Dateien oder weichen sie ab: neuer Bildschirm in `src/BombRedone.UI/Screens/`
+     (R7-D5 = C: nur die vier gelesenen Dateien `BOMB.EXE`, `BOMB.OVR`, `BOMB1.RAW`, `BOMB2.RAW`; ihre Werte aus `original/SHA256SUMS`
+     des Referenz-Repos als Konstanten, keine Dateien). Die übrigen Dateien des Pakets, `BOMB.CFG` und `*.TWS` werden nicht geprüft. Fehlen Dateien oder weichen sie ab: neuer Bildschirm in `src/BombRedone.UI/Screens/`
      (zeichnet in `Surface`) mit englischem ASCII-Text (die Ersatzschrift ohne Originale hat nur Zeichen 0–127): welche Datei, wohin
      legen, „Tank Wars 3.2“; kein Absturz; eine Taste beendet.
   2. **Version:** `0.9.0` zentral (`Directory.Build.props`), im Fenstertitel sichtbar.
@@ -49,7 +49,7 @@ Spieler, Startprüfung), R7-D4 = C (nur Windows) vom 16.12.2026 (`entscheidungen
   Prüfsummen, neuer Bildschirm in `src/BombRedone.UI/Screens/`, zugehörige Tests in `tests/**`, `.github/workflows/release.yml` (neu),
   `.github/scripts/**` und `tools/originalschutz-selbsttest.sh` (nur für den Prüfschritt), `Directory.Build.props` (nur Version),
   `README.md` (Abschnitt Spielen), `docs/spielen.md` (neu), `.github/originalschutz-erlaubt.txt` nur mit Begründung.
-- **Abnahme:** Startprüfung mit synthetischen Tests (fehlt, falsche Prüfsumme, richtig, nur nicht gelesene Datei abweichend) und mit
+- **Abnahme:** Startprüfung mit synthetischen Tests (fehlt, falsche Prüfsumme, richtig, nicht gelesene Datei fehlt oder weicht ab → kein Fehler) und mit
   Originaldaten (richtig); Test des Meldungsbildschirms (Zeichnen, Taste → Ende); kein Absturz ohne Originale; Probe-Lauf des
   Release-Workflows auf dem PR (Auslöser `pull_request`) grün, Artefakt ohne Originale (Prüfschritt im Log; Gegenprobe: eine Datei mit
   Original-Prüfsumme im Ausgabeordner → rot); `tools/pruefen.sh` ohne Option (`.github/` geändert). Kein echtes Release aus der Spur.
