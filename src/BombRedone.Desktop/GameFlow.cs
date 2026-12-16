@@ -259,33 +259,6 @@ public sealed class GameFlow
         }, rotation);
     }
 
-    /// <summary>What the rounds of a battle take from the options: the menu for a new battle, the file for a loaded one.</summary>
-    private sealed record BattleOptions(int Walls, int Background, int BackgroundMask, int Wind, bool InvisibleShot,
-        bool TeamPlay, int CrumblePercent, bool TanksFall, bool SoundEffects, bool ShotTrail, bool ComputersBuy, int Games,
-        bool FlySound = false)
-    {
-        /// <summary>
-        /// [ORIGINAL] The games are those of the main menu: Left/Right on "Games" change DS:E8A6 itself (BOMB.OVR O2:25C3),
-        /// the battle sequence compares with the same variable (O3:79A8); BOMB.CFG only gives the start value.
-        /// </summary>
-        public static BattleOptions From(OptionsSettings options, SoundOptionsSettings sound, GameConfig cfg, int games) =>
-            new((int)options.Walls, options.Background, cfg.UserBackgroundMask, (int)options.Wind, options.InvisibleShot,
-                options.TeamPlay, options.CrumblePercent, options.TanksFall, sound.Effect, options.TrailVisible,
-                options.ComputersBuy, Math.Max(1, games), sound.Flying);
-
-        public SaveGlobals Globals(bool allComputers) => new()
-        {
-            Wall = Walls, Background = Background, BackgroundMask = BackgroundMask, Wind = Wind,
-            InvisibleShot = InvisibleShot, TeamPlay = TeamPlay, CrumblePercent = CrumblePercent, TanksFall = TanksFall,
-            SoundEffects = SoundEffects, ShotTrail = ShotTrail, ComputersBuy = ComputersBuy, GamesToPlay = Games,
-            AllComputers = allComputers, FlySound = FlySound,
-        };
-
-        public static BattleOptions From(SaveGlobals g) => new(g.Wall, g.Background, g.BackgroundMask, g.Wind,
-            g.InvisibleShot, g.TeamPlay, g.CrumblePercent, g.TanksFall, g.SoundEffects, g.ShotTrail, g.ComputersBuy,
-            Math.Max(1, g.GamesToPlay), g.FlySound);
-    }
-
     /// <summary>
     /// A battle after the player selection (O3[0], spur spielfolge and runde): new records (O2:0216 stocks), per game the
     /// shuffle, the round (<see cref="PlayfieldRoundScreen"/> on <see cref="RoundGame"/>), the status screens and the shop
@@ -362,9 +335,7 @@ public sealed class GameFlow
 
         IScreen? PlayRound(Func<int, IScreen?> complete)
         {
-            var playfieldOptions = new PlayfieldOptions(records.Count, options.Walls, options.Background,
-                options.BackgroundMask, options.Wind, options.InvisibleShot);
-            var game = RoundGame.Prepare(records, playfieldOptions, random, _lastField);
+            var game = RoundGame.Prepare(records, options.Playfield(records.Count), random, _lastField);
             _lastField = game.Field;
             if (_bossTarget is not null)
                 _bossTarget.Round = game;
@@ -379,10 +350,8 @@ public sealed class GameFlow
             var view = new PlayfieldTurnView(screen, fonts, game.Wind, teamPlay: options.TeamPlay);
             // The tones and the Random numbers of the pictures follow Effect (DS:E8B3) and Flying (DS:E8B2) as in the original
             // (docs/analyse/ton.md); the delays are TS, FS, ES, LS of BOMB.CFG.
-            var roundSettings = new RoundSettings(cfg.ShotSpeed, game.Wind.Value, options.CrumblePercent, options.TanksFall,
-                effect, options.ShotTrail, Output: _speaker, FlySound: options.FlySound,
-                Speeds: new SpeedOptions(cfg.TurretSpeed, cfg.FallSpeed, cfg.ExplosionSpeed, cfg.LaserSpeed));
-            var turn = new TurnSettings(Sound: effect, Delay: cfg.TurretSpeed, TeamPlay: options.TeamPlay);
+            var roundSettings = options.Round(cfg, game.Wind, effect, _speaker);
+            var turn = options.Turn(cfg, effect);
             PlayerControl[] controls = [.. records.InOrder.Select(r => r.Control)];
             var round = new PlayfieldRoundScreen(screen, view, game.Players, controls,
                 game.Start, _heldScancodes, roundSettings, random, ShotTiming.FromOptions(cfg.ExplosionSpeed, cfg.FallSpeed),
@@ -417,7 +386,7 @@ public sealed class GameFlow
             };
             // [ORIGINAL] U431:0F1B shows the options (DS:E8A4 …), Effect and Fly, game DS:47E2 of DS:E8A6, wall DS:47EC and
             // wind DS:47E4 of the round.
-            _statusData = () => new StatusWindowData(Settings(options), effect, options.FlySound, battle.Game, battle.Games,
+            _statusData = () => new StatusWindowData(options.Settings(), effect, options.FlySound, battle.Game, battle.Games,
                 (WallSetting)(int)game.Field.Wall, (WindSetting)game.Wind.Level);
             _controlOnTurn = () => round.PlayingBack || round.Round.ToMove < 1 ? null : controls[round.Round.ToMove - 1];
             return round;
@@ -434,14 +403,6 @@ public sealed class GameFlow
                 return null;
             }, PlayRound, () => _lastField?.Palette);
     }
-
-    /// <summary>The game options of a battle as the status window shows them (the same variables, DS:E8A4 …).</summary>
-    private static OptionsSettings Settings(BattleOptions options) => new()
-    {
-        CrumblePercent = options.CrumblePercent, Walls = (WallSetting)options.Walls, TrailVisible = options.ShotTrail,
-        InvisibleShot = options.InvisibleShot, TanksFall = options.TanksFall, ComputersBuy = options.ComputersBuy,
-        Background = options.Background, Wind = (WindSetting)options.Wind, TeamPlay = options.TeamPlay,
-    };
 
     /// <summary>
     /// Esc on the boss screen: saves as BOSS and ends the program (docs/analyse/speichern.md SP13, Halt(0)). Within a round

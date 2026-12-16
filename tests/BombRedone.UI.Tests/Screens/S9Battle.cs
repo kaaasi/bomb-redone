@@ -130,12 +130,16 @@ internal sealed class S9Battle
         SeedBeforeField = _random.Seed;
         var config = Options;
         var n = Records.Count;
-        _game = RoundGame.Prepare(Records, PlayfieldOptions.FromConfig(config, n), _random, _game?.Field);
+        // The settings as the game builds them (BattleOptions, review P2-3 of the final check round 6): from the options
+        // the menus start with for this BOMB.CFG and the games of the main menu.
+        var options = BattleOptions.From(OptionsSettings.FromConfig(config), SoundOptionsSettings.ForConfig(config), config,
+            Games);
+        _game = RoundGame.Prepare(Records, options.Playfield(n), _random, _game?.Field);
         Screen = new PlayfieldScreen(_fonts, _game.Field, _game.Wind, _game.Players.Select(p => p.Name).ToArray());
         View = new PlayfieldTurnView(Screen, _fonts, _game.Wind);
-        var settings = new RoundSettings(config.ShotSpeed, _game.Wind.Value, config.CrumblePercent, config.TanksFall,
-            config.SoundEffects, config.ShotTrail, f => _frame?.Invoke(f));
-        _session = new TurnSession(_game.Field, _game.Players, _input, new TurnSettings(), View, _random);
+        var settings = options.Round(config, _game.Wind, options.SoundEffects, frame: f => _frame?.Invoke(f));
+        _session = new TurnSession(_game.Field, _game.Players, _input, options.Turn(config, options.SoundEffects), View,
+            _random);
         _play = new RoundPlay(_game.Field, _game.Players, _session, settings, _random, _game.Start);
         _steps = _play.Steps().GetEnumerator();
         Over = false;
