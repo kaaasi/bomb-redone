@@ -90,7 +90,7 @@ Player 1, Twanger, Wind 15 →, Player 1 beginnt.
 
 - **`s9_33`** beginnt etwa 0,5 s vor `s9_34` (README): Die ersten 10 Bilder zeigen den Panzer von Twanger noch fallend (`O8:1118`,
   Platzieren; im Remake ohne Bildpunkt); sie weichen vom fertigen Feld nur in seiner Spalte ab. Die übrigen 227 Bilder gleichen.
-- `s9_34` bis `s9_101`: 18 Züge, 45 Bilder vor Klicks und Schüssen, 18 Videos gleich; die Mausfehlklicks (§1) wirken im Remake
+- `s9_34` bis `s9_101`: 18 Züge, 49 Bilder vor Klicks und Schüssen, 18 Videos gleich; die Mausfehlklicks (§1) wirken im Remake
   ebenso wenig. Das letzte Bild von `s9_101` ist die Schlusswertung; `s9_102` gleich (Knopf „Exit“).
 - **`s9_105`** (Textbild 640 × 400): Zellen mit der DOSBox-Schrift 8 × 16 zurückgelesen; die Zeilen von `ScoreResults` (3 Games
   Played, Twanger 13990/1, Player 2 13070/1, Lobber 9370/1, Player 1 4000/0, Rifleman 0/0) stehen mit ihren Farben (6, 15, 10) im Bild.
@@ -134,7 +134,7 @@ dem Sichern, Ende nach Exit Bild für Bild (Blende, schwarzes Bild, ob ein Titel
 |---|---|
 | `MenuScreensS9Tests` | `s9_01`–`s9_03` |
 | `AcceptanceS9Tests.Stars_give_RandSeed_before_the_playfield` | Sterne von `s9_04` und `s9_34` |
-| `AcceptanceS9Tests.Game_1_matches_s9_04_to_s9_24` | Spiel 1, 18 Bilder, 5 Videos, Wertung als letztes Videobild |
+| `AcceptanceS9Tests.Game_1_matches_s9_04_to_s9_24` | Spiel 1, 15 Bilder, 5 Videos, Wertung als letztes Videobild |
 | `AcceptanceS9Tests.Rating_and_save_after_game_1_match_s9_25_and_s9_26` | Sätze = `s9-1`, `s9_25`, `s9_26` |
 | `AcceptanceS9Tests.Game_2_matches_s9_27_to_s9_32` | `s9_27`–`s9_32`, Sätze = `s9-2` |
 | `AcceptanceS9Tests.Game_3_and_the_end_match_s9_33_to_s9_105` | Spiel 3, Schlusswertung, Endtext |
