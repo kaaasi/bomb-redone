@@ -1,0 +1,161 @@
+name: Release
+
+# Publishes the test release for Windows (decisions R7-D1 = C, R7-D4 = C): one ZIP with the game for win-x64,
+# self-contained, without original files (R7-D3 = A: the player provides them). Started by hand in Actions
+# ("Run workflow") with the version; "probe" builds only the artifact. Without "probe" the run creates the tag v<version>
+# and a GitHub release marked as pre-release. The tag is created with GITHUB_TOKEN, so build.yml does not start a
+# second time for it (events of GITHUB_TOKEN start no workflows).
+# A pull request that changes this file runs it in probe mode (a new workflow can only be dispatched once it is on main).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version ohne "v", muss <Version> in Directory.Build.props entsprechen (z. B. 0.9.0)'
+        required: true
+        type: string
+      probe:
+        description: 'Probe: nur Artefakt, kein Tag, kein Release'
+        required: true
+        type: boolean
+        default: true
+  pull_request:
+    paths: ['.github/workflows/release.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Build and tests as in build.yml (without original data; they are never available in CI).
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versionen festgeschrieben (global.json, Paketversionen)
+        run: python3 .github/scripts/versionen_pruefen.py .
+
+      - name: Originalschutz (keine Originaldateien eingecheckt)
+        run: python3 .github/scripts/originalschutz_pruefen.py . && tools/originalschutz-selbsttest.sh
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore BombRedone.slnx
+
+      - name: Build
+        run: dotnet build BombRedone.slnx -c Release --no-restore -warnaserror
+
+      - name: Test (synthetisch)
+        run: >
+          dotnet test BombRedone.slnx -c Release --no-build --verbosity normal
+          --filter "Category!=OriginalData" --logger "trx;LogFilePrefix=synthetisch" --results-directory TestResults/synthetisch
+
+      - name: Testbericht
+        if: success() || failure()
+        run: python3 .github/scripts/testbericht.py TestResults
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # tag and release; only used without "probe"
+    env:
+      PROBE: ${{ github.event_name == 'pull_request' || inputs.probe }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version bestimmen
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          props="$(python3 -c "import re; print(re.search(r'<Version>([^<]+)</Version>', open('Directory.Build.props').read()).group(1))")"
+          version="${INPUT_VERSION:-$props}"
+          if [ "$version" != "$props" ]; then
+            echo "::error title=Version::Eingabe $version weicht von Directory.Build.props ($props) ab"; exit 1
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error title=Version::$version ist keine Version der Form 1.2.3"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "zip=BombRedone-$version-win-x64.zip" >> "$GITHUB_OUTPUT"
+          echo "Version $version, Probe: $PROBE"
+
+      - name: Nur von main, Tag neu
+        if: env.PROBE != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error title=Release::Veröffentlichen nur von main, nicht von $GITHUB_REF"; exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
+            echo "::error title=Release::Tag $TAG gibt es schon"; exit 1
+          fi
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # Only the game; bombtool (BombRedone.Tools) is not needed to play.
+      - name: Veröffentlichen (win-x64, self-contained)
+        run: |
+          dotnet publish src/BombRedone.Desktop -c Release -r win-x64 --self-contained -o out
+          mkdir -p out/gamedata
+          cp docs/spielen.md out/SPIELEN.md
+          printf '%s\r\n' \
+            'Hierher gehoeren die Originaldateien von Tank Wars 3.2:' \
+            'BOMB.EXE, BOMB.OVR, BOMB1.RAW, BOMB2.RAW (siehe SPIELEN.md).' \
+            'Put the original files of Tank Wars 3.2 here (see SPIELEN.md).' > out/gamedata/LIESMICH.txt
+
+      - name: ZIP packen
+        run: cd out && zip -q -r -X "../${{ steps.version.outputs.zip }}" .
+
+      # No file of the ZIP may be an original file of release 3.2 or the DOSBox font (R7-D3 = A).
+      - name: Prüfschritt (keine Originale im ZIP)
+        run: |
+          python3 .github/scripts/release_pruefen.py out
+          python3 .github/scripts/release_pruefen.py "${{ steps.version.outputs.zip }}"
+
+      # Counter-check: the same step must fail for a file with a forbidden checksum (synthetic content).
+      - name: Gegenprobe (Prüfschritt schlägt an)
+        run: |
+          cp -r out "$RUNNER_TEMP/gegenprobe"
+          printf 'synthetic stand-in for an original file' > "$RUNNER_TEMP/gegenprobe/gamedata/BOMB.OVR"
+          digest="$(sha256sum "$RUNNER_TEMP/gegenprobe/gamedata/BOMB.OVR" | cut -d' ' -f1)"
+          if python3 .github/scripts/release_pruefen.py "$RUNNER_TEMP/gegenprobe" --verboten "$digest=Gegenprobe"; then
+            echo "::error title=Gegenprobe::Prüfschritt hat die Datei mit verbotener Prüfsumme nicht erkannt"; exit 1
+          fi
+          echo "Gegenprobe: Prüfschritt schlägt wie erwartet an."
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BombRedone-${{ steps.version.outputs.version }}-win-x64-${{ github.sha }}
+          path: ${{ steps.version.outputs.zip }}
+          retention-days: 7
+
+      - name: Tag und Vorabversion anlegen
+        if: env.PROBE != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          ZIP: ${{ steps.version.outputs.zip }}
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          **Testversion $VERSION** von Bomb Redone, der Portierung von Tank Wars 3.2 (Kenneth Morse, 1992) – nur Windows (x64).
+
+          - **Originaldateien erforderlich:** Das Spiel enthält keine Dateien von Tank Wars. \`BOMB.EXE\`, \`BOMB.OVR\`,
+            \`BOMB1.RAW\` und \`BOMB2.RAW\` aus Tank Wars 3.2 gehören in den Ordner \`gamedata\` neben \`BombRedone.exe\`;
+            das Spiel prüft sie beim Start. Anleitung: \`SPIELEN.md\` im ZIP bzw. [docs/spielen.md](https://github.com/$GITHUB_REPOSITORY/blob/v$VERSION/docs/spielen.md).
+          - **Testversion:** originalgetreue Fassung vor v1.0; Befunde bitte als Issue.
+          - **Keine Lizenz:** alle Rechte vorbehalten.
+          EOF
+          gh release create "v$VERSION" "$ZIP" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Bomb Redone $VERSION (Testversion)" --notes-file "$RUNNER_TEMP/notes.md"
