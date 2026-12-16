@@ -152,6 +152,41 @@ public sealed class GameFlowAnyTimeKeysS10Tests : IDisposable
     }
 
     /// <summary>
+    /// Links every file of <paramref name="source"/> into <paramref name="target"/> except BOMB.CFG (any case): the tests write
+    /// their own configuration there, which must not reach through the link into the original folder (AGENTS.md 2.1).
+    /// </summary>
+    internal static void LinkGameData(string source, string target)
+    {
+        foreach (var file in Directory.GetFiles(source).Where(f =>
+                     !string.Equals(Path.GetFileName(f), "BOMB.CFG", StringComparison.OrdinalIgnoreCase)))
+            File.CreateSymbolicLink(Path.Combine(target, Path.GetFileName(file)), file);
+    }
+
+    /// <summary>
+    /// Issue 384 (review P3-1): writing BOMB.CFG into the linked folder must never reach through to the original folder, whatever
+    /// the case of the name there.
+    /// </summary>
+    [Theory]
+    [InlineData("BOMB.CFG")]
+    [InlineData("bomb.cfg")]
+    [InlineData("Bomb.Cfg")]
+    public void Writing_BOMB_CFG_into_the_linked_folder_leaves_the_source_unchanged(string sourceName)
+    {
+        var source = Directory.CreateDirectory(Path.Combine(_folder, "source")).FullName;
+        var data = Directory.CreateDirectory(Path.Combine(_folder, "linked")).FullName;
+        File.WriteAllBytes(Path.Combine(source, "BOMB.EXE"), [1, 2, 3]);
+        byte[] original = [5, 6, 7, 8];
+        File.WriteAllBytes(Path.Combine(source, sourceName), original);
+        var before = System.Security.Cryptography.SHA256.HashData(original);
+
+        LinkGameData(source, data);
+        File.WriteAllBytes(Path.Combine(data, "BOMB.CFG"), [9, 9, 9]);
+
+        Assert.Equal(before, System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(Path.Combine(source, sourceName))));
+        Assert.True(File.Exists(Path.Combine(data, "BOMB.EXE")));
+    }
+
+    /// <summary>
     /// P3-4: the turn of a round gets its delay TS (BOMB.CFG offset 31) through BattleOptions.Turn: with TS 23 in BOMB.CFG
     /// the input routine waits Crt.Delay(23) after every poll (O7:0EF7), not the default 8.
     /// </summary>
@@ -159,8 +194,7 @@ public sealed class GameFlowAnyTimeKeysS10Tests : IDisposable
     public void The_turn_waits_the_TS_of_BOMB_CFG_after_every_poll()
     {
         var data = Directory.CreateDirectory(Path.Combine(_folder, "gamedata")).FullName;
-        foreach (var file in Directory.GetFiles(TestGameData.Load().RootDirectory))
-            File.CreateSymbolicLink(Path.Combine(data, Path.GetFileName(file)), file);
+        LinkGameData(TestGameData.Load().RootDirectory, data);
         var cfg = File.ReadAllBytes(SavedGames.Path("standard.CFG"));
         Assert.Equal(8, GameConfig.Read(cfg).TurretSpeed);
         cfg[31] = 23;
