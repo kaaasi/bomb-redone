@@ -53,7 +53,7 @@ Originaldateien, also in `gamedata`. Spielstände des Originals lassen sich dort
 - **Startparameter des Originals** (`NEW`, `SKIP`, `PT`/`PV`, Schalter für die Konfiguration, `SHOWMEM` u. a.) gibt es nicht
   (Entscheidung R6-D6), ebenso den Entwicklermodus `BOMB DEBUG` (R6-B1).
 - **Genähert (Klasse K):** Stellen, an denen das Remake das Original ohne vollständigen Beleg nachbildet, z. B. Zeitpunkte
-  einzelner Bildwechsel. Liste: [analyse/restliste-v1-klassen.csv](analyse/restliste-v1-klassen.csv).
+  einzelner Bildwechsel. Liste: [analyse/restliste-v1-klassen.csv](https://github.com/kaaasi/bomb-redone/blob/main/docs/analyse/restliste-v1-klassen.csv).
 - **Bewusst anders (Klasse E):** Ersatz für DOS-Hardware (Systemuhr, Tastatur, Maus, Takt, PC-Lautsprecher als
   Rechteckwelle), die freie 8×8-Ersatzschrift statt der Schrift der VGA-Karte, die 4:3-Korrektur, sicheres Einlesen beschädigter
   Dateien und korrigierte Endlosschleifen des Originals in Randfällen. Liste: dieselbe Datei.

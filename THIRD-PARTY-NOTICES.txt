@@ -1,0 +1,150 @@
+Bomb Redone - Hinweise zu Fremdkomponenten / Third-party notices
+
+Das Windows-ZIP von Bomb Redone (win-x64, self-contained) enthaelt neben dem eigenen Programm die unten genannten
+Komponenten. Die Lizenztexte sind den Paketen bzw. der .NET-Verteilung entnommen und unveraendert wiedergegeben; wo ein Paket
+keinen vollstaendigen Text mitliefert, steht das ausdruecklich dabei. Die Liste folgt den Paketen des Spiels
+(src/BombRedone.Desktop, Paketversionen fest) und der .NET-Laufzeit; sie ist nicht Teil der Lizenz von Bomb Redone selbst.
+
+This ZIP contains, besides the program of Bomb Redone, the components listed below. Their license texts are taken from the
+packages or the .NET distribution and reproduced unchanged; where a package ships no complete text, this is said explicitly.
+
+Uebersicht / Overview
+  1. .NET-Laufzeit (Microsoft.NETCore.App.Runtime.win-x64)   MIT        https://github.com/dotnet/runtime
+  2. MonoGame.Framework.DesktopGL 3.8.6                       MS-PL      https://www.monogame.net/
+                                                              Quelle: https://github.com/MonoGame/MonoGame
+  3. MonoGame.Library.SDL 2.32.10.2 (SDL2, native)            zlib-Text  https://github.com/MonoGame/MonoGame.Library.SDL
+  4. MonoGame.Library.OpenAL 1.24.3.4 (OpenAL, native)        siehe Abschnitt 4
+                                                              https://github.com/MonoGame/MonoGame.Library.OpenAL
+  5. NVorbis 0.10.4                                           MIT        https://github.com/NVorbis/NVorbis
+  6. font8x8 (Daniel Hepper), in den Quelltext uebernommen    Public Domain (Angabe der Quelle)
+Weitere Pakete (xunit, Microsoft.NET.Test.Sdk usw.) gehoeren nur zu den Tests und sind nicht im ZIP.
+
+
+==============================================================================
+1. .NET runtime (Microsoft.NETCore.App.Runtime.win-x64) - MIT License
+Quelle / source: https://github.com/dotnet/runtime. Die Hinweise zu Komponenten innerhalb der .NET-Laufzeit stehen in der
+Datei DOTNET-THIRD-PARTY-NOTICES.txt im ZIP (ThirdPartyNotices.txt der .NET-Verteilung, von release.yml beigelegt).
+
+The MIT License (MIT)
+
+Copyright (c) .NET Foundation and Contributors
+
+All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==============================================================================
+2. MonoGame.Framework.DesktopGL 3.8.6 - Microsoft Public License (MS-PL)
+Autoren / authors: MonoGame Team. Lizenzkennung laut Paketmetadaten (.nuspec): MS-PL (https://licenses.nuget.org/MS-PL).
+Das Paket enthaelt keine Lizenzdatei; der Text der MS-PL steht unter dieser Adresse. Quelle: https://github.com/MonoGame/MonoGame
+(Commit c610a529667336f63da323c6057274258727664b laut Paketmetadaten).
+
+==============================================================================
+3. MonoGame.Library.SDL 2.32.10.2 (SDL2) - Lizenztext des Pakets (LICENSE.txt)
+Quelle / source: https://github.com/MonoGame/MonoGame.Library.SDL (Commit 9f64afcc0c04d1714c412f8be2704d47096a6b9e laut
+Paketmetadaten); SDL: https://www.libsdl.org/
+
+Copyright (C) 1997-2025 Sam Lantinga <slouken@libsdl.org>
+  
+This software is provided 'as-is', without any express or implied
+warranty.  In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+  
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required. 
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
+
+==============================================================================
+4. MonoGame.Library.OpenAL 1.24.3.4 (native OpenAL) - Lizenzdatei des Pakets (LICENSE)
+Quelle / source: https://github.com/MonoGame/MonoGame.Library.OpenAL (Commit 4d08985956a3278adad0bd51486fc1b217b829d2 laut
+Paketmetadaten). Das Paket gibt keine Lizenzkennung an, nur eine Lizenzdatei; diese nennt nur die BSD-3-Clause-Teile
+("Portions of this software"). Der Text der uebrigen Lizenz der OpenAL-Bibliothek liegt dem Paket nicht bei und wird hier nicht
+ergaenzt; massgeblich ist das genannte Quell-Repository.
+
+Portions of this software are licensed under the BSD 3-Clause license.
+
+Copyright (c) 2015, Archontis Politis
+Copyright (c) 2019, Anis A. Hireche
+Copyright (c) 2019, Christopher Robinson
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of Spherical-Harmonic-Transform nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+==============================================================================
+5. NVorbis 0.10.4 - MIT License
+Quelle / source: https://github.com/NVorbis/NVorbis. Copyright (c) Andrew Ward 2021 laut Paketmetadaten.
+
+MIT License
+
+Copyright (c) 2020 Andrew Ward
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==============================================================================
+6. font8x8 (Daniel Hepper) - Public Domain
+Die eingebaute Ersatzschrift (src/BombRedone.Formats/BitmapFontSubstitute.cs) stammt aus "font8x8", Datei font8x8_basic.h,
+Repository https://github.com/dhepper/font8x8, Commit 8e279d2d864e79128e96188a6b9526cfa3fbfef9; dort als "Public Domain"
+angegeben (nach Marcel Sondaars font8_8.asm und den "public domain VGA fonts" von IBM).

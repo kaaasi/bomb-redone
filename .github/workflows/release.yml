@@ -3,9 +3,10 @@ name: Release
 # Publishes the test release for Windows (decisions R7-D1 = C, R7-D4 = C): one ZIP with the game for win-x64,
 # self-contained, without original files (R7-D3 = A: the player provides them). Started by hand in Actions
 # ("Run workflow") with the version; "probe" builds only the artifact. Without "probe" the run creates the tag v<version>
-# and a GitHub release marked as pre-release. The tag is created with GITHUB_TOKEN, so build.yml does not start a
+# and a GitHub release marked as pre-release; only the separate job "publish" (not run for a probe or a pull request) has
+# the write permission. The tag is created with GITHUB_TOKEN, so build.yml does not start a
 # second time for it (events of GITHUB_TOKEN start no workflows).
-# A pull request that changes this file runs it in probe mode (a new workflow can only be dispatched once it is on main).
+# A pull request that changes this file or the release check runs it in probe mode (a new workflow can only be dispatched once it is on main).
 on:
   workflow_dispatch:
     inputs:
@@ -19,7 +20,7 @@ on:
         type: boolean
         default: true
   pull_request:
-    paths: ['.github/workflows/release.yml']
+    paths: ['.github/workflows/release.yml', '.github/scripts/release_pruefen.py']
 
 permissions:
   contents: read
@@ -60,13 +61,16 @@ jobs:
         if: success() || failure()
         run: python3 .github/scripts/testbericht.py TestResults
 
-  release:
+  # Builds and checks the ZIP; read permission only, so a probe or a pull request can never write.
+  build:
     needs: test
     runs-on: ubuntu-latest
-    permissions:
-      contents: write   # tag and release; only used without "probe"
     env:
       PROBE: ${{ github.event_name == 'pull_request' || inputs.probe }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      zip: ${{ steps.version.outputs.zip }}
+      artifact: BombRedone-${{ steps.version.outputs.version }}-win-x64-${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
 
@@ -110,6 +114,13 @@ jobs:
           dotnet publish src/BombRedone.Desktop -c Release -r win-x64 --self-contained -o out
           mkdir -p out/gamedata
           cp docs/spielen.md out/SPIELEN.md
+          # Licence notices of the third-party components (own list, and the notices of the .NET distribution).
+          cp THIRD-PARTY-NOTICES.txt out/THIRD-PARTY-NOTICES.txt
+          dotnet_root="$(dirname "$(readlink -f "$(command -v dotnet)")")"
+          if [ ! -f "$dotnet_root/ThirdPartyNotices.txt" ]; then
+            echo "::error title=Lizenzhinweise::ThirdPartyNotices.txt der .NET-Verteilung fehlt in $dotnet_root"; exit 1
+          fi
+          cp "$dotnet_root/ThirdPartyNotices.txt" out/DOTNET-THIRD-PARTY-NOTICES.txt
           printf '%s\r\n' \
             'Hierher gehoeren die Originaldateien von Tank Wars 3.2:' \
             'BOMB.EXE, BOMB.OVR, BOMB1.RAW, BOMB2.RAW (siehe SPIELEN.md).' \
@@ -147,12 +158,35 @@ jobs:
           path: ${{ steps.version.outputs.zip }}
           retention-days: 7
 
-      - name: Tag und Vorabversion anlegen
-        if: env.PROBE != 'true'
+  # Tag and release; the only job with write permission. Not run for a probe, a pull request or a failed build.
+  publish:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && !inputs.probe
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Nur von main, Tag neu
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-          ZIP: ${{ steps.version.outputs.zip }}
+          TAG: v${{ needs.build.outputs.version }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error title=Release::Veröffentlichen nur von main, nicht von $GITHUB_REF"; exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
+            echo "::error title=Release::Tag $TAG gibt es schon"; exit 1
+          fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+
+      - name: Tag und Vorabversion anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+          ZIP: ${{ needs.build.outputs.zip }}
         run: |
           cat > "$RUNNER_TEMP/notes.md" <<EOF
           **Testversion $VERSION** von Bomb Redone, der Portierung von Tank Wars 3.2 (Kenneth Morse, 1992) – nur Windows (x64).
@@ -161,7 +195,9 @@ jobs:
             \`BOMB1.RAW\` und \`BOMB2.RAW\` aus Tank Wars 3.2 gehören in den Ordner \`gamedata\` neben \`BombRedone.exe\`;
             das Spiel prüft sie beim Start. Anleitung: \`SPIELEN.md\` im ZIP bzw. [docs/spielen.md](https://github.com/$GITHUB_REPOSITORY/blob/v$VERSION/docs/spielen.md).
           - **Testversion:** originalgetreue Fassung vor v1.0; Befunde bitte als Issue.
-          - **Keine Lizenz:** alle Rechte vorbehalten.
+          - **Keine Lizenz:** alle Rechte vorbehalten für Bomb Redone selbst.
+          - **Fremdkomponenten:** Die Lizenzhinweise von .NET, MonoGame, SDL2, OpenAL und NVorbis stehen im ZIP in
+            \`THIRD-PARTY-NOTICES.txt\` und \`DOTNET-THIRD-PARTY-NOTICES.txt\`.
           EOF
           gh release create "v$VERSION" "$ZIP" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "Bomb Redone $VERSION (Testversion)" --notes-file "$RUNNER_TEMP/notes.md"
