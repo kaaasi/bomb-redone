@@ -14,5 +14,7 @@ dahin kommen keine Listings und keine Auszüge aus den Originaldateien in dieses
   (Spur `abgleich-s7`, Runde 5); Restlücken #318.
 - [bildvergleich-s8.md](bildvergleich-s8.md) – Bild-, Video- und Tonvergleich der Sitzung 8 (Statistik, Add, Teams, Ton D1/D2,
   Vorlauf, Tastenübersicht, Strg+Q; vier Befunde im Code behoben, einer in der Doku) und Game Options/Spielerauswahl der Sitzung 7 (#318 Nr. 2)
+- [bildvergleich-s9.md](bildvergleich-s9.md) – Abnahmespiel der Sitzung 9 (drei Spiele mit Computern, Maus und Tastatur) im Remake
+  nachgespielt und Bild für Bild verglichen; Befund Programmende nach der Schlusswertung behoben (Spur `abgleich-s9`, Runde 6)
 - [abdeckung-grafik/](abdeckung-grafik/README.md) – Abdeckungsüberblick `BOMB.EXE`/`BOMB.OVR` (belegt, angenähert, offen) und
   [restliste-v1.md](restliste-v1.md) mit allen `[APPROX]`-Markern (Spur `abdeckung`, Runde 5).

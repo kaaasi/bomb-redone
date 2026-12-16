@@ -327,7 +327,7 @@ public sealed class AcceptanceS9Tests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Game 2 (s9_27 … s9_32): the shop of the computers (Lobber buys), the shuffle and the round on the running RandSeed,
+    /// Game 2 (s9_27 … s9_32): the shop of the computers (Lobber buys the Mark II Incinerator), the shuffle and the round on the running RandSeed,
     /// the computers up to Player 1, his turn to the end of the round; records, rating and dialog as saved.
     /// </summary>
     [GameDataFact]
