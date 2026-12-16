@@ -245,3 +245,4 @@ Vermerk zu `s7_09` in `ton/runde-1/README.md` (Flugton aus dem geladenen Stand, 
 ### Status abgleich-s9
 
 - 15.12.2026: geplant (R6-D4 = C).
+- 16.12.2026: gestartet (Claude Code, geplanter Lauf, PR folgt).
