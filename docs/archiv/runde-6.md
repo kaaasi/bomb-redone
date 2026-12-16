@@ -13,7 +13,7 @@ Nachprüfung #380 (ja); Abdeckung rot 0 (#383).
 | Abnahmespiel | DOSBox-Sitzung 9 bomb-referenz#26 (#368), `abgleich-s9` #369 (Review #370) |
 | Abschlussprüfung | ChatGPT #373, Claude #376 (beide nein) → Fixlauf #378, Nachprüfung #380 (ja) |
 | Nachaufnahme | DOSBox-Sitzung 10 bomb-referenz#27 (#379, Jederzeit-Tasten, Programmende), `abgleich-s10` #381 (Review #382), Fix #385 (#384) |
-| Leitstelle | Pläne #342, #343, #349, #352, #362 (Reviews #353, #364, #366); Abdeckungsproben #371, #383; Entscheidungen #375, #377 |
+| Leitstelle | Plan #336 (Review #339), Sitzung-8-Vorlage #342 (Review #343), #349, Pläne #352, #362 (Reviews #353, #364, #366); Abdeckungsproben #371, #383; Entscheidungen #375, #377 |
 
 **Bekannte, entschiedene Grenzen:** `BOMB DEBUG` (R6-B1), Befehlszeilenparameter (R6-D6), Klassen K/D/E in
 `analyse/restliste-v1-klassen.csv`, nicht aufgenommene Teile in `analyse/bildvergleich-s9.md` §8. Offene Issues am Rundenende: keine.
@@ -22,9 +22,9 @@ Nachprüfung #380 (ja); Abdeckung rot 0 (#383).
 
 ## Runde 6 – Abschluss der originalgetreuen Fassung (Entwurf 14.12.2026, R6-D1 bis R6-D3 entschieden 14.12.2026)
 
-Runde 5 abgeschlossen: [archiv/runde-5.md](archiv/runde-5.md) (Übernommenes oben dort). Grundlage: Abdeckungskarte
-[analyse/abdeckung-grafik/README.md](analyse/abdeckung-grafik/README.md) (rot 10.314 Byte, 5,0 %; Zuordnung der roten Bereiche),
-Wertung [anforderungen/wertung-einkauf.md](anforderungen/wertung-einkauf.md). Spuren und Startaufrufe schneidet die Leitstelle nach den
+Runde 5 abgeschlossen: [archiv/runde-5.md](runde-5.md) (Übernommenes oben dort). Grundlage: Abdeckungskarte
+[analyse/abdeckung-grafik/README.md](../analyse/abdeckung-grafik/README.md) (rot 10.314 Byte, 5,0 %; Zuordnung der roten Bereiche),
+Wertung [anforderungen/wertung-einkauf.md](../anforderungen/wertung-einkauf.md). Spuren und Startaufrufe schneidet die Leitstelle nach den
 Entscheidungen; Regeln wie Runde 5.
 
 ### Entscheidungen der Runde (Vorlage Leitstelle 14.12.2026; entschieden vom Nutzer 14.12.2026)
