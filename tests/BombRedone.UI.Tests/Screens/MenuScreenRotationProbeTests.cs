@@ -46,24 +46,5 @@ public sealed class MenuScreenRotationProbeTests
         Assert.Equal((position, counter), (rotation.Position, rotation.Counter));
     }
 
-    [Fact]
-    public void The_menu_after_a_battle_rotates_its_own_entries_again_in_the_direction_of_the_last_round()
-    {
-        var rotation = new PaletteRotation();
-        var menu = new MenuScreen(Fonts, new MenuSettings(), _ => 0, (_, m) => m, rotation);
-        menu.RunPaletteRotation(rotation.Tick * 3);
-
-        // A round turned the direction and set its own record; the battle ends with the rotation off (O3:787B).
-        rotation.TurnDirection();
-        rotation.Set(RotationSetting.Over(new byte[768], 30, 49, 3));
-        rotation.Set(RotationSetting.Off);
-
-        menu.ResumeRotation();
-        Assert.Equal((30, 29, 1, 0), (rotation.First, rotation.Span, rotation.Enabled, rotation.Position));
-        menu.RunPaletteRotation(rotation.Tick * 2);
-        Assert.False(rotation.Forward);
-        Assert.Equal(new byte[] { 59, 0, 59 }, menu.Dac.Slice(90, 3).ToArray());
-    }
-
     private static string Sha(ReadOnlySpan<byte> bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
 }

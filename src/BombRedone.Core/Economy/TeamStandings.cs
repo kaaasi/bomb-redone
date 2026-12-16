@@ -16,7 +16,10 @@ public sealed record Team(int Number, string Name, IReadOnlyList<PlayerAccount> 
 /// <param name="WinsSum">Sum of the members' wins.</param>
 public readonly record struct TeamStanding(int Position, int Rank, Team Team, long Score, int WinsSum)
 {
-    /// <summary>Average wins per member as the screen shows it (Real48 division in the original).</summary>
+    /// <summary>
+    /// Average wins per member, for tests and tools. Not used by the game: <see cref="TeamStandings.Rank"/> compares the
+    /// fractions exactly and the screen formats the Real48 quotient itself (ScoreTeamScreen.WinsText, O3:7163).
+    /// </summary>
     public double AverageWins => (double)WinsSum / Team.Members.Count;
 }
 

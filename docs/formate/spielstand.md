@@ -168,7 +168,8 @@ tauscht Steuerart `DS:E5A6` und Zeiger `DS:3BE8` mit und setzt +00h und Self+10h
 der Intelligenz, dann die Teamtabelle; Byte dahinter bleiben als `TrailingBytes` erhalten (das Original liest sie nicht). Jeder Teil
 behält seine Rohbytes, `ToBytes()` setzt sie bytegleich zusammen. Typisiert sind nur die oben belegten Felder, alles andere bleibt
 roh. Abweichungen vom Original, je `[APPROX]` im Code: zu kurze Datei und Spielerzahl außerhalb 1..10 werden abgelehnt (das Original
-prüft beides nicht); ein Längenbyte über der Kapazität eines `String[13]` wird gekürzt; `RandSeed`-Verbrauch des Ladens (T5c) ist
+prüft beides nicht; beim Laden im Spiel führt die zu kurze Datei wie R4-B4 mit Meldung ins Hauptmenü, die falsche Spielerzahl
+beendet wie der falsche Kopf); ein Längenbyte über der Kapazität eines `String[13]` wird gekürzt; `RandSeed`-Verbrauch des Ladens (T5c) ist
 nicht nachgebildet.
 
 **Abbildung in Core (Runde 4, Spur `speichern`):** `Core/Save/SaveImage` baut aus einem Stand die Sätze der Schlacht

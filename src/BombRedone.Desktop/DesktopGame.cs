@@ -93,7 +93,11 @@ public sealed class DesktopGame : Game
             Exit();
         }
         _previousKeys = keys;
-        _speaker?.Pump();
+        // [APPROX] Samples of a shot Core has already computed (SpeakerOutput, A111) wait while the game stands still
+        // (boss screen, overview, query, status window; the original stops with NoSound there): they would belong to
+        // the flight after the return. Only the buffers already handed to the device (at most four of 50 ms) play on.
+        if (!_flow.Frozen)
+            _speaker?.Pump();
         base.Update(gameTime);
     }
 

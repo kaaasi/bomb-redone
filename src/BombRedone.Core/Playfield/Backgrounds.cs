@@ -127,6 +127,25 @@ public static class Backgrounds
     }
 
     /// <summary>
+    /// Ctrl+R "Randomize Background Colors" (docs/analyse/tastenhilfe.md §2): <see cref="GradientPalette(VgaPalette,
+    /// TurboPascalRandom)"/> into the DAC <paramref name="palette"/> and into the colour buffer of the rotation.
+    /// [ORIGINAL] UC02:0432–043E (BOMB.EXE 0x0DAF2) calls U431:000C (BOMB.EXE 0x059BC): nine Random(64), then per entry
+    /// 30 + j the buffer DS:DFA6 at j and j + 30 and the DAC (call [DS:E8F6]). Every rotation that runs reads DS:DFA6 (the
+    /// menu, Stars and the backgrounds 2–4, 6–8; docs/analyse/feld.md §10), so it goes on with the new colours from its
+    /// position; None and Sky have the rotation off and keep only the new DAC entries.
+    /// </summary>
+    public static void NewColors(VgaPalette palette, PaletteRotation rotation, TurboPascalRandom random)
+    {
+        ArgumentNullException.ThrowIfNull(palette);
+        ArgumentNullException.ThrowIfNull(rotation);
+        ArgumentNullException.ThrowIfNull(random);
+        GradientPalette(palette, random);
+        var current = rotation.Get();
+        if (current.Buffer is not null)
+            rotation.Set(current with { Buffer = RotationSetting.Over(palette.Rgb, FirstColor, FirstColor + 29, 0).Buffer });
+    }
+
+    /// <summary>
     /// The gradients of <see cref="GradientPalette(VgaPalette, TurboPascalRandom)"/> from the nine support values
     /// P[i, c] (index 3 i + c, 0..63), without Random; P[i] is DAC 30 + 10 i.
     /// </summary>

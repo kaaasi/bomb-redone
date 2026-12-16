@@ -82,9 +82,12 @@ if len(files) != int(sys.argv[2]):
 for trx in files:
     root = ET.parse(trx).getroot()
     # Aborted run of a project (test host crash): ResultSummary "Aborted"/"Error" or a RunInfo that reports
-    # an abort. (RunInfo "Error" alone is normal: xUnit writes every [FAIL] line there.)
+    # an abort. (RunInfo "Error" alone is normal: xUnit writes every [FAIL] line there; those lines carry test names,
+    # which may contain "aborted" or "crash" themselves, #360, so they are left out.)
     summary = root.find(".//t:ResultSummary", ns)
-    texts = " ".join((i.findtext("t:Text", default="", namespaces=ns) or "").lower() for i in root.iterfind(".//t:RunInfo", ns))
+    texts = " ".join(line.lower() for i in root.iterfind(".//t:RunInfo", ns)
+                     for line in (i.findtext("t:Text", default="", namespaces=ns) or "").splitlines()
+                     if "[FAIL]" not in line)
     if summary is not None and summary.get("outcome") in ("Aborted", "Error") \
             or "aborted" in texts or "crash" in texts:
         print(f"abgebrochen:{trx.name}"); sys.exit()

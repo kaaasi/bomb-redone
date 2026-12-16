@@ -43,16 +43,17 @@ prüft in dieser Reihenfolge (Probe `tastenhilfe.py hook`, 17 Fälle):
 | `DS:4766` = 0 | sonst nichts (Einträge bleiben gesetzt bis zum Loslassen) |
 | sonst zuerst | `0431:0000` (`DS:4766` = 0, keine Verschachtelung) |
 | F1 (`DS:4565`) | Eintrag löschen, **Tastenübersicht `0431:1A63`** |
-| F3 (`DS:4567`) | `DS:E8C2` + 1 bis höchstens 100, Kopie nach `DS:E8DD` („Decrease Background Speed“) |
-| F4 (`DS:4568`) | `DS:E8C2` − 1 bis 0, Kopie nach `DS:E8DD` („Increase Background Speed“) |
-| Strg (`DS:4547` oder rechts `DS:4647`) und S (`DS:4549`) | Effect-Ton `DS:E8B3` umschalten, beim Ausschalten `NoSound` |
+| F3 (`DS:4567`) | `DS:E8C2` + 1 bis höchstens 100, Kopie nach `DS:E8DD` („Decrease Background Speed“; umgesetzt, `GameFlow.AnyTime`) |
+| F4 (`DS:4568`) | `DS:E8C2` − 1 bis 0, Kopie nach `DS:E8DD` („Increase Background Speed“; umgesetzt, `GameFlow.AnyTime`) |
+| Strg (`DS:4547` oder rechts `DS:4647`) und S (`DS:4549`) | Effect-Ton `DS:E8B3` umschalten, beim Ausschalten `NoSound` (umgesetzt, `GameFlow.AnyTime`, `RoundPlay.Sound`) |
 | … und M (`DS:455C`) | Mass-Kill-Abfrage `0431:0A6F` (umgesetzt, `PlayfieldMassKillQuery`) |
-| … und Q (`DS:453A`) | Abfrage Beenden `0431:0C98` (§4) |
-| … und P (`DS:4543`) | Statusfenster `0431:0F1B` (umgesetzt, `StatusWindow`) |
-| … und R (`DS:453D`) | Hintergrundfarben neu `0431:000C` (umgesetzt, `PaletteRotation`/`Backgrounds`) |
+| … und Q (`DS:453A`) | Abfrage Beenden `0431:0C98` (§4; umgesetzt, `KeyHelpQuitScreen`) |
+| … und P (`DS:4543`) | Statusfenster `0431:0F1B` (umgesetzt, `StatusWindow` über `KeyHelpKeyScreen`; Rotation läuft weiter) |
+| … und R (`DS:453D`) | Hintergrundfarben neu `0431:000C`: neun `Random(64)`, DAC 30..59 und Puffer `DS:DFA6` der Rotation (umgesetzt, `Backgrounds.NewColors`) |
 | am Ende | `0431:0006` (`DS:4766` = 1) |
 
-Je Tastendruck höchstens eine Wirkung (else-Kette). F2 und Q ohne Strg wirken nicht. Die Freigabe `DS:4766` setzen nur
+Je Tastendruck höchstens eine Wirkung (else-Kette). Alle Zeilen sind im Remake verdrahtet (`KeyHelpKeyScreen`, Strg+M in
+`PlayfieldRoundScreen`; Abschlussprüfung Runde 6, P1-1, Tests `GameFlowAnyTimeKeysTests`); Abweichungen A142–A145 der Restliste. F2 und Q ohne Strg wirken nicht. Die Freigabe `DS:4766` setzen nur
 `0431:0006` (gerufen von `O4:44AE` und vom Haken) und löscht nur `0431:0000` (`O4:4E6B` und Haken).
 
 ## 3. Tastenübersicht `0431:1A63` (`BOMB.EXE 0x07413`, 2.724 Byte)

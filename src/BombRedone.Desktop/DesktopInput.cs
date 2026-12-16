@@ -108,6 +108,9 @@ public static class DesktopInput
         Keys.RightControl => Scancode.RightCtrl,
         Keys.M => Scancode.M,
         Keys.Q => KeyHelpKeyScreen.ScanQ,
+        Keys.S => KeyHelpKeyScreen.ScanS,
+        Keys.P => KeyHelpKeyScreen.ScanP,
+        Keys.R => KeyHelpKeyScreen.ScanR,
         Keys.Y => Scancode.Y,
         Keys.N => Scancode.N,
         Keys.D => Scancode.D,
@@ -157,6 +160,8 @@ public static class DesktopInput
         Keys.End => 0x4F00,
         Keys.Delete => 0x5300,
         Keys.F1 => KeyHelpKeyScreen.F1,
+        Keys.F3 => KeyHelpKeyScreen.F3,
+        Keys.F4 => KeyHelpKeyScreen.F4,
         Keys.F10 => BossKeyScreen.F10,
         _ => 0,
     };

@@ -18,7 +18,7 @@ public sealed class RoundPlay
     private readonly Playfield.Playfield _field;
     private readonly IReadOnlyList<TurnPlayer> _players;
     private readonly TurnSession _session;
-    private readonly RoundSettings _settings;
+    private RoundSettings _settings;
     private readonly TurboPascalRandom _random;
 
     /// <param name="players">Records 1..N on the tanks of <paramref name="field"/> (index 0 = record 1).</param>
@@ -48,6 +48,22 @@ public sealed class RoundPlay
 
     /// <summary>The player to move (DS:47EE).</summary>
     public int ToMove { get; private set; }
+
+    /// <summary>
+    /// "Effect" DS:E8B3 for the rest of the round, also for the turns (<see cref="TurnSession.Sound"/>). [ORIGINAL] Ctrl+S
+    /// toggles the variable at any time (UC02:03DF, docs/analyse/tastenhilfe.md §2); the round, its pictures and the turns
+    /// read it where they play a tone. [APPROX] Core reads the new value from the next step it computes: a shot or death
+    /// already computed (and still played back) keeps its tones and Random numbers.
+    /// </summary>
+    public bool Sound
+    {
+        get => _settings.Sound;
+        set
+        {
+            _settings = _settings with { Sound = value };
+            _session.Sound = value;
+        }
+    }
 
     /// <summary>The pass (DS:47EA): 1 at the start player, + 1 each time the turn wraps from N to 1.</summary>
     public int Pass { get; set; }

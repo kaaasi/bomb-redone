@@ -63,6 +63,20 @@ public sealed class GameFlowTests : IDisposable
         Assert.Empty(Directory.EnumerateFileSystemEntries(_folder));
     }
 
+    /// <summary>C4: while the boss screen shows the game stands still, the window holds the sound output back.</summary>
+    [Fact]
+    public void The_game_is_frozen_while_the_boss_screen_shows()
+    {
+        var run = new FlowRun(_folder, withData: false);
+        run.Until<PlaceholderScreen>();
+        Assert.False(run.Flow.Frozen);
+
+        run.Press(BossKeyScreen.F10);
+        Assert.True(run.Flow.Frozen);
+        run.Press(BiosKey.Space);
+        Assert.False(run.Flow.Frozen);
+    }
+
     // ---- with original files ----
 
     [GameDataFact]
@@ -220,7 +234,8 @@ public sealed class GameFlowTests : IDisposable
 
     /// <summary>
     /// #331 (review p3-runde-5 part 2, P3-1): F10 within a round and the space bar back leave the round as it was; ended by
-    /// Mass Kill it gives the same status screen, the same tones and the same saved game as without the boss key.
+    /// Mass Kill it gives the same status screen, the same tones (plus the NoSound of the boss screen) and the same saved
+    /// game as without the boss key.
     /// [ORIGINAL] The boss screen runs inside the keyboard interrupt (BOMB.EXE 0x0DA09) and returns to the interrupted code.
     /// </summary>
     [GameDataFact]
@@ -231,7 +246,10 @@ public sealed class GameFlowTests : IDisposable
         var (bossPixels, bossSound) = PlayRoundToTheEnd(boss: true, "BOSSED");
 
         Assert.Equal(plainPixels, bossPixels);
-        Assert.Equal(plainSound, bossSound);
+        // The boss screen adds its NoSound (UC02:013D, C4 of the final check round 6); otherwise the same tones.
+        var at = Enumerable.Range(0, bossSound.Length).First(i => i >= plainSound.Length || bossSound[i] != plainSound[i]);
+        Assert.Equal(Core.Sound.SoundCommand.NoSound, bossSound[at]);
+        Assert.Equal(plainSound, bossSound.Where((_, i) => i != at));
         Assert.Equal(File.ReadAllBytes(FileIn("PLAIN.TWS")), File.ReadAllBytes(FileIn("BOSSED.TWS")));
         Assert.False(File.Exists(FileIn("BOSS.TWS")));
     }
@@ -363,6 +381,65 @@ public sealed class GameFlowTests : IDisposable
         run.Press(BiosKey.Enter);
 
         Assert.False(run.Host.IsRunning);
+        Assert.StartsWith("Save File is not valid! ", run.Errors.ToString());
+    }
+    /// <summary>
+    /// C1 (final check round 6): the games set in the main menu are the games of the battle. [ORIGINAL] Left and Right on
+    /// "Games" change DS:E8A6 itself (BOMB.OVR O2:25C3), the battle sequence compares with the same variable (O3:79A8).
+    /// </summary>
+    [GameDataFact]
+    public void The_games_set_in_the_menu_are_the_games_of_the_battle()
+    {
+        var run = new FlowRun(_folder, withData: true);
+        var menu = run.Until<MenuScreen>(pressing: true);
+        for (var i = 0; i < 3; i++)
+            run.Press(BiosKey.Down);
+        for (var i = 0; i < 7; i++)
+            run.Press(BiosKey.Left);
+        Assert.Equal(3, menu.Games);
+
+        run.Press(BiosKey.Down);
+        run.Press(BiosKey.Enter);
+        run.Until<PlayerSelectScreen>();
+        run.Type("s");
+        run.UntilRound();
+        run.BossKeyAndEsc();
+
+        Assert.Equal(3, Image("BOSS").Globals.GamesToPlay);
+    }
+    /// <summary>
+    /// C2 (final check round 6): games added on the status screen ("A", ST9) go into the boss save. [ORIGINAL] ST9 adds
+    /// to DS:E8A6 at once, SP13 saves the variables as they are (docs/analyse/speichern.md).
+    /// </summary>
+    [GameDataFact]
+    public void Games_added_on_the_status_screen_go_into_the_boss_save()
+    {
+        Put("s5-1-grundfall", "GAME");
+        var run = new FlowRun(_folder, withData: true);
+        run.Load("GAME");
+        run.Type("a2");
+        run.Press(BiosKey.Enter);
+        run.Until<ScoreScreen>();
+        run.BossKeyAndEsc();
+
+        Assert.Equal(Image("GAME").Globals.GamesToPlay + 2, Image("BOSS").Globals.GamesToPlay);
+    }
+    /// <summary>
+    /// C3/P2-2 (final check round 6): a file with the right header that ends early (one byte of the team table missing)
+    /// cannot be read; [APPROX] decision R4-B4: the message goes to the console and the main menu comes back.
+    /// </summary>
+    [GameDataFact]
+    public void A_file_that_ends_early_is_reported_and_the_menu_comes_back()
+    {
+        Put("s5-1-grundfall", "GAME");
+        File.WriteAllBytes(FileIn("GAME.TWS"), File.ReadAllBytes(FileIn("GAME.TWS"))[..^1]);
+        var run = new FlowRun(_folder, withData: true);
+        run.OpenLoadDialog();
+
+        run.Press(BiosKey.Enter);
+
+        Assert.True(run.Host.IsRunning);
+        run.Until<MenuScreen>();
         Assert.StartsWith("Save File is not valid! ", run.Errors.ToString());
     }
 }

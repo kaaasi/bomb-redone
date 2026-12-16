@@ -510,12 +510,6 @@ public sealed class MenuScreen : IScreen
     }
 
     /// <summary>
-    /// Back in the main menu after a battle: the rotation runs over the menu entries again from position 0 (the original
-    /// draws the menu anew with O2:3B96, UC79:003D). [APPROX] The background is not drawn again (no new Random(2)).
-    /// </summary>
-    public void ResumeRotation() => _rotation.Set(_menuRotation with { Position = 0 });
-
-    /// <summary>
     /// [ORIGINAL] O2:06BD (BOMB.OVR 0x00CA5): button (10, 6)–(310, 42); EURO size 1, centred; "TANK WARS  " + version
     /// (DS:0056 = "3.2") at (163, 23), (162, 22), (161, 21) in yellow (14) and at (160, 20) in light red (12).
     /// </summary>

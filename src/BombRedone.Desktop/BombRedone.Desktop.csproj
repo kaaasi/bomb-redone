@@ -10,6 +10,9 @@
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="BombRedone.Desktop.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\BombRedone.UI\BombRedone.UI.csproj" />
     <ProjectReference Include="..\BombRedone.Audio\BombRedone.Audio.csproj" />
   </ItemGroup>

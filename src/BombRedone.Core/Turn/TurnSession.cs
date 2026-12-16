@@ -18,7 +18,7 @@ public sealed class TurnSession
 {
     private readonly PlayfieldModel _field;
     private readonly IReadOnlyList<TurnPlayer> _players;
-    private readonly TurnSettings _settings;
+    private TurnSettings _settings;
     private readonly ITurnView _view;
     private bool _biosMode;
 
@@ -43,6 +43,13 @@ public sealed class TurnSession
     }
 
     private readonly TurboPascalRandom? _random;
+
+    /// <summary>"Effect" DS:E8B3 for the tones of the turn (Ctrl+S toggles it, <see cref="Round.RoundPlay.Sound"/>).</summary>
+    public bool Sound
+    {
+        get => _settings.Sound;
+        set => _settings = _settings with { Sound = value };
+    }
 
     public TurnInput Input { get; }
 

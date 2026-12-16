@@ -21,10 +21,11 @@ if not pflicht:
     for i in range(n): print(line.format("Passed", 0, 7, 0, 7, i))
     sys.exit(0)
 ns = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"
-def trx(path, outcome, msg):
+def trx(path, outcome, msg, runinfo=""):
+    info = f'<RunInfos><RunInfo outcome="Error"><Text>{runinfo}</Text></RunInfo></RunInfos>' if runinfo else ""
     path.write_text(f'<TestRun xmlns="{ns}"><Results><UnitTestResult outcome="Failed"><Output><ErrorInfo>'
                     f'<Message>{msg}</Message></ErrorInfo></Output></UnitTestResult></Results>'
-                    f'<ResultSummary outcome="{outcome}"/></TestRun>')
+                    f'<ResultSummary outcome="{outcome}">{info}</ResultSummary></TestRun>')
 out = pathlib.Path(args[args.index("--results-directory") + 1]) if "--results-directory" in args else None
 if mode == "gruen":
     for i in range(n): print(line.format("Passed", 0, 7, 0, 7, i))
@@ -38,7 +39,11 @@ for i in range(n):
     aborted = mode == "teilabsturz-trx" and i == n - 1
     missing = ("Original data missing: Reference font missing, but BOMB_REQUIRE_GAMEDATA=1 demands it." if mode == "nur-schrift"
                else "Original data missing (folder \"gamedata\"), but BOMB_REQUIRE_GAMEDATA=1 demands a run with original data.")
-    trx(out / f"p{i}.trx", "Aborted" if aborted else "Failed", "Testhost crashed" if aborted else missing)
+    # xUnit writes every [FAIL] line into a RunInfo; a test name with "aborted"/"crash" is no abort (#360).
+    runinfo = ("[xUnit.net 00:00:01.00]     Ns.Game_aborted_after_a_crash [FAIL]" if mode == "testname-abbruch"
+               else "The active test run was aborted. Reason: Test host process crashed" if mode == "teilabsturz-runinfo"
+               and i == n - 1 else "")
+    trx(out / f"p{i}.trx", "Aborted" if aborted else "Failed", "Testhost crashed" if aborted else missing, runinfo)
     if mode == "anderer-fehler" and i == 0:
         trx(out / f"p{i}.trx", "Failed", "Assert.Equal() Failure")
     print(line.format("Failed", 1, 6, 0, 7, i))
@@ -60,5 +65,7 @@ lauf teilabsturz-konsole abgelehnt   # one project without a result line
 lauf teilabsturz-trx abgelehnt       # one project with ResultSummary "Aborted"
 lauf anderer-fehler abgelehnt        # one failure with a different reason
 lauf nur-schrift abgelehnt           # only the reference font is missing, no failure from TestGameData.Load
+lauf testname-abbruch bestanden      # [FAIL] lines naming tests with "aborted"/"crash" are no abort (#360)
+lauf teilabsturz-runinfo abgelehnt   # a RunInfo of the test host reports the abort
 rm -rf "$TMP"
 exit $fehler

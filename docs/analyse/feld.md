@@ -534,7 +534,8 @@ bitgleich**, mit und ohne Ton (`RoundProbeTests`). Aus dem Code (Ergänzung zu `
 - UI: `PlayfieldRoundScreen` (Züge über `PlayfieldTurnDriver`, aus `PlayfieldTurnScreen` gelöst; Bilder zwischen zwei Zügen wie
   `PlayfieldShotScreen`; Name des Toten in der Kopfzeile `PlayfieldTurnView.DeathStarted`). `ScoreBattleFlow` erhält den
   Rückruf `playRound` (gemeinsame Datei, minimal). Desktop: Titel → Menü → Spielerwahl → je Spiel Runde, Wertung, Teamwertung,
-  Einkauf → nach dem letzten Spiel zurück ins Menü; das Endergebnis (`ScoreResults`, `O3[1]`) beim Programmende auf der Konsole.
+  Einkauf → nach dem letzten Spiel endet das Programm (berichtigt mit dem s9-Abgleich: das Hauptprogramm kehrt nicht ins Menü
+  zurück, `0000:04DB–052C`); das Endergebnis (`ScoreResults`, `O3[1]`) auf der Konsole.
   `[APPROX]` Computer schießen sofort mit Winkel und Kraft ihres Satzes (Runde 4), kein Ton.
 - Test: `PlayfieldRoundScreenTests` (Runde zweier Computer: Bilder abgespielt, Ende, Sieger, `RandSeed` und Feld gleich Core
   allein; Schlachtfolge über den Rückruf), `RoundGameTests`.
