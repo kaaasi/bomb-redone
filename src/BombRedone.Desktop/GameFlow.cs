@@ -436,7 +436,7 @@ public sealed class GameFlow
     /// <summary>
     /// Esc on the boss screen: saves as BOSS and ends the program (docs/analyse/speichern.md SP13, Halt(0)). Within a round
     /// the round is finished first, so the records hold what the tanks hold, as in the original where record and tank are
-    /// one; the game number is the current one (DS:47E2).
+    /// one; the game number is the current one (DS:47E2), the games those of the battle with "Add" (DS:E8A6).
     /// </summary>
     /// <remarks>
     /// [APPROX] Before the first battle of the program run there is no save image: the original then saves its variables as
@@ -457,7 +457,11 @@ public sealed class GameFlow
             target.Image.TakeRound(round);
         }
 
-        target.Image.Globals = target.Image.Globals with { Game = target.Battle.Game };
+        // [ORIGINAL] SP13 saves DS:47E2 and DS:E8A6 as they are: "Add" on the status screen (ST9) raises DS:E8A6 at once.
+        target.Image.Globals = target.Image.Globals with
+        {
+            Game = target.Battle.Game, GamesToPlay = target.Battle.Games,
+        };
         target.Saving.SaveBoss(target.Image);
         return null;
     }

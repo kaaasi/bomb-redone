@@ -389,4 +389,21 @@ public sealed class GameFlowTests : IDisposable
 
         Assert.Equal(3, Image("BOSS").Globals.GamesToPlay);
     }
+    /// <summary>
+    /// C2 (final check round 6): games added on the status screen ("A", ST9) go into the boss save. [ORIGINAL] ST9 adds
+    /// to DS:E8A6 at once, SP13 saves the variables as they are (docs/analyse/speichern.md).
+    /// </summary>
+    [GameDataFact]
+    public void Games_added_on_the_status_screen_go_into_the_boss_save()
+    {
+        Put("s5-1-grundfall", "GAME");
+        var run = new FlowRun(_folder, withData: true);
+        run.Load("GAME");
+        run.Type("a2");
+        run.Press(BiosKey.Enter);
+        run.Until<ScoreScreen>();
+        run.BossKeyAndEsc();
+
+        Assert.Equal(Image("GAME").Globals.GamesToPlay + 2, Image("BOSS").Globals.GamesToPlay);
+    }
 }
