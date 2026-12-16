@@ -104,10 +104,13 @@ Zählprobe: 31 + 1 + 6 + 56 + 1 + 6 + 1 + 48 + 1 + 1 = 152 Bilder.
   Schriftzug „TANK WARS“ in zwei Zeilen; unten „Copyright 1990, 1991, 1992 Kenneth Morse“ (LP 00005–00008, wörtlich). Der
   Schriftzug erscheint von rechts nach links über mehrere Sekunden (LP 00000–00003).
 - **Übergänge:** → Hauptmenü ohne sichtbaren Wisch (LP 00008 → 00009). Am Programmende zeigt das frühe Video wieder das Titelbild
-  nach schwarzem Bild (LP 00430–00432). **Offen** (Abgleich s9, Review #370 P3-3 a): Das Hauptprogramm ruft nach der Spielfolge
-  `O3[0]` den Titel `O1` nicht auf (`0000:04DB–052C`: Freigaben, CloseGraph, Endergebnis `O3[1]`, Halt;
-  `analyse/bildvergleich-s9.md` §7), und Sitzung 9 hat schwarzes Bild und Titelbild nach Exit nicht aufgenommen. Das Remake endet
-  nach dem Endergebnis ohne Titelbild; zu klären mit einer Aufnahme des Programmendes Bild für Bild (`bildvergleich-s9.md` §8).
+  nach schwarzem Bild (LP 00430–00432). **Geklärt (Abgleich s10, 16.12.2026): Release 3.2 zeigt am Programmende kein
+  Titelbild.** Das Hauptprogramm ruft nach der Spielfolge `O3[0]` den Titel `O1` nicht auf (`0000:04DB–052C`: Freigaben,
+  CloseGraph, Endergebnis `O3[1]`, Halt; `analyse/bildvergleich-s9.md` §7). DOSBox-Sitzung 10 zeigt nach Exit die Schlussblende
+  (`s10_18`, `s10_19`), ein schwarzes Bild (`s10_20`, die letzten Bilder von `s10_17`) und dann den Textmodus mit dem Endergebnis
+  (`s10_21`, `s10_22`). Ein Titelbild bräuchte den Grafikmodus und stünde damit in `s10_17`, das bis zum Moduswechsel reicht
+  (`analyse/bildvergleich-s10.md` §6). Das Titelbild am Ende des frühen Videos stammt nicht aus diesem Ablauf (vermutlich ein
+  Neustart, unsicher). Das Remake endet wie das Original nach dem Endergebnis ohne Titelbild.
 - **Anleitung:** TXT „FILE NAMES“/„FILES“ nennt `BOMB1.RAW`/`BOMB2.RAW` als Grafikdateien (Zuordnung zu den Titelbildern ist Sache
   der Spur `formate`).
 
@@ -267,7 +270,7 @@ Aus beiden Videos (Belege je Schritt in Klammern):
    c. **Einkauf** (B6), je Spieler, falls genug Geld (LP 00068–00072); sonst direkt zu d (LP 00140 → 00142).
    d. **Übergangsbild** mit neuem Hintergrund (LP 00073, 00115, 00142, 00175, 00245, 00287, 00339), dann a.
 5. **Nach dem letzten Spiel:** Wertung „10 Games Played out of 10“ (LP 00427–00430, TW 00150) mit Knöpfen Add/Exit/Save, schwarzes Bild
-   (LP 00431), **Titelbild** (LP 00432–00439).
+   (LP 00431), **Titelbild** (LP 00432–00439; im Programmende von Release 3.2 nicht enthalten, siehe B1).
 
 Nicht im Video: Wahl „Add“ (weitere Spiele), „Save“ (Speichermenü), „Load“, Team Play, Statusabfrage mit Zifferntasten, Pause, Boss-Taste.
 
