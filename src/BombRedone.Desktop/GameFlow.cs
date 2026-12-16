@@ -143,7 +143,7 @@ public sealed class GameFlow
     /// <summary>
     /// Main menu after the title. Without the original files (fonts in BOMB.EXE) a placeholder stays. Game Options open
     /// the options screen, START the player selection and then the battle: rounds, status screens, shop, until the last
-    /// game; then back to the menu (the end result is printed when the program ends). Load Game offers the saved games of
+    /// game; then the program ends with the end result like the original. Load Game offers the saved games of
     /// the game folder (<see cref="LoadDialog"/>) and continues the chosen one. Sound Options open the box "Effect"/"Flying"
     /// (<see cref="SoundOptionsScreen"/>); the rounds play their tones through the tone output of the run.
     /// </summary>
@@ -333,9 +333,12 @@ public sealed class GameFlow
         return new ScoreBattleFlow(shopFonts, battle, ItemCatalog.Original, allComputers, RecordColor,
             t => TeamName(image, t), () =>
             {
+                // [ORIGINAL] BOMB.EXE 0x01B80–0x01BCC (0000:04E0–052C): after the game sequence O3[0] the main program frees
+                // its buffers, closes the graphics, prints the end result O3[1] and halts; it never returns to the main
+                // menu (DOSBox session 9: Exit in the final rating s9_102, then the text s9_105).
+                // [APPROX] The wipe O3:79B2 after Exit (s9_103, s9_104) is not animated, as after every game (ScoreBattleFlow).
                 Results = ScoreResults.Build(records.InOrder.Select(r => r.Account), battle.Game);
-                menu.ResumeRotation();
-                return menu;
+                return null;
             }, PlayRound, () => _lastField?.Palette);
     }
 
