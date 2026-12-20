@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""Picture against sound in a video with sound track (spur ton-zeit, issue #400; session 11 of the reference repo).
+
+Measures for one clip (DOSBox .avi or the Windows game bar's .mp4) when the explosion picture appears and when the
+explosion sound sets in, both on the clip's own time axis (presentation timestamps of the decoder, never frame number
+times rate: the game bar records with a variable frame rate). Needs ffmpeg and ffprobe; only the Python standard library.
+Recordings belong to protected folders (AGENTS.md section 2.1); this script holds no data of the originals.
+
+Usage:
+  ton_zeit.py reihe CLIP [--von S] [--bis S]   time series as TSV: per picture pts and red pixels, per 5 ms window the
+                                              sound level (mean |sample|, 16 bit)
+  ton_zeit.py messen CLIP... [--rot N] [--pegel X] [--nach S]
+                                              per clip: first picture with an explosion (red pixels above the clip's
+                                              resting count by at least --rot, default 40 per 320 x 200), first window of
+                                              the sound above --pegel times the clip's peak level (default 0.25) at or
+                                              after --nach seconds, and the offset sound - picture in ms
+  ton_zeit.py selbsttest                      synthetic clip (ffmpeg lavfi): a red disc at 2.0 s, a 700 Hz tone at
+                                              2.0 s and a quiet 300 Hz tone before; expects an offset within one picture
+
+How a picture is read: the clip is scaled to 320 x 200 (the remake's window holds a smaller picture with a black border; the
+red disc is still many pixels); a pixel is "explosion red" with R >= 150, G <= 100, B <= 100. The resting count (header
+text "Player 1", red tank, trail) is the median of the first 0.5 s. The explosion is the first picture whose count exceeds
+the resting count by --rot. The first ring of the original is a filled red disc (O6:0265-035C, docs/analyse/ton.md), so
+the first picture with the disc is the impact.
+
+How the sound is read: both channels mixed, decoded at the clip's own rate; the level of a window is the mean absolute
+sample over 5 ms. The PC speaker (square wave, docs/analyse/ton.md section 6) gives a level near its amplitude while it
+sounds and near 0 else; the explosion rings (500..1000 Hz) and palette runs are the loudest part of a shot. The onset is
+the first window above --pegel times the peak level. The flight sound is off in session 11 (Flying OFF in both programs),
+so nothing before the impact reaches that level; --nach lets a measurement skip an earlier sound.
+
+Uncertainty: one picture interval (DOSBox 14.3 ms; game bar about 46 ms on average, variable) plus 5 ms for the sound
+window; the game bar's AAC encoder may shift its sound track against the picture by a few tens of ms (not measured).
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import math
+import os
+import statistics
+import subprocess
+import sys
+import tempfile
+from array import array
+
+WIDTH, HEIGHT = 320, 200
+WINDOW_MS = 5
+
+_HI = bytes(1 if v >= 150 else 0 for v in range(256))
+_LO = bytes(1 if v <= 100 else 0 for v in range(256))
+
+
+def _run(args: list[str]) -> bytes:
+    return subprocess.run(args, check=True, capture_output=True).stdout
+
+
+def picture_times(clip: str) -> list[float]:
+    """Presentation timestamps (s) of all video frames in decode order."""
+    out = _run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                "frame=best_effort_timestamp_time", "-of", "json", clip])
+    frames = json.loads(out)["frames"]
+    return [float(f["best_effort_timestamp_time"]) for f in frames]
+
+
+def red_counts(clip: str) -> list[int]:
+    """Explosion-red pixels per frame (frames in decode order, scaled to 320 x 200, no frame dropped or duplicated)."""
+    raw = _run(["ffmpeg", "-v", "error", "-i", clip, "-map", "0:v:0", "-fps_mode", "passthrough",
+                "-vf", f"scale={WIDTH}:{HEIGHT}:flags=area", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+    size = WIDTH * HEIGHT * 3
+    counts = []
+    for start in range(0, len(raw) - size + 1, size):
+        frame = raw[start:start + size]
+        r = int.from_bytes(frame[0::3].translate(_HI), "big")
+        g = int.from_bytes(frame[1::3].translate(_LO), "big")
+        b = int.from_bytes(frame[2::3].translate(_LO), "big")
+        counts.append((r & g & b).bit_count())
+    return counts
+
+
+def sample_rate(clip: str) -> int:
+    out = _run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=sample_rate", "-of",
+                "default=nw=1:nk=1", clip])
+    return int(out.strip())
+
+
+def sound_levels(clip: str) -> tuple[float, list[float]]:
+    """Start time (s) of the first audio sample and the level per WINDOW_MS window (mean |sample|, mono)."""
+    rate = sample_rate(clip)
+    out = _run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=start_time", "-of",
+                "default=nw=1:nk=1", clip]).strip()
+    start = float(out) if out and out != b"N/A" else 0.0
+    raw = _run(["ffmpeg", "-v", "error", "-i", clip, "-map", "0:a:0", "-ac", "1", "-f", "s16le", "-acodec", "pcm_s16le",
+                "-"])
+    samples = array("h")
+    samples.frombytes(raw[:len(raw) // 2 * 2])
+    if sys.byteorder == "big":
+        samples.byteswap()
+    n = rate * WINDOW_MS // 1000
+    levels = [sum(map(abs, samples[i:i + n])) / n for i in range(0, len(samples) - n + 1, n)]
+    return start, levels
+
+
+def _ton_wav():
+    """ton_wav.py next to this script (loaded by path: python3 -I keeps the script folder off sys.path)."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ton_wav.py")
+    spec = importlib.util.spec_from_file_location("ton_wav", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def tones(clip: str) -> list[tuple[float, float, float, int]]:
+    """Tones of the clip's sound track (ton_wav.py analyse, at least 2 periods) on the clip's time axis."""
+    out = _run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=start_time", "-of",
+                "default=nw=1:nk=1", clip]).strip()
+    start = float(out) if out and out != b"N/A" else 0.0
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = os.path.join(tmp, "ton.wav")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", clip, "-map", "0:a:0", "-ac", "1", "-acodec", "pcm_s16le",
+                        wav], check=True)
+        found = _ton_wav().analyse(wav, 0.03, 2)
+    return [(start + a, start + b, hz, n) for a, b, hz, n in found]
+
+
+def firing_and_explosion(found: list[tuple[float, float, float, int]], nach: float):
+    """Start of the firing chirp and of the first explosion tone after it (both None if not found).
+
+    The firing chirp is a run of at least 5 tones with rising frequency that ends above 2000 Hz (heard in both programs
+    as the first sound of a shot). The explosion tone is the first tone after the chirp's end with at most 1050 Hz: the
+    rings sound at Random(500) + 500 Hz (O6:0305), the palette runs lower (O6:03AF, 0442, 04D7); the flight sound lies at
+    1500 Hz and above while the shell is above the shooter (O4, docs/analyse/ton.md section 5) and so is skipped.
+    """
+    found = [t for t in found if t[0] >= nach]
+    for i in range(len(found)):
+        j = i
+        while j + 1 < len(found) and found[j + 1][2] > found[j][2] and found[j + 1][0] - found[j][1] < 0.02:
+            j += 1
+        if j - i >= 4 and found[j][2] > 2000:
+            explosion = next((t[0] for t in found[j + 1:] if t[2] <= 1050), None)
+            return found[i][0], found[j][1], explosion
+    return None, None, None
+
+
+def measure(clip: str, rot: int, pegel: float, nach: float) -> dict:
+    times = picture_times(clip)
+    counts = red_counts(clip)
+    if len(times) != len(counts):
+        raise SystemExit(f"{clip}: {len(times)} timestamps, {len(counts)} pictures")
+    rest = statistics.median([c for t, c in zip(times, counts) if t < times[0] + 0.5])
+    picture = next(((i, t) for i, (t, c) in enumerate(zip(times, counts)) if c - rest >= rot), None)
+    start, levels = sound_levels(clip)
+    peak = max(levels) if levels else 0.0
+    onset = next((start + k * WINDOW_MS / 1000 for k, v in enumerate(levels)
+                  if v >= pegel * peak and start + k * WINDOW_MS / 1000 >= nach), None)
+    frame_ms = (statistics.median(b - a for a, b in zip(times, times[1:])) * 1000) if len(times) > 1 else math.nan
+    result = {
+        "clip": os.path.basename(clip), "bilder": len(times), "bildabstand_ms": round(frame_ms, 1),
+        "ruhe_rot": rest, "bild_nr": picture[0] if picture else None,
+        "bild_s": round(picture[1], 3) if picture else None,
+        "bild_davor_s": round(times[picture[0] - 1], 3) if picture and picture[0] > 0 else None,
+        "ton_s": round(onset, 3) if onset is not None else None, "spitze": round(peak),
+    }
+    fire, chirp_end, explosion = firing_and_explosion(tones(clip), nach)
+    result["abschuss_s"] = round(fire, 3) if fire is not None else None
+    result["explosionston_s"] = round(explosion, 3) if explosion is not None else None
+    result["ton_nach_abschuss_ms"] = (round((explosion - fire) * 1000) if explosion is not None else None)
+    result["bild_nach_abschuss_ms"] = (round((picture[1] - fire) * 1000) if picture and fire is not None else None)
+    result["versatz_ms"] = (round((explosion - picture[1]) * 1000) if picture and explosion is not None else None)
+    return result
+
+
+def cmd_reihe(args: argparse.Namespace) -> int:
+    times = picture_times(args.clip)
+    counts = red_counts(args.clip)
+    print("art\tzeit_s\twert")
+    for t, c in zip(times, counts):
+        if args.von <= t <= args.bis:
+            print(f"bild\t{t:.4f}\t{c}")
+    start, levels = sound_levels(args.clip)
+    for k, v in enumerate(levels):
+        t = start + k * WINDOW_MS / 1000
+        if args.von <= t <= args.bis:
+            print(f"ton\t{t:.4f}\t{v:.0f}")
+    return 0
+
+
+def cmd_messen(args: argparse.Namespace) -> int:
+    keys = ["clip", "bilder", "bildabstand_ms", "ruhe_rot", "bild_nr", "bild_davor_s", "bild_s", "ton_s", "abschuss_s",
+            "explosionston_s", "ton_nach_abschuss_ms", "bild_nach_abschuss_ms", "versatz_ms"]
+    print("\t".join(keys))
+    for clip in args.clip:
+        r = measure(clip, args.rot, args.pegel, args.nach)
+        print("\t".join("–" if r[k] is None else str(r[k]) for k in keys))
+    return 0
+
+
+def cmd_selbsttest(_: argparse.Namespace) -> int:
+    with tempfile.TemporaryDirectory() as tmp:
+        clip = os.path.join(tmp, "probe.mp4")
+        video = ("color=c=0x302020:s=640x400:r=21.5:d=4,"
+                 "drawbox=x=300:y=180:w=40:h=40:color=red:t=fill:enable='gte(t,2.0)'")
+        # firing chirp 700..2100 Hz from 1.0 s (seven steps of 15 ms), flight sound 1600 Hz, explosion 700 Hz at 2.0 s
+        chirp = "+".join(f"0.3*sgn(sin(2*PI*{700 + 233 * k}*t))*between(t,{1.0 + 0.015 * k:.3f},{1.015 + 0.015 * k:.3f})"
+                         for k in range(7))
+        audio = (f"aevalsrc='{chirp}+0.3*sgn(sin(2*PI*1600*t))*between(t,1.2,1.99)"
+                 "+0.3*sgn(sin(2*PI*700*t))*between(t,2.0,2.5)':s=48000:d=4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", video, "-f", "lavfi", "-i", audio,
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", clip], check=True)
+        r = measure(clip, 40, 0.25, 0.0)
+    ok = r["bild_s"] is not None and abs(r["bild_s"] - 2.0) <= 0.05 and r["abschuss_s"] is not None \
+        and abs(r["abschuss_s"] - 1.0) <= 0.01 and r["versatz_ms"] is not None and abs(r["versatz_ms"]) <= 50
+    print(f"selbsttest: Abschuss {r['abschuss_s']} s, Bild {r['bild_s']} s, Explosionston {r['explosionston_s']} s, "
+          f"Versatz {r['versatz_ms']} ms: "
+          + ("ok" if ok else "FEHLER"))
+    return 0 if ok else 1
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("reihe")
+    p.add_argument("clip")
+    p.add_argument("--von", type=float, default=0.0)
+    p.add_argument("--bis", type=float, default=1e9)
+    p.set_defaults(func=cmd_reihe)
+    p = sub.add_parser("messen")
+    p.add_argument("clip", nargs="+")
+    p.add_argument("--rot", type=int, default=40)
+    p.add_argument("--pegel", type=float, default=0.25)
+    p.add_argument("--nach", type=float, default=0.0)
+    p.set_defaults(func=cmd_messen)
+    p = sub.add_parser("selbsttest")
+    p.set_defaults(func=cmd_selbsttest)
+    args = parser.parse_args()
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

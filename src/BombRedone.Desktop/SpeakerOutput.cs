@@ -10,8 +10,9 @@ namespace BombRedone.Desktop;
 /// stays silent.
 /// </summary>
 /// <remarks>
-/// [APPROX] The commands of a shot arrive at once when Core computes it, the frames of the shot are shown afterwards; the
-/// samples play from that moment on, so picture and sound run side by side, not locked to each other. Samples are queued
+/// The commands of a shot arrive at once when Core computes it, the frames of the shot are shown afterwards;
+/// <see cref="FramePacedSoundOutput"/> puts delays between them so that each tone sounds with its picture (#400). [APPROX]
+/// From then on picture and sound run side by side on their own clocks, not locked to each other. Samples are queued
 /// in buffers of <see cref="SampleQueue.ChunkMs"/>; a long tail (CRI siren) is cut once more than
 /// <see cref="SampleQueue.MaxQueuedMs"/> wait.
 /// </remarks>

@@ -1,6 +1,7 @@
 using BombRedone.Core.Numerics;
 using BombRedone.Core.Playfield;
 using BombRedone.Core.Shot;
+using BombRedone.Core.Sound;
 using BombRedone.Core.Turn;
 
 namespace BombRedone.Core.Round;
@@ -20,6 +21,7 @@ public sealed class RoundPlay
     private readonly TurnSession _session;
     private RoundSettings _settings;
     private readonly TurboPascalRandom _random;
+    private readonly IFrameSoundOutput? _frames;
 
     /// <param name="players">Records 1..N on the tanks of <paramref name="field"/> (index 0 = record 1).</param>
     /// <param name="session">Turn start Z1 (<see cref="TurnSession.Begin"/>) and the weapon bar O4:0000.</param>
@@ -38,6 +40,21 @@ public sealed class RoundPlay
         _players = players;
         _session = session;
         _settings = settings;
+        _frames = settings.Output as IFrameSoundOutput;
+        if (_frames is not null && settings.Frame is { } frame)
+        {
+            // The pictures go to the sound output too (spur ton-zeit, #400): it lets their holds pass between the commands.
+            var frames = _frames;
+            _settings = settings with
+            {
+                Frame = kind =>
+                {
+                    frames.Frame(kind);
+                    frame(kind);
+                },
+            };
+        }
+
         _random = random;
         ToMove = start.Player;
         Pass = start.Pass;
@@ -95,7 +112,7 @@ public sealed class RoundPlay
     /// Plays the round step by step. At <see cref="RoundPointKind.TurnStart"/> (after Z1) the caller runs the turn of
     /// <see cref="ToMove"/> (over as many frames as it needs) and sets <see cref="NextTurn"/> before the next step.
     /// </summary>
-    public IEnumerable<RoundPoint> Steps() => PlayLoop();
+    public IEnumerable<RoundPoint> Steps() => Paced(PlayLoop());
 
     /// <summary>
     /// Plays the round with <paramref name="turn"/> as the turn: called at each turn start with the record to move, it sets
@@ -109,12 +126,36 @@ public sealed class RoundPlay
 
     private IEnumerable<RoundPoint> PlayWith(Func<TurnPlayer, TurnOutcome?> turn)
     {
-        foreach (var point in PlayLoop())
+        foreach (var point in Paced(PlayLoop()))
         {
             if (point.Kind == RoundPointKind.TurnStart)
                 NextTurn = turn(Record(ToMove));
             else
                 yield return point;
+        }
+    }
+
+    /// <summary>
+    /// Tells an <see cref="IFrameSoundOutput"/> where the playback of the host begins and ends and of the picture a host
+    /// adds at a death start (<see cref="RoundPointKind.DeathStart"/>, the header with the name; PlayfieldRoundScreen).
+    /// </summary>
+    private IEnumerable<RoundPoint> Paced(IEnumerable<RoundPoint> points)
+    {
+        foreach (var point in points)
+        {
+            switch (point.Kind)
+            {
+                case RoundPointKind.TurnStart or RoundPointKind.End or RoundPointKind.Exhausted:
+                    _frames?.EndPlayback();
+                    break;
+                case RoundPointKind.DeathStart:
+                    _frames?.Frame(ShotFrame.Palette);
+                    break;
+            }
+
+            yield return point;
+            if (point.Kind == RoundPointKind.Turn)
+                _frames?.BeginPlayback();
         }
     }
 
