@@ -49,6 +49,30 @@ public interface ISoundOutput
     void Play(SoundCommand command);
 }
 
+/// <summary>
+/// An <see cref="ISoundOutput"/> that also learns where the pictures of Core fall in the command stream (spur ton-zeit,
+/// #400): Core computes a shot, its explosion and the deaths at once and reports the pictures through
+/// <see cref="Round.RoundSettings.Frame"/>; the host shows them one after another for a hold each, and the output must let
+/// the same time pass between the commands so that a tone sounds with its picture.
+/// </summary>
+/// <remarks>
+/// [ORIGINAL] The original draws and sounds in one pass (Crt.Sound between the drawing calls, O6:0305 within the rings of
+/// O6:0265–035C), so a tone sets in with the picture drawn around it; measured on the DOSBox recordings of session 11 the
+/// explosion tone starts 9 to 19 ms before the first ring picture, within one picture of 14.3 ms
+/// (docs/analyse/ton.md section 12).
+/// </remarks>
+public interface IFrameSoundOutput : ISoundOutput
+{
+    /// <summary>The turn is decided; what Core computes from here on is played back picture by picture.</summary>
+    void BeginPlayback();
+
+    /// <summary>A picture of <paramref name="kind"/> is shown from here on; the following commands sound while it stands.</summary>
+    void Frame(Shot.ShotFrame kind);
+
+    /// <summary>The playback ends with the next turn start or the round end; the last picture keeps its hold.</summary>
+    void EndPlayback();
+}
+
 /// <summary>An <see cref="ISoundOutput"/> that keeps every command.</summary>
 public sealed class SoundRecorder : ISoundOutput
 {

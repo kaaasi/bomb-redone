@@ -351,11 +351,14 @@ public sealed class GameFlow
             var view = new PlayfieldTurnView(screen, fonts, game.Wind, teamPlay: options.TeamPlay);
             // The tones and the Random numbers of the pictures follow Effect (DS:E8B3) and Flying (DS:E8B2) as in the original
             // (docs/analyse/ton.md); the delays are TS, FS, ES, LS of BOMB.CFG.
-            var roundSettings = options.Round(cfg, game.Wind, effect, _speaker);
+            // The tones of a shot sound with its pictures (FramePacedSoundOutput, spur ton-zeit, #400).
+            var timing = ShotTiming.FromOptions(cfg.ExplosionSpeed, cfg.FallSpeed);
+            var output = _speaker is null ? null : new FramePacedSoundOutput(_speaker, timing);
+            var roundSettings = options.Round(cfg, game.Wind, effect, output);
             var turn = options.Turn(cfg, effect);
             PlayerControl[] controls = [.. records.InOrder.Select(r => r.Control)];
             var round = new PlayfieldRoundScreen(screen, view, game.Players, controls,
-                game.Start, _heldScancodes, roundSettings, random, ShotTiming.FromOptions(cfg.ExplosionSpeed, cfg.FallSpeed),
+                game.Start, _heldScancodes, roundSettings, random, timing,
                 turn, winner =>
                 {
                     // [ORIGINAL] O4:4E6B: U431:0000 at the round end, the any-time keys (F1) are off.

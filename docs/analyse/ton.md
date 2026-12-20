@@ -129,7 +129,8 @@ Phase. Der frühere Platzhalter `Tone` (Frequenz und Dauer) entfällt. Tests: `t
 - **Desktop:** `SpeakerOutput` (`DynamicSoundEffectInstance`, 44,1 kHz mono) spielt die Samples von `SpeakerSynth`; Effect/Flying aus
   dem Menü gehen in `RoundSettings`, `TurnSettings` und den Spielstand (`SaveGlobals.FlySound`); Delays TS/FS/ES/LS aus `BOMB.CFG`.
   `[APPROX]` Bild und Ton laufen nebeneinander (die Befehle eines Schusses entstehen beim Rechnen, die Bilder folgen danach);
-  über 20 s Rückstand werden weitere Delays verworfen. Ohne Audiogerät bleibt das Spiel stumm.
+  seit #400 setzt `FramePacedSoundOutput` die Befehle auf die Zeitachse der Bilder (§12); über 20 s Rückstand werden weitere
+  Delays verworfen. Ohne Audiogerät bleibt das Spiel stumm.
 
 ## 8. WAV-Auswerter (Teil 5)
 
@@ -263,3 +264,65 @@ Tests: `tests/BombRedone.UI.Tests/Screens/PlayfieldSoundS8SessionTests.cs`, Verf
 - **Einkauf (D2):** Kauf und Done stumm – im Original gibt es im Einkauf keine Tonstelle (§3), `ShopScreen` gibt keinen Ton aus:
   gleich. Die Wertung ist in beiden stumm.
 - **Kein Befund gegen Core.** #312 ist damit bis auf Spiel 3 der Sitzung 7 (ohne Feldbild, durch D1 ersetzt) geprüft.
+
+## 12. Zeitbezug Bild – Ton, Sitzung 11 (Fixlauf `ton-zeit`, #400, #401)
+
+Befund #400 (v0.9 unter Windows): Explosionston beim Einschlag (a) und Ton der Panzerexplosion (b) setzen weit vor dem Bild ein.
+Daten: Referenz-Repo `bilder/runde-1/s11_01`–`s11_04` (Original, DOSBox-Aufnahme, ZMBV 70,09 Bilder/s, PCM) und `s11_05`–`s11_08`
+(Remake v0.9, Windows-Spielleiste, H.264 mit variabler Bildrate, AAC); Szenen, Gelände und Wind verschieden (README „Sitzung 11“).
+
+### 12.1 Messverfahren
+
+`python3 -I tools/reverse-engineering/ton_zeit.py messen CLIP…` (nur Standardbibliothek, ffmpeg/ffprobe; `reihe` gibt die
+Zeitreihen aus, `selbsttest` prüft an einem synthetischen Clip):
+
+- **Bild:** Zeitstempel je Bild aus `pts` (`best_effort_timestamp_time`, nie Bildnummer × Rate); Bild auf 320 × 200 skaliert,
+  „Explosionsrot“ = R ≥ 150, G ≤ 100, B ≤ 100; Ruhewert = Median der ersten 0,5 s (rote Kopfzeile, Panzer). Einschlagsbild = erstes
+  Bild mit mindestens 40 roten Pixeln über dem Ruhewert (der erste Ring ist eine volle rote Scheibe, `O6:0265–035C`).
+- **Ton:** Töne der Spur mit `ton_wav.py analyse` (§8, mindestens 2 Perioden). **Abschuss** = Beginn des Abschusstons (mindestens
+  5 Töne steigender Frequenz bis über 2000 Hz, in beiden Programmen gleich: 666 → 2112 Hz). **Explosionston** = erster Ton nach dem
+  Abschusston mit höchstens 1050 Hz (Ringe `Random(500) + 500`, `O6:0305`). So fällt der Flugton heraus (im Original an:
+  `standard.CFG`, Flying ON; ≥ 1500 Hz, solange das Geschoss über dem Schützen ist; die Spielleiste hatte keine `BOMB.CFG`, Flying OFF).
+- **Unsicherheit:** ein Bildabstand (DOSBox 14,3 ms; Spielleiste meist 50 ms, variabel) und Tonanalyse ± 1 Periode
+  (≤ 2 ms bei 500 Hz); ein Versatz der AAC-Spur gegen das Bild durch die Spielleiste ist nicht gemessen (Größenordnung zehn ms).
+
+### 12.2 Ergebnis
+
+| Clip | Abschuss | Explosionston | Einschlagsbild | Ton nach Abschuss | Bild nach Abschuss | Versatz Ton − Bild |
+|---|---:|---:|---:|---:|---:|---:|
+| `s11_01` Original | 2,757 s | 3,648 s | 3,667 s (davor 3,653) | 892 ms | 910 ms | −19 ms |
+| `s11_02` Original | 2,781 s | 3,524 s | 3,538 s (davor 3,524) | 743 ms | 757 ms | −14 ms |
+| `s11_03` Original | 2,790 s | 3,044 s | 3,053 s (davor 3,039) | 254 ms | 264 ms | −9 ms |
+| `s11_04` Original (Panzer) | 2,770 s | 3,935 s | 3,952 s (davor 3,938) | 1165 ms | 1182 ms | −17 ms |
+| `s11_05` Remake | 6,837 s | 6,918 s | nicht im Bild¹ | 81 ms | – (Ende der Wiedergabe 8,675 s: 1838 ms) | – |
+| `s11_06` Remake | 6,705 s | 6,793 s | nicht im Bild¹ | 88 ms | – (Ende 8,775 s: 2070 ms) | – |
+| `s11_07` Remake | 6,633 s | 6,722 s | nicht im Bild¹ | 89 ms | – (Ende 6,957 s: 324 ms) | – |
+| `s11_08` Remake (Panzer) | 6,747 s | 6,841 s | 7,858 s (davor 7,808) | 94 ms | 1111 ms | **−1017 ms** |
+
+¹ Keine rote Scheibe im Clip (Remake mit 4:3-Korrektur nur 1× gezeichnet; Clip 1 und 2: Einschlagsort laut README nicht
+bestätigt, Clip 3 zeigt nur das Nachrutschen). „Ende der Wiedergabe“ = Kopfzeile wechselt zum nächsten Spieler.
+
+- **Original:** Der Explosionston setzt 9–19 ms vor dem ersten Ringbild ein, also innerhalb eines Bildes: Ton und Bild entstehen im
+  selben Durchlauf (`Crt.Sound` zwischen den Zeichenaufrufen der Ringe).
+- **Remake v0.9:** Der Explosionston folgt immer 81–94 ms auf den Abschuss (die Dauer des Abschusstons), unabhängig von der Flugzeit;
+  bei `s11_08` 1017 ms vor dem Bild. **(b)** Panzerexplosion: Original Todeston ab 4,347 s, Kopfzeile mit dem Namen (Todesbeginn)
+  4,34 s, also gleichzeitig; Remake: alle Töne enden bei 7,78 s, vor dem Einschlagsbild (7,858 s) und vor dem Todesbild (Kopfzeile
+  8,16 s, Todesbilder bis 12,1 s) – Todeston rund 1,1 s und mehr zu früh.
+
+### 12.3 Ursache und Behebung
+
+Core rechnet Schuss, Explosion, Nachrutschen und Tode in einem Zug und meldet die Bilder (`RoundSettings.Frame`);
+`PlayfieldRoundScreen` zeigt sie danach je für die Haltezeit von `ShotTiming` (Flug 15 ms je Takt `[APPROX]`, Palettenschritt ES,
+Fallen FS). Die Tonbefehle gingen aber sofort an `SpeakerOutput`, und Zeit verging dort nur mit `Delay`: Der Flug hat keins, also
+kam der Explosionston direkt nach dem Abschusston. Gleiches für die Todesbilder. Nicht Windows-spezifisch.
+
+Behebung (#402): `RoundPlay` meldet einer `IFrameSoundOutput` den Beginn der Wiedergabe (nach dem Zug), jedes Bild (auch das Bild
+beim Todesbeginn, das der Bildschirm ergänzt) und das Ende (Zugbeginn, Rundenende). `FramePacedSoundOutput` (Desktop) zählt
+Bildzeit (Haltezeiten der Bilder davor) und Tonzeit (ausgegebene `Delay`) ab dem Zugende und setzt an jedem Bild ein `Delay`, bis der
+Ton das Bild erreicht. `[APPROX]` Ton wird nie gekürzt: Läuft er voraus (Abschusston vor dem ersten Flugbild, rund 100 ms), warten
+die folgenden Bilder nicht, bis das Bild aufgeholt hat. Danach setzt der Rington höchstens einen Takt (15 ms) vor dem Ringbild ein
+(Original 9–19 ms), der Todeston mit dem Todesbild. Tests: `FramePacedSoundOutputTests` (Desktop), `FrameSoundOutputTests` (Core).
+Die Befehlsfolgen von Core bleiben unverändert (Probe §5 bitgleich); nur der Desktop fügt Wartezeiten ein.
+
+**Offen:** Gegenprobe am Windows-Build (Aufnahme mit der Spielleiste wie Sitzung 11, dann `ton_zeit.py messen`); erwartet: Versatz
+Explosionston − Einschlagsbild zwischen −1 und 0 Bildabständen.
