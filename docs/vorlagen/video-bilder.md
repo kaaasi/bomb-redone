@@ -1,7 +1,7 @@
 # Vorlage: Einzelbilder aus Videos ablegen (nur Ablage, keine Analyse)
 
 **Kurzaufruf** (der Nutzer schreibt ihn in einen neuen Chat und hängt die MP4-Dateien an; empfohlenes Modell:
-**Claude Sonnet 5.5**):
+**Claude Sonnet 5.6**):
 
 > Repo kaaasi/bomb-redone. Arbeite nach `docs/vorlagen/video-bilder.md`. Videos: `<kurzname-1>` = `<Adresse 1>`,
 > `<kurzname-2>` = `<Adresse 2>` (MP4 angehängt). Bildrate: `<1 Bild/s | …>`.

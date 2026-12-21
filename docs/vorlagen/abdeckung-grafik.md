@@ -15,8 +15,8 @@ Zeichenketten aus `BOMB.EXE`/`BOMB.OVR` aus; Zitate in Quelltextkommentaren mask
 > Repo kaaasi/bomb-redone. Erstelle den Abdeckungsüberblick nach `docs/vorlagen/abdeckung-grafik.md`.
 > Stand: `<main | Branch/SHA>`.
 
-**Modell:** Claude Opus 5.5 (neue `[APPROX]`-Marker einordnen, rote Bereiche zuordnen). Ohne neue Marker und ohne Zuordnung reicht
-Claude Sonnet 5.5.
+**Modell:** Claude Opus 5.6 (neue `[APPROX]`-Marker einordnen, rote Bereiche zuordnen). Ohne neue Marker und ohne Zuordnung reicht
+Claude Sonnet 5.6.
 
 ## Farben (je Funktion, gewichtet nach Bytes)
 

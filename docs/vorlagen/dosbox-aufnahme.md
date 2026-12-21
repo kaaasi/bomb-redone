@@ -2,7 +2,7 @@
 
 > Name der Sitzung: `Bomb R<runde> <name>` (`AGENTS.md` §6), zu Beginn setzen bzw. nennen.
 
-**Kurzaufruf** (der Nutzer schreibt ihn in einen neuen Chat; empfohlenes Modell: **Claude Sonnet 5.5**):
+**Kurzaufruf** (der Nutzer schreibt ihn in einen neuen Chat; empfohlenes Modell: **Claude Sonnet 5.6**):
 
 > Repo kaaasi/bomb-redone. Arbeite nach `docs/vorlagen/dosbox-aufnahme.md`. Aufnahme: `<runde-1 | …>`.
 
@@ -38,7 +38,7 @@ Leitstelle und Nutzer per PR); gemergt wird vom Nutzer, bei der automatischen Au
 
 ## Automatische Aufnahme (Computer Use; Nutzer 07.12.2026)
 
-Kurzaufruf: `Aufnahme: <runde-1 | …>, Sitzung <n>, automatisch`. Empfohlenes Modell: **Claude Sonnet 5.5**. Der Agent führt die
+Kurzaufruf: `Aufnahme: <runde-1 | …>, Sitzung <n>, automatisch`. Empfohlenes Modell: **Claude Sonnet 5.6**. Der Agent führt die
 Aufnahme selbst aus; der Nutzer kontrolliert nur das Ergebnis im PR. Es gelten alle Schritte oben, mit diesen Änderungen:
 
 1. **Voraussetzung:** lokale Claude-Sitzung mit Computer Use und Zugriff auf einen Arbeitsordner; beide Repos eingebunden
