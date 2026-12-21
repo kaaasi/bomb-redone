@@ -62,7 +62,7 @@ gepushte Stand; der Nachfolger schreibt zuerst einen Übernahmekommentar („üb
 - Ändert sich der Head nach dem Review, ist eine **Nachprüfung** des Deltas nötig (`…-nachpruefung.md`) – außer in den Fällen
   von Punkt 4 unten (nur P2/P3; Rebase ohne Konflikt samt vom Plan verlangter Anpassung, §6 Nr. 1).
 - **Sparsame Kette:**
-  1. **Erstreview** (Spur- oder Integrations-PR): vollständig (Claude: Opus 5.5) – alle drei Läufe von `tools/pruefen.sh`,
+  1. **Erstreview** (Spur- oder Integrations-PR): vollständig (Claude: Opus 5.6) – alle drei Läufe von `tools/pruefen.sh`,
      Mutationen, Pixelvergleich, Fehlerfälle/Fuzzing, Fundstellen in `BOMB.EXE`/`BOMB.OVR`.
   2. **Fixlauf:** `tools/pruefen.sh --schnell` (den Lauf ohne Daten übernimmt die CI).
   3. **Nachprüfung** nur, wenn der Fixlauf **P0/P1** behebt: nur Delta, Gegenbeispiele und Rückmutationen dieser Befunde (keine
@@ -97,8 +97,8 @@ gepushte Stand; der Nachfolger schreibt zuerst einen Übernahmekommentar („üb
   9. **Länge:** Review-Bericht höchstens 120 Zeilen (Gesamtreview: je Teil), nur Urteil, Befunde mit Beleg,
      Prüftabelle; keine Nacherzählung. PR-Beschreibungen ebenso knapp.
 
-  **Modellwahl:** Claude Opus 5.5 überall, wo es Nacharbeit vermeidet – Spielregeln, Spielkern, Disassembly,
-  Dateiformate, Erstreviews und Nachprüfungen von Code. Claude Sonnet 5.5 nur für Mechanisches: Integrationen ohne eigene Regeländerung,
+  **Modellwahl** (Version 5.6 statt 5.5: Nutzer 21.12.2026): Claude Opus 5.6 überall, wo es Nacharbeit vermeidet – Spielregeln, Spielkern, Disassembly,
+  Dateiformate, Erstreviews und Nachprüfungen von Code. Claude Sonnet 5.6 nur für Mechanisches: Integrationen ohne eigene Regeländerung,
   reine Doku-Prüfungen (auch Nachprüfungen reiner Doku-PRs), Kommentare, einfache Testergänzungen. Im Zweifel Opus. Die
   Leitstelle setzt das Modell ([anhang.md](anhang.md) F).
 - **Befunde als Issues**: je Befund ein Issue `<ID>: <Kurzbeschreibung>`, Labels `befund` und `P0`–`P3`, Link
