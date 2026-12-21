@@ -128,8 +128,9 @@ Phase. Der frühere Platzhalter `Tone` (Frequenz und Dauer) entfällt. Tests: `t
   die Runde ihre Befehle über `RoundSettings.Output`; Reihenfolge wie Core allein (`PlayfieldRoundScreenTests`).
 - **Desktop:** `SpeakerOutput` (`DynamicSoundEffectInstance`, 44,1 kHz mono) spielt die Samples von `SpeakerSynth`; Effect/Flying aus
   dem Menü gehen in `RoundSettings`, `TurnSettings` und den Spielstand (`SaveGlobals.FlySound`); Delays TS/FS/ES/LS aus `BOMB.CFG`.
-  `[APPROX]` Bild und Ton laufen nebeneinander (die Befehle eines Schusses entstehen beim Rechnen, die Bilder folgen danach);
-  seit #400 setzt `FramePacedSoundOutput` die Befehle auf die Zeitachse der Bilder (§12); über 20 s Rückstand werden weitere
+  Die Befehle eines Schusses entstehen beim Rechnen, die Bilder folgen danach: Seit #400 setzt `FramePacedSoundOutput` die
+  Befehle auf die Zeitachse der Bilder (§12), seit #411 gibt `SampleQueue` die Samples nach der Zeit des gezeigten Bilds aus
+  (§12.5); über 20 s Rückstand werden weitere
   Delays verworfen. Ohne Audiogerät bleibt das Spiel stumm.
 
 ## 8. WAV-Auswerter (Teil 5)
@@ -389,10 +390,83 @@ später ausgibt als das Bild. Maßstab für das Remake ist der **gleiche Aufnahm
 - Tests: `FramePacedSoundOutputTests` (Rington bis zum Ringbild zurückgehalten; Tonwechsel warten auf das nächste Bild; Vorlauf; Abgleich
   mit Sitzung 12; Todesbeginn-Bild erreicht die Tonausgabe, P3-3), `PlayfieldRoundScreenTests` (Bindung, Haltezeiten).
 
-**Offen – Prüfschritt am Windows-Build:** Aufnahme wie Sitzung 12 (gleicher Rechner, Spielleiste, Fenster 640 × 400, Einschlag
+**Prüfschritt am Windows-Build (erledigt in Sitzung 13, Ziel verfehlt; Ursache und neuer Prüfschritt §12.5):** Aufnahme wie Sitzung 12 (gleicher Rechner, Spielleiste, Fenster 640 × 400, Einschlag
 und Panzerexplosion), dann `ton_zeit.py messen` (Vorgabe: Schwelle 40, Ausschnitt `auto`). Auswertung bei `--rot 40` **und** `--rot 100`
 (der Ausgleich hängt von der Schwelle ab: Original − Remake bei 40 → 42 ms, bei 100 → 33 ms; Review ton-versatz P3-2), damit eine
 Nachjustierung nicht an einem Schwellenbild hängt. Ziel: Versatz Explosionston −
-Einschlagsbild −10…+30 ms. Liegt er systematisch daneben, `PictureLatencyMs` um die mittlere Abweichung ändern (Test
-`Explosion_tone_follows_the_picture_as_in_the_original_of_session_12` mit den neuen Messwerten nachziehen); auf anderen Rechnern
+Einschlagsbild −10…+30 ms. Liegt er systematisch daneben (überholt: in Sitzung 13 streute er, §12.5), `PictureLatencyMs` um die mittlere Abweichung ändern (Test
+`Explosion_tone_follows_the_picture_as_in_the_original_of_session_12`, seit #411
+`Latency_puts_the_explosion_tone_where_the_original_of_session_12_has_it`, mit den neuen Messwerten nachziehen); auf anderen Rechnern
 kann der Ausgabeweg abweichen.
+
+### 12.5 Ton zu spät nach #407, Sitzung 13 (Fixlauf `ton-uhr`, #411)
+
+Daten: `bilder/runde-1/s13_01`–`s13_04` (Remake `ac26e20`, Rechner und Aufnahmeweg wie Sitzung 12). Versatz am Einschlag (`--rot 40`)
++86, +100, +108, +190 ms statt −10…+30 ms.
+
+**Wo der Fehler entsteht** (`ton_zeit.py messen` und `ton_zeit.py flug`; das erste Flugbild ist an den Randmarken des Geschosses
+erkennbar, `O4:11EE–128A`):
+
+| Clip | erstes Flugbild | Abschusston | Abschusston − Flugbild | Ton: Abschuss → Explosion | Bild: Flugbild → Ringbild¹ |
+|---|---:|---:|---:|---:|---:|
+| `s12_04` | 1,885 s | 1,903 s | 18 ms | 476 ms | 501 ms |
+| `s12_05` | 1,885 s | 1,920 s | 35 ms | 596 ms | 634 ms |
+| `s12_06` | 1,902 s | 1,932 s | 30 ms | 701 ms | 734 ms |
+| `s13_01` | 0,551 s | 0,652 s | **102 ms** | 1286 ms | 1301 ms |
+| `s13_02` | 1,785 s | 1,947 s | **162 ms** | 1256 ms | 1285 ms |
+| `s13_03` | 1,718 s | 1,883 s | **165 ms** | 1211 ms | 1235 ms |
+| `s13_04` | 1,802 s | 2,020 s | **219 ms** | 1556 ms | 1551 ms |
+
+¹ Erstes Bild mit der Ringscheibe, auf ein Aufnahmebild (33 ms) genau.
+
+- **Beide Uhren gehen richtig:** Der Ton vom Abschuss bis zur Explosion dauert in allen Clips n · 15 ms (Rest −4 ± 1 ms, also keine
+  Lücken im Tongerät), die Bilder brauchen dieselbe Zeit (± ein Aufnahmebild). Verworfen damit: Leerlauf zwischen den Puffern,
+  schnellere Bilder als die Haltezeiten, Wachsen mit der Flugzeit.
+- **Der Beginn ist verschoben:** Schon der Abschusston kommt 102–219 ms nach dem ersten Flugbild (Sitzung 12: 18–35 ms).
+
+**Ursache** (nachgestellt ohne Tongerät, `PlaybackBench`: echte Uhr, MonoGame-Schleife mit festem Schritt, Tongerät mit Puffern; acht
+Schüsse nacheinander, Versatz des Explosionstons gegen das Ringbild am Stand `ac26e20`):
+
+| Ablauf | Versatz je Schuss, ms |
+|---|---|
+| ohne Störung, ohne Vorlauf (Stand vor #407, Rington schon am Ringbild) | 4, 4, 16, 16, 21, 20, 19, 19 |
+| ohne Störung, Vorlauf 30 ms (#407) | 34, 45, 68, 75, 103, 114, 123, 133 |
+| Rechenzeit 50 ms je Schuss | 76, 87, 111, 117, 146, 157, 166, 175 |
+| Schleife hängt je Zug einmal 80 ms | 93, 125, 151, 160, 191, 190, 202, 223 |
+
+1. **Rest in der Tonschlange:** `SampleQueue` war ein Rohr ohne Zeitbezug. Im Zug schreibt `Delay(TS)` so viel Stille hinein, wie
+   das Gerät abspielt; was bei Zugende noch wartet, bleibt also stehen und verschiebt den ganzen nächsten Schuss. Der Vorlauf aus #407
+   kam bei **jeder** Wiedergabe neu dazu und wurde nur zum Teil abgebaut (Warten auf losgelassene Tasten). In Sitzung 12 gab es
+   ihn noch nicht: fester Rest von 15 ms, daher die gleichmäßigen −40/−36/−36 ms.
+2. **Hänger der Schleife:** Das Gerät läuft leer und steht, die Schleife holt die Zeit nach; der Ton bleibt um den Hänger zurück.
+3. **Rechenzeit des Schusses:** Core rechnet innerhalb eines `Update`; die Schleife holte diese Zeit mit Bildern nach (die ersten Flugbilder
+   werden übersprungen), der Ton nicht. In `s13_04` springt das Geschoss vom ersten zum zweiten Aufnahmebild 27 statt rund 10 Zeilen.
+
+Wie sich die 102–219 ms auf 1–3 verteilen, lassen die Clips nicht erkennen (Tastenzeiten und unaufgenommene Schüsse fehlen); die
+Größenordnung und das Anwachsen über die Sitzung passen.
+
+**Behebung (Desktop; UI meldet nur die Position, Core unverändert):**
+
+- **Eine Uhr:** `PlayfieldRoundScreen.PlaybackPosition` ist die Zeit des gezeigten Bilds. `SampleQueue` gibt jedem Sample eine
+  Fälligkeit auf dieser Zeitachse und füllt das Gerät je gezeigtem Bild (`DesktopGame.Draw`) so, dass es das Sample
+  `PictureLatencyMs` nach seinem Bild spielt. Zu Beginn jeder Wiedergabe fällt der Rest von vorher weg (`IPlaybackSoundOutput.StartPlayback`);
+  auch ein über das Bildende laufender langer Ton (CRI-Sirene) endet spätestens mit dem nächsten Schuss `[APPROX]`.
+- **Hänger:** Das Gerät hält in der Wiedergabe bis 85 ms vor; ein längerer Hänger lässt Bilder und die zugehörigen Töne aus
+  `[APPROX]`, danach stimmt der Bezug wieder.
+- **Rechenzeit:** `Game.ResetElapsedTime` nach dem Rechnen; der Flug beginnt mit seinem ersten Bild.
+- **`PictureLatencyMs` 30 → 55 ms `[APPROX]`, gleiche Messgrundlage:** Die 30 ms aus Sitzung 12 waren ein Aufschlag auf das alte
+  Rohr. Dessen Rest (15 ms) und die schon verstrichene Haltezeit des ersten Bilds (rund 10 ms) sind jetzt weg bzw. eingerechnet; der Wert
+  ist nun der ganze Abstand. Erwartung aus Sitzung 12 (Remake −37 ms im Mittel, im Modell 0) und dem Modell jetzt: rund +7 ms
+  (Original im Mittel +6 ms), je Schuss etwa ± 15 ms.
+
+**Tests:** `PlaybackClockTests` (acht Schüsse, kurze und lange Flüge, mit Rechenzeit, Hängern in Zug und Flug, Gerät ± 2 % schnell; ohne
+das Verwerfen des Rests bzw. ohne `ResetElapsedTime` rot), `SampleQueueTests`. `DesktopGame` selbst ist nicht getestet, `PlaybackBench`
+bildet seine Schleife nach. Gegenprobe des echten Ausgabewegs (`SpeakerOutput`, MonoGame, OpenAL Soft mit Dateiausgabe unter
+Linux): drei Wiedergaben mit Hängern von 120 und 200 ms, Töne ohne Lücke, Einsatz 51–66 ms nach dem Beginn; im ganzen Spiel (Xvfb) vier
+Schüsse nacheinander, Abschusston nach Beginn der Wiedergabe gleichbleibend auf rund ± 10 ms.
+
+**Offen – Prüfschritt am Windows-Build:** Aufnahme wie Sitzung 13 (JK-OPTIPLEX, Spielleiste, Fenster 640 × 400, `BOMB.CFG` vorhanden),
+**ein** Programmlauf mit mindestens sechs Schüssen: kurzer Flug (0,5–0,7 s), langer Flug (75/200, 75/272), zuletzt noch einmal ein
+kurzer und eine Panzerexplosion. Auswerten mit `ton_zeit.py messen` (`--rot 40` und `100`) und `ton_zeit.py flug`. Ziel:
+Versatz Explosionston − Einschlagsbild −10…+30 ms, ohne Anwachsen vom ersten zum letzten Schuss. Weicht er gleichmäßig ab,
+`PictureLatencyMs` anpassen; streut oder wächst er, liegt noch ein Fehler vor.

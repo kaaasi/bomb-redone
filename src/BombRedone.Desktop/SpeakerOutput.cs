@@ -1,8 +1,28 @@
 using BombRedone.Audio;
 using BombRedone.Core.Sound;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 
 namespace BombRedone.Desktop;
+
+/// <summary>An <see cref="ISoundOutput"/> that can put the sounds of a playback on the clock of its pictures (#411).</summary>
+internal interface IPlaybackSoundOutput : ISoundOutput
+{
+    /// <summary>
+    /// The commands from now on belong to the pictures shown from now on, the first picture at time 0 (their delays count
+    /// from there). What still waits from before is dropped.
+    /// </summary>
+    void StartPlayback();
+}
+
+/// <summary>A sound device that plays buffers back to back and stands still while it has none.</summary>
+internal interface ISampleDevice
+{
+    /// <summary>Buffers handed over and not played to their end.</summary>
+    int PendingBuffers { get; }
+
+    void Submit(short[] samples);
+}
 
 /// <summary>
 /// Plays the sound commands of the game through MonoGame: <see cref="SpeakerSynth"/> renders them, a
@@ -11,92 +31,202 @@ namespace BombRedone.Desktop;
 /// </summary>
 /// <remarks>
 /// The commands of a shot arrive at once when Core computes it, the frames of the shot are shown afterwards;
-/// <see cref="FramePacedSoundOutput"/> puts delays between them so that each tone sounds with its picture (#400). [APPROX]
-/// From then on picture and sound run side by side on their own clocks, not locked to each other. Samples are queued
-/// in buffers of <see cref="SampleQueue.ChunkMs"/>; a long tail (CRI siren) is cut once more than
-/// <see cref="SampleQueue.MaxQueuedMs"/> wait.
+/// <see cref="FramePacedSoundOutput"/> puts delays between them so that each tone sounds with its picture (#400), and
+/// <see cref="SampleQueue"/> hands the samples over by the time of the pictures shown (#411).
 /// </remarks>
-internal sealed class SpeakerOutput : ISoundOutput, IDisposable
+internal sealed class SpeakerOutput : IPlaybackSoundOutput, IDisposable
 {
-    private const int SampleRate = SampleQueue.SampleRate;
-
     private readonly SampleQueue _queue = new();
-    private DynamicSoundEffectInstance? _instance;
+    private readonly Device? _device;
 
     public SpeakerOutput()
     {
         try
         {
-            _instance = new DynamicSoundEffectInstance(SampleRate, AudioChannels.Mono);
-            _instance.Play();
+            _device = new Device();
         }
         catch (Exception e) when (e is NoAudioHardwareException or InvalidOperationException or DllNotFoundException)
         {
             Console.Error.WriteLine("Keine Tonausgabe: " + e.Message);
-            _instance = null;
         }
     }
 
     public void Play(SoundCommand command)
     {
-        if (_instance is null)
-            return;
-        _queue.Add(command);
+        if (_device is not null)
+            _queue.Add(command);
     }
 
-    /// <summary>Hands the rendered samples to the device in chunks; called once per frame.</summary>
-    public void Pump()
+    public void StartPlayback() => _queue.StartPlayback();
+
+    /// <summary>The time the screens get in this update; called before them.</summary>
+    public void Advance(TimeSpan elapsed) => _queue.Advance(elapsed);
+
+    /// <summary>
+    /// Hands the samples that are due to the device; called once per picture. <paramref name="playback"/>: time of the
+    /// picture shown now since the start of the playback, null outside one.
+    /// </summary>
+    public void Pump(TimeSpan? playback)
     {
-        if (_instance is null)
+        if (_device is null)
             return;
-        while (_instance.PendingBufferCount < SampleQueue.MaxBuffers && _queue.TakeChunk() is { } chunk)
-            _instance.SubmitBuffer(SpeakerSynth.ToBytes(chunk));
+        // A source that ran dry starts again with the first buffer it still holds; the dispatcher takes the played ones off
+        // (MonoGame does so only before each update, computing a shot lies in between).
+        FrameworkDispatcher.Update();
+        _queue.Pump(_device, playback);
     }
 
-    public void Dispose()
+    public void Dispose() => _device?.Dispose();
+
+    private sealed class Device : ISampleDevice, IDisposable
     {
-        _instance?.Dispose();
-        _instance = null;
+        private readonly DynamicSoundEffectInstance _instance = new(SampleQueue.SampleRate, AudioChannels.Mono);
+
+        public Device() => _instance.Play();
+
+        public int PendingBuffers => _instance.PendingBufferCount;
+
+        public void Submit(short[] samples) => _instance.SubmitBuffer(SpeakerSynth.ToBytes(samples));
+
+        public void Dispose() => _instance.Dispose();
     }
 }
 
 /// <summary>
-/// The samples <see cref="SpeakerOutput"/> waits to hand to the device: <see cref="SpeakerSynth"/> renders the commands in
-/// order; the device takes chunks of <see cref="ChunkMs"/>. Without MonoGame, so it can be tested.
+/// The samples <see cref="SpeakerOutput"/> waits to hand to the device, on the time line of the pictures (#411):
+/// <see cref="SpeakerSynth"/> renders the commands in order, each sample has a due time, and the device gets it so that it
+/// plays it <see cref="PictureLatencyMs"/> after the update that shows the picture of that time. Without MonoGame, so it can be
+/// tested.
 /// </summary>
+/// <remarks>
+/// The time comes from outside: the elapsed time of the updates, during a playback the position of the picture shown. Until
+/// #411 the queue was a plain pipe. Whatever still waited when a shot began (each playback left its latency behind, every
+/// hang of the loop the time the device had stood still) delayed all sounds after it, while the pictures kept their time:
+/// 50..160 ms in session 13 (docs/analyse/ton.md section 12.5).
+/// [APPROX] After a hang longer than the device can bridge the samples whose pictures were skipped are dropped too;
+/// the original has no such case, picture and sound stop together there.
+/// </remarks>
 internal sealed class SampleQueue
 {
     public const int SampleRate = 44100;
 
-    /// <summary>Samples per buffer handed to the device.</summary>
-    public const int ChunkMs = 50;
+    /// <summary>Length of a buffer handed to the device.</summary>
+    public const int ChunkMs = 5;
 
-    /// <summary>Buffers the device may hold at once.</summary>
-    public const int MaxBuffers = 4;
+    /// <summary>
+    /// From handing a sample to an empty device to the moment its picture is due, ms: how much later the window shows a
+    /// picture than the device plays samples handed over with it.
+    /// </summary>
+    /// <remarks>
+    /// [APPROX] Device dependent, neither MonoGame nor OpenAL report it. Measured on Windows (JK-OPTIPLEX, session 12 of the
+    /// reference repo, game bar for both programs, ton.md section 12.4): 30 ms were missing (#404). That was measured on top
+    /// of what the old pipe held back anyway: 15 ms of the turn's delays always waited, and it did not count the time by
+    /// which the first picture was already shown (about 10 ms). Here nothing waits unseen, so the value is the whole
+    /// distance (30 + 25, section 12.5). Also the reserve that keeps the device from running dry between two updates.
+    /// </remarks>
+    public const int PictureLatencyMs = 55;
+
+    /// <summary>
+    /// Sound the device holds at most during a playback, whose samples are all known: a hang of the loop shorter than this
+    /// is not heard. Outside a playback the device gets no more than <see cref="PictureLatencyMs"/>, so the next playback
+    /// can start on time.
+    /// </summary>
+    public const int PlaybackLeadMs = 85;
+
+    /// <summary>
+    /// Distance from the due time that is corrected while the device still plays. The count of its buffers is only as exact
+    /// as its mixing steps; correcting less would cut into tones for nothing. A device that ran dry is set exactly.
+    /// </summary>
+    private const int ToleranceMs = 40;
 
     /// <summary>From this much queued sound on, delays are dropped (a long tail such as the CRI siren is cut).</summary>
     public const int MaxQueuedMs = 20_000;
 
+    private const double PerMs = SampleRate / 1000.0;
+    private const int Chunk = SampleRate / 1000 * ChunkMs;
+
     private readonly SpeakerSynth _synth = new(SampleRate);
     private readonly List<short> _pending = [];
+    private readonly Queue<int> _submitted = new();   // lengths of the buffers in the device
+    private double _now;             // time of the screens, in samples
+    private double _head;            // due time of the first waiting sample
+    private double _start;           // _now at the start of the playback
+    private bool _playback;
+    private bool _align;             // the next sample is set exactly (start of a playback)
 
     /// <summary>Samples waiting.</summary>
     public int Count => _pending.Count;
 
     public void Add(SoundCommand command)
     {
-        if (_pending.Count < SampleRate / 1000 * MaxQueuedMs || command.Kind != SoundCommandKind.Delay)
+        // Sound after a pause (a turn waiting for a key to be let go) starts now, not at the end of the last one.
+        if (_pending.Count == 0)
+            _head = Math.Max(_head, _now);
+        else if (command.Kind == SoundCommandKind.Delay && _now - (_head + _pending.Count) is >= PerMs and var pause)
+            _pending.AddRange(new short[(int)pause]);
+        if (_pending.Count < PerMs * MaxQueuedMs || command.Kind != SoundCommandKind.Delay)
             _synth.Apply(command, _pending);
     }
 
-    /// <summary>The next chunk of at most <see cref="ChunkMs"/>, or null when nothing waits.</summary>
-    public short[]? TakeChunk()
+    /// <inheritdoc cref="IPlaybackSoundOutput.StartPlayback"/>
+    public void StartPlayback()
     {
-        if (_pending.Count == 0)
-            return null;
-        var n = Math.Min(SampleRate / 1000 * ChunkMs, _pending.Count);
-        var chunk = _pending.GetRange(0, n).ToArray();
-        _pending.RemoveRange(0, n);
-        return chunk;
+        _pending.Clear();
+        _head = _start = _now;
+        _playback = _align = true;
+    }
+
+    /// <summary>The screens get <paramref name="elapsed"/>.</summary>
+    public void Advance(TimeSpan elapsed) => _now += elapsed.TotalMilliseconds * PerMs;
+
+    /// <summary>
+    /// Fills <paramref name="device"/> up with the samples due next. <paramref name="playback"/>: time of the picture shown
+    /// now since the start of the playback, null outside one.
+    /// </summary>
+    public void Pump(ISampleDevice device, TimeSpan? playback)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        if (playback is null)
+            _playback = false;
+        else if (_playback)
+            _now = _start + playback.Value.TotalMilliseconds * PerMs;
+
+        while (_submitted.Count > device.PendingBuffers)
+            _submitted.Dequeue();
+        double held = _submitted.Sum();
+        var lead = (_playback ? PlaybackLeadMs : PictureLatencyMs) * PerMs;
+        while (_pending.Count > 0 && held < lead)
+        {
+            // The device plays the next sample in "held" from now; the due time that belongs there:
+            var gap = (int)Math.Round(_head - (_now + held - PictureLatencyMs * PerMs));
+            var exact = _align || held == 0;
+            short[] chunk;
+            if (gap > 0 && (exact || gap > ToleranceMs * PerMs))
+            {
+                chunk = new short[Math.Min(gap, Chunk)];
+                _align = true;                          // the rest of the gap too
+            }
+            else
+            {
+                _align = false;
+                if (gap < 0 && (exact || -gap > ToleranceMs * PerMs))
+                    Take(Math.Min(-gap, _pending.Count));
+                if (_pending.Count == 0)
+                    break;
+                chunk = Take(Math.Min(Chunk, _pending.Count));
+            }
+
+            device.Submit(chunk);
+            _submitted.Enqueue(chunk.Length);
+            held += chunk.Length;
+        }
+    }
+
+    private short[] Take(int count)
+    {
+        var samples = _pending.GetRange(0, count).ToArray();
+        _pending.RemoveRange(0, count);
+        _head += count;
+        return samples;
     }
 }

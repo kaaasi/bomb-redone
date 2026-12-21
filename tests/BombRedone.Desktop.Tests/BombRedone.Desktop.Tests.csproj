@@ -18,5 +18,7 @@
   <ItemGroup>
     <!-- Shared attribute for tests that need the original files (real skip, mandatory run BOMB_REQUIRE_GAMEDATA=1) -->
     <Compile Include="..\BombRedone.Formats.Tests\Support\GameDataFact.cs" Link="Support\GameDataFact.cs" />
+    <!-- Synthetic fonts for a round without original data (PlaybackBench, #411) -->
+    <Compile Include="..\BombRedone.UI.Tests\Text\SyntheticFont.cs" Link="Support\SyntheticFont.cs" />
   </ItemGroup>
 </Project>

@@ -36,6 +36,7 @@ public sealed class PlayfieldRoundScreen : IScreen
     private bool _turnDone;
     private int _frame;
     private TimeSpan _shown;
+    private TimeSpan _played;                    // holds of the frames of this playback already shown
     private bool _over;
     private bool _ctrlM;
 
@@ -85,6 +86,12 @@ public sealed class PlayfieldRoundScreen : IScreen
     /// <summary>Whether frames between two turns are being shown.</summary>
     public bool PlayingBack => _frame < _frames.Count;
 
+    /// <summary>
+    /// Time of the picture shown now since the first one of the playback, null outside a playback: the clock the sound of
+    /// the shot follows (#411). It stands while the screen gets no updates.
+    /// </summary>
+    public TimeSpan? PlaybackPosition => PlayingBack ? _played + _shown : null;
+
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)
     {
         // [ORIGINAL] The rotation is an interrupt: it goes on during turns and between them (docs/analyse/feld.md §10).
@@ -98,6 +105,7 @@ public sealed class PlayfieldRoundScreen : IScreen
             while (_frame < _frames.Count && _shown >= _frames[_frame].Hold)
             {
                 _shown -= _frames[_frame].Hold;
+                _played += _frames[_frame].Hold;
                 _frame++;
             }
 
@@ -105,6 +113,7 @@ public sealed class PlayfieldRoundScreen : IScreen
                 return this;
             _frames.Clear();
             _frame = 0;
+            _played = TimeSpan.Zero;
             _view.Refresh();
             return _over ? _roundOver(_round.WinnerTeam) : this;
         }

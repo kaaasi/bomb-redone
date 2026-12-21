@@ -67,10 +67,10 @@ public sealed class FramePacedSoundOutputTests
     /// Player 1 fires a nuke straight up with power 50 (it flies up, falls back and kills him); the log holds the commands
     /// and frames from the shot on, as the desktop plays them (Effect on, ES 8, FS 5).
     /// </summary>
-    private static List<Entry> PlaySuicide(int latencyMs = 0) => PlaySuicide(latencyMs, []);
+    private static List<Entry> PlaySuicide() => PlaySuicide([]);
 
     /// <param name="reported">The frames the sound output got from Core, in order.</param>
-    private static List<Entry> PlaySuicide(int latencyMs, List<ShotFrame> reported)
+    private static List<Entry> PlaySuicide(List<ShotFrame> reported)
     {
         var records = new BattleRecords(Enumerable.Range(1, 2).Select(i =>
             new BattlePlayer(new PlayerAccount(i, PlayerSlot.DefaultName(i)), PlayerControl.Keyboard, null, i)));
@@ -80,7 +80,7 @@ public sealed class FramePacedSoundOutputTests
         var random = new TurboPascalRandom(0x12345678);
         var game = RoundGame.Prepare(records, new PlayfieldOptions(2, Wind: 2), random);
         var log = new List<Entry>();
-        var output = new FrameSpy(new FramePacedSoundOutput(new Sink(log), Timing, latencyMs), reported);
+        var output = new FrameSpy(new FramePacedSoundOutput(new Sink(log), Timing), reported);
         var settings = new RoundSettings(10, game.Wind.Value, Crumble: 0, FallDown: true, Sound: true,
             Frame: kind => log.Add(new Entry(null, kind, Timing.Hold(kind))), Output: output,
             Speeds: new SpeedOptions(8, 5, 8, 5));
@@ -140,7 +140,7 @@ public sealed class FramePacedSoundOutputTests
     public void Tone_of_an_exploding_tank_sets_in_with_its_death_picture()
     {
         var reported = new List<ShotFrame>();
-        var log = PlaySuicide(0, reported);
+        var log = PlaySuicide(reported);
         var times = Times(log);
         var death = log.FindIndex(e => e.Death);
         Assert.True(death > 0, "the shooter dies");
@@ -160,7 +160,7 @@ public sealed class FramePacedSoundOutputTests
     public void Each_frame_waits_for_the_holds_before_it_but_sound_is_never_cut()
     {
         var log = new List<Entry>();
-        var output = new FramePacedSoundOutput(new Sink(log), Timing, 0);
+        var output = new FramePacedSoundOutput(new Sink(log), Timing);
         output.Play(SoundCommand.Delay(30));      // a turn: live, not part of the playback
         output.BeginPlayback();
         output.Play(SoundCommand.Sound(1000));
@@ -187,7 +187,7 @@ public sealed class FramePacedSoundOutputTests
     public void Tone_changes_after_the_last_delay_wait_for_the_next_picture()
     {
         var log = new List<Entry>();
-        var output = new FramePacedSoundOutput(new Sink(log), Timing, 0);
+        var output = new FramePacedSoundOutput(new Sink(log), Timing);
         output.BeginPlayback();
         output.Frame(ShotFrame.Flight);           // picture 0
         output.Play(SoundCommand.Sound(700));     // ring tones drawn with the next picture (O6:0305)
@@ -205,48 +205,29 @@ public sealed class FramePacedSoundOutputTests
             log.Select(e => e.Command.ToString()));
     }
 
+    /// <summary>#411: the output starts the time line of the pictures before the first command of the playback.</summary>
     [Fact]
-    public void A_playback_starts_its_sound_by_the_latency_of_the_pictures_late()
+    public void A_playback_starts_the_time_line_of_the_pictures()
     {
-        var log = new List<Entry>();
-        var output = new FramePacedSoundOutput(new Sink(log), Timing, 30);
-        output.Play(SoundCommand.Sound(500));     // live, before the playback: not delayed
-        output.Play(SoundCommand.NoSound);
-        output.BeginPlayback();
-        output.Play(SoundCommand.Sound(1000));
-        output.Play(SoundCommand.Delay(20));
-        output.Frame(ShotFrame.Flight);
-        output.EndPlayback();                     // picture 15, sound 20: nothing to wait
+        var output = new PlaybackSink();
+        var paced = new FramePacedSoundOutput(output, Timing);
+        paced.Play(SoundCommand.Sound(500));      // live, before the playback
+        paced.Play(SoundCommand.NoSound);
+        paced.BeginPlayback();
+        paced.Play(SoundCommand.Sound(1000));
+        paced.Play(SoundCommand.Delay(20));
+        paced.Frame(ShotFrame.Flight);
+        paced.EndPlayback();                      // picture 15, sound 20: nothing to wait
 
-        Assert.Equal(["S500", "N", "D30", "S1000", "D20"], log.Select(e => e.Command.ToString()));
+        Assert.Equal(["S500", "N", "start", "S1000", "D20"], output.Log);
     }
 
-    /// <summary>
-    /// #404: Explosion tone against the first red of the rings on the same machine and recording path (session 12, game
-    /// bar; ton_zeit.py messen with the game area cut out, ton.md section 12.4). The remake 514c965 had the ring tone one
-    /// tick before the ring picture and no latency; the measured offsets less that model give the desktop's own share,
-    /// which with the model of now must land where the original is.
-    /// </summary>
-    // The test only pins the constant to the measured values it was chosen from; it proves no fidelity. The acceptance is
-    // the Windows check with a new recording (ton.md section 12.4, at --rot 40 and 100).
-    [Fact]
-    public void Explosion_tone_follows_the_picture_as_in_the_original_of_session_12()
+    private sealed class PlaybackSink : IPlaybackSoundOutput
     {
-        int[] original = [3, -6, 20];             // s12_01..03
-        int[] remake = [-40, -36, -36];           // s12_04..06, 514c965
-        const int modelThen = -15;                // ring tone one tick before the ring picture (before the hold, #404)
+        public List<string> Log { get; } = [];
 
-        var log = PlaySuicide(FramePacedSoundOutput.PictureLatencyMs);
-        var times = Times(log);
-        var explosion = log.FindIndex(e => e.Frame == ShotFrame.Explosion);
-        var ring = log.FindIndex(log.FindLastIndex(explosion, e => e.Frame == ShotFrame.Flight),
-            e => e.Command is { Kind: SoundCommandKind.Sound });
-        var modelNow = times[ring].Sound - times[explosion].Picture;
+        public void Play(SoundCommand command) => Log.Add(command.ToString());
 
-        // The latency is the first delay of the playback (in the sound time of Times).
-        Assert.Equal("D" + FramePacedSoundOutput.PictureLatencyMs, log.First(e => e.Command is not null).Command!.ToString());
-        var expected = remake.Select(r => r - modelThen + modelNow).ToArray();
-        Assert.All(expected, e => Assert.InRange(e, 0, 30));      // never before the picture, within the user's target
-        Assert.InRange(expected.Average() - original.Average(), -10, 10);
+        public void StartPlayback() => Log.Add("start");
     }
 }
