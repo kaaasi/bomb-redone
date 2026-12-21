@@ -91,13 +91,27 @@ Spiel**, in DOSBox sind es die eingebauten VGA-Zeichen. `BitmapFont` hält nur d
 | Fall | Schrift | Herkunft |
 |---|---|---|
 | Referenz vorhanden | `dosbox-0.74-3-vga-8x8.bin`, 256 Zeichen, SHA-256 `75c79a7e…f319` | Feld `int10_font_08` aus DOSBox 0.74-3, `src/ints/int10_memory.cpp` (GPL-2+). `INT10_SetupRomMemory` schreibt die erste Hälfte nach `F000:FA6E` und setzt INT 1Fh auf die zweite – genau die Adressen, die der Treiber liest. Nur im Referenz-Repo, Ordner `schriften/` (README dort: Spiegel, Prüfsummen). |
-| Referenz fehlt | `BitmapFontSubstitute`, 128 Zeichen (128–255 leer) | „font8x8“ von Daniel Hepper, `font8x8_basic.h`, gemeinfrei (Fundstelle und Prüfsumme im Quelltext), Bitfolge auf Bit 7 links gedreht. `[APPROX]` |
+| Referenz fehlt | `BitmapFontSubstitute`, 128 Zeichen (128–255 leer) | „font8x8“ von Daniel Hepper, `font8x8_basic.h`, gemeinfrei (Fundstelle und Prüfsumme im Quelltext), Bitfolge auf Bit 7 links gedreht; dazu eigene Zeichen 26 und 27. `[APPROX]` |
 
 - **Suchreihenfolge:** `referenz/schriften/` (Schutzordner im Stamm) im aktuellen Verzeichnis, im Programmverzeichnis und
   deren Eltern, danach `$REFERENZ/schriften/` bzw. `~/referenz/schriften/` (Ziel von `tools/claude/fetch-reference.sh`).
   Eine Datei mit dem Namen, aber anderer Prüfsumme ist ein Fehler, kein stiller Wechsel zum Ersatz.
 - **Abstand Ersatz–Referenz:** Von den 95 druckbaren ASCII-Zeichen (32–126) sind 93 gleich; nur `!` und `"` weichen ab
-  (Test `BitmapFontReferenceTests`). Die Steuerzeichen 0–31 und die obere Hälfte fehlen dem Ersatz.
+  (Test `BitmapFontReferenceTests`). Von den Steuerzeichen 0–31 hat der Ersatz nur 26 und 27, die obere Hälfte fehlt.
+- **Gezeichnete Zeichen außerhalb 32–126** (#412, geprüft 21.12.2026):
+
+  | Code | Zeichen | Gezeichnet von | Ersatzschrift |
+  |---:|---|---|---|
+  | 26 | Pfeil rechts | Kopfzeile „Wind: n →“ und „Direction( )“ (`DS:0066`, `PlayfieldScreen.WindRight`) | eigenes Zeichen `[APPROX]` |
+  | 27 | Pfeil links | dieselben Stellen (`DS:0064`, `PlayfieldScreen.WindLeft`) | eigenes Zeichen `[APPROX]` |
+
+  Geprüft: Mitschnitt aller Ausgaben der DefaultFont in den UI-Tests (mit Originaldaten), dazu Gegenstand-, Lang- und
+  Kurznamen und die Namen der Computergegner aus `BOMB.EXE` (nur 32–126). Keine Zeichen ab 128: Spieler- und
+  Teamnamen nimmt das Original nur mit 32–125 an (`O2:42A5`), Spielstandnamen nur mit Buchstaben und Ziffern; die
+  Meldung der Startprüfung ersetzt anderes durch `?`. Nicht abgedeckt: von Hand veränderte Spielstände, `BOMB.CFG` oder
+  Dateinamen mit anderen Zeichen (Ersatz: leere Zelle). NUL beendet die Ausgabe und wird nicht gezeichnet.
+  Die eigenen Pfeile sind weder aus der DOSBox-Schrift (GPL) noch aus einer ROM-Schrift übernommen oder nachgezeichnet.
+  Der Boss-Bildschirm (8 × 16, Ersatz aus dieser Schrift) zeigt nur `C:\>` und den Cursor, also 32–126.
 - **Tests:** `[ReferenceFontFact]` wie Originaldaten – ohne Datei übersprungen, `BOMB_SKIP_GAMEDATA=1` blendet sie aus;
   Pflicht mit `BOMB_REQUIRE_GAMEDATA=1` (Lauf mit Originaldaten; `fetch-reference.sh` lädt `schriften/` mit, #60) oder
   allein mit `BOMB_REQUIRE_REFERENCE_FONT=1`.

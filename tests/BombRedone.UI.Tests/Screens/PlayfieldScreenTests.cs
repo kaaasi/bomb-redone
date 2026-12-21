@@ -79,6 +79,29 @@ public sealed class PlayfieldScreenTests
         Assert.Equal(before, screen.Screen.Pixels);
     }
 
+    [Fact]
+    public void Wind_arrows_of_the_substitute_font_are_visible_and_differ()
+    {
+        var left = HeaderArrow(-5);
+        var right = HeaderArrow(5);
+        Assert.Contains(true, left);
+        Assert.Contains(true, right);
+        Assert.NotEqual(left, right);
+    }
+
+    // Pixels of the ninth cell of the centred line "Wind: 5 x" at (160, 10), the arrow.
+    private static bool[] HeaderArrow(int windValue)
+    {
+        const int X = 160 - (9 * 8 / 2 - 1) + 8 * 8, Y = 10;
+        var random = new TurboPascalRandom(0x00000001);
+        var field = Playfield.Build(new PlayfieldOptions(2, 1, 2), random);
+        var fonts = Fonts with { Default = BitmapFontSubstitute.Create() };
+        var screen = new PlayfieldScreen(fonts, field, new Wind(1, windValue), ["A", "B"]);
+        return (from y in Enumerable.Range(Y, 8)
+                from x in Enumerable.Range(X, 8)
+                select screen.Screen[x, y] == PlayfieldScreen.WindColor).ToArray();
+    }
+
     [Theory]
     [InlineData(WallKind.None, "")]
     [InlineData(WallKind.Sticky, "STICKEY")]
