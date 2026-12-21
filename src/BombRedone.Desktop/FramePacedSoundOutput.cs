@@ -12,25 +12,57 @@ namespace BombRedone.Desktop;
 /// picture (v0.9, measured in docs/analyse/ton.md section 12).
 /// </summary>
 /// <remarks>
-/// [ORIGINAL] The original sounds while it draws (Crt.Sound between the drawing calls; the explosion tone sets in within
-/// one picture of the first ring, session 11). Here, during a playback, the time of the pictures (the holds of the frames
+/// [ORIGINAL] The original sounds while it draws (Crt.Sound between the drawing calls; the explosion tone sets in with the
+/// first red of the rings, sessions 11 and 12). Here, during a playback, the time of the pictures (the holds of the frames
 /// before) and the time of the sound (the delays given out) are counted from the turn's end; at each frame a delay fills
-/// the sound up to the picture. [APPROX] The sound is never cut: where it runs longer than the pictures (the firing tone
-/// before the first flight picture, 100 ms at most; a death picture whose delays exceed ES), the following frames give no
-/// delay until the pictures have caught up; flight tones of that stretch (Flying on) therefore sound shorter. The
-/// pictures of a hold are those of <see cref="PlayfieldRoundScreen"/> (15 ms a flight tick, ES, FS), whole milliseconds.
+/// the sound up to the picture. Tone changes after the last delay belong to the next picture (#404): Core reports a
+/// picture after drawing it, so the ring tones (O6:0305) come before the ring picture and are held back until it starts;
+/// before #404 they sounded one tick early. [APPROX] The sound is never cut: where it runs longer than the pictures (the
+/// firing tone before the first flight picture, 100 ms at most; a death picture whose delays exceed ES), the following
+/// frames give no delay until the pictures have caught up; flight tones of that stretch (Flying on) therefore sound
+/// shorter. The holds are those of the screens (<see cref="ShotTiming.Hold"/>), whole milliseconds. Each playback starts
+/// its sound <paramref name="latencyMs"/> late: the window shows a picture later than the device plays a sample handed
+/// over at the same time (<see cref="PictureLatencyMs"/>).
 /// </remarks>
-internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timing) : IFrameSoundOutput
+/// <param name="latencyMs">Delay of the sound behind the pictures of a playback, ms (<see cref="PictureLatencyMs"/>).</param>
+internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timing, int latencyMs) : IFrameSoundOutput
 {
+    /// <summary>
+    /// How much later the window shows a picture than the sound device plays samples handed over in the same update, ms.
+    /// </summary>
+    /// <remarks>
+    /// [APPROX] Device dependent, neither MonoGame nor OpenAL report it. Measured on Windows (JK-OPTIPLEX, session 12 of
+    /// the reference repo, game bar for both programs, ton.md section 12.4): with the ring tone one tick (15 ms) early the
+    /// remake's explosion tone came 40, 36, 36 ms before the first red, the original's 3 ms after, 6 ms before and 20 ms
+    /// after it (DOSBox delays its sound by its own mixer buffer). 15 ms come from the tick (#404, above); the rest, about
+    /// 30 ms, is the picture path of the desktop (the frame waits for the next update, the next vertical retrace and the
+    /// compositor) against the OpenAL buffer. With it the remake is expected at about +5..+10 ms, the original at +6 on
+    /// average; target -10..+30 ms on the user's check.
+    /// </remarks>
+    public const int PictureLatencyMs = 30;
+
+    private readonly List<SoundCommand> _held = [];
     private bool _playback;
     private int _pictureMs;          // start of the picture shown now, from the turn's end
-    private int _soundMs;            // delays given out since the turn's end
+    private int _soundMs;            // delays given out since the turn's end (without the latency)
     private int _holdMs;             // hold of the picture shown now (0 before the first)
 
     public void Play(SoundCommand command)
     {
-        if (_playback && command.Kind == SoundCommandKind.Delay)
-            _soundMs += command.Value;
+        if (!_playback)
+        {
+            inner.Play(command);
+            return;
+        }
+
+        if (command.Kind != SoundCommandKind.Delay)
+        {
+            _held.Add(command);      // sounds from the next delay or the next picture on
+            return;
+        }
+
+        Flush();
+        _soundMs += command.Value;
         inner.Play(command);
     }
 
@@ -38,6 +70,8 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
     {
         _playback = true;
         _pictureMs = _soundMs = _holdMs = 0;
+        if (latencyMs > 0)
+            inner.Play(SoundCommand.Delay(latencyMs));
     }
 
     public void Frame(ShotFrame kind)
@@ -45,7 +79,8 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
         if (!_playback)
             return;
         CatchUp();
-        _holdMs = (int)Hold(kind).TotalMilliseconds;
+        Flush();
+        _holdMs = (int)timing.Hold(kind).TotalMilliseconds;
     }
 
     public void EndPlayback()
@@ -53,6 +88,7 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
         if (!_playback)
             return;
         CatchUp();
+        Flush();
         _playback = false;
     }
 
@@ -69,10 +105,11 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
         }
     }
 
-    private TimeSpan Hold(ShotFrame kind) => kind switch
+    /// <summary>The tone changes held back sound from now on.</summary>
+    private void Flush()
     {
-        ShotFrame.Palette => timing.Explosion,
-        ShotFrame.Fall => timing.Fall,
-        _ => timing.Tick,
-    };
+        foreach (var command in _held)
+            inner.Play(command);
+        _held.Clear();
+    }
 }

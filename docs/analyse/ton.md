@@ -276,7 +276,8 @@ Daten: Referenz-Repo `bilder/runde-1/s11_01`–`s11_04` (Original, DOSBox-Aufnah
 `python3 -I tools/reverse-engineering/ton_zeit.py messen CLIP…` (nur Standardbibliothek, ffmpeg/ffprobe; `reihe` gibt die
 Zeitreihen aus, `selbsttest` prüft an einem synthetischen Clip):
 
-- **Bild:** Zeitstempel je Bild aus `pts` (`best_effort_timestamp_time`, nie Bildnummer × Rate); Bild auf 320 × 200 skaliert,
+- **Bild:** Zeitstempel je Bild aus `pts` (`best_effort_timestamp_time`, nie Bildnummer × Rate); seit #404 zuerst auf den
+  Spielbereich zugeschnitten (`cropdetect` über die erste Sekunde, `--ausschnitt auto|voll|B:H:X:Y`, §12.4), dann auf 320 × 200 skaliert,
   „Explosionsrot“ = R ≥ 150, G ≤ 100, B ≤ 100; Ruhewert = Median der ersten 0,5 s (rote Kopfzeile, Panzer). Einschlagsbild = erstes
   Bild mit mindestens 40 roten Pixeln über dem Ruhewert (der erste Ring ist eine volle rote Scheibe, `O6:0265–035C`).
 - **Ton:** Töne der Spur mit `ton_wav.py analyse` (§8, mindestens 2 Perioden). **Abschuss** = Beginn des Abschusstons (mindestens
@@ -322,7 +323,72 @@ Bildzeit (Haltezeiten der Bilder davor) und Tonzeit (ausgegebene `Delay`) ab dem
 Ton das Bild erreicht. `[APPROX]` Ton wird nie gekürzt: Läuft er voraus (Abschusston vor dem ersten Flugbild, rund 100 ms), warten
 die folgenden Bilder nicht, bis das Bild aufgeholt hat. Danach setzt der Rington höchstens einen Takt (15 ms) vor dem Ringbild ein
 (Original 9–19 ms), der Todeston mit dem Todesbild. Tests: `FramePacedSoundOutputTests` (Desktop), `FrameSoundOutputTests` (Core).
-Die Befehlsfolgen von Core bleiben unverändert (Probe §5 bitgleich); nur der Desktop fügt Wartezeiten ein.
+Die Befehlsfolgen von Core bleiben unverändert (Probe §5 bitgleich); nur der Desktop fügt Wartezeiten ein. (Seit #404 setzt der
+Rington mit dem Ringbild ein, dazu ein Vorlauf der Bilder; §12.4.)
 
 **Offen:** Gegenprobe am Windows-Build (Aufnahme mit der Spielleiste wie Sitzung 11, dann `ton_zeit.py messen`); erwartet: Versatz
 Explosionston − Einschlagsbild zwischen −1 und 0 Bildabständen.
+
+### 12.4 Restversatz nach #402, Sitzung 12 (Fixlauf `ton-versatz`, #404)
+
+Daten: Referenz-Repo `bilder/runde-1/s12_01`–`s12_06` (JK-OPTIPLEX, Original unter DOSBox 0.74-3 und Remake `514c965` über
+**denselben** Weg: Windows-Spielleiste, 30 Bilder/s, AAC) und `s11b_09`–`s11b_12` (Original über die Spielleiste). Messung
+`python3 -I tools/reverse-engineering/ton_zeit.py messen <clips>`; Versatz = Explosionston − erstes Bild mit Rot.
+
+**Messverfahren geschärft (P3-1 aus #403):**
+
+- **Einsatzschwelle:** Das Rot wächst über zwei bis drei Bilder (Palettenläufe heben die Ringfarben über R ≥ 150), deshalb hängt das
+  Ergebnis von `--rot` ab. Original `s12_01`–`03` bei 10/40/100 px: –/+3/−30, –/−6/−6, +20/+20/−13 ms (bei 10 px trifft
+  `s12_01`/`02` schon ein Bild am Clipanfang, Rauschen); DOSBox-AVI `s11_01`–`04` bei 10/40/100 px: −5…+5, −19…−9,
+  −46…−29 ms (Review #403). Werte gelten also nur zusammen mit der Schwelle; verglichen wird nur bei gleicher Schwelle (Vorgabe 40)
+  **und** gleichem Bildausschnitt. Unsicherheit je Wert: ein Aufnahmebild (Spielleiste 33 ms, DOSBox-AVI 14 ms) plus die Lage des
+  Schwellenbilds im Anstieg.
+- **Bildausschnitt:** Das Remake zeichnet in Sitzung 11/12 das 320 × 200-Bild einfach (mit 4:3 320 × 240) mitten in ein
+  640 × 400-Fenster, DOSBox füllt das Fenster. Auf 320 × 200 skaliert hatte die Explosion des Remakes nur ein Viertel der Pixel, die
+  Schwelle 40 lag im Remake also im späteren Anstieg: Ohne Zuschnitt (bis #404) `s12_04`–`06` −40, −70, −69 ms, mit Zuschnitt auf
+  den Spielbereich (`cropdetect`: Remake `320:240:160:80`, Original `640:400:0:0`, DOSBox-AVI `320:200:0:0`) **−40, −36, −36 ms**.
+  Die Verläufe sind dann gleich (Rot über Ruhe je Aufnahmebild: Remake `s12_04` +18, +134, +374; Original `s12_02` +16, +174, +370).
+  Original-Werte ändern sich durch den Zuschnitt nicht.
+
+**Ergebnis (Schwelle 40, zugeschnitten):**
+
+| | Clips | Versatz Ton − Bild |
+|---|---|---|
+| Original, Spielleiste | `s12_01`–`03`, `s11b_09`–`12` | +3, −6, +20; +14, −5, +7, +5 ms (Mittel +5) |
+| Remake `514c965`, Spielleiste | `s12_04`–`06` | −40, −36, −36 ms (Mittel −37) |
+| Original, DOSBox-AVI (Emulatorzeit) | `s11_01`–`04`, `s11b_01/02/04` | −19 … −9; −26, −36, −18 ms |
+
+Die DOSBox-AVI schreibt Bild und Ton in Emulatorzeit (Ton −9…−36 ms vor dem Bild, wie im Programm: `Crt.Sound` vor dem Zeichnen
+der Ringe); über die Spielleiste liegt der Ton im Mittel +5 ms nach dem Bild, weil DOSBox seinen Ton durch den eigenen Mischpuffer
+später ausgibt als das Bild. Maßstab für das Remake ist der **gleiche Aufnahmeweg**, also +5 ms (−6…+20).
+
+**Ursache des Restversatzes (rund 42 ms):**
+
+1. **Modell, 15 ms:** Core meldet ein Bild **nach** dem Zeichnen; die Ringtöne (`O6:0305`) kommen also vor `Frame(Explosion)`.
+   `FramePacedSoundOutput` setzte sie an den Beginn des Bilds davor (letztes Flugbild, ein Takt = 15 ms) – „höchstens einen Takt vor
+   dem Ringbild“ (§12.3).
+2. **Ausgabeweg, rund 30 ms:** Der Desktop übergibt die Samples in derselben `Update`, in der die Wiedergabe beginnt; das Bild
+   erscheint erst mit dem nächsten Zeichnen, dem nächsten Bildwechsel (vertikaler Rücklauf) und dem Compositor, der Ton nach dem
+   OpenAL-Puffer. MonoGame und OpenAL melden keine dieser Zeiten; der Wert ist der Rest der Messung (−37 + 15 = −22 ms gegen +5 ms
+   des Originals, gerundet 30 ms).
+
+**Behebung (#404, nur Desktop, Core unverändert):**
+
+- Tonwechsel ohne folgende Wartezeit gehören zum **nächsten** Bild: `FramePacedSoundOutput` hält sie bis zum nächsten `Frame`
+  (oder `Delay`, Wiedergabeende) zurück und gibt sie nach dem Aufholen aus. Der Rington setzt damit mit dem Ringbild ein, die
+  Palettentöne mit ihrem Palettenbild, der Todeston weiter mit dem Todesbild. Reihenfolge und Dauer der Befehle bleiben gleich, nur
+  die eingefügten Wartezeiten stehen vor statt nach den Tonwechseln.
+- `[APPROX]` Jede Wiedergabe beginnt ihren Ton um `FramePacedSoundOutput.PictureLatencyMs` = 30 ms später (ein `Delay` vor dem
+  ersten Befehl; hält den Zustand davor, zwischen zwei Zügen ist der Ton aus). Geräteabhängig, benannte Konstante im Desktop; keine
+  Wanduhr im Core.
+- Erwartung für die Gegenprobe: Remake −40/−36/−36 + 15 + 30 = **+5, +9, +9 ms** (Original +5 im Mittel).
+- Haltezeiten an einer Stelle: `ShotTiming.Hold(ShotFrame)` für beide Bildschirme und den Ton (P3-2); ein UI-Test bindet die
+  Wiedergabedauer des Bildschirms an die Bilder, die Core der Tonausgabe meldet (auch Todesbeginn, Zugbeginn, Rundenende).
+- Tests: `FramePacedSoundOutputTests` (Rington nicht vor dem Ringbild; Tonwechsel warten auf das nächste Bild; Vorlauf; Abgleich
+  mit Sitzung 12; Todesbeginn-Bild erreicht die Tonausgabe, P3-3), `PlayfieldRoundScreenTests` (Bindung, Haltezeiten).
+
+**Offen – Prüfschritt am Windows-Build:** Aufnahme wie Sitzung 12 (gleicher Rechner, Spielleiste, Fenster 640 × 400, Einschlag
+und Panzerexplosion), dann `ton_zeit.py messen` (Vorgabe: Schwelle 40, Ausschnitt `auto`). Ziel: Versatz Explosionston −
+Einschlagsbild −10…+30 ms. Liegt er systematisch daneben, `PictureLatencyMs` um die mittlere Abweichung ändern (Test
+`Explosion_tone_follows_the_picture_as_in_the_original_of_session_12` mit den neuen Messwerten nachziehen); auf anderen Rechnern
+kann der Ausgabeweg abweichen.
