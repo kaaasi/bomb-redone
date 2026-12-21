@@ -12,12 +12,14 @@ namespace BombRedone.Desktop;
 /// picture (v0.9, measured in docs/analyse/ton.md section 12).
 /// </summary>
 /// <remarks>
-/// [ORIGINAL] The original sounds while it draws (Crt.Sound between the drawing calls; the explosion tone sets in with the
-/// first red of the rings, sessions 11 and 12). Here, during a playback, the time of the pictures (the holds of the frames
-/// before) and the time of the sound (the delays given out) are counted from the turn's end; at each frame a delay fills
-/// the sound up to the picture. Tone changes after the last delay belong to the next picture (#404): Core reports a
-/// picture after drawing it, so the ring tones (O6:0305) come before the ring picture and are held back until it starts;
-/// before #404 they sounded one tick early. [APPROX] The sound is never cut: where it runs longer than the pictures (the
+/// [ORIGINAL] The original sounds while it draws: Crt.Sound before the rings are drawn (O6:0305); in emulator time the
+/// explosion tone sets in 9..19 ms before the ring picture (ton.md sections 12.2 and 12.4). Here, during a playback, the
+/// time of the pictures (the holds of the frames before) and the time of the sound (the delays given out) are counted from
+/// the turn's end; at each frame a delay fills the sound up to the picture. [APPROX] Tone changes after the last delay
+/// belong to the next picture (#404): Core reports a picture after drawing it, so the ring tones come before the ring
+/// picture and are held back until it starts (15 ms later than the original's order). This is part of the compensation of
+/// the output path together with <see cref="PictureLatencyMs"/> (measured, ton.md section 12.4), not original behaviour.
+/// The sound is never cut: where it runs longer than the pictures (the
 /// firing tone before the first flight picture, 100 ms at most; a death picture whose delays exceed ES), the following
 /// frames give no delay until the pictures have caught up; flight tones of that stretch (Flying on) therefore sound
 /// shorter. The holds are those of the screens (<see cref="ShotTiming.Hold"/>), whole milliseconds. Each playback starts
@@ -34,7 +36,7 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
     /// [APPROX] Device dependent, neither MonoGame nor OpenAL report it. Measured on Windows (JK-OPTIPLEX, session 12 of
     /// the reference repo, game bar for both programs, ton.md section 12.4): with the ring tone one tick (15 ms) early the
     /// remake's explosion tone came 40, 36, 36 ms before the first red, the original's 3 ms after, 6 ms before and 20 ms
-    /// after it (DOSBox delays its sound by its own mixer buffer). 15 ms come from the tick (#404, above); the rest, about
+    /// after it (DOSBox delays its sound by its own mixer buffer). 15 ms are made up by holding the ring tone to the next picture (#404, above); the rest, about
     /// 30 ms, is the picture path of the desktop (the frame waits for the next update, the next vertical retrace and the
     /// compositor) against the OpenAL buffer. With it the remake is expected at about +5..+10 ms, the original at +6 on
     /// average; target -10..+30 ms on the user's check.

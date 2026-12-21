@@ -364,9 +364,11 @@ später ausgibt als das Bild. Maßstab für das Remake ist der **gleiche Aufnahm
 
 **Ursache des Restversatzes (rund 42 ms):**
 
-1. **Modell, 15 ms:** Core meldet ein Bild **nach** dem Zeichnen; die Ringtöne (`O6:0305`) kommen also vor `Frame(Explosion)`.
-   `FramePacedSoundOutput` setzte sie an den Beginn des Bilds davor (letztes Flugbild, ein Takt = 15 ms) – „höchstens einen Takt vor
-   dem Ringbild“ (§12.3).
+1. **Ausgleich, 15 ms (kein Modellfehler):** Core meldet ein Bild **nach** dem Zeichnen; die Ringtöne (`O6:0305`) kommen also vor
+   `Frame(Explosion)`. `FramePacedSoundOutput` setzte sie an den Beginn des Bilds davor (letztes Flugbild, ein Takt = 15 ms) –
+   „höchstens einen Takt vor dem Ringbild“ (§12.3). Das entspricht dem Original (`Crt.Sound` vor dem Zeichnen der Ringe, in
+   Emulatorzeit 9–19 ms vor dem Ringbild, §12.2). Erst über die Spielleiste liegt der Ton danach (Mischpuffer des
+   Ausgabewegs); die 15 ms sind wie Punkt 2 ein gemessener Ausgleich des Ausgabewegs, `[APPROX]`.
 2. **Ausgabeweg, rund 30 ms:** Der Desktop übergibt die Samples in derselben `Update`, in der die Wiedergabe beginnt; das Bild
    erscheint erst mit dem nächsten Zeichnen, dem nächsten Bildwechsel (vertikaler Rücklauf) und dem Compositor, der Ton nach dem
    OpenAL-Puffer. MonoGame und OpenAL melden keine dieser Zeiten; der Wert ist der Rest der Messung (−37 + 15 = −22 ms gegen +5 ms
@@ -375,7 +377,7 @@ später ausgibt als das Bild. Maßstab für das Remake ist der **gleiche Aufnahm
 **Behebung (#404, nur Desktop, Core unverändert):**
 
 - Tonwechsel ohne folgende Wartezeit gehören zum **nächsten** Bild: `FramePacedSoundOutput` hält sie bis zum nächsten `Frame`
-  (oder `Delay`, Wiedergabeende) zurück und gibt sie nach dem Aufholen aus. Der Rington setzt damit mit dem Ringbild ein, die
+  (oder `Delay`, Wiedergabeende) zurück und gibt sie nach dem Aufholen aus. Der Rington setzt damit mit dem Ringbild ein (`[APPROX]`, Teil des Ausgleichs, siehe Ursache 1), die
   Palettentöne mit ihrem Palettenbild, der Todeston weiter mit dem Todesbild. Reihenfolge und Dauer der Befehle bleiben gleich, nur
   die eingefügten Wartezeiten stehen vor statt nach den Tonwechseln.
 - `[APPROX]` Jede Wiedergabe beginnt ihren Ton um `FramePacedSoundOutput.PictureLatencyMs` = 30 ms später (ein `Delay` vor dem
@@ -384,11 +386,13 @@ später ausgibt als das Bild. Maßstab für das Remake ist der **gleiche Aufnahm
 - Erwartung für die Gegenprobe: Remake −40/−36/−36 + 15 + 30 = **+5, +9, +9 ms** (Original +5 im Mittel).
 - Haltezeiten an einer Stelle: `ShotTiming.Hold(ShotFrame)` für beide Bildschirme und den Ton (P3-2); ein UI-Test bindet die
   Wiedergabedauer des Bildschirms an die Bilder, die Core der Tonausgabe meldet (auch Todesbeginn, Zugbeginn, Rundenende).
-- Tests: `FramePacedSoundOutputTests` (Rington nicht vor dem Ringbild; Tonwechsel warten auf das nächste Bild; Vorlauf; Abgleich
+- Tests: `FramePacedSoundOutputTests` (Rington bis zum Ringbild zurückgehalten; Tonwechsel warten auf das nächste Bild; Vorlauf; Abgleich
   mit Sitzung 12; Todesbeginn-Bild erreicht die Tonausgabe, P3-3), `PlayfieldRoundScreenTests` (Bindung, Haltezeiten).
 
 **Offen – Prüfschritt am Windows-Build:** Aufnahme wie Sitzung 12 (gleicher Rechner, Spielleiste, Fenster 640 × 400, Einschlag
-und Panzerexplosion), dann `ton_zeit.py messen` (Vorgabe: Schwelle 40, Ausschnitt `auto`). Ziel: Versatz Explosionston −
+und Panzerexplosion), dann `ton_zeit.py messen` (Vorgabe: Schwelle 40, Ausschnitt `auto`). Auswertung bei `--rot 40` **und** `--rot 100`
+(der Ausgleich hängt von der Schwelle ab: Original − Remake bei 40 → 42 ms, bei 100 → 33 ms; Review ton-versatz P3-2), damit eine
+Nachjustierung nicht an einem Schwellenbild hängt. Ziel: Versatz Explosionston −
 Einschlagsbild −10…+30 ms. Liegt er systematisch daneben, `PictureLatencyMs` um die mittlere Abweichung ändern (Test
 `Explosion_tone_follows_the_picture_as_in_the_original_of_session_12` mit den neuen Messwerten nachziehen); auf anderen Rechnern
 kann der Ausgabeweg abweichen.

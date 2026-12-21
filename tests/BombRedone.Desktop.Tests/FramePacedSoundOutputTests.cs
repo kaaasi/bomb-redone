@@ -116,7 +116,7 @@ public sealed class FramePacedSoundOutputTests
     }
 
     [Fact]
-    public void Explosion_tone_does_not_sound_before_the_first_ring_picture()
+    public void Ring_tone_is_held_to_the_ring_picture_as_part_of_the_output_path_offset()
     {
         var log = PlaySuicide();
         var times = Times(log);
@@ -125,13 +125,14 @@ public sealed class FramePacedSoundOutputTests
         var lastFlight = log.FindLastIndex(explosion, e => e.Frame == ShotFrame.Flight);
         Assert.True(lastFlight > 10, "the nuke flies over several ticks");
 
-        // [ORIGINAL] O6:0305: the ring tones sound while the rings are drawn, just before the ring picture.
+        // [ORIGINAL] O6:0305: Crt.Sound before the rings are drawn (in emulator time 9..19 ms before the ring picture).
         var ring = log.FindIndex(lastFlight, e => e.Command is { Kind: SoundCommandKind.Sound });
         Assert.InRange(ring, lastFlight + 1, explosion - 1);
         Assert.True(times[explosion].Picture >= 15 * 10, $"flight {times[explosion].Picture} ms");
-        // #404: the ring tones come with the drawing of the rings, before Core reports the ring picture; they belong to that
-        // picture and must not sound before it (v0.9.1: one tick early). [ORIGINAL] Session 12 over the game bar: the
-        // explosion tone follows the first red by +3, -6, +20 ms (ton.md section 12.4).
+        // #404 [APPROX]: the ring tones come with the drawing of the rings, before Core reports the ring picture; they are
+        // held to that picture (the original's order is up to one tick earlier). This is part of the compensation of the
+        // output path, measured over the game bar (explosion tone +3, -6, +20 ms after the first red in the original;
+        // ton.md section 12.4), not original behaviour.
         Assert.Equal(times[explosion].Picture, times[ring].Sound);
     }
 
@@ -226,12 +227,14 @@ public sealed class FramePacedSoundOutputTests
     /// tick before the ring picture and no latency; the measured offsets less that model give the desktop's own share,
     /// which with the model of now must land where the original is.
     /// </summary>
+    // The test only pins the constant to the measured values it was chosen from; it proves no fidelity. The acceptance is
+    // the Windows check with a new recording (ton.md section 12.4, at --rot 40 and 100).
     [Fact]
     public void Explosion_tone_follows_the_picture_as_in_the_original_of_session_12()
     {
         int[] original = [3, -6, 20];             // s12_01..03
         int[] remake = [-40, -36, -36];           // s12_04..06, 514c965
-        const int modelThen = -15;                // ring tone one tick before the ring picture
+        const int modelThen = -15;                // ring tone one tick before the ring picture (before the hold, #404)
 
         var log = PlaySuicide(FramePacedSoundOutput.PictureLatencyMs);
         var times = Times(log);
