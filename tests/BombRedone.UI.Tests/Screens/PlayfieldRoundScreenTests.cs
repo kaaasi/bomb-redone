@@ -6,6 +6,7 @@ using BombRedone.Core.Numerics;
 using BombRedone.Core.Playfield;
 using BombRedone.Core.Round;
 using BombRedone.Core.Setup;
+using BombRedone.Core.Shot;
 using BombRedone.Core.Sound;
 using BombRedone.Core.Turn;
 using BombRedone.Formats;
@@ -274,5 +275,89 @@ public sealed class PlayfieldRoundScreenTests
         Assert.Null(current);
         Assert.Contains(output.Commands, c => c.Kind == SoundCommandKind.Sound);
         Assert.Equal(expected.Text, output.Text);
+    }
+
+    /// <summary>#404 P3-2: one assignment of holds for screens and sound: ES after a palette step, FS after a fall row.</summary>
+    [Fact]
+    public void A_picture_stands_for_the_delay_of_its_kind()
+    {
+        var timing = ShotTiming.FromOptions(8, 5);
+        Assert.Equal(TimeSpan.FromMilliseconds(8), timing.Hold(ShotFrame.Palette));
+        Assert.Equal(TimeSpan.FromMilliseconds(5), timing.Hold(ShotFrame.Fall));
+        Assert.All([ShotFrame.Flight, ShotFrame.Explosion, ShotFrame.Crater, ShotFrame.Landslide],
+            k => Assert.Equal(TimeSpan.FromMilliseconds(15), timing.Hold(k)));
+    }
+
+    /// <summary>Notes the frames Core reports to a sound output, per playback (#404, P3-2).</summary>
+    private sealed class FrameLog : IFrameSoundOutput
+    {
+        private List<ShotFrame>? _current;
+
+        public List<List<ShotFrame>> Playbacks { get; } = [];
+
+        public void Play(SoundCommand command)
+        {
+        }
+
+        public void BeginPlayback() => _current = [];
+
+        public void Frame(ShotFrame kind) => _current?.Add(kind);
+
+        public void EndPlayback()
+        {
+            if (_current is not null)
+                Playbacks.Add(_current);
+            _current = null;
+        }
+    }
+
+    /// <summary>
+    /// #404 P3-2: the desktop sound follows the pictures by the frames Core reports to its output (RoundPlay) and their
+    /// holds (<see cref="ShotTiming.Hold"/>); the screen shows the frames it captures itself, with a frame more at the death
+    /// start, turn start and round end. Both must give the same time, else the sound drifts from the pictures unnoticed.
+    /// Expected: each playback on the screen lasts the holds of the reported frames plus the frame of the next turn start
+    /// (or the round end), which the output leaves to the turn. Distinct holds per kind, 1 ms updates.
+    /// </summary>
+    [Fact]
+    public void The_screen_shows_the_pictures_the_sound_output_waits_for()
+    {
+        var random = new TurboPascalRandom(0x12345678);
+        var game = Game(random);
+        var playfield = new PlayfieldScreen(Fonts, game.Field, game.Wind, game.Players.Select(p => p.Name).ToArray());
+        var view = new PlayfieldTurnView(playfield, Fonts, game.Wind);
+        var output = new FrameLog();
+        var timing = new ShotTiming(TimeSpan.FromMilliseconds(2), TimeSpan.FromMilliseconds(3), TimeSpan.FromMilliseconds(5));
+        var settings = new RoundSettings(10, game.Wind.Value, 0, true, Sound: true, Output: output);
+        var screen = new PlayfieldRoundScreen(playfield, view, game.Players, [PlayerControl.Computer, PlayerControl.Computer],
+            game.Start, () => new bool[Scancode.Count], settings, random, timing, new TurnSettings(Sound: true), _ => null);
+        var shown = new List<int>();
+        var run = 0;
+        IScreen? current = screen;
+        for (var i = 0; i < 1_000_000 && current is not null; i++)
+        {
+            if (screen.PlayingBack)
+            {
+                run++;
+            }
+            else if (run > 0)
+            {
+                shown.Add(run);
+                run = 0;
+            }
+
+            current = current.Update(TimeSpan.FromMilliseconds(1), default);
+        }
+
+        if (run > 0)
+            shown.Add(run);
+
+        Assert.Null(current);
+        Assert.Contains(output.Playbacks, p => p.Contains(ShotFrame.Palette));
+        Assert.Contains(output.Playbacks, p => p.Contains(ShotFrame.Fall));
+        // The first picture (the first turn start) comes before any playback.
+        Assert.Equal((int)timing.Tick.TotalMilliseconds, shown[0]);
+        var expected = output.Playbacks.Select(p =>
+            p.Sum(k => (int)timing.Hold(k).TotalMilliseconds) + (int)timing.Tick.TotalMilliseconds);
+        Assert.Equal(expected, shown.Skip(1));
     }
 }

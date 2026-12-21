@@ -218,12 +218,6 @@ public sealed class PlayfieldRoundScreen : IScreen
     private void Capture(ShotFrame frame)
     {
         _playfield.RefreshField();
-        var hold = frame switch
-        {
-            ShotFrame.Palette => _timing.Explosion,
-            ShotFrame.Fall => _timing.Fall,
-            _ => _timing.Tick,
-        };
-        _frames.Add(([.. _playfield.Screen.Pixels], [.. _playfield.Dac], hold));
+        _frames.Add(([.. _playfield.Screen.Pixels], [.. _playfield.Dac], _timing.Hold(frame)));
     }
 }

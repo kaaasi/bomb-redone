@@ -13,6 +13,18 @@ public sealed record ShotTiming(TimeSpan Tick, TimeSpan Explosion, TimeSpan Fall
     /// <summary>Timing from the options ES and FS of BOMB.CFG, 15 ms per tick.</summary>
     public static ShotTiming FromOptions(int explosionSpeed, int fallSpeed) =>
         new(TimeSpan.FromMilliseconds(15), TimeSpan.FromMilliseconds(explosionSpeed), TimeSpan.FromMilliseconds(fallSpeed));
+
+    /// <summary>
+    /// How long a picture of <paramref name="frame"/> stands: ES after a palette step, FS after a row of a falling tank, one
+    /// tick else. The one assignment for the screens and for the sound that follows their pictures (#404, P3-2:
+    /// FramePacedSoundOutput in the desktop).
+    /// </summary>
+    public TimeSpan Hold(ShotFrame frame) => frame switch
+    {
+        ShotFrame.Palette => Explosion,
+        ShotFrame.Fall => Fall,
+        _ => Tick,
+    };
 }
 
 /// <summary>
@@ -58,13 +70,7 @@ public sealed class PlayfieldShotScreen : IScreen
         void Capture(ShotFrame frame)
         {
             playfield.RefreshField();
-            var hold = frame switch
-            {
-                ShotFrame.Palette => timing.Explosion,
-                ShotFrame.Fall => timing.Fall,
-                _ => timing.Tick,
-            };
-            screen._frames.Add(([.. playfield.Screen.Pixels], [.. playfield.Dac], hold));
+            screen._frames.Add(([.. playfield.Screen.Pixels], [.. playfield.Dac], timing.Hold(frame)));
         }
 
         screen.Result = WeaponShot.Fire(playfield.Field, shooter, settings with { Frame = Capture }, random, pattern, detonation);

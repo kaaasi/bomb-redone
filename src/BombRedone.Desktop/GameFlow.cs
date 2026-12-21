@@ -353,7 +353,7 @@ public sealed class GameFlow
             // (docs/analyse/ton.md); the delays are TS, FS, ES, LS of BOMB.CFG.
             // The tones of a shot sound with its pictures (FramePacedSoundOutput, spur ton-zeit, #400).
             var timing = ShotTiming.FromOptions(cfg.ExplosionSpeed, cfg.FallSpeed);
-            var output = _speaker is null ? null : new FramePacedSoundOutput(_speaker, timing);
+            var output = _speaker is null ? null : new FramePacedSoundOutput(_speaker, timing, FramePacedSoundOutput.PictureLatencyMs);
             var roundSettings = options.Round(cfg, game.Wind, effect, output);
             var turn = options.Turn(cfg, effect);
             PlayerControl[] controls = [.. records.InOrder.Select(r => r.Control)];

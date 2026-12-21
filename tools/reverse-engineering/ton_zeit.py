@@ -7,18 +7,21 @@ times rate: the game bar records with a variable frame rate). Needs ffmpeg and f
 Recordings belong to protected folders (AGENTS.md section 2.1); this script holds no data of the originals.
 
 Usage:
-  ton_zeit.py reihe CLIP [--von S] [--bis S]   time series as TSV: per picture pts and red pixels, per 5 ms window the
+  ton_zeit.py reihe CLIP [--von S] [--bis S] [--ausschnitt A]
+                                              time series as TSV: per picture pts and red pixels, per 5 ms window the
                                               sound level (mean |sample|, 16 bit)
-  ton_zeit.py messen CLIP... [--rot N] [--pegel X] [--nach S]
+  ton_zeit.py messen CLIP... [--rot N] [--pegel X] [--nach S] [--ausschnitt A]
                                               per clip: first picture with an explosion (red pixels above the clip's
                                               resting count by at least --rot, default 40 per 320 x 200), first window of
                                               the sound above --pegel times the clip's peak level (default 0.25) at or
                                               after --nach seconds, and the offset sound - picture in ms
-  ton_zeit.py selbsttest                      synthetic clip (ffmpeg lavfi): a red disc at 2.0 s, a 700 Hz tone at
-                                              2.0 s and a quiet 300 Hz tone before; expects an offset within one picture
+  ton_zeit.py selbsttest                      synthetic clip (ffmpeg lavfi): a red disc at 2.0 s in a game area with a
+                                              black border, a 700 Hz tone at 2.0 s and a quiet 300 Hz tone before;
+                                              expects the game area and an offset within one picture
 
-How a picture is read: the clip is scaled to 320 x 200 (the remake's window holds a smaller picture with a black border; the
-red disc is still many pixels); a pixel is "explosion red" with R >= 150, G <= 100, B <= 100. The resting count (header
+How a picture is read: the clip is cut to its game area (--ausschnitt auto: ffmpeg cropdetect over the first second; the
+remake's window holds a smaller picture with a black border, DOSBox fills its window; "voll" keeps the whole frame, W:H:X:Y
+sets it) and scaled to 320 x 200, so the same --rot means the same area in both programs (#404); a pixel is "explosion red" with R >= 150, G <= 100, B <= 100. The resting count (header
 text "Player 1", red tank, trail) is the median of the first 0.5 s. The explosion is the first picture whose count exceeds
 the resting count by --rot. The first ring of the original is a filled red disc (O6:0265-035C, docs/analyse/ton.md), so
 the first picture with the disc is the impact.
@@ -65,10 +68,26 @@ def picture_times(clip: str) -> list[float]:
     return [float(f["best_effort_timestamp_time"]) for f in frames]
 
 
-def red_counts(clip: str) -> list[int]:
-    """Explosion-red pixels per frame (frames in decode order, scaled to 320 x 200, no frame dropped or duplicated)."""
+def game_area(clip: str) -> str | None:
+    """The non-black part of the first second (ffmpeg cropdetect) as W:H:X:Y, or None if nothing was found.
+
+    The remake draws its 320 x 200 picture once (320 x 240 with the 4:3 correction) in the middle of a larger window with
+    a black border; DOSBox fills its window. Without cropping, the remake's explosion covers a quarter of the pixels of the
+    original's after scaling, so the same --rot threshold is reached later in the palette run (ton.md section 12.4)."""
+    out = subprocess.run(["ffmpeg", "-v", "info", "-t", "1", "-i", clip, "-map", "0:v:0",
+                          "-vf", "cropdetect=limit=24:round=2:reset=0", "-f", "null", "-"],
+                         check=True, capture_output=True, text=True).stderr
+    found = [line.rsplit("crop=", 1)[1].split()[0] for line in out.splitlines() if "crop=" in line]
+    return found[-1] if found else None
+
+
+def red_counts(clip: str, area: str | None = None) -> list[int]:
+    """Explosion-red pixels per frame (frames in decode order, the game area scaled to 320 x 200, no frame dropped or
+    duplicated). area: W:H:X:Y of the game area in the clip, None for the whole frame."""
+    scale = f"scale={WIDTH}:{HEIGHT}:flags=area"
+    vf = f"crop={area},{scale}" if area else scale
     raw = _run(["ffmpeg", "-v", "error", "-i", clip, "-map", "0:v:0", "-fps_mode", "passthrough",
-                "-vf", f"scale={WIDTH}:{HEIGHT}:flags=area", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+                "-vf", vf, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
     size = WIDTH * HEIGHT * 3
     counts = []
     for start in range(0, len(raw) - size + 1, size):
@@ -144,9 +163,16 @@ def firing_and_explosion(found: list[tuple[float, float, float, int]], nach: flo
     return None, None, None
 
 
-def measure(clip: str, rot: int, pegel: float, nach: float) -> dict:
+def _area(clip: str, ausschnitt: str) -> str | None:
+    if ausschnitt == "voll":
+        return None
+    return game_area(clip) if ausschnitt == "auto" else ausschnitt
+
+
+def measure(clip: str, rot: int, pegel: float, nach: float, ausschnitt: str = "auto") -> dict:
     times = picture_times(clip)
-    counts = red_counts(clip)
+    area = _area(clip, ausschnitt)
+    counts = red_counts(clip, area)
     if len(times) != len(counts):
         raise SystemExit(f"{clip}: {len(times)} timestamps, {len(counts)} pictures")
     rest = statistics.median([c for t, c in zip(times, counts) if t < times[0] + 0.5])
@@ -157,7 +183,8 @@ def measure(clip: str, rot: int, pegel: float, nach: float) -> dict:
                   if v >= pegel * peak and start + k * WINDOW_MS / 1000 >= nach), None)
     frame_ms = (statistics.median(b - a for a, b in zip(times, times[1:])) * 1000) if len(times) > 1 else math.nan
     result = {
-        "clip": os.path.basename(clip), "bilder": len(times), "bildabstand_ms": round(frame_ms, 1),
+        "clip": os.path.basename(clip), "ausschnitt": area or "voll", "bilder": len(times),
+        "bildabstand_ms": round(frame_ms, 1),
         "ruhe_rot": rest, "bild_nr": picture[0] if picture else None,
         "bild_s": round(picture[1], 3) if picture else None,
         "bild_davor_s": round(times[picture[0] - 1], 3) if picture and picture[0] > 0 else None,
@@ -174,7 +201,7 @@ def measure(clip: str, rot: int, pegel: float, nach: float) -> dict:
 
 def cmd_reihe(args: argparse.Namespace) -> int:
     times = picture_times(args.clip)
-    counts = red_counts(args.clip)
+    counts = red_counts(args.clip, _area(args.clip, args.ausschnitt))
     print("art\tzeit_s\twert")
     for t, c in zip(times, counts):
         if args.von <= t <= args.bis:
@@ -188,11 +215,11 @@ def cmd_reihe(args: argparse.Namespace) -> int:
 
 
 def cmd_messen(args: argparse.Namespace) -> int:
-    keys = ["clip", "bilder", "bildabstand_ms", "ruhe_rot", "bild_nr", "bild_davor_s", "bild_s", "ton_s", "abschuss_s",
-            "explosionston_s", "ton_nach_abschuss_ms", "bild_nach_abschuss_ms", "versatz_ms"]
+    keys = ["clip", "ausschnitt", "bilder", "bildabstand_ms", "ruhe_rot", "bild_nr", "bild_davor_s", "bild_s", "ton_s",
+            "abschuss_s", "explosionston_s", "ton_nach_abschuss_ms", "bild_nach_abschuss_ms", "versatz_ms"]
     print("\t".join(keys))
     for clip in args.clip:
-        r = measure(clip, args.rot, args.pegel, args.nach)
+        r = measure(clip, args.rot, args.pegel, args.nach, args.ausschnitt)
         print("\t".join("–" if r[k] is None else str(r[k]) for k in keys))
     return 0
 
@@ -200,8 +227,9 @@ def cmd_messen(args: argparse.Namespace) -> int:
 def cmd_selbsttest(_: argparse.Namespace) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         clip = os.path.join(tmp, "probe.mp4")
-        video = ("color=c=0x302020:s=640x400:r=21.5:d=4,"
-                 "drawbox=x=300:y=180:w=40:h=40:color=red:t=fill:enable='gte(t,2.0)'")
+        # the game area 320 x 240 in a black 640 x 400 window, as the remake's 4:3 picture in session 12 (#404)
+        video = ("color=c=0x302020:s=320x240:r=21.5:d=4,"
+                 "drawbox=x=140:y=100:w=40:h=40:color=red:t=fill:enable='gte(t,2.0)',pad=640:400:160:80:black")
         # firing chirp 700..2100 Hz from 1.0 s (seven steps of 15 ms), flight sound 1600 Hz, explosion 700 Hz at 2.0 s
         chirp = "+".join(f"0.3*sgn(sin(2*PI*{700 + 233 * k}*t))*between(t,{1.0 + 0.015 * k:.3f},{1.015 + 0.015 * k:.3f})"
                          for k in range(7))
@@ -210,9 +238,9 @@ def cmd_selbsttest(_: argparse.Namespace) -> int:
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", video, "-f", "lavfi", "-i", audio,
                         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", clip], check=True)
         r = measure(clip, 40, 0.25, 0.0)
-    ok = r["bild_s"] is not None and abs(r["bild_s"] - 2.0) <= 0.05 and r["abschuss_s"] is not None \
+    ok = r["ausschnitt"] == "320:240:160:80" and r["bild_s"] is not None and abs(r["bild_s"] - 2.0) <= 0.05 and r["abschuss_s"] is not None \
         and abs(r["abschuss_s"] - 1.0) <= 0.01 and r["versatz_ms"] is not None and abs(r["versatz_ms"]) <= 50
-    print(f"selbsttest: Abschuss {r['abschuss_s']} s, Bild {r['bild_s']} s, Explosionston {r['explosionston_s']} s, "
+    print(f"selbsttest: Ausschnitt {r['ausschnitt']}, Abschuss {r['abschuss_s']} s, Bild {r['bild_s']} s, Explosionston {r['explosionston_s']} s, "
           f"Versatz {r['versatz_ms']} ms: "
           + ("ok" if ok else "FEHLER"))
     return 0 if ok else 1
@@ -225,12 +253,14 @@ def main() -> int:
     p.add_argument("clip")
     p.add_argument("--von", type=float, default=0.0)
     p.add_argument("--bis", type=float, default=1e9)
+    p.add_argument("--ausschnitt", default="auto")
     p.set_defaults(func=cmd_reihe)
     p = sub.add_parser("messen")
     p.add_argument("clip", nargs="+")
     p.add_argument("--rot", type=int, default=40)
     p.add_argument("--pegel", type=float, default=0.25)
     p.add_argument("--nach", type=float, default=0.0)
+    p.add_argument("--ausschnitt", default="auto")
     p.set_defaults(func=cmd_messen)
     p = sub.add_parser("selbsttest")
     p.set_defaults(func=cmd_selbsttest)
