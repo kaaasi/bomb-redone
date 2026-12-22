@@ -20,8 +20,8 @@ namespace BombRedone.Desktop;
 /// picture and are held back until it starts (15 ms later than the original's order). This is part of the compensation of
 /// the output path together with <see cref="SampleQueue.PictureLatencyMs"/> (measured, ton.md section 12.4), not original
 /// behaviour. The sound is never cut here, nor does it run ahead: the holds are those of the screens
-/// (<see cref="ShotTiming.Hold(ShotFrame?, int?)"/>; parts of a millisecond are carried over to the next picture), and a
-/// picture stands as long as the delays given out with it or longer, the last picture of the turn for the firing tone (#420; until then the shell flew while the
+/// (<see cref="ShotTiming.Hold(ShotFrame?, int?)"/>, <see cref="ShotTiming.Before"/>; parts of a
+/// millisecond are carried over to the next picture), and a picture stands as long as the delays given out with it or longer, the last picture of the turn for the firing tone (#420; until then the shell flew while the
 /// tone still sounded). The time line built here starts with the first picture; <see cref="IPlaybackSoundOutput"/> plays it
 /// by the pictures actually shown (#411).
 /// </remarks>
@@ -65,7 +65,20 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
     {
         if (!_playback)
             return;
-        CatchUp();
+        CatchUp(timing.Hold(_picture, _delays));
+        var before = ShotTiming.Before(kind);
+        if (before > TimeSpan.Zero)
+        {
+            // The picture before stands on while the original computes (#426); a tone it ended before that ends now.
+            while (_held is [{ Kind: SoundCommandKind.NoSound }, ..])
+            {
+                inner.Play(_held[0]);
+                _held.RemoveAt(0);
+            }
+
+            CatchUp(before);
+        }
+
         Flush();
         _picture = kind;
     }
@@ -74,15 +87,15 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
     {
         if (!_playback)
             return;
-        CatchUp();
+        CatchUp(timing.Hold(_picture, _delays));
         Flush();
         _playback = false;
     }
 
-    /// <summary>The next picture starts: the sound waits for it.</summary>
-    private void CatchUp()
+    /// <summary>The picture has stood for <paramref name="stand"/>: the sound waits for the rest its delays did not take.</summary>
+    private void CatchUp(TimeSpan stand)
     {
-        _behind += timing.Hold(_picture, _delays) - TimeSpan.FromMilliseconds(_delays ?? 0);
+        _behind += stand - TimeSpan.FromMilliseconds(_delays ?? 0);
         var gap = (int)_behind.TotalMilliseconds;
         if (gap > 0)
         {

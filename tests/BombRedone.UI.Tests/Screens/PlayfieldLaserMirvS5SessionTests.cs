@@ -51,7 +51,7 @@ public sealed class PlayfieldLaserMirvS5SessionTests
         session.Aim(LaserRest);
         session.Fire(LaserRest, frame =>
         {
-            if (frame.Kind is ShotFrameKind.Crater or ShotFrameKind.Cleanup)
+            if (frame.Kind is ShotFrameKind.Crater or ShotFrameKind.Wipe)
                 crater = session.Picture();
             else if (frame.Kind == ShotFrameKind.Landslide && landslide is null)
             {

@@ -109,8 +109,10 @@ public static class DeathExplosion
             var vy = Tenth - random.NextReal();
             short ix, iy;
             bool stop;
+            var steps = 0;
             do
             {
+                steps++;
                 stop = false;
                 x += vx;
                 y += vy;
@@ -133,7 +135,7 @@ public static class DeathExplosion
             while (!stop);
 
             tone.NoSound();  // O5:051B
-            settings.Frame?.Invoke(Shot.ShotFrame.Flight);
+            settings.Frame?.Invoke(new Shot.ShotFrame(Shot.ShotFrameKind.Splinters, steps));
             var shade = (random.Next(3) + 3) * 10;
             var k = BurstSize(random);
             for (var j = 0; j <= 4 * k; j++)
@@ -206,11 +208,13 @@ public static class DeathExplosion
         do
         {
             idle = true;
+            var steps = 0;
             Flicker(field, c, random);
             for (var s = 0; s < count; s++)
             {
                 if (done[s])
                     continue;
+                steps++;
                 x[s] += vx[s];
                 y[s] += vy[s];
                 vy[s] += Gravity;
@@ -235,7 +239,7 @@ public static class DeathExplosion
                 }
             }
 
-            settings.Frame?.Invoke(Shot.ShotFrame.Flight);
+            settings.Frame?.Invoke(new Shot.ShotFrame(Shot.ShotFrameKind.Splinters, steps));
         }
         while (!idle);
 
@@ -392,7 +396,7 @@ public static class DeathExplosion
             field.DrawTank(t);
         Shot.LaserShot.RestoreColor(screen, background, tank.Color, tank.Color);
         Shot.LaserShot.RestoreColor(screen, background, 130, last);
-        settings.Frame?.Invoke(new Shot.ShotFrame(Shot.ShotFrameKind.Cleanup, 2));
+        settings.Frame?.Invoke(new Shot.ShotFrame(Shot.ShotFrameKind.RingsOut));
     }
 
     /// <summary>
@@ -481,7 +485,7 @@ public static class DeathExplosion
             field.DrawTank(t);
         Erase(field, tank);
         Shot.LaserShot.RestoreColor(screen, background, 201, 220);
-        settings.Frame?.Invoke(new Shot.ShotFrame(Shot.ShotFrameKind.Cleanup, 1));
+        settings.Frame?.Invoke(new Shot.ShotFrame(sparks ? Shot.ShotFrameKind.Wipe : Shot.ShotFrameKind.Cleanup, 1));
     }
 
     /// <summary>
@@ -507,7 +511,7 @@ public static class DeathExplosion
                     Pixels.Copy(background, screen, px[k - 1, i], py[k - 1, i]);
             }
 
-            settings.Frame?.Invoke(Shot.ShotFrame.Explosion);
+            settings.Frame?.Invoke(new Shot.ShotFrame(k == 1 ? Shot.ShotFrameKind.Wave : Shot.ShotFrameKind.Particles, n));
         }
 
         for (var i = 1; i <= n; i++)
@@ -536,7 +540,7 @@ public static class DeathExplosion
                 Pixels.Put(screen, px[k, i], py[k, i], (byte)color);
             }
 
-            settings.Frame?.Invoke(Shot.ShotFrame.Explosion);
+            settings.Frame?.Invoke(new Shot.ShotFrame(k == 1 ? Shot.ShotFrameKind.Wave : Shot.ShotFrameKind.Particles, n));
         }
     }
 
@@ -599,7 +603,7 @@ public static class DeathExplosion
                     settings.Tone.Sound(random.Next(1000) + 100 * k);  // O5:288A
             }
 
-            settings.Frame?.Invoke(Shot.ShotFrame.Explosion);
+            settings.Frame?.Invoke(new Shot.ShotFrame(Shot.ShotFrameKind.Fountain, grains));
         }
 
         settings.Tone.NoSound();  // O5:28A5

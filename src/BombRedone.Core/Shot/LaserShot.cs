@@ -146,9 +146,11 @@ public static class LaserShot
 
         var end = Beam(field, shooter, contact, energy, x, y, vx, vy, settings, random);
 
+        // [ORIGINAL] The beam turns black at once and stands in the terrain while U431:0594 takes it away (#426, P3-1).
         field.Palette.Set(BeamColor, 0, 0, 0);
+        settings.Frame?.Invoke(new ShotFrame(ShotFrameKind.BeamOut));
         RestoreColor(screen, field.Background.Pixels, BeamColor, BeamColor);
-        settings.Frame?.Invoke(new ShotFrame(ShotFrameKind.Cleanup, 1));
+        settings.Frame?.Invoke(new ShotFrame(ShotFrameKind.Wipe, 1));
         tone.NoSound();  // O4:4413
         return end;
     }

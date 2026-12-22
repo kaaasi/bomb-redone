@@ -321,14 +321,14 @@ public sealed class PlayfieldRoundScreenTests
     public void A_picture_stands_for_the_delay_of_its_kind()
     {
         var timing = ShotTiming.FromOptions(8, 5);
-        Assert.Equal(TimeSpan.FromMilliseconds(8), timing.Hold(ShotFrame.Palette));
-        Assert.Equal(TimeSpan.FromMilliseconds(5), timing.Hold(ShotFrame.Fall));
+        Assert.Equal(8, timing.Hold(ShotFrame.Palette).TotalMilliseconds, 0.05);     // and its drawing time (#426)
+        Assert.Equal(5, timing.Hold(ShotFrame.Fall).TotalMilliseconds, 0.35);
         Assert.All([ShotFrame.Flight, ShotFrame.Explosion, ShotFrame.Crater, ShotFrame.Landslide],
             k => Assert.Equal(TimeSpan.FromMilliseconds(15), timing.Hold(k)));
         // #420, #422: the delays given out with it decide, longer or shorter; before the first picture only those count.
         Assert.Equal(TimeSpan.FromMilliseconds(5), timing.Hold(ShotFrame.Flight, 5));
-        Assert.Equal(TimeSpan.Zero, timing.Hold(ShotFrame.Palette, 0));
-        Assert.Equal(TimeSpan.FromMilliseconds(2), timing.Hold(ShotFrame.Palette, 2));
+        Assert.Equal(0, timing.Hold(ShotFrame.Palette, 0).TotalMilliseconds, 0.05);
+        Assert.Equal(2, timing.Hold(ShotFrame.Palette, 2).TotalMilliseconds, 0.05);
         Assert.Equal(TimeSpan.FromMilliseconds(44), timing.Hold(ShotFrame.Flight, 44));
         Assert.Equal(TimeSpan.Zero, timing.Hold(null, null));
         Assert.Equal(TimeSpan.FromMilliseconds(100), timing.Hold(null, 100));
@@ -437,10 +437,13 @@ public sealed class PlayfieldRoundScreenTests
     /// holds (<see cref="ShotTiming.Hold(ShotFrame?, int?)"/>); the screen shows the frames it captures itself, with a frame more at the death
     /// start, turn start and round end. Both must give the same time, else the sound drifts from the pictures unnoticed.
     /// Expected: each playback on the screen lasts the holds of the reported frames plus the frame of the next turn start
-    /// (or the round end), which the output leaves to the turn. Distinct holds per kind, 1 ms updates.
+    /// (or the round end), which the output leaves to the turn. Distinct holds per kind, 1 ms updates. With ES 0 the palette
+    /// steps have a Delay(0), which is not the same as none (#426, P3-3).
     /// </summary>
-    [Fact]
-    public void The_screen_shows_the_pictures_the_sound_output_waits_for()
+    [Theory]
+    [InlineData(8)]
+    [InlineData(0)]
+    public void The_screen_shows_the_pictures_the_sound_output_waits_for(int explosionSpeed)
     {
         var random = new TurboPascalRandom(0x12345678);
         var game = Game(random);
@@ -448,7 +451,8 @@ public sealed class PlayfieldRoundScreenTests
         var view = new PlayfieldTurnView(playfield, Fonts, game.Wind);
         var output = new FrameLog();
         var timing = new ShotTiming(TimeSpan.FromMilliseconds(2), TimeSpan.FromMilliseconds(3), TimeSpan.FromMilliseconds(5));
-        var settings = new RoundSettings(10, game.Wind.Value, 0, true, Sound: true, Output: output);
+        var settings = new RoundSettings(10, game.Wind.Value, 0, true, Sound: true, Output: output,
+            Speeds: new SpeedOptions(8, 5, explosionSpeed, 5));
         var screen = new PlayfieldRoundScreen(playfield, view, game.Players, [PlayerControl.Computer, PlayerControl.Computer],
             game.Start, () => new bool[Scancode.Count], settings, random, timing, new TurnSettings(Sound: true), _ => null);
         var shown = new List<int>();
@@ -480,7 +484,8 @@ public sealed class PlayfieldRoundScreenTests
         // Holds have parts of a millisecond (#422): the screen ends a playback within one update of their sum, the rest of the
         // update before counts for the next one.
         var expected = output.Playbacks.Select(p =>
-            (p.Aggregate(TimeSpan.Zero, (t, f) => t + timing.Hold(f.Frame, f.Delays)) + timing.Tick).TotalMilliseconds).ToList();
+            (p.Aggregate(TimeSpan.Zero, (t, f) => t + timing.Hold(f.Frame, f.Delays)
+                + (f.Frame is { } next ? ShotTiming.Before(next) : TimeSpan.Zero)) + timing.Tick).TotalMilliseconds).ToList();
         Assert.Equal(expected.Count, shown.Count - 1);
         Assert.All(expected.Zip(shown.Skip(1)), x => Assert.InRange(x.Second - x.First, -1.0, 1.0));
     }

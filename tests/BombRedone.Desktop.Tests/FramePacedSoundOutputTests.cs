@@ -60,9 +60,10 @@ public sealed class FramePacedSoundOutputTests
         int? delays = null;
         for (var i = 0; i < log.Count; i++)
         {
-            if (log[i].Frame is not null)
+            if (log[i].Frame is { } next)
             {
-                picture += Timing.Hold(shown, delays).TotalMilliseconds;        // the picture before stood that long (#420)
+                // The picture before stood that long (#420, #426).
+                picture += (Timing.Hold(shown, delays) + ShotTiming.Before(next)).TotalMilliseconds;
                 (shown, delays) = (log[i].Frame, null);
             }
 
@@ -218,6 +219,43 @@ public sealed class FramePacedSoundOutputTests
 
         Assert.Equal(["D15", "S700", "S900", "D15", "S400", "D8", "S300", "D8", "N"],
             log.Select(e => e.Command.ToString()));
+    }
+
+    /// <summary>#426, P3-3: Delay(0) ends the picture at once (O5:29A0), only without a delay it stands its usual hold.</summary>
+    [Fact]
+    public void A_delay_of_0_is_not_a_missing_delay()
+    {
+        var log = new List<Entry>();
+        var output = new FramePacedSoundOutput(new Sink(log), Timing);
+        output.BeginPlayback();
+        output.Frame(ShotFrame.Palette);
+        output.Play(SoundCommand.Delay(0));
+        output.Play(SoundCommand.Sound(700));
+        output.Frame(ShotFrame.Palette);          // no delay: ES
+        output.Play(SoundCommand.Sound(900));
+        output.EndPlayback();
+
+        Assert.Equal(["D0", "S700", "D8", "S900"], log.Select(e => e.Command.ToString()));
+    }
+
+    /// <summary>
+    /// #426: while the original computes the next picture the one before stands on; a tone it has ended stops before that, the
+    /// tones of the next picture wait for it.
+    /// </summary>
+    [Fact]
+    public void The_sound_waits_for_what_is_computed_before_a_picture()
+    {
+        var log = new List<Entry>();
+        var output = new FramePacedSoundOutput(new Sink(log), Timing);
+        output.BeginPlayback();
+        output.Frame(ShotFrame.Flight);
+        output.Play(SoundCommand.NoSound);        // O4:1303, end of the flight
+        output.Play(SoundCommand.Sound(150));     // O6:140B
+        output.Play(SoundCommand.NoSound);
+        output.Frame(new ShotFrame(ShotFrameKind.Grains, 1000));
+        output.EndPlayback();
+
+        Assert.Equal(["D15", "N", "D300", "S150", "N", "D48"], log.Select(e => e.Command.ToString()));
     }
 
     /// <summary>#422: drawing times have parts of a millisecond; the sound carries them over instead of losing them.</summary>

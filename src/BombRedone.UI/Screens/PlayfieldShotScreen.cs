@@ -6,7 +6,8 @@ namespace BombRedone.UI.Screens;
 
 /// <summary>
 /// Timing of the pictures of a shot. A picture stands as long as it is visible in the original: the Crt.Delay the program
-/// gives after it, plus the time the program computes and draws for it (#422, docs/analyse/ton.md section 12.7).
+/// gives after it, plus the time the program computes and draws for it (#422, docs/analyse/ton.md section 12.7), plus the
+/// time it computes before it draws anything of the next one (<see cref="Before"/>, #426).
 /// </summary>
 /// <param name="Tick">One tick of the flight. [APPROX] The original has no delay there; it ran as fast as the machine.</param>
 /// <param name="Explosion">Delay(ES) after each palette step of the explosion (option ES, DS:E8C6, milliseconds).</param>
@@ -19,8 +20,8 @@ public sealed record ShotTiming(TimeSpan Tick, TimeSpan Explosion, TimeSpan Fall
 
     /// <summary>
     /// How long a picture of <paramref name="frame"/> stands where no delay of Core is known (<see cref="PlayfieldShotScreen"/>):
-    /// ES after a palette step, FS after a row of a falling tank, one tick where the original has neither a delay nor a
-    /// measured drawing time, plus the drawing time.
+    /// ES after a palette step, FS after a row of a falling tank, one tick for the flight and where no drawing time is
+    /// assigned (<see cref="ShotFrameKind.Landslide"/>, pictures without a size), plus the drawing time.
     /// </summary>
     public TimeSpan Hold(ShotFrame frame) => Hold(frame, null);
 
@@ -43,13 +44,38 @@ public sealed record ShotTiming(TimeSpan Tick, TimeSpan Explosion, TimeSpan Fall
         return stand + DrawingTime(picture);
     }
 
+    /// <summary>
+    /// How much longer the picture before <paramref name="next"/> stands: the original computes or clears while the old picture
+    /// is still on screen (#426, P3-1). [APPROX] Instructions counted in the probe as in <see cref="DrawingTime"/>; the black
+    /// rings and the black beam also measured in the recordings (43–57 ms, 100 ms). docs/analyse/ton.md section 12.8.
+    /// </summary>
+    public static TimeSpan Before(ShotFrame next)
+    {
+        double size = next.Size;
+        return TimeSpan.FromMilliseconds(next.Kind switch
+        {
+            ShotFrameKind.Wipe => SearchMs * size,
+            // 31 ring pairs copied from the background (O5:08D1–0940).
+            ShotFrameKind.RingsOut => 40,
+            // Positions of the five steps of each particle (O5:0DA0) and of each grain (O6:1197–1380), Real48.
+            ShotFrameKind.Wave => 1.53 * size,
+            ShotFrameKind.Grains => 0.3 * size,
+            // The path of the first bolt (O6:14C5), 159 rows.
+            ShotFrameKind.Bolt when next.Size > 0 => 43,
+            _ => 0,
+        });
+    }
+
+    /// <summary>One search over the 64000 pixels of the screen (U431:0594), ms.</summary>
+    private const double SearchMs = 107;
+
     private TimeSpan Undelayed(ShotFrame frame) => frame.Kind switch
     {
         ShotFrameKind.Palette or ShotFrameKind.Ring => Explosion,
         ShotFrameKind.Fall => Fall,
         ShotFrameKind.Explosion or ShotFrameKind.Crater when frame.Size > 0 => TimeSpan.Zero,
-        ShotFrameKind.Fade or ShotFrameKind.Cleanup => TimeSpan.Zero,
-        _ => Tick,
+        ShotFrameKind.Flight or ShotFrameKind.Landslide or ShotFrameKind.Explosion or ShotFrameKind.Crater => Tick,
+        _ => TimeSpan.Zero,
     };
 
     /// <summary>
@@ -68,13 +94,28 @@ public sealed record ShotTiming(TimeSpan Tick, TimeSpan Explosion, TimeSpan Fall
             ShotFrameKind.Explosion or ShotFrameKind.Crater => 0.3 * size + 0.045 * size * size,
             // The ramp of R + 1 colours with a tone each, then SetPal (O6:035E–051B).
             ShotFrameKind.Palette when frame.Size > 0 => 0.07 + 0.03 * size,
+            // One colour (laser charge 0.024, tank colour 0.037, Sonic Blaster 0.061). With Delay(0) the 403 steps of a death
+            // picture (O5:29A0) flash for two pictures of the recording s5_106; 16.9 ms are at least one at 60 Hz.
+            ShotFrameKind.Palette => 0.042,
             // Two ellipses and a new tank colour (O5:0525–062A, 0640–0799).
             ShotFrameKind.Ring => 0.17 + 0.09 * size,
             ShotFrameKind.Fade => 0.53,
             // One step of the beam (O4:3B83–43EC); each spark needs Real48 products and a tone.
             ShotFrameKind.Beam => 0.28 + 0.22 * size,
-            // One search over 64000 pixels (U431:0594).
-            ShotFrameKind.Cleanup => 107 * size,
+            ShotFrameKind.Cleanup => SearchMs * size,
+            ShotFrameKind.RingsOut => 2 * SearchMs,
+            // The body of the tank, nine pixels below it, the damage (O7:0020).
+            ShotFrameKind.Fall => 0.32,
+            // Neighbours read, one drawn by Random, the pixel copied (O6:0A50–0E3F).
+            ShotFrameKind.Cri => 0.07 * size,
+            // Real48 sums, GetPixel and PutPixel of the driver, a tone.
+            ShotFrameKind.Splinters => 0.475 * size,
+            ShotFrameKind.Wave or ShotFrameKind.Particles => 0.07 * size,
+            // Position (Real48), mirroring, pixel, tone.
+            ShotFrameKind.Fountain => 0.32 * size,
+            ShotFrameKind.Grains => 0.048 * size,
+            // 159 rows drawn with the path of the next bolt computed beside, then taken back with a tone each.
+            ShotFrameKind.Bolt => 62,
             _ => 0,
         });
     }
@@ -123,6 +164,8 @@ public sealed class PlayfieldShotScreen : IScreen
         void Capture(ShotFrame frame)
         {
             playfield.RefreshField();
+            if (screen._frames.Count > 0)
+                screen._frames[^1] = screen._frames[^1] with { Hold = screen._frames[^1].Hold + ShotTiming.Before(frame) };
             screen._frames.Add(([.. playfield.Screen.Pixels], [.. playfield.Dac], timing.Hold(frame)));
         }
 
