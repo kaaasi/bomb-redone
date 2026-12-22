@@ -148,3 +148,4 @@ SOFTWARE.
 Die eingebaute Ersatzschrift (src/BombRedone.Formats/BitmapFontSubstitute.cs) stammt aus "font8x8", Datei font8x8_basic.h,
 Repository https://github.com/dhepper/font8x8, Commit 8e279d2d864e79128e96188a6b9526cfa3fbfef9; dort als "Public Domain"
 angegeben (nach Marcel Sondaars font8_8.asm und den "public domain VGA fonts" von IBM).
+Die Zeichen 26 und 27 (Pfeile) sind eigene Zeichen dieses Projekts und stammen nicht aus font8x8.

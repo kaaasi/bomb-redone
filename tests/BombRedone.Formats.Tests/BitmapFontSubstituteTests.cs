@@ -20,11 +20,19 @@ public class BitmapFontSubstituteTests
         Assert.Equal(expected, BitmapFontSubstitute.Create().GetRows((byte)'A').ToArray());
     }
 
+    // Every code outside 32..126 the game draws with the 8 x 8 font (docs/formate/schriften.md, section 4):
+    // 26 and 27, the arrows of "Wind" and "Direction".
+    [Theory]
+    [InlineData(26)]
+    [InlineData(27)]
+    public void EveryDrawnCodeOutsidePrintableAsciiHasPixels(byte code) =>
+        Assert.Contains(BitmapFontSubstitute.Create().GetRows(code).ToArray(), row => row != 0);
+
     [Fact]
-    public void ControlCharactersAndSpaceAreEmpty()
+    public void UnusedControlCharactersAndSpaceAreEmpty()
     {
         var font = BitmapFontSubstitute.Create();
-        for (var code = 0; code <= 32; code++)
+        foreach (var code in Enumerable.Range(0, 33).Except([26, 27]))
             Assert.All(font.GetRows((byte)code).ToArray(), row => Assert.Equal(0, row));
     }
 

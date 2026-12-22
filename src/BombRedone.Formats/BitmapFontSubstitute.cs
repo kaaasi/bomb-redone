@@ -1,7 +1,7 @@
 namespace BombRedone.Formats;
 
 /// <summary>
-/// Built-in public-domain 8 x 8 font, used for the DefaultFont when the reference font of DOSBox 0.74-3 is not
+/// Built-in 8 x 8 font (public-domain "font8x8" plus own glyphs), used for the DefaultFont when the reference font of DOSBox 0.74-3 is not
 /// available (decision R1-schrift-1 = D, docs/entscheidungen.md).
 /// </summary>
 /// <remarks>
@@ -12,13 +12,17 @@ namespace BombRedone.Formats;
 /// 49d8df366296b203ca3211bc0672cf2a762135bf12710735b6292756b19dffd5. License stated there: "Public Domain" (based on
 /// Marcel Sondaar's font8_8.asm and the "public domain VGA fonts" of IBM). The original stores bit 0 as the leftmost
 /// pixel; the table below is bit-reversed into the layout of <see cref="BitmapFont"/> (bit 7 leftmost). Characters
-/// 0-31 are empty there and stay empty. Compared with the DOSBox font, 93 of the 95 printable ASCII characters are
+/// 0-31 are empty there.
+/// [APPROX] Own glyphs of this project: 26 (arrow right) and 27 (arrow left), the only codes outside 32-126 the game
+/// draws with this font ("Wind" and "Direction", docs/formate/schriften.md, section 4). They were designed for this
+/// table (two-row shaft, filled head) and not copied or traced from the DOSBox font or a ROM font; the other
+/// characters 0-31 stay empty. Compared with the DOSBox font, 93 of the 95 printable ASCII characters are
 /// identical; only '!' and '"' differ (docs/formate/schriften.md, section 4).
 /// </remarks>
 public static class BitmapFontSubstitute
 {
     /// <summary>SHA-256 of <see cref="Rows"/> (1024 bytes), lower-case hex.</summary>
-    public const string Sha256 = "e06eb26a19be15ca5b74f041173149afa4b23722c22b47ec19267961cc6fc498";
+    public const string Sha256 = "b7546fcc72bdda69784e4d86c84992208ab548ecc9c8f7ef945462f2ed84119e";
 
     /// <summary>Eight bytes per character for the characters 0-127.</summary>
     public static ReadOnlySpan<byte> Rows =>
@@ -49,8 +53,8 @@ public static class BitmapFontSubstitute
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 0x17
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 0x18
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 0x19
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 0x1A
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 0x1B
+        0x00, 0x08, 0x0C, 0xFE, 0xFE, 0x0C, 0x08, 0x00, // 0x1A arrow right (own)
+        0x00, 0x20, 0x60, 0xFE, 0xFE, 0x60, 0x20, 0x00, // 0x1B arrow left (own)
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 0x1C
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 0x1D
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 0x1E
