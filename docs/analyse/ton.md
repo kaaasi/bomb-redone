@@ -655,8 +655,8 @@ Maßstab und Zählung wie §12.7. „Vorher“ ist der Stand `84004d7`; dort sta
 | Sonic Blaster, 200 Farbschritte mit ES | 1612 ms | 1,63 s (`s5_63`) | 1600 ms | 1608 ms |
 | Laserladung, 500 Bilder | 1612 ms | 1,61–1,63 s (`s5_122`) | 1600 ms | 1621 ms |
 | Fallender Panzer, je Reihe (FS 5) | 5,32 ms | 5,35–5,5 ms (`s5_44`, `s5_48`, `s5_108`, `s5_111`) | 5 ms | 5,32 ms |
-| **Erdrutsch (`U431:0496`)** | 63–89 ms nach einem Schuss, bis 0,88 s | meist 60–370 ms, nach CRI 0,9 und 4,5 s (`s5_46`, `s5_44`), nach Todesbildern bis 3,9 s (`s7_116`) | 15 ms | **15 ms, offen** |
-| **Erdkugeln, Waffen 13–16 (`O6:1014`)** | 53, 102, 339, 1156 ms | – | kein Bild | **kein Bild, offen** |
+| Erdrutsch (`U431:0496`) | 63–89 ms nach einem Schuss, bis 0,88 s | meist 60–370 ms, nach CRI 0,9 und 4,5 s (`s5_46`, `s5_44`), nach Todesbildern bis 3,9 s (`s7_116`) | 15 ms | 15 ms, seit #428 wie das Original (§12.9) |
+| Erdkugeln, Waffen 13–16 (`O6:1014`) | 53, 102, 339, 1156 ms | – | kein Bild | kein Bild, seit #428 52, 100, 331, 1196 ms (§12.9) |
 | Flug (A136), je Bild | 13,9 ms (906 ms für 65 Bilder) | nicht getrennt gemessen | 15 ms | 15 ms |
 
 Explosionen (alle Radien, auch Waffe 11 und MIRV), Laserstrahl und Ringe der Todesbilder: §12.7. Die Sirene des CRI auf einem Panzer meldet
@@ -678,9 +678,61 @@ je Farbschritt sind dafür gewählt; die Probe hat je nach Stelle 0,024–0,061)
 ein Bild: der schwarze Strahl des Lasers vor dem Löschen (`O4:43EF–43FC`). Explosionston und Abschusston (`PlaybackBench`) sind auf 0,1 ms unverändert:
 Mittel 43,0 und −53,8 ms.
 
-**Offen:** Erdrutsch, Erdkugeln und die leere Pause zwischen den Wellen des Todesbilds 1 brauchen Zwischenbilder, die Core nicht meldet. Beim Erdrutsch
-bliebe mit der richtigen Dauer allein das alte Bild bis zu Sekunden stehen und spränge dann; er behält deshalb 15 ms. Im Todesbild 1 steht in der Pause
-das letzte Teilchenbild, im Original ist der Himmel dann leer.
+Erdrutsch, Erdkugeln und die leere Pause zwischen den Wellen des Todesbilds 1 waren hier noch offen; behoben in §12.9.
 
-**Tests:** `ShotDurationTests` (je Bildart gegen die Probe; `Only_flight_and_landslide_stand_for_a_flat_tick` hält fest, dass keine weitere Bildart unbemerkt
+**Tests:** `ShotDurationTests` (je Bildart gegen die Probe; `Only_the_flight_stands_for_a_flat_tick` hält fest, dass keine weitere Bildart unbemerkt
 15 ms bekommt), `PlayfieldRoundScreenTests` (Bild und Ton gleich lang, auch mit `Delay(0)`), `FramePacedSoundOutputTests`.
+
+### 12.9 Erdrutsch, Erdkugeln und leere Pause als Bewegung (Fixlauf `erd-bewegung`, #428, R7-D9 = A)
+
+Das Original schreibt in allen drei Fällen ohne Puffer und ohne `Delay` direkt in den Bildspeicher; jedes Pixel ist sofort zu sehen.
+
+**Reihenfolge** `[ORIGINAL]`:
+
+| Vorgang | Stelle | Was wann gezeichnet wird |
+|---|---|---|
+| Erdrutsch, Suchlauf | `U431:04B7–04F7` | Von der letzten Adresse rückwärts (unten rechts nach oben links) nach Farbe 2. Liegt Luft (0 oder 30–99) darunter, rückt das Pixel **sofort** eine Zeile tiefer, die alte Stelle kommt aus dem Hintergrundpuffer. |
+| Erdrutsch, Durchgänge | `U431:0504–0564` | Über die Liste der gerückten Pixel in derselben Reihenfolge: jedes noch lose rückt je Durchgang eine Zeile, bis die Liste leer ist. Gelände rutscht also als Ganzes von unten nach oben, eine Zeile je Durchgang. |
+| Erdkugel | `O6:1083–111D` | Radius 0 bis R, je Radius drei Kreise: Mitte x + 1, x − 1, x. Die Kugel wächst von innen nach außen. |
+| Todesbild 1, Pause | `O5:0C19–0C66`, dann `O5:0DA0` | Nach dem fünften Schritt kommen alle Teilchen aus dem Hintergrundpuffer zurück, erst danach rechnet das Original die nächste Welle: Der Himmel ist leer. Im Todesbild 3 (`O5:0C6C`) fehlt dieses Löschen, die Funken bleiben stehen. |
+
+Den Erdrutsch ruft das Original nach jeder Waffe (`O4:49CB`), nach jedem Todesbild (`O7:03C1`), im Sonic Blaster und im Xplosive Dirt auf. Vorher
+sind Panzer, Rahmen und beim Sonic Blaster die Farben 2 und 19 schon wiederhergestellt.
+
+**Belege**
+- **Probe:** Bildschirm des Originalcodes (Rahmen und Feld) an denselben Stellen wie die Bilder aus Core, dazu die Befehle seit dem Bild davor:
+  **bitgleich** in 14 Fällen (Waffen 4, 8, 9, 12–17, Todesbilder 0–4; `MotionProbeTests`). Core zählt die Befehle des Erdrutschs dabei exakt wie die
+  Probe (z. B. Waffe 8: 2.505.707).
+- **Aufnahme `s5_108`:** Vom Bild vor dem ersten Erdrutsch aus nachgerechnet, treffen die Videobilder den Ablauf in dieser Reihenfolge, auch mitten im
+  Suchlauf und in den Durchgängen: höchstens 3 Pixel Abweichung bei 1.914 Bewegungen, am Ende 0; nur ein Bild am Übergang vom Suchlauf zu den Durchgängen hat 76.
+- **Aufnahme `s5_44`:** ebenso über 317 Videobilder; Abweichung 7–116 Pixel, in einzelnen Bildern bis 329, weil der letzte Rest des CRI-Brands im
+  Ausgangsbild fehlt. Die Rechenzeit wächst gleichmäßig mit der Videozeit.
+- **Leere Pause:** In `s5_108` und `s5_111` ist zwischen den Wellen kein Teilchenpixel zu sehen (0). Die Videobilder, die genau einem Bild des
+  Remakes gleichen, steigen in `s5_108` von 465 auf 761 (von 902), in `s5_111` von 348 auf 674 (von 903), in `s7_116` von 816 auf 1020.
+- Die Erdkugeln sind in keiner Aufnahme; hier trägt nur die Probe.
+
+**Umsetzung.** Core meldet die Zwischenbilder als `LandslideStep`, `Dirt` und `WaveOut`, das bisherige Bild `Landslide` bleibt das letzte. Das erste
+Bild einer Bewegung ist der Bildschirm davor (Größe 0); damit endet ein Flugton mit dem Einschlag und nicht ein Bild später. Ein weiteres Bild folgt
+frühestens nach 1/60 s Rechenzeit des Originals (`[APPROX]` A157: 50.000 Befehle; A158: Kreisgröße 85) und beim Erdrutsch nur, wenn sich etwas bewegt hat.
+`ShotTiming.Before` lässt das Bild davor so lange stehen, wie das Original bis zum neuen Bild braucht (`[APPROX]` A156): beim Erdrutsch die gezählten
+Befehle durch 3000 je ms, je Kreis vom Radius r 0,59 + 0,198 r ms.
+
+| Dauer | Original, Probe | Original, Aufnahme | Remake vorher | Remake nachher |
+|---|---:|---:|---:|---:|
+| Erdrutsch nach CRI 8/D, Runde von `s5_44` | – | 4,5 s | 15 ms | 4,46 s |
+| Erdrutsch nach CRI 20/ND, Runde von `s5_46` | – | 0,9 s | 15 ms | 0,90 s |
+| Erdrutsch, Waffen 4, 8, 9, 12, 16 (Feld A) | 63, 835, 516, 74, 89 ms | – | 15 ms | 63, 835, 516, 74, 89 ms |
+| Erdkugeln, Waffen 13–16 | 53, 102, 339, 1156 ms | – | kein Bild | 52, 100, 331, 1196 ms |
+
+**Aufwand im längsten Fall** (`s5_44`, 4,5 s Erdrutsch): 269 statt 1 Bild vom Erdrutsch, der ganze Schuss 1270 statt 1002 Bilder und 78 statt 62 MB. Core
+rechnet den Schuss samt Kopien der Bilder in 18–23 ms (vorher 14–28 ms, eingeschwungen); die Wiedergabe beginnt nicht spürbar später.
+
+**Unverändert:** 200 Runden (alle 18 Waffen je mindestens 66-mal, alle Todesbilder je mindestens 61-mal, 213 Blitze, Ton an und aus, ES 8 und 0) gegen `fad4e39`:
+Bildschirm, Hintergrundpuffer, Palette, RandSeed und Panzer an jedem bisherigen Bild sowie alle Tonbefehle gleich (495.158 Bilder, 5.507.651 Befehle; 33.806
+Bilder neu). `PlaybackBench`: jeder Einzelwert gleich, Explosionston Mittel 43,0 ms, Abschusston −53,8 ms.
+
+**Offen:** Ob der Rahmen eine Erdkugel abschneidet, unterscheidet die Formel nicht. Die Probe braucht für R 60 am Rand 1156 ms, weiter innen (60°, Kraft
+200) 1236 ms; das Remake liegt mit 1196 ms dazwischen (±3,5 %).
+
+**Tests:** `MotionProbeTests` (Bilder und Befehle gegen die Probe), `ShotDurationTests` (Dauern, leerer Himmel, höchstens ein Bild je 1/60 s; #430: die letzten
+Funken im Todesbild 3 stehen während der Suche), `FramePacedSoundOutputTests`, `PlayfieldVideoS5SessionTests`, `PlayfieldLightningS7SessionTests`.
