@@ -29,18 +29,18 @@ public sealed record ShotSettings(int SubSteps, int Wind, bool Trail = false, bo
 }
 
 /// <summary>Kind of picture passed to <see cref="ShotSettings.Frame"/>.</summary>
-public enum ShotFrame
+public enum ShotFrameKind
 {
     /// <summary>Start of a tick of the flight (no delay in the original: the speed of the machine).</summary>
     Flight,
 
-    /// <summary>Rings of the explosion drawn (O6:035E).</summary>
+    /// <summary>Rings of the explosion drawn (O6:035E); size: the radius.</summary>
     Explosion,
 
-    /// <summary>One step of the palette runs, followed by Delay(ES) in the original.</summary>
+    /// <summary>One step of the palette runs, followed by Delay(ES) in the original; size: the radius of the explosion.</summary>
     Palette,
 
-    /// <summary>Crater copied from the background buffer.</summary>
+    /// <summary>Crater copied from the background buffer; size: the radius.</summary>
     Crater,
 
     /// <summary>Landslide done (U431:0496).</summary>
@@ -48,6 +48,50 @@ public enum ShotFrame
 
     /// <summary>One row of a falling tank, followed by Delay(FS) in the original.</summary>
     Fall,
+
+    /// <summary>One step of the laser beam, followed by Delay(LS) in the original (O4:40C9); size: sparks drawn.</summary>
+    Beam,
+
+    /// <summary>
+    /// One ring of a death picture drawn or taken back, followed by Delay(ES) in the original (O5:059E, 062A, 0799, 2283,
+    /// 2301, 2414); size: the radius, twice that where the ring is drawn twice as often (O5:0799).
+    /// </summary>
+    Ring,
+
+    /// <summary>One step of the fading colours of a death picture (O5:07F7–08CC, 246F–253F), without a delay.</summary>
+    Fade,
+
+    /// <summary>
+    /// Pictures cleaned up by searching the whole screen for their colours (U431:0594, U431:05C4); size: number of searches.
+    /// </summary>
+    Cleanup,
+}
+
+/// <summary>A picture Core reports: its kind and how much the original drew for it.</summary>
+/// <param name="Kind">What was drawn.</param>
+/// <param name="Size">
+/// Size of the drawing, see the kinds (0: not known). The original needs computing time for it that no Crt.Delay contains
+/// (#422, docs/analyse/ton.md section 12.7); the time itself is the matter of the host.
+/// </param>
+public readonly record struct ShotFrame(ShotFrameKind Kind, int Size = 0)
+{
+    /// <inheritdoc cref="ShotFrameKind.Flight"/>
+    public static ShotFrame Flight => new(ShotFrameKind.Flight);
+
+    /// <summary>Rings without a known size.</summary>
+    public static ShotFrame Explosion => new(ShotFrameKind.Explosion);
+
+    /// <summary>A palette step without a known size.</summary>
+    public static ShotFrame Palette => new(ShotFrameKind.Palette);
+
+    /// <summary>A crater without a known size.</summary>
+    public static ShotFrame Crater => new(ShotFrameKind.Crater);
+
+    /// <inheritdoc cref="ShotFrameKind.Landslide"/>
+    public static ShotFrame Landslide => new(ShotFrameKind.Landslide);
+
+    /// <inheritdoc cref="ShotFrameKind.Fall"/>
+    public static ShotFrame Fall => new(ShotFrameKind.Fall);
 }
 
 /// <summary>State at the head of the flight loop (O4:060A): position, speed, sub-step DS:4740, ticks [bp-2Eh].</summary>

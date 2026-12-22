@@ -20,8 +20,8 @@ namespace BombRedone.Desktop;
 /// picture and are held back until it starts (15 ms later than the original's order). This is part of the compensation of
 /// the output path together with <see cref="SampleQueue.PictureLatencyMs"/> (measured, ton.md section 12.4), not original
 /// behaviour. The sound is never cut here, nor does it run ahead: the holds are those of the screens
-/// (<see cref="ShotTiming.Hold(ShotFrame?, int)"/>, whole milliseconds), and a picture stands at least as long as the
-/// delays given out with it, the last picture of the turn for the firing tone (#420; until then the shell flew while the
+/// (<see cref="ShotTiming.Hold(ShotFrame?, int?)"/>; parts of a millisecond are carried over to the next picture), and a
+/// picture stands as long as the delays given out with it or longer, the last picture of the turn for the firing tone (#420; until then the shell flew while the
 /// tone still sounded). The time line built here starts with the first picture; <see cref="IPlaybackSoundOutput"/> plays it
 /// by the pictures actually shown (#411).
 /// </remarks>
@@ -30,7 +30,8 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
     private readonly List<SoundCommand> _held = [];
     private bool _playback;
     private ShotFrame? _picture;     // the picture shown now, null before the first
-    private int _delays;             // delays given out since it started, ms
+    private int? _delays;            // delays given out since it started, ms; null: none
+    private TimeSpan _behind;        // time of the pictures the sound has not caught up yet, less than 1 ms
 
     public void Play(SoundCommand command)
     {
@@ -47,7 +48,7 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
         }
 
         Flush();
-        _delays += command.Value;
+        _delays = (_delays ?? 0) + command.Value;
         inner.Play(command);
     }
 
@@ -55,7 +56,8 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
     {
         _playback = true;
         _picture = null;
-        _delays = 0;
+        _delays = null;
+        _behind = TimeSpan.Zero;
         (inner as IPlaybackSoundOutput)?.StartPlayback();
     }
 
@@ -80,10 +82,15 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
     /// <summary>The next picture starts: the sound waits for it.</summary>
     private void CatchUp()
     {
-        var gap = (int)timing.Hold(_picture, _delays).TotalMilliseconds - _delays;
+        _behind += timing.Hold(_picture, _delays) - TimeSpan.FromMilliseconds(_delays ?? 0);
+        var gap = (int)_behind.TotalMilliseconds;
         if (gap > 0)
+        {
             inner.Play(SoundCommand.Delay(gap));
-        _delays = 0;
+            _behind -= TimeSpan.FromMilliseconds(gap);
+        }
+
+        _delays = null;
     }
 
     /// <summary>The tone changes held back sound from now on.</summary>

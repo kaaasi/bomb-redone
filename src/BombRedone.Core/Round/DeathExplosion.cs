@@ -143,7 +143,7 @@ public static class DeathExplosion
                 var color = (byte)(shade + 100 + j / k);
                 VgaDraw.Ellipse(screen, Window, ix, iy, j, j, color);
                 VgaDraw.Ellipse(screen, Window, ix + 1, iy, j, j, color);
-                settings.Frame?.Invoke(Shot.ShotFrame.Explosion);
+                settings.Frame?.Invoke(new Shot.ShotFrame(Shot.ShotFrameKind.Ring, j));
                 tone.Delay(delay);  // O5:059E
                 Flicker(field, c, random);
             }
@@ -155,7 +155,7 @@ public static class DeathExplosion
                 VgaDraw.CopyEllipse(background, screen, Window, ix, iy, j, j);
                 VgaDraw.CopyEllipse(background, screen, Window, ix + 1, iy, j, j);
                 Flicker(field, c, random);
-                settings.Frame?.Invoke(Shot.ShotFrame.Crater);
+                settings.Frame?.Invoke(new Shot.ShotFrame(Shot.ShotFrameKind.Ring, j));
                 tone.Delay(delay);  // O5:062A
             }
         }
@@ -251,7 +251,7 @@ public static class DeathExplosion
                 var color = (byte)(shade + 100 + j / k);
                 VgaDraw.Ellipse(screen, Window, endX[s], endY[s], j, j, color);
                 VgaDraw.Ellipse(screen, Window, endX[s] + 1, endY[s], j, j, color);
-                settings.Frame?.Invoke(Shot.ShotFrame.Explosion);
+                settings.Frame?.Invoke(new Shot.ShotFrame(Shot.ShotFrameKind.Ring, j));
                 tone.Delay(delay);  // O5:2283
             }
 
@@ -262,7 +262,7 @@ public static class DeathExplosion
                 Flicker(field, c, random);
                 VgaDraw.CopyEllipse(background, screen, Window, endX[s], endY[s], j, j);
                 VgaDraw.CopyEllipse(background, screen, Window, endX[s] + 1, endY[s], j, j);
-                settings.Frame?.Invoke(Shot.ShotFrame.Crater);
+                settings.Frame?.Invoke(new Shot.ShotFrame(Shot.ShotFrameKind.Ring, j));
                 tone.Delay(delay);  // O5:2301
             }
         }
@@ -345,7 +345,7 @@ public static class DeathExplosion
                 }
 
                 n++;
-                settings.Frame?.Invoke(Shot.ShotFrame.Explosion);
+                settings.Frame?.Invoke(new Shot.ShotFrame(Shot.ShotFrameKind.Ring, twin ? 2 * n : n));
                 settings.Tone.Delay(settings.Speed.Explosion);  // O5:0799 (O5:2414)
             }
         }
@@ -366,7 +366,7 @@ public static class DeathExplosion
                 palette.Set(130 + s, v, 0, 0);
                 palette.Set(140 + s, 0, v, 0);
                 palette.Set(150 + s, 0, 0, v);
-                settings.Frame?.Invoke(Shot.ShotFrame.Palette);
+                settings.Frame?.Invoke(new Shot.ShotFrame(Shot.ShotFrameKind.Fade));
                 settings.Tone.NoSound();  // O5:0890 (O5:2508)
             }
         }
@@ -392,7 +392,7 @@ public static class DeathExplosion
             field.DrawTank(t);
         Shot.LaserShot.RestoreColor(screen, background, tank.Color, tank.Color);
         Shot.LaserShot.RestoreColor(screen, background, 130, last);
-        settings.Frame?.Invoke(Shot.ShotFrame.Crater);
+        settings.Frame?.Invoke(new Shot.ShotFrame(Shot.ShotFrameKind.Cleanup, 2));
     }
 
     /// <summary>
@@ -481,7 +481,7 @@ public static class DeathExplosion
             field.DrawTank(t);
         Erase(field, tank);
         Shot.LaserShot.RestoreColor(screen, background, 201, 220);
-        settings.Frame?.Invoke(Shot.ShotFrame.Crater);
+        settings.Frame?.Invoke(new Shot.ShotFrame(Shot.ShotFrameKind.Cleanup, 1));
     }
 
     /// <summary>

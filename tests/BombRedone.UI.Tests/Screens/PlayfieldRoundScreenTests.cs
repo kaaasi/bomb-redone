@@ -325,10 +325,12 @@ public sealed class PlayfieldRoundScreenTests
         Assert.Equal(TimeSpan.FromMilliseconds(5), timing.Hold(ShotFrame.Fall));
         Assert.All([ShotFrame.Flight, ShotFrame.Explosion, ShotFrame.Crater, ShotFrame.Landslide],
             k => Assert.Equal(TimeSpan.FromMilliseconds(15), timing.Hold(k)));
-        // #420: longer when the delays given out with it are; before the first picture only those count.
-        Assert.Equal(TimeSpan.FromMilliseconds(15), timing.Hold(ShotFrame.Flight, 5));
+        // #420, #422: the delays given out with it decide, longer or shorter; before the first picture only those count.
+        Assert.Equal(TimeSpan.FromMilliseconds(5), timing.Hold(ShotFrame.Flight, 5));
+        Assert.Equal(TimeSpan.Zero, timing.Hold(ShotFrame.Palette, 0));
+        Assert.Equal(TimeSpan.FromMilliseconds(2), timing.Hold(ShotFrame.Palette, 2));
         Assert.Equal(TimeSpan.FromMilliseconds(44), timing.Hold(ShotFrame.Flight, 44));
-        Assert.Equal(TimeSpan.Zero, timing.Hold(null, 0));
+        Assert.Equal(TimeSpan.Zero, timing.Hold(null, null));
         Assert.Equal(TimeSpan.FromMilliseconds(100), timing.Hold(null, 100));
     }
 
@@ -344,7 +346,7 @@ public sealed class PlayfieldRoundScreenTests
     [InlineData(7, true, 100)]
     [InlineData(7, false, 0)]
     [InlineData(5, true, 203)]
-    [InlineData(5, false, 8)]                     // the hold of a palette step (ES)
+    [InlineData(5, false, 2)]                     // Delay(LS div 2) alone (#422)
     public void The_picture_before_the_shot_stands_as_long_as_the_firing_tone(int weapon, bool sound, int expected)
     {
         var random = new TurboPascalRandom(0x12345678);
@@ -408,19 +410,19 @@ public sealed class PlayfieldRoundScreenTests
     /// <summary>Notes the frames Core reports to a sound output and the delays with them, per playback (#404 P3-2, #420).</summary>
     private sealed class FrameLog : IFrameSoundOutput
     {
-        private List<(ShotFrame? Kind, int Delays)>? _current;
+        private List<(ShotFrame? Frame, int? Delays)>? _current;
 
-        public List<List<(ShotFrame? Kind, int Delays)>> Playbacks { get; } = [];
+        public List<List<(ShotFrame? Frame, int? Delays)>> Playbacks { get; } = [];
 
         public void Play(SoundCommand command)
         {
             if (command.Kind == SoundCommandKind.Delay && _current is not null)
-                _current[^1] = _current[^1] with { Delays = _current[^1].Delays + command.Value };
+                _current[^1] = _current[^1] with { Delays = (_current[^1].Delays ?? 0) + command.Value };
         }
 
-        public void BeginPlayback() => _current = [(null, 0)];
+        public void BeginPlayback() => _current = [(null, null)];
 
-        public void Frame(ShotFrame kind) => _current?.Add((kind, 0));
+        public void Frame(ShotFrame kind) => _current?.Add((kind, null));
 
         public void EndPlayback()
         {
@@ -432,7 +434,7 @@ public sealed class PlayfieldRoundScreenTests
 
     /// <summary>
     /// #404 P3-2: the desktop sound follows the pictures by the frames Core reports to its output (RoundPlay) and their
-    /// holds (<see cref="ShotTiming.Hold(ShotFrame?, int)"/>); the screen shows the frames it captures itself, with a frame more at the death
+    /// holds (<see cref="ShotTiming.Hold(ShotFrame?, int?)"/>); the screen shows the frames it captures itself, with a frame more at the death
     /// start, turn start and round end. Both must give the same time, else the sound drifts from the pictures unnoticed.
     /// Expected: each playback on the screen lasts the holds of the reported frames plus the frame of the next turn start
     /// (or the round end), which the output leaves to the turn. Distinct holds per kind, 1 ms updates.
@@ -471,12 +473,15 @@ public sealed class PlayfieldRoundScreenTests
             shown.Add(run);
 
         Assert.Null(current);
-        Assert.Contains(output.Playbacks, p => p.Any(f => f.Kind == ShotFrame.Palette));
-        Assert.Contains(output.Playbacks, p => p.Any(f => f.Kind == ShotFrame.Fall));
+        Assert.Contains(output.Playbacks, p => p.Any(f => f.Frame?.Kind == ShotFrameKind.Palette));
+        Assert.Contains(output.Playbacks, p => p.Any(f => f.Frame?.Kind == ShotFrameKind.Fall));
         // The first picture (the first turn start) comes before any playback.
         Assert.Equal((int)timing.Tick.TotalMilliseconds, shown[0]);
+        // Holds have parts of a millisecond (#422): the screen ends a playback within one update of their sum, the rest of the
+        // update before counts for the next one.
         var expected = output.Playbacks.Select(p =>
-            p.Sum(f => (int)timing.Hold(f.Kind, f.Delays).TotalMilliseconds) + (int)timing.Tick.TotalMilliseconds);
-        Assert.Equal(expected, shown.Skip(1));
+            (p.Aggregate(TimeSpan.Zero, (t, f) => t + timing.Hold(f.Frame, f.Delays)) + timing.Tick).TotalMilliseconds).ToList();
+        Assert.Equal(expected.Count, shown.Count - 1);
+        Assert.All(expected.Zip(shown.Skip(1)), x => Assert.InRange(x.Second - x.First, -1.0, 1.0));
     }
 }

@@ -19,8 +19,8 @@ namespace BombRedone.UI.Screens;
 /// Computer players play their turn with their intelligence (<see cref="TurnPlayer.Computer"/>, Core/Computer).
 /// The sound comes from Core through <see cref="RoundSettings.Output"/> (docs/analyse/ton.md).
 /// [APPROX] The flight has no delay in the original (speed of the machine), here 15 ms per frame
-/// (<see cref="ShotTiming"/>). Where Core gives out longer delays (the firing tone), the picture stands as long as they take
-/// (<see cref="ShotTiming.Hold(ShotFrame?, int)"/>, #420).
+/// (<see cref="ShotTiming"/>). Where Core gives out delays, the picture stands as long as they take
+/// (<see cref="ShotTiming.Hold(ShotFrame?, int?)"/>, #420, #422).
 /// </remarks>
 public sealed class PlayfieldRoundScreen : IScreen
 {
@@ -36,7 +36,7 @@ public sealed class PlayfieldRoundScreen : IScreen
     private readonly List<(byte[] Pixels, byte[] Dac, ShotFrame? Kind, TimeSpan Hold)> _frames = [];
     private readonly PlayfieldComputerSicht _sightLines;
     private bool _turnDone;
-    private int _delays;                         // Crt.Delay since the last frame, ms
+    private int? _delays;                        // Crt.Delay since the last frame, ms; null: none
     private int _frame;
     private TimeSpan _shown;
     private TimeSpan _played;                    // holds of the frames of this playback already shown
@@ -244,19 +244,19 @@ public sealed class PlayfieldRoundScreen : IScreen
     private void Capture(ShotFrame? frame)
     {
         _playfield.RefreshField();
-        _delays = 0;
-        _frames.Add(([.. _playfield.Screen.Pixels], [.. _playfield.Dac], frame, _timing.Hold(frame, 0)));
+        _delays = null;
+        _frames.Add(([.. _playfield.Screen.Pixels], [.. _playfield.Dac], frame, _timing.Hold(frame, null)));
     }
 
     /// <summary>
-    /// Crt.Delay holds the program: the picture on screen stands at least that long (#420). Before the first picture of a
+    /// Crt.Delay holds the program: the picture on screen stands that long (#420, #422). Before the first picture of a
     /// shot (firing tone) that is the screen as the turn left it.
     /// </summary>
     private void Delay(int ms)
     {
         if (_frames.Count == 0)
             Capture(null);
-        _delays += ms;
+        _delays = (_delays ?? 0) + ms;
         _frames[^1] = _frames[^1] with { Hold = _timing.Hold(_frames[^1].Kind, _delays) };
     }
 

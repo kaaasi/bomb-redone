@@ -22,18 +22,23 @@ public sealed class FramePacedSoundOutputTests
     private const int Nuke = 4;
     private static readonly ShotTiming Timing = ShotTiming.FromOptions(8, 5);
 
-    /// <summary>One entry of the shared log: a command for the speaker, or a frame of the playback with its hold.</summary>
-    private sealed record Entry(SoundCommand? Command, ShotFrame? Frame = null, TimeSpan Hold = default, bool Death = false);
+    /// <summary>One entry of the shared log: a command for the speaker, a frame of the playback, or a delay of Core.</summary>
+    private sealed record Entry(SoundCommand? Command, ShotFrame? Frame = null, bool Death = false, int? CoreDelay = null);
 
     private sealed class Sink(List<Entry> log) : ISoundOutput
     {
         public void Play(SoundCommand command) => log.Add(new Entry(command));
     }
 
-    /// <summary>Passes everything on and notes the frames the sound output gets (#404, P3-3).</summary>
-    private sealed class FrameSpy(IFrameSoundOutput inner, List<ShotFrame> frames) : IFrameSoundOutput
+    /// <summary>Passes everything on and notes the frames the sound output gets (#404, P3-3) and the delays of Core.</summary>
+    private sealed class FrameSpy(IFrameSoundOutput inner, List<ShotFrame> frames, List<Entry> log) : IFrameSoundOutput
     {
-        public void Play(SoundCommand command) => inner.Play(command);
+        public void Play(SoundCommand command)
+        {
+            if (command.Kind == SoundCommandKind.Delay)
+                log.Add(new Entry(null, CoreDelay: command.Value));
+            inner.Play(command);
+        }
 
         public void BeginPlayback() => inner.BeginPlayback();
 
@@ -50,21 +55,22 @@ public sealed class FramePacedSoundOutputTests
     private static (double Sound, double Picture)[] Times(IReadOnlyList<Entry> log)
     {
         var times = new (double, double)[log.Count];
-        double sound = 0, picture = 0, hold = 0, delays = 0;
+        double sound = 0, picture = 0;
+        ShotFrame? shown = null;
+        int? delays = null;
         for (var i = 0; i < log.Count; i++)
         {
             if (log[i].Frame is not null)
             {
-                picture += Math.Max(hold, delays);        // the picture before stood that long (#420)
-                (hold, delays) = (log[i].Hold.TotalMilliseconds, 0);
+                picture += Timing.Hold(shown, delays).TotalMilliseconds;        // the picture before stood that long (#420)
+                (shown, delays) = (log[i].Frame, null);
             }
 
             times[i] = (sound, picture);
             if (log[i].Command is { Kind: SoundCommandKind.Delay } d)
-            {
                 sound += d.Value;
-                delays += d.Value;
-            }
+            if (log[i].CoreDelay is { } ms)
+                delays = (delays ?? 0) + ms;
         }
 
         return times;
@@ -87,9 +93,9 @@ public sealed class FramePacedSoundOutputTests
         var random = new TurboPascalRandom(0x12345678);
         var game = RoundGame.Prepare(records, new PlayfieldOptions(2, Wind: 2), random);
         var log = new List<Entry>();
-        var output = new FrameSpy(new FramePacedSoundOutput(new Sink(log), Timing), reported);
+        var output = new FrameSpy(new FramePacedSoundOutput(new Sink(log), Timing), reported, log);
         var settings = new RoundSettings(10, game.Wind.Value, Crumble: 0, FallDown: true, Sound: true,
-            Frame: kind => log.Add(new Entry(null, kind, Timing.Hold(kind))), Output: output,
+            Frame: kind => log.Add(new Entry(null, kind)), Output: output,
             Speeds: new SpeedOptions(8, 5, 8, 5));
         var session = new TurnSession(game.Field, game.Players, new TurnInput(), new TurnSettings(Sound: true));
         var round = new RoundPlay(game.Field, game.Players, session, settings, random, game.Start);
@@ -100,7 +106,7 @@ public sealed class FramePacedSoundOutputTests
             {
                 case RoundPointKind.TurnStart:
                     // PlayfieldRoundScreen.Advance: Capture(Flight), then the turn.
-                    log.Add(new Entry(null, ShotFrame.Flight, Timing.Tick));
+                    log.Add(new Entry(null, ShotFrame.Flight));
                     var player = game.Players[round.ToMove - 1];
                     player.Tank.Aim(90, 50);
                     player.Tank.Weapon = Nuke;
@@ -111,10 +117,10 @@ public sealed class FramePacedSoundOutputTests
                     reported.Clear();
                     break;
                 case RoundPointKind.DeathStart:
-                    log.Add(new Entry(null, ShotFrame.Palette, Timing.Explosion, Death: true));
+                    log.Add(new Entry(null, ShotFrame.Palette, Death: true));
                     break;
                 case RoundPointKind.End or RoundPointKind.Exhausted:
-                    log.Add(new Entry(null, ShotFrame.Flight, Timing.Tick));
+                    log.Add(new Entry(null, ShotFrame.Flight));
                     break;
             }
         }
@@ -127,7 +133,7 @@ public sealed class FramePacedSoundOutputTests
     {
         var log = PlaySuicide();
         var times = Times(log);
-        var explosion = log.FindIndex(e => e.Frame == ShotFrame.Explosion);
+        var explosion = log.FindIndex(e => e.Frame?.Kind == ShotFrameKind.Explosion);
         Assert.True(explosion > 0, "the shot explodes");
         var lastFlight = log.FindLastIndex(explosion, e => e.Frame == ShotFrame.Flight);
         Assert.True(lastFlight > 10, "the nuke flies over several ticks");
@@ -140,7 +146,7 @@ public sealed class FramePacedSoundOutputTests
         // held to that picture (the original's order is up to one tick earlier). This is part of the compensation of the
         // output path, measured over the game bar (explosion tone +3, -6, +20 ms after the first red in the original;
         // ton.md section 12.4), not original behaviour.
-        Assert.Equal(times[explosion].Picture, times[ring].Sound);
+        Assert.InRange(times[explosion].Picture - times[ring].Sound, 0, 0.999);
     }
 
     [Fact]
@@ -159,8 +165,9 @@ public sealed class FramePacedSoundOutputTests
         var tone = log.FindIndex(death, e => e.Command is { Kind: SoundCommandKind.Sound });
         Assert.True(tone > death, "the death pictures sound");
 
-        Assert.Equal(times[death].Picture, times[death].Sound);
-        Assert.True(times[tone].Sound >= times[death].Picture, $"tone {times[tone].Sound} ms, picture {times[death].Picture} ms");
+        // The sound carries parts of a millisecond over to the next picture (#422).
+        Assert.InRange(times[death].Picture - times[death].Sound, 0, 0.999);
+        Assert.True(times[tone].Sound > times[death].Picture - 1, $"tone {times[tone].Sound} ms, picture {times[death].Picture} ms");
     }
 
     [Fact]
@@ -178,16 +185,16 @@ public sealed class FramePacedSoundOutputTests
         output.Play(SoundCommand.Delay(8));       // its hold
         output.Frame(ShotFrame.Fall);             // 58
         output.Play(SoundCommand.Delay(4));
-        output.Play(SoundCommand.Delay(3));       // together longer than the hold of 5: the picture stands for 7
+        output.Play(SoundCommand.Delay(3));       // together 7: the picture stands for them, not for FS
         output.Frame(ShotFrame.Crater);           // 65: nothing to wait
         output.Play(SoundCommand.Delay(4));
-        output.EndPlayback();                     // the crater keeps its 15 ms: 11 ms to wait
+        output.EndPlayback();                     // the delay decides, also shorter than the 15 ms of a tick (#422)
         output.Play(SoundCommand.NoSound);
         output.Play(SoundCommand.Delay(5));       // the next turn
         output.Frame(ShotFrame.Flight);           // outside a playback: nothing
         output.EndPlayback();
 
-        Assert.Equal(["D30", "S1000", "D20", "D15", "D15", "D8", "D4", "D3", "D4", "D11", "N", "D5"],
+        Assert.Equal(["D30", "S1000", "D20", "D15", "D15", "D8", "D4", "D3", "D4", "N", "D5"],
             log.Select(e => e.Command.ToString()));
     }
 
@@ -211,6 +218,24 @@ public sealed class FramePacedSoundOutputTests
 
         Assert.Equal(["D15", "S700", "S900", "D15", "S400", "D8", "S300", "D8", "N"],
             log.Select(e => e.Command.ToString()));
+    }
+
+    /// <summary>#422: drawing times have parts of a millisecond; the sound carries them over instead of losing them.</summary>
+    [Fact]
+    public void Parts_of_a_millisecond_do_not_add_up()
+    {
+        var log = new List<Entry>();
+        var output = new FramePacedSoundOutput(new Sink(log), Timing);
+        var picture = new ShotFrame(ShotFrameKind.Palette, 10);         // 8 ms and 0.37 ms of computing
+        output.BeginPlayback();
+        for (var i = 0; i < 1000; i++)
+        {
+            output.Frame(picture);
+            output.Play(SoundCommand.Delay(8));
+        }
+
+        output.EndPlayback();
+        Assert.Equal(Timing.Hold(picture, 8).TotalMilliseconds * 1000, log.Sum(e => e.Command!.Value.Value), 1.0);
     }
 
     /// <summary>#411: the output starts the time line of the pictures before the first command of the playback.</summary>

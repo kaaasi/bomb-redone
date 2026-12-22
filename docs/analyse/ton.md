@@ -532,7 +532,7 @@ die Core bis zum nächsten Bild ausgibt (`ShotTiming.Hold(ShotFrame?, int)`; `Pl
 `Delay` vor dem ersten Bild (Abschusston ballistisch und MIRV), zeigt der Bildschirm so lange das letzte Bild des Zugs.
 `FramePacedSoundOutput` rechnet mit derselben Regel, Bild und Ton bleiben also auf einer Zeitachse und der Ton läuft nie voraus.
 
-Die Regel gilt für alle Bilder. Länger als bisher stehen außer dem Bild vor dem Schuss:
+Die Regel gilt für alle Bilder (seit #422 auch für kürzere `Delay` und mit Rechenzeit, §12.7). Länger als bisher stehen außer dem Bild vor dem Schuss:
 
 | Stelle | `Delay` am Bild | bisherige Haltezeit |
 |---|---|---|
@@ -561,6 +561,71 @@ Die Werte der Remake-Clips bleiben gleich (`s12_04`–`06`, `s13_01`–`04`, `s1
 **Offen:**
 
 - Gegenprobe am Windows-Build: `ton_zeit.py flug` (erwartet rund −46 ms) und `messen` (`--rot 40`, Ziel unverändert).
-- Umgekehrter Fall, nicht geändert: Bilder, die **länger** stehen als ihr `Delay` im Original. Die Laserladung wartet dort `LS div k` je Bild
-  (`O4:3789`, `37F9`, `3887`; bei LS 5 zusammen 1,6 s), im Remake steht jedes der 500 Bilder ES (bei ES 8 zusammen 4,0 s). Die
-  Explosionen der MIRV laufen mit `ES div 5` (`O4:13DB`), im Remake stehen die Palettenbilder ES. Der Ton wird dort mit gestreckt.
+- Umgekehrter Fall (Bilder, die **länger** stehen als ihr `Delay` im Original: Laserladung, Laserstrahl, MIRV-Explosionen, Todesbilder):
+  behoben mit #422, §12.7. Seitdem bestimmt das `Delay` die Standzeit auch dann, wenn es kürzer ist als die Haltezeit der Bildart.
+
+### 12.7 Standzeit der Bilder: `Delay` und Rechenzeit (Fixlauf `bild-tempo`, #422)
+
+**Maßstab** ist die im Original sichtbare Dauer (Referenz DOSBox, `cycles=fixed 3000`, ES 8, LS 5). Sie besteht aus zwei Teilen:
+
+1. **`Delay`** `[ORIGINAL]`, Fundstellen in der Tabelle.
+2. **Rechen- und Zeichenzeit** `[APPROX]`: Befehle des Originalcodes zwischen den `Delay`, gezählt in der Probe (`ton.py`, Fälle 1–4, 7,
+   29–32, 35, 37, 41; je Wiederholung einer `REP`-Folge ein Befehl), geteilt durch 3000 je Millisekunde. Wartezeiten von DOSBox bei
+   Portzugriffen sind nicht enthalten; die Aufnahmen liegen deshalb eher etwas darüber.
+
+**Gemessen** ist an den DOSBox-AVI (Zeitstempel des Decoders, 14,3 ms je Bild) über die Palettenindizes: Ringe 130–159, Strahl 254.
+
+| Bildart | `Delay` Original | Probe mit Rechenzeit | gemessen Original | Remake vorher | Remake nachher |
+|---|---:|---:|---|---:|---:|
+| Laserladung, 500 Bilder (`O4:3789`, `37F9`, `3887`) | 1600 ms | 1612 ms | 1,61–1,63 s (`s5_122`) | 4000 ms | 1600 ms |
+| Laserstrahl, je Schritt (`O4:40C9`) | 5 ms | 5,3 ms, im Gelände bis 8,9 | siehe unten | 15 ms | 5,3–8,6 ms |
+| Laser, je Funke am Panzer (`O4:3F46`) | 5 ms | 5,3 ms | siehe unten | 8 ms | 5,3 ms |
+| Laser, Strahl löschen (`U431:0594`) | – | 107 ms | 100 ms (`s5_122`) | 15 ms | 107 ms |
+| Explosion R 10, Ringe bis Krater (`O6:0265–058C`) | 264 ms | 291 ms | 285–300 ms (`s11_01`–`04`, `s8_54`, `s8_56`, `s7_29`) | 294 ms | 291 ms |
+| Explosion R 15 | 384 ms | 438 ms | 457 ms (`s5_106`) | 414 ms | 438 ms |
+| Explosion R 30 | 744 ms | 932–950 ms | 970, 985 ms (`s7_38`, `s7_46`) | 774 ms | 932 ms |
+| Explosion R 60 | 1464 ms | 2163–2368 ms | keine Aufnahme | 1494 ms | 2166 ms |
+| MIRV, je Explosion R 15 (ES div 5, `O4:13DB`) | 48 ms | 102–117 ms | 92 ms Ton der letzten (`ton/s7_04`, ohne Krater) | 414 ms | 102 ms |
+| Tod, kleinster Ringstoß (`O5:059E`, `062A`; 9 sichtbare Bilder) | 72 ms | 75 ms | 57–71 ms | 135 ms | 75 ms |
+| Tod, größter Ringstoß (41 sichtbare Bilder) | 328 ms | 373 ms | 357 ms (`s11_04`, `s7_75`) | 615 ms | 373 ms |
+| Tod, 15 Ringe um den Panzer bis zum letzten (`O5:0799`, `2414`) | 112 ms | 154 ms | 128–157 ms | 210 ms | 136 ms |
+| Tod, Ausblenden der Ringe, 15 Bilder (`O5:07F7–08CC`) | – | 8 ms | mit dem Löschen 29–57 ms | 120 ms | 8 ms |
+| Tod, Löschen am Ende (`O5:08D1–09E9`) | – | 255 ms | nicht abgrenzbar (Bild steht) | 15 ms | 214 ms |
+| Todesbild 6, Farbläufe bei `Random(2)` = 1 (`O5:29A0`: `Delay(0)`), 403 Bilder | 0 ms | 16 ms | Lücke 157 ms (`s5_106`), mit ES 8 3,4 s (`s7_73`) | 3224 ms | 0 ms |
+
+- **`Delay` allein reicht nicht** für Explosionen ab R 15 (bei R 30 fehlen 188–241 ms, bei R 60 mindestens 699 ms), für die MIRV (mehr als
+  die Hälfte ist Rechenzeit) und für die Ringe um den Panzer. Bei der Laserladung reicht es (12 ms auf 1,6 s).
+- **Gesamtdauer des Strahls in `s5_122`:** 2,654–6,563 s = 3,91 s. Aus der Helligkeit am Ende (Stufe 49 von 63) und 34 Treffern (100 Men, je 3
+  Schaden) folgen rund 195 Schritte und 510 Funken: `Delay` 3,5 s, Remake vorher 7,0 s, nachher mindestens 3,7 s. Die Schrittzahl ist erschlossen, die
+  Runde ist nicht nachgestellt; Rest zur Messung höchstens 5 %.
+- **Offen:** Die Messwerte bei R 15 und R 30 liegen 2–5 % über der Probe (Portzugriffe, Videospeicher); nicht nachgebildet.
+
+**Umsetzung:** `ShotTiming.Hold(ShotFrame?, int?)` ist weiter die einzige Stelle, an der Standzeiten entstehen. Ein Bild steht so lange wie sein
+`Delay` (auch `Delay(0)`), ohne `Delay` wie bisher (Flug 15 ms, A136), dazu kommt die Rechenzeit nach Bildart und Größe:
+
+| Bild | Rechenzeit, ms `[APPROX]` |
+|---|---|
+| Ringe einer Explosion, Krater | 0,3 R + 0,045 R² |
+| Palettenschritt einer Explosion | 0,07 + 0,03 R |
+| Ring im Todesbild (Radius j, doppelt gezeichnet 2 j) | 0,17 + 0,09 j |
+| Schritt des Laserstrahls, k Funken im Gelände | 0,28 + 0,22 k |
+| Ausblenden im Todesbild | 0,53 |
+| Suche über den ganzen Bildschirm (Strahl, Todesbilder) | 107 |
+
+Core meldet dafür neben der Bildart die Größe der Zeichnung (`ShotFrame`), keine Zeit; Bildinhalte, Zufall und Tonbefehle sind bitgleich (Proben
+§5). Ohne Ton rechnet das Original die Palettenschritte schneller (0,03 + 0,006 R, bei R 30 zusammen 70 ms weniger); das wird nicht unterschieden.
+`FramePacedSoundOutput` rechnet mit derselben Regel und überträgt Bruchteile einer Millisekunde auf das nächste Bild, Ton und Bild laufen also nicht
+auseinander.
+
+**Explosionston und Abschusston unverändert** (`PlaybackBench`, acht Schüsse wie §12.5, ohne Störung, ms):
+
+| | vorher | nachher |
+|---|---|---|
+| Explosionston − Ringbild | 38, 34, 48, 40, 52, 51, 46, 39 (Mittel 44) | 38, 48, 39, 44, 42, 51, 46, 36 (Mittel 43) |
+| Abschusston − erstes Flugbild | −51, −54, −52, −60, −53, −54, −58, −59 (Mittel −55) | −51, −57, −59, −56, −46, −54, −58, −51 (Mittel −54) |
+
+**Tests:** `ShotDurationTests` (Dauer je Bildart gegen `Delay` und Probe), `PlayfieldRoundScreenTests` (Bild und Ton gleich lang),
+`FramePacedSoundOutputTests`.
+
+**Nicht geändert:** Das gemeinsame Fliegen der Splitter im Todesbild 2 (`O5:1BDE`) meldet je Durchlauf ein Flugbild zu 15 ms (A136): im
+nachgestellten Fall 126 Bilder = 1,9 s, in der Probe mit den Farbrampen davor 0,3 s.

@@ -51,9 +51,9 @@ public sealed class PlayfieldLaserMirvS5SessionTests
         session.Aim(LaserRest);
         session.Fire(LaserRest, frame =>
         {
-            if (frame == ShotFrame.Crater)
+            if (frame.Kind is ShotFrameKind.Crater or ShotFrameKind.Cleanup)
                 crater = session.Picture();
-            else if (frame == ShotFrame.Landslide && landslide is null)
+            else if (frame.Kind == ShotFrameKind.Landslide && landslide is null)
             {
                 landslide = session.Picture();
                 Assert.Empty(S5Session.DacDifferencesGradient(beam.Pixels, beam.Palette, session.Screen.Dac, Buffer(session)));
