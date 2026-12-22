@@ -17,10 +17,12 @@ Usage:
                                               after --nach seconds, and the offset sound - picture in ms
   ton_zeit.py flug CLIP... [--ausschnitt A] [--liste]
                                               per clip: first picture of the flight, start of the firing tone and the
-                                              distance between them (#411); --liste: every picture with the shell's x
+                                              distance between them (#411, #420; negative: tone first); --liste: every
+                                              picture with the shell's marks on the frame
   ton_zeit.py selbsttest                      synthetic clip (ffmpeg lavfi): a red disc at 2.0 s in a game area with a
                                               black border, a 700 Hz tone at 2.0 s and a quiet 300 Hz tone before;
-                                              expects the game area and an offset within one picture
+                                              expects the game area and an offset within one picture; two clips with
+                                              the shell's marks as in the remake and as in the original for flug
 
 How a picture is read: the clip is cut to its game area (--ausschnitt auto: ffmpeg cropdetect over the first second; the
 remake's window holds a smaller picture with a black border, DOSBox fills its window; "voll" keeps the whole frame, W:H:X:Y
@@ -29,9 +31,10 @@ text "Player 1", red tank, trail) is the median of the first 0.5 s. The explosio
 the resting count by --rot. The first ring of the original is a filled red disc (O6:0265-035C, docs/analyse/ton.md), so
 the first picture with the disc is the impact.
 
-How the flight is read (flug): the original and the remake mark the shell's column on the frame of the field, rows 29 and
-191 (O4:11EE-128A); the first picture in which both rows change at the same x is the first flight picture seen. For clips of the remake only:
-in the game bar's clips of the original (session 12) the marks are not found.
+How the flight is read (flug): the original and the remake mark the shell on the frame of the field: its column on the rows
+29 and 191, its row on the columns 9 and 311 (O4:11EE-128A). They are drawn one after another and the original clears the old
+ones in between, so a picture of the original often lacks one of them or holds two neighbouring positions (#420). The first
+picture with a mark on two of the four edges, one of them above or below, is the first flight picture seen.
 
 How the sound is read: both channels mixed, decoded at the clip's own rate; the level of a window is the mean absolute
 sample over 5 ms. The PC speaker (square wave, docs/analyse/ton.md section 6) gives a level near its amplitude while it
@@ -231,62 +234,114 @@ def cmd_messen(args: argparse.Namespace) -> int:
     return 0
 
 
-def flight_columns(clip: str, area: str | None = None) -> list[int | None]:
-    """Per frame the new column of the shell's marks on rows 29 and 191 of the field's frame, None without a new one."""
+def frame_marks(clip: str, area: str | None = None) -> list[dict[str, int]]:
+    """Per picture the marks of the shell on the frame of the field that differ from the clip's first picture: edge
+    ("oben" row 29, "unten" row 191, "links" column 9, "rechts" column 311) to the position along it.
+
+    A mark is one pixel; scaled it covers up to three neighbours. An edge with more changed pixels than that (header,
+    terrain or an explosion next to the frame) gives no mark."""
     scale = f"scale={WIDTH}:{HEIGHT}:flags=area"
     vf = f"crop={area},{scale}" if area else scale
     raw = _run(["ffmpeg", "-v", "error", "-i", clip, "-map", "0:v:0", "-fps_mode", "passthrough",
                 "-vf", vf, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
-    row, size = WIDTH * 3, WIDTH * HEIGHT * 3
-    seen: set[int] = set()
-    first: list[bytes] = []
-    columns: list[int | None] = []
+    size = WIDTH * HEIGHT * 3
+    edges = {"oben": [(x, 29) for x in range(12, 309)], "unten": [(x, 191) for x in range(12, 309)],
+             "links": [(9, y) for y in range(32, 189)], "rechts": [(311, y) for y in range(32, 189)]}
+    marks: list[dict[str, int]] = []
     for start in range(0, len(raw) - size + 1, size):
-        rows = [raw[start + y * row:start + (y + 1) * row] for y in (29, 191)]
-        first = first or rows
-        new = [x for x in range(12, 309) if x not in seen and all(
-            sum(abs(r[3 * x + c] - f[3 * x + c]) for c in range(3)) > 90 for r, f in zip(rows, first))]
-        columns.append(new[0] if new else None)
-        seen.update(new)
-    return columns
+        found = {}
+        for edge, points in edges.items():
+            changed = []
+            for x, y in points:
+                k = (y * WIDTH + x) * 3
+                difference = sum(abs(raw[start + k + c] - raw[k + c]) for c in range(3))
+                if difference > 90:
+                    changed.append((difference, x if edge in ("oben", "unten") else y))
+            if changed and max(p for _, p in changed) - min(p for _, p in changed) <= 2:
+                found[edge] = max(changed)[1]
+        marks.append(found)
+    return marks
+
+
+def first_flight_picture(marks: list[dict[str, int]]) -> int | None:
+    """Number of the first picture with marks on at least two edges, one of them above or below (the shell's column)."""
+    return next((i for i, m in enumerate(marks) if len(m) >= 2 and ("oben" in m or "unten" in m)), None)
 
 
 def cmd_flug(args: argparse.Namespace) -> int:
     print("clip\terstes_flugbild_s\tabschuss_s\tabschuss_minus_flugbild_ms")
     for clip in args.clip:
         times = picture_times(clip)
-        columns = flight_columns(clip, _area(clip, args.ausschnitt))
+        marks = frame_marks(clip, _area(clip, args.ausschnitt))
         fire, _, _ = firing_and_explosion(tones(clip), 0.0)
-        seen = next((t for t, x in zip(times, columns) if x is not None), None)
+        picture = first_flight_picture(marks)
+        seen = None if picture is None else times[picture]
         offset = "–" if fire is None or seen is None else round((fire - seen) * 1000)
         print(f"{os.path.basename(clip)}\t{seen}\t{fire if fire is None else round(fire, 3)}\t{offset}")
         if args.liste:
-            for t, x in zip(times, columns):
-                if x is not None:
-                    print(f"  {t:.3f}\t{x}")
+            for t, m in zip(times, marks):
+                if m:
+                    print(f"  {t:.3f}\t" + " ".join(f"{edge}={at}" for edge, at in m.items()))
     return 0
+
+
+def _synthetic(path: str, video: str) -> None:
+    """A clip of 4 s: firing chirp 700..2100 Hz from 1.0 s (seven steps of 15 ms), flight sound 1600 Hz, explosion 700 Hz
+    at 2.0 s."""
+    chirp = "+".join(f"0.3*sgn(sin(2*PI*{700 + 233 * k}*t))*between(t,{1.0 + 0.015 * k:.3f},{1.015 + 0.015 * k:.3f})"
+                     for k in range(7))
+    audio = (f"aevalsrc='{chirp}+0.3*sgn(sin(2*PI*1600*t))*between(t,1.2,1.99)"
+             "+0.3*sgn(sin(2*PI*700*t))*between(t,2.0,2.5)':s=48000:d=4")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", video, "-f", "lavfi", "-i", audio,
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", path], check=True)
+
+
+def _marks(points: list[tuple[int, int]], start: float, end: float) -> str:
+    """drawbox filters for white pixels of the 320 x 200 picture while start <= t < end."""
+    return "".join(f",drawbox=x={x}:y={y}:w=1:h=1:color=white:t=fill:enable='gte(t,{start})*lt(t,{end})'" for x, y in points)
+
+
+def _selftest_flight(tmp: str) -> bool:
+    """First flight picture at 0.95 s (remake before #420) and at 1.1 s (original) with the chirp at 1.0 s."""
+    base = "color=c=0x302020:s=320x200:r=60:d=4"
+    # a star in the field and a change of the header before the shot are no marks
+    noise = (",drawbox=x=150:y=60:w=2:h=2:color=white:t=fill:enable='gte(t,0.5)'"
+             ",drawbox=x=40:y=5:w=60:h=8:color=white:t=fill:enable='gte(t,0.6)'")
+    cases = {
+        # all four marks at once
+        "remake": (0.95, _marks([(80, 29), (80, 191), (9, 120), (311, 120)], 0.95, 2)),
+        # the picture is taken between clearing and drawing: row 191 is missing, later it is one step ahead of row 29
+        "original": (1.1, _marks([(36, 29), (9, 126), (311, 126)], 1.1, 1.13)
+                     + _marks([(46, 29), (48, 191), (9, 118)], 1.13, 2)),
+    }
+    ok = True
+    for name, (start, marks) in cases.items():
+        clip = os.path.join(tmp, name + ".mp4")
+        _synthetic(clip, base + noise + marks + ",scale=640:400:flags=neighbor")
+        picture = first_flight_picture(frame_marks(clip, _area(clip, "voll")))
+        seen = None if picture is None else picture_times(clip)[picture]
+        fire, _, _ = firing_and_explosion(tones(clip), 0.0)
+        good = seen is not None and abs(seen - start) <= 0.02 and fire is not None and abs(fire - 1.0) <= 0.01
+        print(f"selbsttest flug ({name}): erstes Flugbild {seen} s (Soll {start}), Abschuss {fire} s: "
+              + ("ok" if good else "FEHLER"))
+        ok = ok and good
+    return ok
 
 
 def cmd_selbsttest(_: argparse.Namespace) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         clip = os.path.join(tmp, "probe.mp4")
         # the game area 320 x 240 in a black 640 x 400 window, as the remake's 4:3 picture in session 12 (#404)
-        video = ("color=c=0x302020:s=320x240:r=21.5:d=4,"
-                 "drawbox=x=140:y=100:w=40:h=40:color=red:t=fill:enable='gte(t,2.0)',pad=640:400:160:80:black")
-        # firing chirp 700..2100 Hz from 1.0 s (seven steps of 15 ms), flight sound 1600 Hz, explosion 700 Hz at 2.0 s
-        chirp = "+".join(f"0.3*sgn(sin(2*PI*{700 + 233 * k}*t))*between(t,{1.0 + 0.015 * k:.3f},{1.015 + 0.015 * k:.3f})"
-                         for k in range(7))
-        audio = (f"aevalsrc='{chirp}+0.3*sgn(sin(2*PI*1600*t))*between(t,1.2,1.99)"
-                 "+0.3*sgn(sin(2*PI*700*t))*between(t,2.0,2.5)':s=48000:d=4")
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", video, "-f", "lavfi", "-i", audio,
-                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", clip], check=True)
+        _synthetic(clip, "color=c=0x302020:s=320x240:r=21.5:d=4,"
+                   "drawbox=x=140:y=100:w=40:h=40:color=red:t=fill:enable='gte(t,2.0)',pad=640:400:160:80:black")
         r = measure(clip, 40, 0.25, 0.0)
+        flight = _selftest_flight(tmp)
     ok = r["ausschnitt"] == "320:240:160:80" and r["bild_s"] is not None and abs(r["bild_s"] - 2.0) <= 0.05 and r["abschuss_s"] is not None \
         and abs(r["abschuss_s"] - 1.0) <= 0.01 and r["versatz_ms"] is not None and abs(r["versatz_ms"]) <= 50
     print(f"selbsttest: Ausschnitt {r['ausschnitt']}, Abschuss {r['abschuss_s']} s, Bild {r['bild_s']} s, Explosionston {r['explosionston_s']} s, "
           f"Versatz {r['versatz_ms']} ms: "
           + ("ok" if ok else "FEHLER"))
-    return 0 if ok else 1
+    return 0 if ok and flight else 1
 
 
 def main() -> int:
