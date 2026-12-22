@@ -25,6 +25,20 @@ public sealed record ShotTiming(TimeSpan Tick, TimeSpan Explosion, TimeSpan Fall
         ShotFrame.Fall => Fall,
         _ => Tick,
     };
+
+    /// <summary>
+    /// How long a picture really stands when Core gives out <paramref name="delayMs"/> of Crt.Delay after it and before the
+    /// next one (#420). [ORIGINAL] Crt.Delay (11F8:029C) holds the program, so the next picture cannot come before it is
+    /// over: the 100 ms of the firing tone (O4:01F9–02D1, MIRV O4:1B11–1BE9), 201 ms of the laser (O4:38A1–3979), the tones
+    /// of a lost shot (O4:1194–11CA). Those blocks are skipped without "Effect" (DS:E8B3), the delays go with them.
+    /// </summary>
+    /// <param name="frame">The picture; null: the last one of the turn, before the first of the shot.</param>
+    public TimeSpan Hold(ShotFrame? frame, int delayMs)
+    {
+        var hold = frame is { } kind ? Hold(kind) : TimeSpan.Zero;
+        var delay = TimeSpan.FromMilliseconds(delayMs);
+        return delay > hold ? delay : hold;
+    }
 }
 
 /// <summary>

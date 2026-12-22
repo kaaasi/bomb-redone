@@ -3,6 +3,7 @@ using BombRedone.Core.Playfield;
 using BombRedone.Core.Round;
 using BombRedone.Core.Setup;
 using BombRedone.Core.Shot;
+using BombRedone.Core.Sound;
 using BombRedone.Core.Turn;
 
 namespace BombRedone.UI.Screens;
@@ -18,7 +19,8 @@ namespace BombRedone.UI.Screens;
 /// Computer players play their turn with their intelligence (<see cref="TurnPlayer.Computer"/>, Core/Computer).
 /// The sound comes from Core through <see cref="RoundSettings.Output"/> (docs/analyse/ton.md).
 /// [APPROX] The flight has no delay in the original (speed of the machine), here 15 ms per frame
-/// (<see cref="ShotTiming"/>).
+/// (<see cref="ShotTiming"/>). Where Core gives out longer delays (the firing tone), the picture stands as long as they take
+/// (<see cref="ShotTiming.Hold(ShotFrame?, int)"/>, #420).
 /// </remarks>
 public sealed class PlayfieldRoundScreen : IScreen
 {
@@ -31,9 +33,10 @@ public sealed class PlayfieldRoundScreen : IScreen
     private readonly IEnumerator<RoundPoint> _steps;
     private readonly ShotTiming _timing;
     private readonly Func<int, IScreen?> _roundOver;
-    private readonly List<(byte[] Pixels, byte[] Dac, TimeSpan Hold)> _frames = [];
+    private readonly List<(byte[] Pixels, byte[] Dac, ShotFrame? Kind, TimeSpan Hold)> _frames = [];
     private readonly PlayfieldComputerSicht _sightLines;
     private bool _turnDone;
+    private int _delays;                         // Crt.Delay since the last frame, ms
     private int _frame;
     private TimeSpan _shown;
     private TimeSpan _played;                    // holds of the frames of this playback already shown
@@ -65,7 +68,8 @@ public sealed class PlayfieldRoundScreen : IScreen
         var session = new TurnSession(playfield.Field, players, input, turn, view, random);
         _driver = new PlayfieldTurnDriver(session, input, heldKeys) { Output = settings.Output };
         _sightLines = new PlayfieldComputerSicht(players);
-        _round = new RoundPlay(playfield.Field, players, session, settings with { Frame = Capture }, random, start);
+        _round = new RoundPlay(playfield.Field, players, session,
+            settings with { Frame = kind => Capture(kind), Output = new DelayTap(settings.Output, Delay) }, random, start);
         _steps = _round.Steps().GetEnumerator();
         Advance();
     }
@@ -162,7 +166,7 @@ public sealed class PlayfieldRoundScreen : IScreen
             return;
         }
 
-        var (pixels, recorded, _) = _frames[_frame];
+        var (pixels, recorded, _, _) = _frames[_frame];
         if (surface.Width != Surface.OriginalWidth || surface.Pixels.Length != pixels.Length)
             throw new ArgumentException("The playfield draws into a 320 x 200 surface only.", nameof(surface));
         pixels.CopyTo(surface.Pixels, 0);
@@ -236,9 +240,42 @@ public sealed class PlayfieldRoundScreen : IScreen
         _over = true;
     }
 
-    private void Capture(ShotFrame frame)
+    /// <param name="frame">The picture Core reports; null: the screen as it is before the first one of a shot.</param>
+    private void Capture(ShotFrame? frame)
     {
         _playfield.RefreshField();
-        _frames.Add(([.. _playfield.Screen.Pixels], [.. _playfield.Dac], _timing.Hold(frame)));
+        _delays = 0;
+        _frames.Add(([.. _playfield.Screen.Pixels], [.. _playfield.Dac], frame, _timing.Hold(frame, 0)));
+    }
+
+    /// <summary>
+    /// Crt.Delay holds the program: the picture on screen stands at least that long (#420). Before the first picture of a
+    /// shot (firing tone) that is the screen as the turn left it.
+    /// </summary>
+    private void Delay(int ms)
+    {
+        if (_frames.Count == 0)
+            Capture(null);
+        _delays += ms;
+        _frames[^1] = _frames[^1] with { Hold = _timing.Hold(_frames[^1].Kind, _delays) };
+    }
+
+    /// <summary>Passes the sound commands of the round on and tells the screen the delays among them.</summary>
+    private sealed class DelayTap(ISoundOutput? inner, Action<int> delay) : IFrameSoundOutput
+    {
+        private readonly IFrameSoundOutput? _frames = inner as IFrameSoundOutput;
+
+        public void Play(SoundCommand command)
+        {
+            if (command.Kind == SoundCommandKind.Delay)
+                delay(command.Value);
+            inner?.Play(command);
+        }
+
+        public void BeginPlayback() => _frames?.BeginPlayback();
+
+        public void Frame(ShotFrame kind) => _frames?.Frame(kind);
+
+        public void EndPlayback() => _frames?.EndPlayback();
     }
 }

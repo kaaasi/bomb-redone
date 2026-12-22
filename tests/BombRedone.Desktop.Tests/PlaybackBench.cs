@@ -26,13 +26,18 @@ internal sealed class PlaybackBench
 {
     /// <summary>Sound and pictures of one shot, real time in ms.</summary>
     /// <param name="FirstPicture">First picture of the playback on screen.</param>
+    /// <param name="FirstFlight">First picture with the shell in flight on screen (its mark on the frame of the field).</param>
     /// <param name="Launch">First sample of the firing tone heard.</param>
     /// <param name="Rings">First picture with the explosion rings on screen.</param>
     /// <param name="RingTone">First sample of the explosion tone heard.</param>
     /// <param name="WaitedMs">Time the shot waited for the last tone of the turn.</param>
-    public sealed record Shot(double FirstPicture, double Launch, double Rings, double RingTone, double WaitedMs)
+    public sealed record Shot(double FirstPicture, double FirstFlight, double Launch, double Rings, double RingTone, double WaitedMs)
     {
-        public double LaunchOffset => Launch - FirstPicture;
+        /// <summary>From the first flight picture to the firing tone; negative: the tone comes first (#420).</summary>
+        public double LaunchOffset => Launch - FirstFlight;
+
+        /// <summary>From the start of the playback to the firing tone.</summary>
+        public double StartOffset => Launch - FirstPicture;
 
         public double RingOffset => RingTone - Rings;
 
@@ -241,6 +246,7 @@ internal sealed class PlaybackBench
         Run(() => _screen.PlayingBack);
 
         var first = _real;
+        var flight = FlightShown ? first : (double?)null;
         double? rings = null;
         for (var picture = 1; _screen.PlayingBack; picture++)
         {
@@ -249,11 +255,14 @@ internal sealed class PlaybackBench
             // A tick of the flight changes a few pixels, the first ring is a filled disc.
             if (rings is null && _surface.Pixels.ToArray().Zip(before).Count(p => p.First != p.Second) > 100)
                 rings = _real;
+            if (flight is null && FlightShown)
+                flight = _real;
         }
 
+        Assert.NotNull(flight);
         var onsets = _device.Onsets.Where(t => t >= first - 20).ToList();
         Assert.True(rings is not null && onsets.Count >= 2, $"rings at {rings}, sounds at {string.Join(' ', onsets)}");
-        return new Shot(first, onsets[0], rings!.Value, onsets[1], _waited);
+        return new Shot(first, flight.Value, onsets[0], rings!.Value, onsets[1], _waited);
     }
 
     /// <summary>
@@ -278,6 +287,12 @@ internal sealed class PlaybackBench
         return EndTurn();
     }
 
+    /// <summary>
+    /// The picture on screen has the mark of a shell: a pixel in the row below the field (O4:11EE–128A), which is black else.
+    /// The laser makes none.
+    /// </summary>
+    private bool FlightShown => _surface.Pixels.AsSpan(191 * _surface.Width + 12, 297).ContainsAnyExcept((byte)0);
+
     private void BeginTurn()
     {
         _output.InPlayback = false;
@@ -291,19 +306,27 @@ internal sealed class PlaybackBench
     {
         Run(() => _screen.PlayingBack || !_host.IsRunning);
         var first = _real;
-        Run(() => !_screen.PlayingBack || !_host.IsRunning);
+        double? flight = null;
+        Run(() =>
+        {
+            if (flight is null && _screen.PlayingBack && FlightShown)
+                flight = _real;
+            return !_screen.PlayingBack || !_host.IsRunning;
+        });
         var given = _output.TurnTone;
-        return new Turn(given, _device.Tone.Count, _waited, _device.Tone.Count > given ? _device.Tone[given] - first : null);
+        double? launch = _device.Tone.Count > given ? _device.Tone[given] : null;
+        return new Turn(given, _device.Tone.Count, _waited, launch - first, launch - flight);
     }
 
     /// <summary>One turn and its shot.</summary>
     /// <param name="Given">Tone the turn gave out, samples.</param>
     /// <param name="Played">Tone the device got until the end of the playback, samples (without tones of the playback that of the turn).</param>
     /// <param name="WaitedMs">Time the shot waited for the last tone of the turn.</param>
-    /// <param name="LaunchOffset">
+    /// <param name="StartOffset">
     /// First sample heard after the tone of the turn less the first picture of the playback, ms; null if there is none.
     /// </param>
-    public sealed record Turn(int Given, int Played, double WaitedMs, double? LaunchOffset);
+    /// <param name="LaunchOffset">The same less the first picture with the shell in flight; null without one (laser).</param>
+    public sealed record Turn(int Given, int Played, double WaitedMs, double? StartOffset, double? LaunchOffset);
 
     /// <summary>Plays the round of the computers to its end.</summary>
     public List<Turn> ComputerRound()
