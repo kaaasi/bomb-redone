@@ -439,18 +439,28 @@ Schüsse nacheinander, Versatz des Explosionstons gegen das Ringbild am Stand `a
    kam bei **jeder** Wiedergabe neu dazu und wurde nur zum Teil abgebaut (Warten auf losgelassene Tasten). In Sitzung 12 gab es
    ihn noch nicht: fester Rest von 15 ms, daher die gleichmäßigen −40/−36/−36 ms.
 2. **Hänger der Schleife:** Das Gerät läuft leer und steht, die Schleife holt die Zeit nach; der Ton bleibt um den Hänger zurück.
-3. **Rechenzeit des Schusses:** Core rechnet innerhalb eines `Update`; die Schleife holte diese Zeit mit Bildern nach (die ersten Flugbilder
-   werden übersprungen), der Ton nicht. In `s13_04` springt das Geschoss vom ersten zum zweiten Aufnahmebild 27 statt rund 10 Zeilen.
+3. **Rechenzeit des Schusses – im Modell möglich, nicht belegt:** Core rechnet innerhalb eines `Update`; die Schleife holte diese Zeit mit
+   Bildern nach (die ersten Flugbilder werden übersprungen), der Ton nicht. Die Clips stützen das kaum: Mit 50 ms Rechenzeit läge der
+   Versatz am Ringbild im Modell 38–56 ms über dem am Abschuss, gemessen liegt er 16–62 ms darunter (Review ton-uhr P3-1). Einziger
+   Hinweis: In `s13_04` springt das Geschoss vom ersten zum zweiten Aufnahmebild 27 statt rund 10 Zeilen.
 
-Wie sich die 102–219 ms auf 1–3 verteilen, lassen die Clips nicht erkennen (Tastenzeiten und unaufgenommene Schüsse fehlen); die
+Belegt sind Größe und Anwachsen des Versatzes, 1 und 2 geben beides im Modell wieder. Wie sich die 102–219 ms verteilen, lassen die Clips nicht erkennen (Tastenzeiten und unaufgenommene Schüsse fehlen); die
 Größenordnung und das Anwachsen über die Sitzung passen.
 
 **Behebung (Desktop; UI meldet nur die Position, Core unverändert):**
 
 - **Eine Uhr:** `PlayfieldRoundScreen.PlaybackPosition` ist die Zeit des gezeigten Bilds. `SampleQueue` gibt jedem Sample eine
   Fälligkeit auf dieser Zeitachse und füllt das Gerät je gezeigtem Bild (`DesktopGame.Draw`) so, dass es das Sample
-  `PictureLatencyMs` nach seinem Bild spielt. Zu Beginn jeder Wiedergabe fällt der Rest von vorher weg (`IPlaybackSoundOutput.StartPlayback`);
-  auch ein über das Bildende laufender langer Ton (CRI-Sirene) endet spätestens mit dem nächsten Schuss `[APPROX]`.
+  `PictureLatencyMs` nach seinem Bild spielt. Jede Wiedergabe beginnt eine neue Zeitachse (`IPlaybackSoundOutput.StartPlayback`); wartende
+  Stille von vorher fällt weg.
+- **Letzter Ton eines Computerzugs (Review ton-uhr P2-1):** Ein Computer schießt ohne Pause nach seinem letzten Ton, der dann noch in der
+  Schlange wartet. Der Schuss (Bild und Ton gemeinsam) beginnt deshalb erst, wenn der Ton fällig zu Ende ist
+  (`PlayfieldRoundScreen.TurnEnded`, `SampleQueue.SoundLeft`); im Original laufen Ton und Programm ohnehin nacheinander (`Crt.Delay`). Bei
+  allen anderen Spielern beginnt der Schuss wie bisher sofort und der Rest fällt weg: Wer binnen etwa zwei Bildern nach dem Loslassen der
+  Richtungstaste schießt, verliert bis rund 20 ms Ton `[APPROX]`.
+- Läuft der Ton einer Wiedergabe länger als ihre Bilder (Abschusston vor dem ersten Flugbild, höchstens 100 ms), klingt er in den nächsten
+  Zug hinein. Die CRI-Sirene gehört nicht dazu: Core gibt ihre 58.000 Töne ohne `Delay` aus, das sind 0 Samples; sie ist im Remake
+  unhörbar (Rechenzeit nicht nachgebildet, `SpeakerSynth` `[APPROX]`), auch schon vor #411.
 - **Hänger:** Das Gerät hält in der Wiedergabe bis 85 ms vor; ein längerer Hänger lässt Bilder und die zugehörigen Töne aus
   `[APPROX]`, danach stimmt der Bezug wieder.
 - **Rechenzeit:** `Game.ResetElapsedTime` nach dem Rechnen; der Flug beginnt mit seinem ersten Bild.
@@ -459,9 +469,22 @@ Größenordnung und das Anwachsen über die Sitzung passen.
   ist nun der ganze Abstand. Erwartung aus Sitzung 12 (Remake −37 ms im Mittel, im Modell 0) und dem Modell jetzt: rund +7 ms
   (Original im Mittel +6 ms), je Schuss etwa ± 15 ms.
 
-**Tests:** `PlaybackClockTests` (acht Schüsse, kurze und lange Flüge, mit Rechenzeit, Hängern in Zug und Flug, Gerät ± 2 % schnell; ohne
-das Verwerfen des Rests bzw. ohne `ResetElapsedTime` rot), `SampleQueueTests`. `DesktopGame` selbst ist nicht getestet, `PlaybackBench`
-bildet seine Schleife nach. Gegenprobe des echten Ausgabewegs (`SpeakerOutput`, MonoGame, OpenAL Soft mit Dateiausgabe unter
+**Computerzüge im Modell** (`PlaybackBench`, je eine Runde mit vier Computern für alle sieben Arten, 60 Hz, TS 8; 133 Züge mit Ton,
+zusammen 27,1 s):
+
+| Stand | Zugton verworfen | ganz stumm | Schuss wartet |
+|---|---:|---:|---|
+| `5873a6c` (Rest verworfen) | 3,3 s | 13 Züge | nie |
+| jetzt | 0,03 s, je Zug höchstens 4 ms¹ | 0 | 121 der 133 Züge, im Mittel 26 ms, höchstens 83 ms |
+
+¹ Am Anfang des Zugtons, beim Einpassen in die Zeitachse (ein Puffer, 5 ms); das gab es vorher auch. Der Abschusston liegt nach dem Warten
+im selben Fenster wie bei Tastaturspielern (35–53 ms im Modell).
+
+**Tests:** `PlaybackClockTests` (acht Schüsse, kurze und lange Flüge, mit Rechenzeit, Hängern in Zug und Flug, Gerät ± 2 % schnell),
+`TurnSoundTests` (Computerzüge), `SampleQueueTests`, `PlaybackLoopTests` (Anbindung an `GameFlow`, mit Originaldaten). Was `DesktopGame` je
+Update und Bild mit Zeit und Ton tut, steht in `PlaybackLoop`; `PlaybackBench` lässt diese Klasse und `SpeakerOutput` laufen und bildet nur Uhr,
+MonoGame-Schleife und Tongerät nach. Ohne Test bleiben die Aufrufe in `DesktopGame` selbst (`Update`, `Draw`, Übergabe von
+`ResetElapsedTime`) und das echte Tongerät; dafür die Handprobe des ersten Fixlaufs. Gegenprobe des echten Ausgabewegs (`SpeakerOutput`, MonoGame, OpenAL Soft mit Dateiausgabe unter
 Linux): drei Wiedergaben mit Hängern von 120 und 200 ms, Töne ohne Lücke, Einsatz 51–66 ms nach dem Beginn; im ganzen Spiel (Xvfb) vier
 Schüsse nacheinander, Abschusston nach Beginn der Wiedergabe gleichbleibend auf rund ± 10 ms.
 

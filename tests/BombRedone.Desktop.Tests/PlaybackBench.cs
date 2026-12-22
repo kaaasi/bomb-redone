@@ -1,5 +1,6 @@
 using BombRedone.Audio;
 using BombRedone.Core.Battle;
+using BombRedone.Core.Computer;
 using BombRedone.Core.Economy;
 using BombRedone.Core.Numerics;
 using BombRedone.Core.Playfield;
@@ -17,8 +18,9 @@ namespace BombRedone.Desktop.Tests;
 /// <summary>
 /// The desktop loop without window and sound device (issue #411): a real clock drives a model of the MonoGame loop (fixed
 /// steps, caught up after a stall) and a model of the sound device (plays queued buffers in real time, stands still while it
-/// has none). A round of two keyboard players on synthetic data; every shot gives the times at which its sounds are heard
-/// and its pictures are shown.
+/// has none). In between runs the real path: <see cref="PlaybackLoop"/>, the round screen, <see cref="SpeakerOutput"/>.
+/// On synthetic data either a round of two keyboard players, where every shot gives the times at which its sounds are heard
+/// and its pictures are shown (<see cref="Fire"/>), or a round of four computers (<see cref="ComputerRound"/>).
 /// </summary>
 internal sealed class PlaybackBench
 {
@@ -27,7 +29,8 @@ internal sealed class PlaybackBench
     /// <param name="Launch">First sample of the firing tone heard.</param>
     /// <param name="Rings">First picture with the explosion rings on screen.</param>
     /// <param name="RingTone">First sample of the explosion tone heard.</param>
-    public sealed record Shot(double FirstPicture, double Launch, double Rings, double RingTone)
+    /// <param name="WaitedMs">Time the shot waited for the last tone of the turn.</param>
+    public sealed record Shot(double FirstPicture, double Launch, double Rings, double RingTone, double WaitedMs)
     {
         public double LaunchOffset => Launch - FirstPicture;
 
@@ -49,6 +52,9 @@ internal sealed class PlaybackBench
         /// <summary>Times (ms) at which a sound sets in after at least 25 ms of silence.</summary>
         public List<double> Onsets { get; } = [];
 
+        /// <summary>Times (ms) of the samples that are not silent, since the test cleared them.</summary>
+        public List<double> Tone { get; } = [];
+
         public int PendingBuffers
         {
             get
@@ -68,6 +74,7 @@ internal sealed class PlaybackBench
                 if (samples[i] == 0)
                     continue;
                 var t = start + i * sampleMs;
+                Tone.Add(t);
                 if (t - _lastSound > 25)
                     Onsets.Add(t);
                 _lastSound = t;
@@ -87,44 +94,101 @@ internal sealed class PlaybackBench
 
     private readonly bool[] _held = new bool[Scancode.Count];
     private readonly Device _device;
-    private readonly SampleQueue _queue = new();
+    private readonly SpeakerOutput _speaker;
+    private readonly Output _output;
+    private readonly PlaybackLoop _loop;
+    private readonly ScreenHost _host;
     private readonly PlayfieldRoundScreen _screen;
     private readonly RoundGame _game;
     private readonly Surface _surface = new();
     private readonly double _computeMs;
     private double _real;       // the real clock, ms
     private double _behind;     // time the loop has not given to updates yet
+    private double _waited;     // time the shot waited for the last tone of its turn
+    private bool _reset;        // Game.ResetElapsedTime was called in this update
 
-    private sealed class Output(SampleQueue queue) : IPlaybackSoundOutput
+    /// <summary>
+    /// Passes everything on and counts the tone of the turns. <paramref name="playbackTones"/>: so many tones of each
+    /// playback sound, the others become silence of the same length; then the tone the device gets is that of the turns.
+    /// </summary>
+    private sealed class Output(IPlaybackSoundOutput inner, int playbackTones) : IPlaybackSoundOutput
     {
-        public void Play(SoundCommand command) => queue.Add(command);
+        private int _tones;
 
-        public void StartPlayback() => queue.StartPlayback();
+        private readonly SpeakerSynth _synth = new(SampleQueue.SampleRate);
+
+        public bool InPlayback { get; set; }
+
+        /// <summary>Samples of the turns that are not silent.</summary>
+        public int TurnTone { get; set; }
+
+        public TimeSpan TurnEnded(PlayerControl control) => inner.TurnEnded(control);
+
+        public void Play(SoundCommand command)
+        {
+            if (!InPlayback)
+            {
+                var samples = new List<short>();
+                _synth.Apply(command, samples);
+                TurnTone += samples.Count(s => s != 0);
+            }
+
+            var muted = InPlayback && command.Kind == SoundCommandKind.Sound && ++_tones > playbackTones;
+            inner.Play(muted ? SoundCommand.NoSound : command);
+        }
+
+        public void StartPlayback()
+        {
+            InPlayback = true;
+            _tones = 0;
+            inner.StartPlayback();
+        }
     }
 
     /// <param name="computeMs">Real time Core takes to compute a shot.</param>
     /// <param name="deviceSpeed">Clock of the sound device against the real one.</param>
-    public PlaybackBench(double computeMs = 0, double deviceSpeed = 1)
+    /// <param name="computer">Four computers of this kind (1..7) instead of two keyboard players.</param>
+    /// <param name="playbackTones">Only the turns and so many tones of each playback sound.</param>
+    public PlaybackBench(double computeMs = 0, double deviceSpeed = 1, int? computer = null, int playbackTones = int.MaxValue)
     {
         _computeMs = computeMs;
         _device = new Device(() => _real, deviceSpeed);
-        var records = new BattleRecords(Enumerable.Range(1, 2).Select(i =>
-            new BattlePlayer(new PlayerAccount(i, PlayerSlot.DefaultName(i)), PlayerControl.Keyboard, null, i)));
+        var count = computer is null ? 2 : 4;
+        var control = computer is null ? PlayerControl.Keyboard : PlayerControl.Computer;
+        var random = new TurboPascalRandom(0x12345678u + (uint)((computer ?? 1) - 1));
+        var records = new BattleRecords(Enumerable.Range(1, count).Select(i =>
+            new BattlePlayer(new PlayerAccount(i, PlayerSlot.DefaultName(i)), control, computer, i)
+            {
+                Computer = computer is { } kind ? Intelligence.Create((ComputerKind)kind, i, random) : null,
+            }));
         RoundGame.InitializeRecords(records);
-        var random = new TurboPascalRandom(0x12345678);
-        _game = RoundGame.Prepare(records, new PlayfieldOptions(2, Wind: 0), random);
+        _game = RoundGame.Prepare(records, new PlayfieldOptions(count, Wind: 0), random);
         var playfield = new PlayfieldScreen(Fonts, _game.Field, _game.Wind, _game.Players.Select(p => p.Name).ToArray());
         var view = new PlayfieldTurnView(playfield, Fonts, _game.Wind);
         var timing = ShotTiming.FromOptions(8, 5);
-        var output = new FramePacedSoundOutput(new Output(_queue), timing);
-        _screen = new PlayfieldRoundScreen(playfield, view, _game.Players, [PlayerControl.Keyboard, PlayerControl.Keyboard],
+        _speaker = new SpeakerOutput(_device);
+        _output = new Output(_speaker, playbackTones);
+        var output = new FramePacedSoundOutput(_output, timing);
+        _screen = new PlayfieldRoundScreen(playfield, view, _game.Players, Enumerable.Repeat(control, count).ToList(),
             _game.Start, () => _held, new RoundSettings(10, _game.Wind.Value, 0, true, Sound: true, Output: output,
-                Speeds: new SpeedOptions(8, 5, 8, 5)), random, timing, new TurnSettings(Sound: true, Delay: 8), _ => null);
+                Speeds: new SpeedOptions(8, 5, 8, 5)), random, timing, new TurnSettings(Sound: true, Delay: 8), _ => null)
+        {
+            TurnEnded = c =>
+            {
+                var left = _output.TurnEnded(c);
+                if (left > TimeSpan.Zero)
+                    _waited += StepMs;            // the screen asks once per update until nothing is left
+                return left;
+            },
+        };
+        _host = new ScreenHost(_screen);
+        _loop = new PlaybackLoop(_host, () => _speaker, () => _screen.PlaybackPosition, () => false, () => _reset = true);
+        _output.InPlayback = false;               // the pictures before the first turn have no sound
         Run(() => !_screen.PlayingBack);
     }
 
     /// <summary>
-    /// One picture of the window as <see cref="DesktopGame"/> makes it: the updates that are due, then sound and picture.
+    /// One picture of the window as MonoGame makes it: the updates that are due, then sound and picture.
     /// <paramref name="stallMs"/>: the loop hangs that long before it.
     /// </summary>
     private void Refresh(double stallMs = 0)
@@ -134,19 +198,21 @@ internal sealed class PlaybackBench
         while (_behind >= StepMs - 1e-9)
         {
             _behind -= StepMs;
-            var step = TimeSpan.FromMilliseconds(StepMs);
-            _queue.Advance(step);
-            var playingBack = _screen.PlaybackPosition is not null;
-            _screen.Update(step, ScreenInput.None);
-            if (!playingBack && _screen.PlaybackPosition is not null)
+            var playingBack = _screen.PlayingBack;
+            _reset = false;
+            _loop.Update(TimeSpan.FromMilliseconds(StepMs), ScreenInput.None);
+            if (!playingBack && _screen.PlayingBack)
             {
-                _real += _computeMs;
-                _behind = 0;                      // Game.ResetElapsedTime
+                _real += _computeMs;              // Core computed the shot within the update
+                _behind += _computeMs;
             }
+
+            if (_reset)
+                _behind = 0;
         }
 
-        _queue.Pump(_device, _screen.PlaybackPosition);
-        _screen.Draw(_surface);
+        _loop.Picture();
+        _host.Draw(_surface);
     }
 
     private void Run(Func<bool> until)
@@ -164,6 +230,7 @@ internal sealed class PlaybackBench
     /// </summary>
     public Shot Fire(int angle, int power, double turnStallMs = 0, double flightStallMs = 0)
     {
+        BeginTurn();
         var turnEnd = _real + 1000;
         Refresh(turnStallMs);
         Run(() => _real >= turnEnd);
@@ -186,6 +253,68 @@ internal sealed class PlaybackBench
 
         var onsets = _device.Onsets.Where(t => t >= first - 20).ToList();
         Assert.True(rings is not null && onsets.Count >= 2, $"rings at {rings}, sounds at {string.Join(' ', onsets)}");
-        return new Shot(first, onsets[0], rings!.Value, onsets[1]);
+        return new Shot(first, onsets[0], rings!.Value, onsets[1], _waited);
+    }
+
+    /// <summary>
+    /// The keyboard player to move turns the barrel for a while and fires <paramref name="pause"/> pictures after letting go
+    /// of the key.
+    /// </summary>
+    public Turn SteerAndFire(int extra, int pause)
+    {
+        BeginTurn();
+        for (var i = 0; i < 60; i++)
+            Refresh();
+        _held[Scancode.Left] = true;
+        for (var i = 0; i < 20 + extra; i++)
+            Refresh();
+        _held[Scancode.Left] = false;
+        for (var i = 0; i < pause; i++)
+            Refresh();
+        _held[Scancode.Space] = true;
+        for (var i = 0; i < 4; i++)
+            Refresh();
+        Array.Clear(_held);
+        return EndTurn();
+    }
+
+    private void BeginTurn()
+    {
+        _output.InPlayback = false;
+        _output.TurnTone = 0;
+        _device.Tone.Clear();
+        _waited = 0;
+    }
+
+    /// <summary>Runs on to the end of the playback after the turn.</summary>
+    private Turn EndTurn()
+    {
+        Run(() => _screen.PlayingBack || !_host.IsRunning);
+        var first = _real;
+        Run(() => !_screen.PlayingBack || !_host.IsRunning);
+        var given = _output.TurnTone;
+        return new Turn(given, _device.Tone.Count, _waited, _device.Tone.Count > given ? _device.Tone[given] - first : null);
+    }
+
+    /// <summary>One turn and its shot.</summary>
+    /// <param name="Given">Tone the turn gave out, samples.</param>
+    /// <param name="Played">Tone the device got until the end of the playback, samples (without tones of the playback that of the turn).</param>
+    /// <param name="WaitedMs">Time the shot waited for the last tone of the turn.</param>
+    /// <param name="LaunchOffset">
+    /// First sample heard after the tone of the turn less the first picture of the playback, ms; null if there is none.
+    /// </param>
+    public sealed record Turn(int Given, int Played, double WaitedMs, double? LaunchOffset);
+
+    /// <summary>Plays the round of the computers to its end.</summary>
+    public List<Turn> ComputerRound()
+    {
+        var turns = new List<Turn>();
+        while (_host.IsRunning)
+        {
+            BeginTurn();
+            turns.Add(EndTurn());
+        }
+
+        return turns;
     }
 }

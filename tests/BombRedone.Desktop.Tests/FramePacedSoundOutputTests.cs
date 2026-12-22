@@ -229,5 +229,7 @@ public sealed class FramePacedSoundOutputTests
         public void Play(SoundCommand command) => Log.Add(command.ToString());
 
         public void StartPlayback() => Log.Add("start");
+
+        public TimeSpan TurnEnded(PlayerControl control) => TimeSpan.Zero;
     }
 }

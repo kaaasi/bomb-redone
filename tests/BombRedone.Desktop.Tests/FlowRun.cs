@@ -21,10 +21,11 @@ internal sealed class FlowRun
     /// <param name="folder">Folder of the saved games.</param>
     /// <param name="withData">With the original files (<see cref="TestGameData"/>) or as on a system without them.</param>
     /// <param name="gameData">Another folder of original files instead of <see cref="TestGameData"/> (e.g. with a BOMB.CFG).</param>
-    public FlowRun(string folder, bool withData, Func<GameData>? gameData = null)
+    /// <param name="output">Another tone output instead of <see cref="Sound"/>.</param>
+    public FlowRun(string folder, bool withData, Func<GameData>? gameData = null, ISoundOutput? output = null)
     {
         Flow = new GameFlow(withData ? gameData ?? TestGameData.Load : () => throw new DirectoryNotFoundException("No original files."),
-            () => Clock, () => Sound, () => Held, _ => folder, 'C', Errors);
+            () => Clock, () => output ?? Sound, () => Held, _ => folder, 'C', Errors);
         Host = new ScreenHost(Flow.BossKey);
     }
 

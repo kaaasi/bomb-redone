@@ -129,7 +129,7 @@ public sealed class GameFlow
 
     /// <summary>
     /// The game stands still inside the keyboard interrupt: boss screen, key overview, quit query or status window. The
-    /// window holds the sound output back meanwhile (<see cref="DesktopGame"/>).
+    /// window holds the sound output back meanwhile (<see cref="PlaybackLoop"/>).
     /// </summary>
     public bool Frozen => BossKey.Boss is not null || KeyHelp.Help is not null || KeyHelp.Quit is not null
         || KeyHelp.Status is not null;
@@ -386,7 +386,10 @@ public sealed class GameFlow
                     // [ORIGINAL] O3:787B: after the round UC79:003D(DS:3706) turns the rotation off.
                     menu.Rotation.Set(RotationSetting.Off);
                     return complete(winner);
-                });
+                })
+            {
+                TurnEnded = control => (_speaker as IPlaybackSoundOutput)?.TurnEnded(control) ?? TimeSpan.Zero,
+            };
             // [ORIGINAL] O4:44AE: U431:0006 at the round start, the any-time keys (F1) are on; DS:47EE is the shooter while
             // Core's shot or deaths are played back (Core is already at the next turn then).
             KeyHelp.Enabled = true;

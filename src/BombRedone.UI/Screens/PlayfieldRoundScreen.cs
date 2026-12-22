@@ -92,6 +92,13 @@ public sealed class PlayfieldRoundScreen : IScreen
     /// </summary>
     public TimeSpan? PlaybackPosition => PlayingBack ? _played + _shown : null;
 
+    /// <summary>
+    /// Called when the turn of a player is over, with the control of that player, and again in each update until it returns
+    /// zero: how long the shot and its pictures wait for the last tone of the turn. Not set: they never wait. In the original
+    /// sound and program run one after another (Crt.Delay holds the program until the tone is over).
+    /// </summary>
+    public Func<PlayerControl, TimeSpan>? TurnEnded { get; init; }
+
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)
     {
         // [ORIGINAL] The rotation is an interrupt: it goes on during turns and between them (docs/analyse/feld.md §10).
@@ -132,6 +139,11 @@ public sealed class PlayfieldRoundScreen : IScreen
 
         if (!done)
             return this;
+        if (TurnEnded?.Invoke(_controls[_round.ToMove - 1]) > TimeSpan.Zero)
+        {
+            _turnDone = true;
+            return this;
+        }
 
         var choice = _driver.MirvChoice;
         _round.NextTurn = choice is { } c

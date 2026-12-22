@@ -25,6 +25,7 @@ public sealed class DesktopGame : Game
     private readonly uint[] _textRgba;
     private readonly BossKeyScreen? _bossKey;
     private readonly ScreenHost _screens;
+    private readonly PlaybackLoop _loop;
     private SpriteBatch? _batch;
     private Texture2D? _texture;
     private Texture2D? _textTexture;
@@ -68,6 +69,7 @@ public sealed class DesktopGame : Game
         _flow = flow;
         _bossKey = flow?.BossKey;
         _screens = new ScreenHost(first);
+        _loop = new PlaybackLoop(_screens, flow, () => _speaker, ResetElapsedTime);
         // Printable characters come from the text input (keyboard layout and Shift applied: "?", punctuation, letters).
         Window.TextInput += (_, e) =>
         {
@@ -92,15 +94,7 @@ public sealed class DesktopGame : Game
         if (Pressed(keys, Keys.F12))
             _aspectCorrection = !_aspectCorrection;
 
-        // The sound stands while the game does (below, Draw).
-        if (_flow is { Frozen: false })
-            _speaker?.Advance(gameTime.ElapsedGameTime);
-        var playingBack = _flow?.PlaybackPosition is not null;
-        _screens.Update(gameTime.ElapsedGameTime, ReadInput(keys));
-        // Core computes a shot within this update. That time is not time of the pictures: without the reset the loop would
-        // catch it up with updates and skip the first pictures of the flight (#411).
-        if (!playingBack && _flow?.PlaybackPosition is not null)
-            ResetElapsedTime();
+        _loop.Update(gameTime.ElapsedGameTime, ReadInput(keys));
         if (!_screens.IsRunning)
         {
             // Without matching original files the program ends with exit code 1 after the message.
@@ -113,12 +107,7 @@ public sealed class DesktopGame : Game
 
     protected override void Draw(GameTime gameTime)
     {
-        // Here, not in Update: after a hang several updates run before one picture, the sound follows the picture.
-        // [APPROX] Samples of a shot Core has already computed (SpeakerOutput, A111) wait while the game stands still
-        // (boss screen, overview, query, status window; the original stops with NoSound there): they would belong to
-        // the flight after the return. Only the buffers already handed to the device play on (SampleQueue.PlaybackLeadMs).
-        if (_flow is { Frozen: false })
-            _speaker?.Pump(_flow.PlaybackPosition);
+        _loop.Picture();
 
         // The boss screen is the text mode 80 x 25 (640 x 400), every other screen mode 13h (320 x 200).
         var text = _bossKey?.Boss is not null;

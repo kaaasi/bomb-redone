@@ -1,4 +1,5 @@
 using BombRedone.Audio;
+using BombRedone.Core.Setup;
 using BombRedone.Core.Sound;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
@@ -10,9 +11,17 @@ internal interface IPlaybackSoundOutput : ISoundOutput
 {
     /// <summary>
     /// The commands from now on belong to the pictures shown from now on, the first picture at time 0 (their delays count
-    /// from there). What still waits from before is dropped.
+    /// from there). A tone that still waits from the turn before is played to its end first; the pictures have waited for it
+    /// (<see cref="TurnEnded"/>).
     /// </summary>
     void StartPlayback();
+
+    /// <summary>
+    /// The turn of a player with <paramref name="control"/> is over. Returns how long the shot has to wait: for a computer,
+    /// which fires right after its last tone, until that tone is over (asked again in each update). Everybody else fires at
+    /// once, what still waits is dropped.
+    /// </summary>
+    TimeSpan TurnEnded(PlayerControl control);
 }
 
 /// <summary>A sound device that plays buffers back to back and stands still while it has none.</summary>
@@ -22,6 +31,11 @@ internal interface ISampleDevice
     int PendingBuffers { get; }
 
     void Submit(short[] samples);
+
+    /// <summary>Brings <see cref="PendingBuffers"/> up to date; called once before the samples of a picture.</summary>
+    void Refresh()
+    {
+    }
 }
 
 /// <summary>
@@ -37,7 +51,7 @@ internal interface ISampleDevice
 internal sealed class SpeakerOutput : IPlaybackSoundOutput, IDisposable
 {
     private readonly SampleQueue _queue = new();
-    private readonly Device? _device;
+    private readonly ISampleDevice? _device;
 
     public SpeakerOutput()
     {
@@ -51,6 +65,9 @@ internal sealed class SpeakerOutput : IPlaybackSoundOutput, IDisposable
         }
     }
 
+    /// <summary>An output on another device (tests).</summary>
+    internal SpeakerOutput(ISampleDevice device) => _device = device;
+
     public void Play(SoundCommand command)
     {
         if (_device is not null)
@@ -58,6 +75,14 @@ internal sealed class SpeakerOutput : IPlaybackSoundOutput, IDisposable
     }
 
     public void StartPlayback() => _queue.StartPlayback();
+
+    public TimeSpan TurnEnded(PlayerControl control)
+    {
+        if (control == PlayerControl.Computer)
+            return _queue.SoundLeft;
+        _queue.Drop();
+        return TimeSpan.Zero;
+    }
 
     /// <summary>The time the screens get in this update; called before them.</summary>
     public void Advance(TimeSpan elapsed) => _queue.Advance(elapsed);
@@ -70,13 +95,11 @@ internal sealed class SpeakerOutput : IPlaybackSoundOutput, IDisposable
     {
         if (_device is null)
             return;
-        // A source that ran dry starts again with the first buffer it still holds; the dispatcher takes the played ones off
-        // (MonoGame does so only before each update, computing a shot lies in between).
-        FrameworkDispatcher.Update();
+        _device.Refresh();
         _queue.Pump(_device, playback);
     }
 
-    public void Dispose() => _device?.Dispose();
+    public void Dispose() => (_device as IDisposable)?.Dispose();
 
     private sealed class Device : ISampleDevice, IDisposable
     {
@@ -85,6 +108,10 @@ internal sealed class SpeakerOutput : IPlaybackSoundOutput, IDisposable
         public Device() => _instance.Play();
 
         public int PendingBuffers => _instance.PendingBufferCount;
+
+        // A source that ran dry starts again with the first buffer it still holds; the dispatcher takes the played ones off
+        // (MonoGame does so only before each update, computing a shot lies in between).
+        public void Refresh() => FrameworkDispatcher.Update();
 
         public void Submit(short[] samples) => _instance.SubmitBuffer(SpeakerSynth.ToBytes(samples));
 
@@ -139,7 +166,7 @@ internal sealed class SampleQueue
     /// </summary>
     private const int ToleranceMs = 40;
 
-    /// <summary>From this much queued sound on, delays are dropped (a long tail such as the CRI siren is cut).</summary>
+    /// <summary>From this much queued sound on, delays are dropped (a guard against a queue that grows without end).</summary>
     public const int MaxQueuedMs = 20_000;
 
     private const double PerMs = SampleRate / 1000.0;
@@ -150,7 +177,8 @@ internal sealed class SampleQueue
     private readonly Queue<int> _submitted = new();   // lengths of the buffers in the device
     private double _now;             // time of the screens, in samples
     private double _head;            // due time of the first waiting sample
-    private double _start;           // _now at the start of the playback
+    private double _start;           // due time of the first sample of the playback
+    private int _rest;               // waiting samples of the turn before the playback
     private bool _playback;
     private bool _align;             // the next sample is set exactly (start of a playback)
 
@@ -162,7 +190,7 @@ internal sealed class SampleQueue
         // Sound after a pause (a turn waiting for a key to be let go) starts now, not at the end of the last one.
         if (_pending.Count == 0)
             _head = Math.Max(_head, _now);
-        else if (command.Kind == SoundCommandKind.Delay && _now - (_head + _pending.Count) is >= PerMs and var pause)
+        else if (_rest == 0 && command.Kind == SoundCommandKind.Delay && _now - (_head + _pending.Count) is >= PerMs and var pause)
             _pending.AddRange(new short[(int)pause]);
         if (_pending.Count < PerMs * MaxQueuedMs || command.Kind != SoundCommandKind.Delay)
             _synth.Apply(command, _pending);
@@ -171,10 +199,34 @@ internal sealed class SampleQueue
     /// <inheritdoc cref="IPlaybackSoundOutput.StartPlayback"/>
     public void StartPlayback()
     {
-        _pending.Clear();
-        _head = _start = _now;
+        // The last tone of the turn is no leftover (review P2-1): it reaches the device only PictureLatencyMs after its due
+        // time and a computer fires right after it. Silence behind it is dropped.
+        _rest = Audible;
+        _pending.RemoveRange(_rest, _pending.Count - _rest);
+        _now = _start = Math.Max(_now, _head + _rest);
+        if (_rest == 0)
+            _head = _start;
         _playback = _align = true;
     }
+
+    /// <summary>Drops the waiting samples; the state of the tone stays.</summary>
+    public void Drop()
+    {
+        _pending.Clear();
+        _rest = 0;
+    }
+
+    /// <summary>
+    /// Time until the last tone given out so far is over on the clock of the screens; zero if there is none. Silence at the
+    /// end does not count.
+    /// </summary>
+    public TimeSpan SoundLeft =>
+        Audible is > 0 and var audible && _head + audible > _now
+            ? TimeSpan.FromMilliseconds((_head + audible - _now) / PerMs)
+            : TimeSpan.Zero;
+
+    /// <summary>Waiting samples up to the last one that is not silent.</summary>
+    private int Audible => _pending.FindLastIndex(s => s != 0) + 1;
 
     /// <summary>The screens get <paramref name="elapsed"/>.</summary>
     public void Advance(TimeSpan elapsed) => _now += elapsed.TotalMilliseconds * PerMs;
@@ -199,12 +251,20 @@ internal sealed class SampleQueue
         {
             // The device plays the next sample in "held" from now; the due time that belongs there:
             var gap = (int)Math.Round(_head - (_now + held - PictureLatencyMs * PerMs));
-            var exact = _align || held == 0;
+            // The rest of the turn before the playback is not cut; the first sample of the playback is set exactly again.
+            var exact = (_align && _rest == 0) || held == 0;
             short[] chunk;
             if (gap > 0 && (exact || gap > ToleranceMs * PerMs))
             {
                 chunk = new short[Math.Min(gap, Chunk)];
                 _align = true;                          // the rest of the gap too
+            }
+            else if (_rest > 0)
+            {
+                chunk = Take(Math.Min(Chunk, _rest));
+                _rest -= chunk.Length;
+                if (_rest == 0)
+                    _head = _start;
             }
             else
             {
