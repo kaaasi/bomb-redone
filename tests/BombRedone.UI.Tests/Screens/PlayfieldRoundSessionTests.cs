@@ -138,7 +138,7 @@ public sealed class PlayfieldRoundSessionTests
             void Frame(ShotFrame kind)
             {
                 // The frames of the death picture; Crumble and falling after O7:0364 report Landslide and Fall.
-                if (dying && kind is not (ShotFrame.Landslide or ShotFrame.Fall))
+                if (dying && kind.Kind is not (ShotFrameKind.Landslide or ShotFrameKind.Fall))
                 {
                     pictureEnd = game.Field.Screen.Pixels.ToArray();
                     dac = game.Field.Palette.Rgb.ToArray();

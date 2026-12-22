@@ -4,7 +4,10 @@ using BombRedone.Core.Shot;
 
 namespace BombRedone.UI.Screens;
 
-/// <summary>Timing of the pictures of a shot.</summary>
+/// <summary>
+/// Timing of the pictures of a shot. A picture stands as long as it is visible in the original: the Crt.Delay the program
+/// gives after it, plus the time the program computes and draws for it (#422, docs/analyse/ton.md section 12.7).
+/// </summary>
 /// <param name="Tick">One tick of the flight. [APPROX] The original has no delay there; it ran as fast as the machine.</param>
 /// <param name="Explosion">Delay(ES) after each palette step of the explosion (option ES, DS:E8C6, milliseconds).</param>
 /// <param name="Fall">Delay(FS) after each row of a falling tank (option FS, DS:E8C8, milliseconds).</param>
@@ -15,29 +18,65 @@ public sealed record ShotTiming(TimeSpan Tick, TimeSpan Explosion, TimeSpan Fall
         new(TimeSpan.FromMilliseconds(15), TimeSpan.FromMilliseconds(explosionSpeed), TimeSpan.FromMilliseconds(fallSpeed));
 
     /// <summary>
-    /// How long a picture of <paramref name="frame"/> stands: ES after a palette step, FS after a row of a falling tank, one
-    /// tick else. The one assignment for the screens and for the sound that follows their pictures (#404, P3-2:
-    /// FramePacedSoundOutput in the desktop).
+    /// How long a picture of <paramref name="frame"/> stands where no delay of Core is known (<see cref="PlayfieldShotScreen"/>):
+    /// ES after a palette step, FS after a row of a falling tank, one tick where the original has neither a delay nor a
+    /// measured drawing time, plus the drawing time.
     /// </summary>
-    public TimeSpan Hold(ShotFrame frame) => frame switch
+    public TimeSpan Hold(ShotFrame frame) => Hold(frame, null);
+
+    /// <summary>
+    /// How long a picture stands when Core gives out <paramref name="delayMs"/> of Crt.Delay after it and before the next one.
+    /// The one assignment for the screens and for the sound that follows their pictures (#404, P3-2: FramePacedSoundOutput in
+    /// the desktop). [ORIGINAL] Crt.Delay (11F8:029C) holds the program for exactly the time given, shorter or longer than the
+    /// usual hold (#420, #422): LS div k per step of the laser charge (O4:3789, 37F9, 3887), LS per step of the beam (O4:40C9),
+    /// ES div 5 in the explosions of the MIRV (O4:13DB), 0 or ES in the last death picture (O5:29A0), 100 ms of the firing tone
+    /// (O4:01F9–02D1, MIRV O4:1B11–1BE9), 201 ms of the laser (O4:38A1–3979), the tones of a lost shot (O4:1194–11CA). Tones
+    /// are skipped without "Effect" (DS:E8B3), their delays go with them.
+    /// </summary>
+    /// <param name="frame">The picture; null: the last one of the turn, before the first of the shot.</param>
+    /// <param name="delayMs">Sum of the delays; null: the original has none there (0 is a Delay(0)).</param>
+    public TimeSpan Hold(ShotFrame? frame, int? delayMs)
     {
-        ShotFrame.Palette => Explosion,
-        ShotFrame.Fall => Fall,
+        if (frame is not { } picture)
+            return TimeSpan.FromMilliseconds(delayMs ?? 0);
+        var stand = delayMs is { } ms ? TimeSpan.FromMilliseconds(ms) : Undelayed(picture);
+        return stand + DrawingTime(picture);
+    }
+
+    private TimeSpan Undelayed(ShotFrame frame) => frame.Kind switch
+    {
+        ShotFrameKind.Palette or ShotFrameKind.Ring => Explosion,
+        ShotFrameKind.Fall => Fall,
+        ShotFrameKind.Explosion or ShotFrameKind.Crater when frame.Size > 0 => TimeSpan.Zero,
+        ShotFrameKind.Fade or ShotFrameKind.Cleanup => TimeSpan.Zero,
         _ => Tick,
     };
 
     /// <summary>
-    /// How long a picture really stands when Core gives out <paramref name="delayMs"/> of Crt.Delay after it and before the
-    /// next one (#420). [ORIGINAL] Crt.Delay (11F8:029C) holds the program, so the next picture cannot come before it is
-    /// over: the 100 ms of the firing tone (O4:01F9–02D1, MIRV O4:1B11–1BE9), 201 ms of the laser (O4:38A1–3979), the tones
-    /// of a lost shot (O4:1194–11CA). Those blocks are skipped without "Effect" (DS:E8B3), the delays go with them.
+    /// [APPROX] Time the original computes and draws for a picture beside its delays. It depends on the machine; here that of
+    /// the reference (DOSBox, cycles=fixed 3000): instructions of the original code counted in the probe, 3000 per
+    /// millisecond, fitted by the size of the drawing and confirmed by the DOSBox recordings (docs/analyse/ton.md section
+    /// 12.7). With the sound off a palette step takes less (0.03 + 0.006 R); that is not told apart. The flight has its own
+    /// time (<see cref="Tick"/>).
     /// </summary>
-    /// <param name="frame">The picture; null: the last one of the turn, before the first of the shot.</param>
-    public TimeSpan Hold(ShotFrame? frame, int delayMs)
+    private static TimeSpan DrawingTime(ShotFrame frame)
     {
-        var hold = frame is { } kind ? Hold(kind) : TimeSpan.Zero;
-        var delay = TimeSpan.FromMilliseconds(delayMs);
-        return delay > hold ? delay : hold;
+        double size = frame.Size;
+        return TimeSpan.FromMilliseconds(frame.Kind switch
+        {
+            // Three ellipses per radius 0..R, drawn (O6:0265–035C) or copied (O6:0522–058C).
+            ShotFrameKind.Explosion or ShotFrameKind.Crater => 0.3 * size + 0.045 * size * size,
+            // The ramp of R + 1 colours with a tone each, then SetPal (O6:035E–051B).
+            ShotFrameKind.Palette when frame.Size > 0 => 0.07 + 0.03 * size,
+            // Two ellipses and a new tank colour (O5:0525–062A, 0640–0799).
+            ShotFrameKind.Ring => 0.17 + 0.09 * size,
+            ShotFrameKind.Fade => 0.53,
+            // One step of the beam (O4:3B83–43EC); each spark needs Real48 products and a tone.
+            ShotFrameKind.Beam => 0.28 + 0.22 * size,
+            // One search over 64000 pixels (U431:0594).
+            ShotFrameKind.Cleanup => 107 * size,
+            _ => 0,
+        });
     }
 }
 

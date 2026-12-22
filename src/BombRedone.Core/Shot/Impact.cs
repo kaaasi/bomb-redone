@@ -139,7 +139,7 @@ public static partial class Impact
             VgaDraw.Ellipse(screen, Field, cx, cy, i, i, c);
         }
 
-        frame?.Invoke(ShotFrame.Explosion);
+        frame?.Invoke(new ShotFrame(ShotFrameKind.Explosion, radius));
 
         // O6:035E–051B: three runs over the ramp (each step SetPal and Delay(ES), tones only with sound).
         for (var i = 0; i <= radius; i++)
@@ -152,7 +152,7 @@ public static partial class Impact
             }
 
             SetPal(field, ramp);
-            frame?.Invoke(ShotFrame.Palette);
+            frame?.Invoke(new ShotFrame(ShotFrameKind.Palette, radius));
             tone.Delay(delay);  // O6:03EB
         }
 
@@ -166,7 +166,7 @@ public static partial class Impact
             }
 
             SetPal(field, ramp);
-            frame?.Invoke(ShotFrame.Palette);
+            frame?.Invoke(new ShotFrame(ShotFrameKind.Palette, radius));
             tone.Delay(delay);  // O6:047C
         }
 
@@ -180,7 +180,7 @@ public static partial class Impact
             }
 
             SetPal(field, ramp);
-            frame?.Invoke(ShotFrame.Palette);
+            frame?.Invoke(new ShotFrame(ShotFrameKind.Palette, radius));
             tone.Delay(delay);  // O6:0510
         }
 
@@ -195,7 +195,7 @@ public static partial class Impact
             VgaDraw.CopyEllipse(background, screen, Field, cx, cy, i, i);
         }
 
-        frame?.Invoke(ShotFrame.Crater);
+        frame?.Invoke(new ShotFrame(ShotFrameKind.Crater, radius));
 
         // O6:058E–05FC (K3): direct hit.
         if (color is >= 20 and <= 29)

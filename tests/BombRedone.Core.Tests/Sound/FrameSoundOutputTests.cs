@@ -24,7 +24,7 @@ public sealed class FrameSoundOutputTests
 
         public void BeginPlayback() => entries.Add("begin");
 
-        public void Frame(ShotFrame kind) => entries.Add("frame " + kind);
+        public void Frame(ShotFrame kind) => entries.Add("frame " + kind.Kind);
 
         public void EndPlayback() => entries.Add("end");
     }
@@ -42,7 +42,7 @@ public sealed class FrameSoundOutputTests
         var entries = new List<string>();
         var pictures = new List<string>();
         var settings = new RoundSettings(10, game.Wind.Value, Crumble: 0, FallDown: true, Sound: true,
-            Frame: kind => pictures.Add("frame " + kind), Output: new Log(entries));
+            Frame: kind => pictures.Add("frame " + kind.Kind), Output: new Log(entries));
         var session = new TurnSession(game.Field, game.Players, new TurnInput(), new TurnSettings(Sound: true));
         var round = new RoundPlay(game.Field, game.Players, session, settings, random, game.Start);
         var points = round.Play(p =>

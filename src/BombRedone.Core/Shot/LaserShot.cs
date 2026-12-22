@@ -148,7 +148,7 @@ public static class LaserShot
 
         field.Palette.Set(BeamColor, 0, 0, 0);
         RestoreColor(screen, field.Background.Pixels, BeamColor, BeamColor);
-        settings.Frame?.Invoke(ShotFrame.Crater);
+        settings.Frame?.Invoke(new ShotFrame(ShotFrameKind.Cleanup, 1));
         tone.NoSound();  // O4:4413
         return end;
     }
@@ -220,7 +220,7 @@ public static class LaserShot
 
                         if (settings.Sound)
                             settings.Tone.Sound(random.Next((ushort)(500 * k)) + 500);  // O4:3F3D
-                        settings.Frame?.Invoke(ShotFrame.Palette);
+                        settings.Frame?.Invoke(new ShotFrame(ShotFrameKind.Beam));
                         settings.Tone.Delay(settings.Speed.Laser);  // O4:3F46
                         if (InWindow(sparkX[k], sparkY[k]))
                             PutPixel(screen, sparkX[k], sparkY[k], (byte)color);
@@ -240,7 +240,7 @@ public static class LaserShot
                 y -= vy;
             }
 
-            settings.Frame?.Invoke(ShotFrame.Flight);
+            settings.Frame?.Invoke(new ShotFrame(ShotFrameKind.Beam, color == Playfield.Playfield.TerrainColor ? Sparks : 0));
             settings.Tone.Delay(settings.Speed.Laser);  // O4:40C9
             if (settings.Sound)
                 settings.Tone.Sound(random.Next((ushort)(12 * energy)) + 100);  // O4:40F1
