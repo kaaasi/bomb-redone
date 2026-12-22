@@ -240,11 +240,19 @@ public sealed class PlayfieldRoundScreen : IScreen
         _over = true;
     }
 
+    /// <remarks>The picture before it stands longer by the time the original computes first (<see cref="ShotTiming.Before"/>).</remarks>
     /// <param name="frame">The picture Core reports; null: the screen as it is before the first one of a shot.</param>
     private void Capture(ShotFrame? frame)
     {
         _playfield.RefreshField();
         _delays = null;
+        if (frame is { } next && ShotTiming.Before(next) is var before && before > TimeSpan.Zero)
+        {
+            if (_frames.Count == 0)
+                Capture(null);
+            _frames[^1] = _frames[^1] with { Hold = _frames[^1].Hold + before };
+        }
+
         _frames.Add(([.. _playfield.Screen.Pixels], [.. _playfield.Dac], frame, _timing.Hold(frame, null)));
     }
 

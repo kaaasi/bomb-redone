@@ -283,7 +283,7 @@ public static partial class Impact
 
         settings.Tone.NoSound();  // O6:1423
 
-        settings.Frame?.Invoke(ShotFrame.Explosion);
+        settings.Frame?.Invoke(new ShotFrame(ShotFrameKind.Grains, rings * grains));
         if (Real48.Compare(random.NextReal() * Hundred, Real48.FromInt32(2 * settings.Crumble)) < 0)
         {
             AfterShot.Landslide(field.Screen.Pixels, field.Background.Pixels);

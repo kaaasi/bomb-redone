@@ -120,7 +120,7 @@ public static partial class Impact
                 }
             }
 
-            settings.Frame?.Invoke(ShotFrame.Explosion);
+            settings.Frame?.Invoke(new ShotFrame(ShotFrameKind.Cri, branches * (diagonal ? 3 : 2)));
             var dead = 0;
             for (var k = 1; k <= branches; k++)
             {

@@ -34,8 +34,12 @@ public sealed class ShotDurationTests
                 Pictures[^1] = Pictures[^1] with { Delay = (Pictures[^1].Delay ?? 0) + command.Value };
         }
 
+        /// <summary>How long picture <paramref name="i"/> stands: its hold and the time before the next one is drawn.</summary>
+        public double Stand(int i) => (Timing.Hold(Pictures[i].Frame, Pictures[i].Delay)
+            + (i + 1 < Pictures.Count ? ShotTiming.Before(Pictures[i + 1].Frame) : TimeSpan.Zero)).TotalMilliseconds;
+
         public double Time(Func<ShotFrame, bool> which) =>
-            Pictures.Where(p => which(p.Frame)).Sum(p => Timing.Hold(p.Frame, p.Delay).TotalMilliseconds);
+            Enumerable.Range(0, Pictures.Count).Where(i => which(Pictures[i].Frame)).Sum(Stand);
     }
 
     /// <summary>The field of the probe (feld_schuss.py case A): seed 12345678, two tanks, background None.</summary>
@@ -125,7 +129,7 @@ public sealed class ShotDurationTests
     /// <summary>
     /// Laser through the terrain (O4:3426, angle 3, power 500). Charge: 500 steps with Delay(LS div k), 1600 ms (recording
     /// s5_122: 1.61 s), the last one also with the firing tone of 201 ms. Beam: 270 steps with Delay(LS), probe 1636 ms with
-    /// its computing time. Then the beam is taken back (107 ms; recording 100 ms).
+    /// its computing time. Then the beam stands black until it is taken back (107 ms; recording 100 ms; #426, P3-1).
     /// </summary>
     [Fact]
     public void The_laser_charges_and_burns_as_long_as_in_the_original()
@@ -133,10 +137,11 @@ public sealed class ShotDurationTests
         var film = Fire(5, 3, 500);
 
         Assert.Equal(500, film.Pictures.Count(p => p.Frame.Kind == ShotFrameKind.Palette));
-        Assert.Equal(1600 + 201, film.Time(f => f.Kind == ShotFrameKind.Palette), 0.5);
+        // 1612 ms in the probe with the computing time, recording 1.61–1.63 s
+        Assert.InRange(film.Time(f => f.Kind == ShotFrameKind.Palette), 1610 + 201, 1630 + 201);
         Assert.Equal(270, film.Pictures.Count(p => p.Frame.Kind == ShotFrameKind.Beam));
         Assert.InRange(film.Time(f => f.Kind == ShotFrameKind.Beam), 1636 * 0.95, 1636 * 1.05);
-        Assert.Equal(107, film.Time(f => f.Kind == ShotFrameKind.Cleanup), 0.5);
+        Assert.Equal(107, film.Time(f => f.Kind == ShotFrameKind.BeamOut), 0.5);
     }
 
     /// <summary>Laser on a tank without shield (angle 4): 34 hits with 15 sparks, each shown for Delay(LS) (O4:3F46).</summary>
@@ -163,21 +168,114 @@ public sealed class ShotDurationTests
 
         Assert.Equal(rings, film.Pictures.Count(p => p.Frame.Kind == ShotFrameKind.Ring));
         Assert.InRange(film.Time(f => f.Kind == ShotFrameKind.Ring), ringTime * 0.97, ringTime * 1.03);
-        Assert.Equal(8, film.Time(f => f.Kind == ShotFrameKind.Fade), 0.5);
-        Assert.InRange(film.Time(f => f.Kind == ShotFrameKind.Cleanup), cleanup * 0.8, cleanup * 1.1);
+        // The last step of the fade is a black disc; it stands while the rings are taken back (43–57 ms in the recordings
+        // s11_04, s7_75), at least two pictures at 60 Hz (#426, P3-1).
+        var last = film.Pictures.FindLastIndex(p => p.Frame.Kind == ShotFrameKind.Fade);
+        Assert.InRange(film.Stand(last), 2000.0 / 60, 57);
+        Assert.InRange(film.Time(f => f.Kind is ShotFrameKind.Fade or ShotFrameKind.RingsOut), 8 + cleanup * 0.95, 8 + cleanup * 1.05);
     }
 
     /// <summary>
-    /// Death picture 6 (O5:29A0) draws its delay: 0 if Random(2) = 1. Then 403 steps of the tank colour pass in 16 ms before
-    /// the explosions (recording s5_106: 157 ms between two explosions, s7_73 with ES 8: 3.4 s).
+    /// The CRI burns (O6:084E–0E47): no Crt.Delay, only computing time. Probe ton.py cases 6, 8, 9, 10; the recordings s5_42,
+    /// 44, 46, 48 (other rounds) give 0.22–0.30 ms per pixel taken, the probe 0.22–0.28.
+    /// </summary>
+    [Theory]
+    [InlineData(6, 443)]
+    [InlineData(8, 2690)]
+    [InlineData(9, 1351)]
+    [InlineData(10, 3006)]
+    public void The_cri_burns_as_long_as_in_the_original(int weapon, int original)
+    {
+        var film = Fire(weapon, 45, 262);
+
+        Assert.InRange(film.Time(f => f.Kind == ShotFrameKind.Cri), original * 0.95, original * 1.05);
+    }
+
+    /// <summary>Splinters of the death pictures 0 (one after another) and 2 (all at once), from the first tone to the bursts.</summary>
+    [Theory]
+    [InlineData(0x1004, 263)]
+    [InlineData(0x3000, 292)]
+    public void The_splinters_of_a_death_fly_as_long_as_in_the_original(uint seed, int original) =>
+        Assert.InRange(Death(seed).Time(f => f.Kind == ShotFrameKind.Splinters), original * 0.95, original * 1.05);
+
+    /// <summary>
+    /// Death pictures 1, 3 (particles, sparks: O5:0DA0) and 4 (earth fountain: O5:2662) have no Crt.Delay. Whole picture in the
+    /// probe up to the last search; in the recordings the same rhythm of bursts up to 130 ms and pauses up to 585 ms
+    /// (s5_111, s7_65, s7_46, s8_77).
+    /// </summary>
+    [Theory]
+    [InlineData(0x2006, 2840)]                      // picture 1
+    [InlineData(0x4007, 2721)]                      // picture 3
+    [InlineData(0x5006, 1911)]                      // picture 4
+    public void The_particles_of_a_death_last_as_long_as_in_the_original(uint seed, int original)
+    {
+        var film = Death(seed);
+
+        var time = film.Time(f => f.Kind is ShotFrameKind.Wave or ShotFrameKind.Particles or ShotFrameKind.Fountain
+            or ShotFrameKind.Cleanup or ShotFrameKind.Wipe);
+        if (film.Pictures.Find(p => p.Frame.Kind == ShotFrameKind.Wave).Frame is { Size: > 0 } wave)
+            time += ShotTiming.Before(wave).TotalMilliseconds;    // the first one computed while the picture before stands
+        Assert.InRange(time, original * 0.95, original * 1.05);
+    }
+
+    /// <summary>
+    /// Xplosive Dirt O6:1197: the positions of its 2776 grains are computed for 835 ms, then they are drawn in 134 ms.
     /// </summary>
     [Fact]
-    public void The_colour_runs_of_the_blast_are_skipped_with_delay_0()
+    public void The_xplosive_dirt_computes_before_it_draws()
+    {
+        var film = Fire(17, 45, 262);
+
+        var grains = film.Pictures.FindIndex(p => p.Frame.Kind == ShotFrameKind.Grains);
+        Assert.Equal(2776, film.Pictures[grains].Frame.Size);
+        Assert.InRange(ShotTiming.Before(film.Pictures[grains].Frame).TotalMilliseconds, 835 * 0.97, 835 * 1.03);
+        Assert.InRange(film.Stand(grains), 134 * 0.97, 134 * 1.03);
+    }
+
+    /// <summary>
+    /// Lightning O6:14C5 over an empty field: the first bolt is complete after 97 ms, then one every 62 ms (546 ms for the eight
+    /// of ton.py case 42; recording s5_100: seven in 0.43 s).
+    /// </summary>
+    [Fact]
+    public void The_bolts_of_the_lightning_last_as_long_as_in_the_original()
+    {
+        var (field, wind, _, random) = Field();
+        var film = new Film();
+        Lightning.Run(field, PlayfieldTank.CreateRecordZero(), new RoundSettings(10, wind, 0, false, Frame: film.Frame, Output: film),
+            random);
+
+        var bolts = film.Pictures.Where(p => p.Frame.Kind == ShotFrameKind.Bolt).ToList();
+        Assert.Equal(ShotFrameKind.Bolt, film.Pictures[0].Frame.Kind);
+        var time = film.Time(f => f.Kind == ShotFrameKind.Bolt) + ShotTiming.Before(film.Pictures[0].Frame).TotalMilliseconds;
+        Assert.InRange(time, (43 + 62 * bolts.Count) * 0.95, (43 + 62 * bolts.Count) * 1.05);
+    }
+
+    /// <summary>A row of a falling tank: Delay(FS) and 0.32 ms (O7:0020); 5.35–5.5 ms in the recordings s5_44, s5_111.</summary>
+    [Fact]
+    public void A_falling_tank_takes_its_drawing_time_too() =>
+        Assert.InRange(Timing.Hold(ShotFrame.Fall, 5).TotalMilliseconds, 5.3, 5.5);
+
+    /// <summary>
+    /// So that no kind of picture gets the flat 15 ms of the flight unnoticed (#422, #426): only the flight (A136) and the
+    /// landslide (open question, docs/analyse/ton.md section 12.8) have them.
+    /// </summary>
+    [Fact]
+    public void Only_flight_and_landslide_stand_for_a_flat_tick() =>
+        Assert.Equal([ShotFrameKind.Flight, ShotFrameKind.Landslide], Enum.GetValues<ShotFrameKind>()
+            .Where(k => Timing.Hold(new ShotFrame(k, 1)) - (Timing with { Tick = TimeSpan.Zero }).Hold(new ShotFrame(k, 1)) > TimeSpan.Zero));
+
+    /// <summary>
+    /// Death picture 6 (O5:29A0) draws its delay: 0 if Random(2) = 1. Then 403 steps of the tank colour pass in 15 ms (probe)
+    /// before the explosions, two pictures of the recording s5_106 (#426, P3-2); s7_73 with ES 8: 3.4 s. At 60 Hz they must
+    /// last longer than one picture, else the flash is missed.
+    /// </summary>
+    [Fact]
+    public void The_colour_runs_of_the_blast_flash_with_delay_0()
     {
         var film = Death(0x7007);
 
         var runs = film.Pictures.Where(p => p.Frame == ShotFrame.Palette && p.Delay == 0).ToList();
         Assert.Equal(403, runs.Count);
-        Assert.InRange(runs.Sum(p => Timing.Hold(p.Frame, p.Delay).TotalMilliseconds), 0, 16);
+        Assert.InRange(runs.Sum(p => Timing.Hold(p.Frame, p.Delay).TotalMilliseconds), 1000.0 / 60, 2 * 14.3);
     }
 }

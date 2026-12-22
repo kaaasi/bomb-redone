@@ -69,7 +69,7 @@ public static class Lightning
                 paths[1 - current, y] = (short)(x0 + (short)t.Trunc());
             }
 
-            settings.Frame?.Invoke(ShotFrame.Flight);
+            settings.Frame?.Invoke(new ShotFrame(ShotFrameKind.Bolt, k == 1 ? 1 : 0));
             for (var y = 31; y <= 189; y++)
             {
                 var x = paths[current, y];

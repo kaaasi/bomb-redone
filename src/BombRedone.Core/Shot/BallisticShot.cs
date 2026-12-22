@@ -62,9 +62,61 @@ public enum ShotFrameKind
     Fade,
 
     /// <summary>
-    /// Pictures cleaned up by searching the whole screen for their colours (U431:0594, U431:05C4); size: number of searches.
+    /// The screen searched for colours that no longer show (U431:0594), after the particles of O5:09EC; size: number of
+    /// searches.
     /// </summary>
     Cleanup,
+
+    /// <summary>
+    /// Colours still on screen taken away by searching for them (U431:0594): the black beam of the laser, the sparks of O5:0C6C;
+    /// they stand until the search reaches them. Size: number of searches.
+    /// </summary>
+    Wipe,
+
+    /// <summary>The beam of the laser turned black at its end (O4:43EF–43FC), still in the terrain.</summary>
+    BeamOut,
+
+    /// <summary>
+    /// The black rings around a dead tank taken back by 31 ring pairs, then two searches of the screen (O5:08D1–09E9,
+    /// 2549–265C).
+    /// </summary>
+    RingsOut,
+
+    /// <summary>
+    /// One pass of the CRI over its branches (O6:0A50–0E3F), no delay in the original; size: per branch 2, with diagonals 3
+    /// (4 or 8 neighbours are read for each).
+    /// </summary>
+    Cri,
+
+    /// <summary>
+    /// Splinters of a death picture flown, no delay in the original: one to its end (O5:0243–051B) or all of them one step
+    /// (O5:1ECC–2144); size: steps computed.
+    /// </summary>
+    Splinters,
+
+    /// <summary>
+    /// First step of a wave of particles or sparks (O5:09EC, 0C6C), no delay in the original; before it the positions of all
+    /// five steps are computed (O5:0DA0). Size: the particles.
+    /// </summary>
+    Wave,
+
+    /// <summary>Another step of a wave of particles or sparks; size: the particles.</summary>
+    Particles,
+
+    /// <summary>A ring of the earth fountain (O5:2662), no delay in the original; size: the grains.</summary>
+    Fountain,
+
+    /// <summary>
+    /// The grains of the Xplosive Dirt (O6:1197), no delay in the original; before them all positions are computed. Size: the
+    /// grains.
+    /// </summary>
+    Grains,
+
+    /// <summary>
+    /// A bolt of the lightning (O6:14C5), no delay in the original; size: 1 for the first one, whose path is computed before
+    /// it, 0 for the others (their path is computed while the one before is drawn).
+    /// </summary>
+    Bolt,
 }
 
 /// <summary>A picture Core reports: its kind and how much the original drew for it.</summary>

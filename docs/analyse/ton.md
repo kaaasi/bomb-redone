@@ -580,7 +580,7 @@ Die Werte der Remake-Clips bleiben gleich (`s12_04`–`06`, `s13_01`–`04`, `s1
 | Laserladung, 500 Bilder (`O4:3789`, `37F9`, `3887`) | 1600 ms | 1612 ms | 1,61–1,63 s (`s5_122`) | 4000 ms | 1600 ms |
 | Laserstrahl, je Schritt (`O4:40C9`) | 5 ms | 5,3 ms, im Gelände bis 8,9 | siehe unten | 15 ms | 5,3–8,6 ms |
 | Laser, je Funke am Panzer (`O4:3F46`) | 5 ms | 5,3 ms | siehe unten | 8 ms | 5,3 ms |
-| Laser, Strahl löschen (`U431:0594`) | – | 107 ms | 100 ms (`s5_122`) | 15 ms | 107 ms |
+| Laser, Strahl löschen (`U431:0594`) | – | 107 ms | 100 ms (`s5_122`) | 15 ms | 107 ms, seit #426 schwarzer Strahl (§12.8) |
 | Explosion R 10, Ringe bis Krater (`O6:0265–058C`) | 264 ms | 291 ms | 285–300 ms (`s11_01`–`04`, `s8_54`, `s8_56`, `s7_29`) | 294 ms | 291 ms |
 | Explosion R 15 | 384 ms | 438 ms | 457 ms (`s5_106`) | 414 ms | 438 ms |
 | Explosion R 30 | 744 ms | 932–950 ms | 970, 985 ms (`s7_38`, `s7_46`) | 774 ms | 932 ms |
@@ -590,8 +590,8 @@ Die Werte der Remake-Clips bleiben gleich (`s12_04`–`06`, `s13_01`–`04`, `s1
 | Tod, größter Ringstoß (41 sichtbare Bilder) | 328 ms | 373 ms | 357 ms (`s11_04`, `s7_75`) | 615 ms | 373 ms |
 | Tod, 15 Ringe um den Panzer bis zum letzten (`O5:0799`, `2414`) | 112 ms | 154 ms | 128–157 ms | 210 ms | 136 ms |
 | Tod, Ausblenden der Ringe, 15 Bilder (`O5:07F7–08CC`) | – | 8 ms | mit dem Löschen 29–57 ms | 120 ms | 8 ms |
-| Tod, Löschen am Ende (`O5:08D1–09E9`) | – | 255 ms | nicht abgrenzbar (Bild steht) | 15 ms | 214 ms |
-| Todesbild 6, Farbläufe bei `Random(2)` = 1 (`O5:29A0`: `Delay(0)`), 403 Bilder | 0 ms | 16 ms | Lücke 157 ms (`s5_106`), mit ES 8 3,4 s (`s7_73`) | 3224 ms | 0 ms |
+| Tod, Löschen am Ende (`O5:08D1–09E9`) | – | 255 ms | schwarze Scheibe 43–57 ms, Rest nicht abgrenzbar | 15 ms | 214 ms, seit #426 254 ms (§12.8) |
+| Todesbild 6, Farbläufe bei `Random(2)` = 1 (`O5:29A0`: `Delay(0)`), 403 Bilder | 0 ms | 16 ms | Lücke 157 ms (`s5_106`), mit ES 8 3,4 s (`s7_73`) | 3224 ms | 0 ms, seit #426 17 ms (§12.8) |
 
 - **`Delay` allein reicht nicht** für Explosionen ab R 15 (bei R 30 fehlen 188–241 ms, bei R 60 mindestens 699 ms), für die MIRV (mehr als
   die Hälfte ist Rechenzeit) und für die Ringe um den Panzer. Bei der Laserladung reicht es (12 ms auf 1,6 s).
@@ -627,5 +627,60 @@ auseinander.
 **Tests:** `ShotDurationTests` (Dauer je Bildart gegen `Delay` und Probe), `PlayfieldRoundScreenTests` (Bild und Ton gleich lang),
 `FramePacedSoundOutputTests`.
 
-**Nicht geändert:** Das gemeinsame Fliegen der Splitter im Todesbild 2 (`O5:1BDE`) meldet je Durchlauf ein Flugbild zu 15 ms (A136): im
-nachgestellten Fall 126 Bilder = 1,9 s, in der Probe mit den Farbrampen davor 0,3 s.
+Die übrigen Bildarten ohne `Delay` (CRI, Splitterflug, Teilchen, Blitz …) stehen in §12.8.
+
+### 12.8 Bilder ohne `Delay`: alle übrigen Bildarten (Fixlauf `cri-tempo`, #426)
+
+Maßstab und Zählung wie §12.7. „Vorher“ ist der Stand `84004d7`; dort standen diese Bilder pauschal 15 ms.
+
+| Bildart | Original, Probe | Original, Aufnahme | Remake vorher | Remake nachher |
+|---|---:|---|---:|---:|
+| CRI brennt, Waffe 6 (523 Schritte) | 0,44 s | 1,13 s, 0,22 ms je Pixel (`s5_42`) | 7,8 s | 0,44 s |
+| CRI brennt, Waffe 8 (1601) | 2,69 s, 0,23 ms je Pixel | 1,38 s, 0,24 ms je Pixel (`s5_44`) | 24,0 s | 2,69 s |
+| CRI brennt, Waffe 9 (467) | 1,35 s, 0,28 ms je Pixel | 1,38 s, 0,30 ms je Pixel (`s5_46`) | 7,0 s | 1,31 s |
+| CRI brennt, Waffe 10 (729) | 3,01 s, 0,25 ms je Pixel | 1,60 s, 0,30 ms je Pixel (`s5_48`) | 10,9 s | 3,06 s |
+| Todesbild 0, Splitterflug (11 Bilder) | 263 ms | – | 165 ms | 266 ms |
+| Todesbild 2, Splitterflug (126 Bilder) | 292 ms | – | 1890 ms | 289 ms |
+| Todesbild 1, Teilchen, 8 Wellen | 2,84 s | 2,4–3,9 s bei 7–8 Wellen (`s5_108`, `s5_111`, `s7_65`) | 0,60 s | 2,8 s |
+| Todesbild 3, Funken, 7 Wellen | 2,72 s | 1,0–1,9 s bei 4–7 Wellen (`s8_77`, `s7_46`, `s11b_04`) | 0,53 s | 2,75 s |
+| – je Welle mit n Teilchen: Rechnen davor | 1,53 n ms (bis 0,6 s) | Pausen 57–585 ms | – | 1,53 n ms |
+| – je Welle: fünf Schritte zeichnen | 0,32–0,36 n ms | 14–129 ms | 75 ms | 0,35 n ms |
+| Todesbild 4, Erdfontäne (37 Ringe) | 1,91 s | 2,13 s (`s9_16`, andere Runde) | 0,56 s | 1,92 s |
+| Todesbild 6, Farbläufe bei `Delay(0)` | 15 ms | zwei Bilder (`s5_106`, 1,883 und 1,898 s) | 0 ms | 17 ms |
+| Todesbilder 0 und 2, schwarze Scheibe | 40 ms | 43–57 ms (`s11_04`, `s7_75`) | 0,5 ms | 40 ms |
+| Laser, schwarzer Strahl | 107 ms | 100 ms (`s5_122`) | fehlte | 107 ms |
+| Blitz, je Blitz (Pfad davor 43 ms) | 62 ms | 61 ms (`s5_100`: 7 in 0,43 s) | 15 ms | 62 ms |
+| Xplosive Dirt, Rechnen vor den Körnern (2776) | 835 ms | – | 0 ms | 833 ms |
+| Xplosive Dirt, Körner zeichnen | 134 ms | – | 15 ms | 133 ms |
+| Sonic Blaster, 200 Farbschritte mit ES | 1612 ms | 1,63 s (`s5_63`) | 1600 ms | 1608 ms |
+| Laserladung, 500 Bilder | 1612 ms | 1,61–1,63 s (`s5_122`) | 1600 ms | 1621 ms |
+| Fallender Panzer, je Reihe (FS 5) | 5,32 ms | 5,35–5,5 ms (`s5_44`, `s5_48`, `s5_108`, `s5_111`) | 5 ms | 5,32 ms |
+| **Erdrutsch (`U431:0496`)** | 63–89 ms nach einem Schuss, bis 0,88 s | meist 60–370 ms, nach CRI 0,9 und 4,5 s (`s5_46`, `s5_44`), nach Todesbildern bis 3,9 s (`s7_116`) | 15 ms | **15 ms, offen** |
+| **Erdkugeln, Waffen 13–16 (`O6:1014`)** | 53, 102, 339, 1156 ms | – | kein Bild | **kein Bild, offen** |
+| Flug (A136), je Bild | 13,9 ms (906 ms für 65 Bilder) | nicht getrennt gemessen | 15 ms | 15 ms |
+
+Explosionen (alle Radien, auch Waffe 11 und MIRV), Laserstrahl und Ringe der Todesbilder: §12.7. Die Sirene des CRI auf einem Panzer meldet
+kein Bild und ist hier nicht behandelt (#418).
+
+**Umsetzung.** Core meldet statt „Flug“ und „Explosion“ ohne Größe eigene Bildarten (`ShotFrameKind`: `Cri`, `Splinters`, `Wave`, `Particles`,
+`Fountain`, `Grains`, `Bolt`, `BeamOut`, `Wipe`, `RingsOut`) mit der Größe der Zeichnung. `ShotTiming` kennt daneben zwei Arten von Zeit:
+
+1. Die Rechen- und Zeichenzeit des Bilds selbst wie in §12.7 `[APPROX]`: CRI 0,07 ms je Einheit (je Ast 2, mit Diagonalen 3), Splitter 0,475 je
+   Schritt, Teilchen 0,07, Fontäne 0,32 und Körner 0,048 je Stück, Blitz 62, Fallreihe 0,32, ein Farbschritt ohne Größe 0,042.
+2. `ShotTiming.Before` `[APPROX]`: Zeit, in der das Original rechnet oder löscht, **während das alte Bild noch steht**; sie verlängert das Bild davor.
+   Suche nach Farben 107 ms, 31 Ringpaare 40, Teilchenwelle 1,53 je Teilchen, Körner 0,3 je Stück, erster Blitz 43.
+
+`PlayfieldRoundScreen` und `FramePacedSoundOutput` rechnen mit denselben beiden Regeln. Ein `NoSound` vor einer solchen Rechenzeit wirkt sofort, die
+Töne des neuen Bilds warten auf das Bild. Bei 60 Hz ist die schwarze Scheibe mindestens zwei Bilder zu sehen, der Farbblitz mindestens eines (die 0,042 ms
+je Farbschritt sind dafür gewählt; die Probe hat je nach Stelle 0,024–0,061).
+
+**Core:** Bilder, Zufall und Tonbefehle sind bitgleich zu `84004d7` (160 Runden, 531.382 Bilder, 5,1 Mio. Tonbefehle, alle Waffen und Todesbilder). Neu ist
+ein Bild: der schwarze Strahl des Lasers vor dem Löschen (`O4:43EF–43FC`). Explosionston und Abschusston (`PlaybackBench`) sind auf 0,1 ms unverändert:
+Mittel 43,0 und −53,8 ms.
+
+**Offen:** Erdrutsch, Erdkugeln und die leere Pause zwischen den Wellen des Todesbilds 1 brauchen Zwischenbilder, die Core nicht meldet. Beim Erdrutsch
+bliebe mit der richtigen Dauer allein das alte Bild bis zu Sekunden stehen und spränge dann; er behält deshalb 15 ms. Im Todesbild 1 steht in der Pause
+das letzte Teilchenbild, im Original ist der Himmel dann leer.
+
+**Tests:** `ShotDurationTests` (je Bildart gegen die Probe; `Only_flight_and_landslide_stand_for_a_flat_tick` hält fest, dass keine weitere Bildart unbemerkt
+15 ms bekommt), `PlayfieldRoundScreenTests` (Bild und Ton gleich lang, auch mit `Delay(0)`), `FramePacedSoundOutputTests`.
