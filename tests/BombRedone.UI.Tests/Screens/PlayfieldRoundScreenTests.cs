@@ -174,6 +174,45 @@ public sealed class PlayfieldRoundScreenTests
         Assert.All(game.Players, p => Assert.False(p.Tank.Active));
     }
 
+    /// <summary>
+    /// Review ton-uhr P2-1: after a turn the shot waits as long as <see cref="PlayfieldRoundScreen.TurnEnded"/> says; the
+    /// turn is not played again meanwhile and Core does not go on.
+    /// </summary>
+    [Fact]
+    public void The_shot_waits_for_the_last_tone_of_the_turn()
+    {
+        var random = new TurboPascalRandom(0x12345678);
+        var game = Game(random);
+        var playfield = new PlayfieldScreen(Fonts, game.Field, game.Wind, game.Players.Select(p => p.Name).ToArray());
+        var asked = new List<PlayerControl>();
+        var screen = new PlayfieldRoundScreen(playfield, new PlayfieldTurnView(playfield, Fonts, game.Wind), game.Players,
+            [PlayerControl.Computer, PlayerControl.Computer], game.Start, () => new bool[Scancode.Count],
+            new RoundSettings(10, game.Wind.Value, 0, true), random,
+            new ShotTiming(TimeSpan.FromMilliseconds(1), TimeSpan.FromMilliseconds(1), TimeSpan.FromMilliseconds(1)),
+            new TurnSettings(), _ => null)
+        {
+            TurnEnded = control =>
+            {
+                asked.Add(control);
+                return asked.Count <= 3 ? Frame : TimeSpan.Zero;
+            },
+        };
+        for (var i = 0; i < 100_000 && asked.Count == 0; i++)
+            screen.Update(Frame, default);
+        var toMove = screen.Round.ToMove;
+        var seed = random.Seed;
+        for (var n = 1; n <= 3; n++)
+        {
+            Assert.Equal(n, asked.Count);
+            Assert.False(screen.PlayingBack);
+            Assert.Equal((toMove, seed), (screen.Round.ToMove, random.Seed));
+            screen.Update(Frame, default);
+        }
+
+        Assert.True(screen.PlayingBack);
+        Assert.Equal(Enumerable.Repeat(PlayerControl.Computer, 4), asked);
+    }
+
     [Theory]
     [InlineData(ComputerKind.MrStupid, 0)]
     [InlineData(ComputerKind.Rifleman, 0)]

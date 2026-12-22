@@ -1,0 +1,320 @@
+using BombRedone.Audio;
+using BombRedone.Core.Battle;
+using BombRedone.Core.Computer;
+using BombRedone.Core.Economy;
+using BombRedone.Core.Numerics;
+using BombRedone.Core.Playfield;
+using BombRedone.Core.Round;
+using BombRedone.Core.Setup;
+using BombRedone.Core.Sound;
+using BombRedone.Core.Turn;
+using BombRedone.Formats;
+using BombRedone.UI;
+using BombRedone.UI.Screens;
+using BombRedone.UI.Tests.Text;
+
+namespace BombRedone.Desktop.Tests;
+
+/// <summary>
+/// The desktop loop without window and sound device (issue #411): a real clock drives a model of the MonoGame loop (fixed
+/// steps, caught up after a stall) and a model of the sound device (plays queued buffers in real time, stands still while it
+/// has none). In between runs the real path: <see cref="PlaybackLoop"/>, the round screen, <see cref="SpeakerOutput"/>.
+/// On synthetic data either a round of two keyboard players, where every shot gives the times at which its sounds are heard
+/// and its pictures are shown (<see cref="Fire"/>), or a round of four computers (<see cref="ComputerRound"/>).
+/// </summary>
+internal sealed class PlaybackBench
+{
+    /// <summary>Sound and pictures of one shot, real time in ms.</summary>
+    /// <param name="FirstPicture">First picture of the playback on screen.</param>
+    /// <param name="Launch">First sample of the firing tone heard.</param>
+    /// <param name="Rings">First picture with the explosion rings on screen.</param>
+    /// <param name="RingTone">First sample of the explosion tone heard.</param>
+    /// <param name="WaitedMs">Time the shot waited for the last tone of the turn.</param>
+    public sealed record Shot(double FirstPicture, double Launch, double Rings, double RingTone, double WaitedMs)
+    {
+        public double LaunchOffset => Launch - FirstPicture;
+
+        public double RingOffset => RingTone - Rings;
+
+        public double Flight => Rings - FirstPicture;
+    }
+
+    /// <summary>
+    /// The device: buffers are played back to back, an empty device waits for the next one. <paramref name="speed"/>: its
+    /// clock against the real one.
+    /// </summary>
+    private sealed class Device(Func<double> clock, double speed) : ISampleDevice
+    {
+        private readonly Queue<double> _ends = new();
+        private double _free;
+        private double _lastSound = double.NegativeInfinity;
+
+        /// <summary>Times (ms) at which a sound sets in after at least 25 ms of silence.</summary>
+        public List<double> Onsets { get; } = [];
+
+        /// <summary>Times (ms) of the samples that are not silent, since the test cleared them.</summary>
+        public List<double> Tone { get; } = [];
+
+        public int PendingBuffers
+        {
+            get
+            {
+                while (_ends.Count > 0 && _ends.Peek() <= clock())
+                    _ends.Dequeue();
+                return _ends.Count;
+            }
+        }
+
+        public void Submit(short[] samples)
+        {
+            var start = Math.Max(clock(), _free);
+            var sampleMs = 1000.0 / SampleQueue.SampleRate / speed;
+            for (var i = 0; i < samples.Length; i++)
+            {
+                if (samples[i] == 0)
+                    continue;
+                var t = start + i * sampleMs;
+                Tone.Add(t);
+                if (t - _lastSound > 25)
+                    Onsets.Add(t);
+                _lastSound = t;
+            }
+
+            _free = start + samples.Length * sampleMs;
+            _ends.Enqueue(_free);
+        }
+    }
+
+    private const double StepMs = 1000.0 / 60;
+
+    private static readonly MenuFonts Fonts = new(
+        BgiFont.Parse(SyntheticFont.Build("EURO", 32, [new SyntheticFont.Glyph(4)])),
+        BgiFont.Parse(SyntheticFont.Build("LITT", 32, [new SyntheticFont.Glyph(4)])),
+        new BitmapFont(new byte[256 * 8]));
+
+    private readonly bool[] _held = new bool[Scancode.Count];
+    private readonly Device _device;
+    private readonly SpeakerOutput _speaker;
+    private readonly Output _output;
+    private readonly PlaybackLoop _loop;
+    private readonly ScreenHost _host;
+    private readonly PlayfieldRoundScreen _screen;
+    private readonly RoundGame _game;
+    private readonly Surface _surface = new();
+    private readonly double _computeMs;
+    private double _real;       // the real clock, ms
+    private double _behind;     // time the loop has not given to updates yet
+    private double _waited;     // time the shot waited for the last tone of its turn
+    private bool _reset;        // Game.ResetElapsedTime was called in this update
+
+    /// <summary>
+    /// Passes everything on and counts the tone of the turns. <paramref name="playbackTones"/>: so many tones of each
+    /// playback sound, the others become silence of the same length; then the tone the device gets is that of the turns.
+    /// </summary>
+    private sealed class Output(IPlaybackSoundOutput inner, int playbackTones) : IPlaybackSoundOutput
+    {
+        private int _tones;
+
+        private readonly SpeakerSynth _synth = new(SampleQueue.SampleRate);
+
+        public bool InPlayback { get; set; }
+
+        /// <summary>Samples of the turns that are not silent.</summary>
+        public int TurnTone { get; set; }
+
+        public TimeSpan TurnEnded(PlayerControl control) => inner.TurnEnded(control);
+
+        public void Play(SoundCommand command)
+        {
+            if (!InPlayback)
+            {
+                var samples = new List<short>();
+                _synth.Apply(command, samples);
+                TurnTone += samples.Count(s => s != 0);
+            }
+
+            var muted = InPlayback && command.Kind == SoundCommandKind.Sound && ++_tones > playbackTones;
+            inner.Play(muted ? SoundCommand.NoSound : command);
+        }
+
+        public void StartPlayback()
+        {
+            InPlayback = true;
+            _tones = 0;
+            inner.StartPlayback();
+        }
+    }
+
+    /// <param name="computeMs">Real time Core takes to compute a shot.</param>
+    /// <param name="deviceSpeed">Clock of the sound device against the real one.</param>
+    /// <param name="computer">Four computers of this kind (1..7) instead of two keyboard players.</param>
+    /// <param name="playbackTones">Only the turns and so many tones of each playback sound.</param>
+    public PlaybackBench(double computeMs = 0, double deviceSpeed = 1, int? computer = null, int playbackTones = int.MaxValue)
+    {
+        _computeMs = computeMs;
+        _device = new Device(() => _real, deviceSpeed);
+        var count = computer is null ? 2 : 4;
+        var control = computer is null ? PlayerControl.Keyboard : PlayerControl.Computer;
+        var random = new TurboPascalRandom(0x12345678u + (uint)((computer ?? 1) - 1));
+        var records = new BattleRecords(Enumerable.Range(1, count).Select(i =>
+            new BattlePlayer(new PlayerAccount(i, PlayerSlot.DefaultName(i)), control, computer, i)
+            {
+                Computer = computer is { } kind ? Intelligence.Create((ComputerKind)kind, i, random) : null,
+            }));
+        RoundGame.InitializeRecords(records);
+        _game = RoundGame.Prepare(records, new PlayfieldOptions(count, Wind: 0), random);
+        var playfield = new PlayfieldScreen(Fonts, _game.Field, _game.Wind, _game.Players.Select(p => p.Name).ToArray());
+        var view = new PlayfieldTurnView(playfield, Fonts, _game.Wind);
+        var timing = ShotTiming.FromOptions(8, 5);
+        _speaker = new SpeakerOutput(_device);
+        _output = new Output(_speaker, playbackTones);
+        var output = new FramePacedSoundOutput(_output, timing);
+        _screen = new PlayfieldRoundScreen(playfield, view, _game.Players, Enumerable.Repeat(control, count).ToList(),
+            _game.Start, () => _held, new RoundSettings(10, _game.Wind.Value, 0, true, Sound: true, Output: output,
+                Speeds: new SpeedOptions(8, 5, 8, 5)), random, timing, new TurnSettings(Sound: true, Delay: 8), _ => null)
+        {
+            TurnEnded = c =>
+            {
+                var left = _output.TurnEnded(c);
+                if (left > TimeSpan.Zero)
+                    _waited += StepMs;            // the screen asks once per update until nothing is left
+                return left;
+            },
+        };
+        _host = new ScreenHost(_screen);
+        _loop = new PlaybackLoop(_host, () => _speaker, () => _screen.PlaybackPosition, () => false, () => _reset = true);
+        _output.InPlayback = false;               // the pictures before the first turn have no sound
+        Run(() => !_screen.PlayingBack);
+    }
+
+    /// <summary>
+    /// One picture of the window as MonoGame makes it: the updates that are due, then sound and picture.
+    /// <paramref name="stallMs"/>: the loop hangs that long before it.
+    /// </summary>
+    private void Refresh(double stallMs = 0)
+    {
+        _real += StepMs + stallMs;
+        _behind += StepMs + stallMs;
+        while (_behind >= StepMs - 1e-9)
+        {
+            _behind -= StepMs;
+            var playingBack = _screen.PlayingBack;
+            _reset = false;
+            _loop.Update(TimeSpan.FromMilliseconds(StepMs), ScreenInput.None);
+            if (!playingBack && _screen.PlayingBack)
+            {
+                _real += _computeMs;              // Core computed the shot within the update
+                _behind += _computeMs;
+            }
+
+            if (_reset)
+                _behind = 0;
+        }
+
+        _loop.Picture();
+        _host.Draw(_surface);
+    }
+
+    private void Run(Func<bool> until)
+    {
+        for (var i = 0; !until(); i++)
+        {
+            Assert.True(i < 5000, "The bench does not come to an end.");
+            Refresh();
+        }
+    }
+
+    /// <summary>
+    /// The player to move waits a second, then fires with <paramref name="angle"/> and <paramref name="power"/>; the loop
+    /// hangs once for <paramref name="turnStallMs"/> in the turn and for <paramref name="flightStallMs"/> in the flight.
+    /// </summary>
+    public Shot Fire(int angle, int power, double turnStallMs = 0, double flightStallMs = 0)
+    {
+        BeginTurn();
+        var turnEnd = _real + 1000;
+        Refresh(turnStallMs);
+        Run(() => _real >= turnEnd);
+        _game.Players[_screen.Round.ToMove - 1].Tank.Aim(angle, power);
+        _held[Scancode.Space] = true;
+        Run(() => _real > turnEnd + 60 || _screen.PlayingBack);
+        Array.Clear(_held);
+        Run(() => _screen.PlayingBack);
+
+        var first = _real;
+        double? rings = null;
+        for (var picture = 1; _screen.PlayingBack; picture++)
+        {
+            var before = _surface.Pixels.ToArray();
+            Refresh(picture == 10 ? flightStallMs : 0);
+            // A tick of the flight changes a few pixels, the first ring is a filled disc.
+            if (rings is null && _surface.Pixels.ToArray().Zip(before).Count(p => p.First != p.Second) > 100)
+                rings = _real;
+        }
+
+        var onsets = _device.Onsets.Where(t => t >= first - 20).ToList();
+        Assert.True(rings is not null && onsets.Count >= 2, $"rings at {rings}, sounds at {string.Join(' ', onsets)}");
+        return new Shot(first, onsets[0], rings!.Value, onsets[1], _waited);
+    }
+
+    /// <summary>
+    /// The keyboard player to move turns the barrel for a while and fires <paramref name="pause"/> pictures after letting go
+    /// of the key.
+    /// </summary>
+    public Turn SteerAndFire(int extra, int pause)
+    {
+        BeginTurn();
+        for (var i = 0; i < 60; i++)
+            Refresh();
+        _held[Scancode.Left] = true;
+        for (var i = 0; i < 20 + extra; i++)
+            Refresh();
+        _held[Scancode.Left] = false;
+        for (var i = 0; i < pause; i++)
+            Refresh();
+        _held[Scancode.Space] = true;
+        for (var i = 0; i < 4; i++)
+            Refresh();
+        Array.Clear(_held);
+        return EndTurn();
+    }
+
+    private void BeginTurn()
+    {
+        _output.InPlayback = false;
+        _output.TurnTone = 0;
+        _device.Tone.Clear();
+        _waited = 0;
+    }
+
+    /// <summary>Runs on to the end of the playback after the turn.</summary>
+    private Turn EndTurn()
+    {
+        Run(() => _screen.PlayingBack || !_host.IsRunning);
+        var first = _real;
+        Run(() => !_screen.PlayingBack || !_host.IsRunning);
+        var given = _output.TurnTone;
+        return new Turn(given, _device.Tone.Count, _waited, _device.Tone.Count > given ? _device.Tone[given] - first : null);
+    }
+
+    /// <summary>One turn and its shot.</summary>
+    /// <param name="Given">Tone the turn gave out, samples.</param>
+    /// <param name="Played">Tone the device got until the end of the playback, samples (without tones of the playback that of the turn).</param>
+    /// <param name="WaitedMs">Time the shot waited for the last tone of the turn.</param>
+    /// <param name="LaunchOffset">
+    /// First sample heard after the tone of the turn less the first picture of the playback, ms; null if there is none.
+    /// </param>
+    public sealed record Turn(int Given, int Played, double WaitedMs, double? LaunchOffset);
+
+    /// <summary>Plays the round of the computers to its end.</summary>
+    public List<Turn> ComputerRound()
+    {
+        var turns = new List<Turn>();
+        while (_host.IsRunning)
+        {
+            BeginTurn();
+            turns.Add(EndTurn());
+        }
+
+        return turns;
+    }
+}

@@ -118,9 +118,18 @@ public sealed class GameFlow
     /// <summary>Ctrl+P within a round: the values of the status window; null outside rounds.</summary>
     private Func<StatusWindowData?>? _statusData;
 
+    /// <summary><see cref="PlayfieldRoundScreen.PlaybackPosition"/> of the round in play; null outside rounds.</summary>
+    private Func<TimeSpan?>? _playbackPosition;
+
+    /// <summary>
+    /// Time of the picture shown now since the start of the playback, null while no shot plays back: the clock of the sound
+    /// (<see cref="SampleQueue"/>, #411).
+    /// </summary>
+    public TimeSpan? PlaybackPosition => _playbackPosition?.Invoke();
+
     /// <summary>
     /// The game stands still inside the keyboard interrupt: boss screen, key overview, quit query or status window. The
-    /// window holds the sound output back meanwhile (<see cref="DesktopGame"/>).
+    /// window holds the sound output back meanwhile (<see cref="PlaybackLoop"/>).
     /// </summary>
     public bool Frozen => BossKey.Boss is not null || KeyHelp.Help is not null || KeyHelp.Quit is not null
         || KeyHelp.Status is not null;
@@ -353,7 +362,7 @@ public sealed class GameFlow
             // (docs/analyse/ton.md); the delays are TS, FS, ES, LS of BOMB.CFG.
             // The tones of a shot sound with its pictures (FramePacedSoundOutput, spur ton-zeit, #400).
             var timing = ShotTiming.FromOptions(cfg.ExplosionSpeed, cfg.FallSpeed);
-            var output = _speaker is null ? null : new FramePacedSoundOutput(_speaker, timing, FramePacedSoundOutput.PictureLatencyMs);
+            var output = _speaker is null ? null : new FramePacedSoundOutput(_speaker, timing);
             var roundSettings = options.Round(cfg, game.Wind, effect, output);
             var turn = options.Turn(cfg, effect);
             PlayerControl[] controls = [.. records.InOrder.Select(r => r.Control)];
@@ -368,6 +377,7 @@ public sealed class GameFlow
                     _rotateRound = null;
                     _newColors = null;
                     _statusData = null;
+                    _playbackPosition = null;
                     inPlay = null;
                     game.Finish();
                     image.TakeRound(game);
@@ -376,7 +386,10 @@ public sealed class GameFlow
                     // [ORIGINAL] O3:787B: after the round UC79:003D(DS:3706) turns the rotation off.
                     menu.Rotation.Set(RotationSetting.Off);
                     return complete(winner);
-                });
+                })
+            {
+                TurnEnded = control => (_speaker as IPlaybackSoundOutput)?.TurnEnded(control) ?? TimeSpan.Zero,
+            };
             // [ORIGINAL] O4:44AE: U431:0006 at the round start, the any-time keys (F1) are on; DS:47EE is the shooter while
             // Core's shot or deaths are played back (Core is already at the next turn then).
             KeyHelp.Enabled = true;
@@ -392,6 +405,7 @@ public sealed class GameFlow
             // wind DS:47E4 of the round.
             _statusData = () => new StatusWindowData(options.Settings(), effect, options.FlySound, battle.Game, battle.Games,
                 (WallSetting)(int)game.Field.Wall, (WindSetting)game.Wind.Level);
+            _playbackPosition = () => round.PlaybackPosition;
             _controlOnTurn = () => round.PlayingBack || round.Round.ToMove < 1 ? null : controls[round.Round.ToMove - 1];
             return round;
         }

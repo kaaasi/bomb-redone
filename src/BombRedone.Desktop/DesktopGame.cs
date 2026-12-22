@@ -25,6 +25,7 @@ public sealed class DesktopGame : Game
     private readonly uint[] _textRgba;
     private readonly BossKeyScreen? _bossKey;
     private readonly ScreenHost _screens;
+    private readonly PlaybackLoop _loop;
     private SpriteBatch? _batch;
     private Texture2D? _texture;
     private Texture2D? _textTexture;
@@ -68,6 +69,7 @@ public sealed class DesktopGame : Game
         _flow = flow;
         _bossKey = flow?.BossKey;
         _screens = new ScreenHost(first);
+        _loop = new PlaybackLoop(_screens, flow, () => _speaker, ResetElapsedTime);
         // Printable characters come from the text input (keyboard layout and Shift applied: "?", punctuation, letters).
         Window.TextInput += (_, e) =>
         {
@@ -92,7 +94,7 @@ public sealed class DesktopGame : Game
         if (Pressed(keys, Keys.F12))
             _aspectCorrection = !_aspectCorrection;
 
-        _screens.Update(gameTime.ElapsedGameTime, ReadInput(keys));
+        _loop.Update(gameTime.ElapsedGameTime, ReadInput(keys));
         if (!_screens.IsRunning)
         {
             // Without matching original files the program ends with exit code 1 after the message.
@@ -100,16 +102,13 @@ public sealed class DesktopGame : Game
             Exit();
         }
         _previousKeys = keys;
-        // [APPROX] Samples of a shot Core has already computed (SpeakerOutput, A111) wait while the game stands still
-        // (boss screen, overview, query, status window; the original stops with NoSound there): they would belong to
-        // the flight after the return. Only the buffers already handed to the device (at most four of 50 ms) play on.
-        if (_flow is { Frozen: false })
-            _speaker?.Pump();
         base.Update(gameTime);
     }
 
     protected override void Draw(GameTime gameTime)
     {
+        _loop.Picture();
+
         // The boss screen is the text mode 80 x 25 (640 x 400), every other screen mode 13h (320 x 200).
         var text = _bossKey?.Boss is not null;
         var surface = text ? _textSurface : _surface;

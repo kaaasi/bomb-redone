@@ -15,6 +15,9 @@ Usage:
                                               resting count by at least --rot, default 40 per 320 x 200), first window of
                                               the sound above --pegel times the clip's peak level (default 0.25) at or
                                               after --nach seconds, and the offset sound - picture in ms
+  ton_zeit.py flug CLIP... [--ausschnitt A] [--liste]
+                                              per clip: first picture of the flight, start of the firing tone and the
+                                              distance between them (#411); --liste: every picture with the shell's x
   ton_zeit.py selbsttest                      synthetic clip (ffmpeg lavfi): a red disc at 2.0 s in a game area with a
                                               black border, a 700 Hz tone at 2.0 s and a quiet 300 Hz tone before;
                                               expects the game area and an offset within one picture
@@ -25,6 +28,10 @@ sets it) and scaled to 320 x 200, so the same --rot means the same area in both 
 text "Player 1", red tank, trail) is the median of the first 0.5 s. The explosion is the first picture whose count exceeds
 the resting count by --rot. The first ring of the original is a filled red disc (O6:0265-035C, docs/analyse/ton.md), so
 the first picture with the disc is the impact.
+
+How the flight is read (flug): the original and the remake mark the shell's column on the frame of the field, rows 29 and
+191 (O4:11EE-128A); the first picture in which both rows change at the same x is the first flight picture seen. For clips of the remake only:
+in the game bar's clips of the original (session 12) the marks are not found.
 
 How the sound is read: both channels mixed, decoded at the clip's own rate; the level of a window is the mean absolute
 sample over 5 ms. The PC speaker (square wave, docs/analyse/ton.md section 6) gives a level near its amplitude while it
@@ -224,6 +231,42 @@ def cmd_messen(args: argparse.Namespace) -> int:
     return 0
 
 
+def flight_columns(clip: str, area: str | None = None) -> list[int | None]:
+    """Per frame the new column of the shell's marks on rows 29 and 191 of the field's frame, None without a new one."""
+    scale = f"scale={WIDTH}:{HEIGHT}:flags=area"
+    vf = f"crop={area},{scale}" if area else scale
+    raw = _run(["ffmpeg", "-v", "error", "-i", clip, "-map", "0:v:0", "-fps_mode", "passthrough",
+                "-vf", vf, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+    row, size = WIDTH * 3, WIDTH * HEIGHT * 3
+    seen: set[int] = set()
+    first: list[bytes] = []
+    columns: list[int | None] = []
+    for start in range(0, len(raw) - size + 1, size):
+        rows = [raw[start + y * row:start + (y + 1) * row] for y in (29, 191)]
+        first = first or rows
+        new = [x for x in range(12, 309) if x not in seen and all(
+            sum(abs(r[3 * x + c] - f[3 * x + c]) for c in range(3)) > 90 for r, f in zip(rows, first))]
+        columns.append(new[0] if new else None)
+        seen.update(new)
+    return columns
+
+
+def cmd_flug(args: argparse.Namespace) -> int:
+    print("clip\terstes_flugbild_s\tabschuss_s\tabschuss_minus_flugbild_ms")
+    for clip in args.clip:
+        times = picture_times(clip)
+        columns = flight_columns(clip, _area(clip, args.ausschnitt))
+        fire, _, _ = firing_and_explosion(tones(clip), 0.0)
+        seen = next((t for t, x in zip(times, columns) if x is not None), None)
+        offset = "–" if fire is None or seen is None else round((fire - seen) * 1000)
+        print(f"{os.path.basename(clip)}\t{seen}\t{fire if fire is None else round(fire, 3)}\t{offset}")
+        if args.liste:
+            for t, x in zip(times, columns):
+                if x is not None:
+                    print(f"  {t:.3f}\t{x}")
+    return 0
+
+
 def cmd_selbsttest(_: argparse.Namespace) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         clip = os.path.join(tmp, "probe.mp4")
@@ -262,6 +305,11 @@ def main() -> int:
     p.add_argument("--nach", type=float, default=0.0)
     p.add_argument("--ausschnitt", default="auto")
     p.set_defaults(func=cmd_messen)
+    p = sub.add_parser("flug")
+    p.add_argument("clip", nargs="+")
+    p.add_argument("--ausschnitt", default="auto")
+    p.add_argument("--liste", action="store_true")
+    p.set_defaults(func=cmd_flug)
     p = sub.add_parser("selbsttest")
     p.set_defaults(func=cmd_selbsttest)
     args = parser.parse_args()
