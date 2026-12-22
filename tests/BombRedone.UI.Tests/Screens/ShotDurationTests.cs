@@ -223,6 +223,24 @@ public sealed class ShotDurationTests
     }
 
     /// <summary>
+    /// #430: the sparks of death picture 3 stay on screen until the search U431:0594 reaches them (<see cref="ShotFrameKind.Wipe"/>),
+    /// the particles of picture 1 are gone before it (<see cref="ShotFrameKind.Cleanup"/>): the last sparks stand 107 ms longer.
+    /// </summary>
+    [Fact]
+    public void The_last_sparks_stand_while_the_screen_is_searched()
+    {
+        var film = Death(0x4007);
+
+        Assert.DoesNotContain(film.Pictures, p => p.Frame.Kind == ShotFrameKind.Cleanup);
+        var wipe = film.Pictures.FindIndex(p => p.Frame.Kind == ShotFrameKind.Wipe);
+        Assert.Equal(new ShotFrame(ShotFrameKind.Wipe, 1), film.Pictures[wipe].Frame);
+        var last = film.Pictures[wipe - 1].Frame;
+        Assert.Equal(ShotFrameKind.Particles, last.Kind);
+        Assert.Equal(0.07 * last.Size + 107, film.Stand(wipe - 1), 0.01);
+        Assert.Equal(0, Timing.Hold(film.Pictures[wipe].Frame, film.Pictures[wipe].Delay).TotalMilliseconds);
+    }
+
+    /// <summary>
     /// #428: in death picture 1 the sky is empty while the next wave is computed (recordings s5_108, s5_111: no particle on
     /// screen for up to 0.6 s). The last particles go when the next picture shows them gone, not when the next wave comes.
     /// </summary>
