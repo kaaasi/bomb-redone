@@ -19,19 +19,18 @@ namespace BombRedone.Desktop;
 /// belong to the next picture (#404): Core reports a picture after drawing it, so the ring tones come before the ring
 /// picture and are held back until it starts (15 ms later than the original's order). This is part of the compensation of
 /// the output path together with <see cref="SampleQueue.PictureLatencyMs"/> (measured, ton.md section 12.4), not original
-/// behaviour. The sound is never cut here: where it runs longer than the pictures (the
-/// firing tone before the first flight picture, 100 ms at most; a death picture whose delays exceed ES), the following
-/// frames give no delay until the pictures have caught up; flight tones of that stretch (Flying on) therefore sound
-/// shorter. The holds are those of the screens (<see cref="ShotTiming.Hold"/>), whole milliseconds. The time line built
-/// here starts with the first picture; <see cref="IPlaybackSoundOutput"/> plays it by the pictures actually shown (#411).
+/// behaviour. The sound is never cut here, nor does it run ahead: the holds are those of the screens
+/// (<see cref="ShotTiming.Hold(ShotFrame?, int)"/>, whole milliseconds), and a picture stands at least as long as the
+/// delays given out with it, the last picture of the turn for the firing tone (#420; until then the shell flew while the
+/// tone still sounded). The time line built here starts with the first picture; <see cref="IPlaybackSoundOutput"/> plays it
+/// by the pictures actually shown (#411).
 /// </remarks>
 internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timing) : IFrameSoundOutput
 {
     private readonly List<SoundCommand> _held = [];
     private bool _playback;
-    private int _pictureMs;          // start of the picture shown now, from the turn's end
-    private int _soundMs;            // delays given out since the turn's end
-    private int _holdMs;             // hold of the picture shown now (0 before the first)
+    private ShotFrame? _picture;     // the picture shown now, null before the first
+    private int _delays;             // delays given out since it started, ms
 
     public void Play(SoundCommand command)
     {
@@ -48,14 +47,15 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
         }
 
         Flush();
-        _soundMs += command.Value;
+        _delays += command.Value;
         inner.Play(command);
     }
 
     public void BeginPlayback()
     {
         _playback = true;
-        _pictureMs = _soundMs = _holdMs = 0;
+        _picture = null;
+        _delays = 0;
         (inner as IPlaybackSoundOutput)?.StartPlayback();
     }
 
@@ -65,7 +65,7 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
             return;
         CatchUp();
         Flush();
-        _holdMs = (int)timing.Hold(kind).TotalMilliseconds;
+        _picture = kind;
     }
 
     public void EndPlayback()
@@ -80,14 +80,10 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
     /// <summary>The next picture starts: the sound waits for it.</summary>
     private void CatchUp()
     {
-        _pictureMs += _holdMs;
-        _holdMs = 0;
-        while (_pictureMs > _soundMs)
-        {
-            var gap = Math.Min(_pictureMs - _soundMs, ushort.MaxValue);
+        var gap = (int)timing.Hold(_picture, _delays).TotalMilliseconds - _delays;
+        if (gap > 0)
             inner.Play(SoundCommand.Delay(gap));
-            _soundMs += gap;
-        }
+        _delays = 0;
     }
 
     /// <summary>The tone changes held back sound from now on.</summary>

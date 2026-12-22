@@ -322,7 +322,7 @@ Behebung (#402): `RoundPlay` meldet einer `IFrameSoundOutput` den Beginn der Wie
 beim Todesbeginn, das der Bildschirm ergänzt) und das Ende (Zugbeginn, Rundenende). `FramePacedSoundOutput` (Desktop) zählt
 Bildzeit (Haltezeiten der Bilder davor) und Tonzeit (ausgegebene `Delay`) ab dem Zugende und setzt an jedem Bild ein `Delay`, bis der
 Ton das Bild erreicht. `[APPROX]` Ton wird nie gekürzt: Läuft er voraus (Abschusston vor dem ersten Flugbild, rund 100 ms), warten
-die folgenden Bilder nicht, bis das Bild aufgeholt hat. Danach setzt der Rington höchstens einen Takt (15 ms) vor dem Ringbild ein
+die folgenden Bilder nicht, bis das Bild aufgeholt hat. (Überholt seit #420: Das Bild steht so lange wie der Ton, §12.6.) Danach setzt der Rington höchstens einen Takt (15 ms) vor dem Ringbild ein
 (Original 9–19 ms), der Todeston mit dem Todesbild. Tests: `FramePacedSoundOutputTests` (Desktop), `FrameSoundOutputTests` (Core).
 Die Befehlsfolgen von Core bleiben unverändert (Probe §5 bitgleich); nur der Desktop fügt Wartezeiten ein. (Seit #404 setzt der
 Rington mit dem Ringbild ein, dazu ein Vorlauf der Bilder; §12.4.)
@@ -458,8 +458,7 @@ Größenordnung und das Anwachsen über die Sitzung passen.
   (`PlayfieldRoundScreen.TurnEnded`, `SampleQueue.SoundLeft`); im Original laufen Ton und Programm ohnehin nacheinander (`Crt.Delay`). Bei
   allen anderen Spielern beginnt der Schuss wie bisher sofort und der Rest fällt weg: Wer binnen etwa zwei Bildern nach dem Loslassen der
   Richtungstaste schießt, verliert bis rund 20 ms Ton `[APPROX]`.
-- Läuft der Ton einer Wiedergabe länger als ihre Bilder (Abschusston vor dem ersten Flugbild, höchstens 100 ms), klingt er in den nächsten
-  Zug hinein. Die CRI-Sirene gehört nicht dazu: Core gibt ihre 58.000 Töne ohne `Delay` aus, das sind 0 Samples; sie ist im Remake
+- Der Ton einer Wiedergabe läuft seit #420 nie länger als ihre Bilder (§12.6). Die CRI-Sirene gehört nicht dazu: Core gibt ihre 58.000 Töne ohne `Delay` aus, das sind 0 Samples; sie ist im Remake
   unhörbar (Rechenzeit nicht nachgebildet, `SpeakerSynth` `[APPROX]`), auch schon vor #411.
 - **Hänger:** Das Gerät hält in der Wiedergabe bis 85 ms vor; ein längerer Hänger lässt Bilder und die zugehörigen Töne aus
   `[APPROX]`, danach stimmt der Bezug wieder.
@@ -488,8 +487,80 @@ MonoGame-Schleife und Tongerät nach. Ohne Test bleiben die Aufrufe in `DesktopG
 Linux): drei Wiedergaben mit Hängern von 120 und 200 ms, Töne ohne Lücke, Einsatz 51–66 ms nach dem Beginn; im ganzen Spiel (Xvfb) vier
 Schüsse nacheinander, Abschusston nach Beginn der Wiedergabe gleichbleibend auf rund ± 10 ms.
 
-**Offen – Prüfschritt am Windows-Build:** Aufnahme wie Sitzung 13 (JK-OPTIPLEX, Spielleiste, Fenster 640 × 400, `BOMB.CFG` vorhanden),
+**Prüfschritt am Windows-Build:** Aufnahme wie Sitzung 13 (JK-OPTIPLEX, Spielleiste, Fenster 640 × 400, `BOMB.CFG` vorhanden),
 **ein** Programmlauf mit mindestens sechs Schüssen: kurzer Flug (0,5–0,7 s), langer Flug (75/200, 75/272), zuletzt noch einmal ein
 kurzer und eine Panzerexplosion. Auswerten mit `ton_zeit.py messen` (`--rot 40` und `100`) und `ton_zeit.py flug`. Ziel:
 Versatz Explosionston − Einschlagsbild −10…+30 ms, ohne Anwachsen vom ersten zum letzten Schuss. Weicht er gleichmäßig ab,
-`PictureLatencyMs` anpassen; streut oder wächst er, liegt noch ein Fehler vor.
+`PictureLatencyMs` anpassen; streut oder wächst er, liegt noch ein Fehler vor. (Erledigt in Sitzung 14, Ziel
+erreicht: §12.6.)
+
+### 12.6 Sitzung 14 und Abschusston vor dem Geschoss (Fixlauf `ton-abschuss`, #419, #420)
+
+Daten: `bilder/runde-1/s14_01`–`s14_06` (Remake `97c966b`, ein Programmlauf mit 13 Schüssen, Rechner und Aufnahmeweg wie Sitzung 13).
+
+**Explosionston (Ergebnis des Prüfschritts aus §12.5):** Versatz Explosionston − Einschlagsbild, `ton_zeit.py messen`:
+
+| Schwelle | `s14_01`–`06` | Mittel | Original `s12_01`–`03` | Mittel |
+|---|---|---:|---|---:|
+| `--rot 40` | −1, −11, −13, +15, +20, +8 ms | +3 | +3, −6, +20 ms | +6 |
+| `--rot 100` | −34, −11, −13, −18, −14, −25 ms | −19 | −30, −6, −13 ms | −16 |
+
+- Kein Anwachsen vom ersten zum letzten Schuss, kein Unterschied zwischen kurzem und langem Flug; `PictureLatencyMs` bleibt 55 ms. Zwei Werte
+  liegen bei `--rot 40` um 1 und 3 ms unter dem Ziel, weit innerhalb der Messunsicherheit (ein Aufnahmebild, 33 ms).
+- **Schwelle (Festlegung der Leitstelle, 22.12.2026):** Das Ziel −10…+30 ms gilt nur für `--rot 40`. Bei `--rot 100` wird nur mit dem
+  Original bei **derselben** Schwelle verglichen, das Ziel gilt dort nicht.
+
+**Abschusston (#420):** Abschusston − erstes Flugbild, `ton_zeit.py flug`:
+
+| Clips | Abschusston − erstes Flugbild |
+|---|---|
+| Original, Spielleiste `s12_01`–`03`, `s11b_09`–`12` | −52, −62, −52; −54, −58, −53, −71 ms |
+| Original, DOSBox-AVI (Emulatorzeit) `s11_01`–`04`, `s11b_01`–`04` | −97, −87, −92, −98; −92, −96, −100, −87 ms |
+| Remake `97c966b`, Spielleiste `s14_01`–`06` | +72, +35, +41, +61, +54, +56 ms |
+
+- **Ursache belegt:** `[ORIGINAL]` Die Waffenroutine beginnt mit dem Tonblock `O4:01F5–02DF` (13 × `Crt.Sound`, `Crt.Delay`, zusammen 100 ms,
+  dann `NoSound`), erst danach wird das Geschoss gerechnet und gezeichnet (`O4:11EE–128A`). `Crt.Delay` hält das Programm an; in
+  Emulatorzeit liegt das erste Flugbild deshalb 87–100 ms nach dem Tonbeginn (ein AVI-Bild = 14 ms). Über die Spielleiste sind es
+  rund 45 ms weniger, weil DOSBox den Ton später ausgibt als das Bild (§12.4). MIRV: `O4:1B0D–1BF7`, gleiche Zeiten. Laser:
+  `O4:389D–3987`, 201 ms nach dem Aufladen und vor dem Strahl.
+- **Ohne Ton keine Wartezeit:** Vor jedem der drei Blöcke steht `cmp byte [DS:E8B3],0` mit Sprung hinter den ganzen Block
+  (`O4:01F2` → `02E4`, `1B0A` → `1BFC`, `389A` → `398C`); mit dem Ton entfallen auch die `Delay`.
+- **Im Remake** begann die Bildfolge mit dem ersten Flugbild, der Ton lief daneben; die ersten Flugtöne kamen dadurch gekürzt.
+
+**Behebung (UI und Desktop, Core unverändert):** Ein Bild steht so lange wie seine Haltezeit oder, wenn das länger ist, wie die `Delay`,
+die Core bis zum nächsten Bild ausgibt (`ShotTiming.Hold(ShotFrame?, int)`; `PlayfieldRoundScreen` hört dafür die Tonbefehle mit). Kommt ein
+`Delay` vor dem ersten Bild (Abschusston ballistisch und MIRV), zeigt der Bildschirm so lange das letzte Bild des Zugs.
+`FramePacedSoundOutput` rechnet mit derselben Regel, Bild und Ton bleiben also auf einer Zeitachse und der Ton läuft nie voraus.
+
+Die Regel gilt für alle Bilder. Länger als bisher stehen außer dem Bild vor dem Schuss:
+
+| Stelle | `Delay` am Bild | bisherige Haltezeit |
+|---|---|---|
+| Letztes Bild der Laserladung (Abschusston) | 201 ms + `LS div 2` | ES |
+| Schuss oben aus dem Feld (`O4:1190–11D8`, MIRV `O4:2C90–2CD8`), nur mit Ton | 44 ms | 15 ms (ein Takt) |
+| Ringe und Abbau der Splitter in den Todesbildern (`O5:059E`, `062A`, `0799`, `2283`, `2301`, `2414`) | ES | 15 ms; nur bei ES > 15 länger |
+| Laserladung und Laserstrahl (`O4:3789`, `37F9`, `3887`, `3F46`, `40C9`) | `LS div k` bzw. LS | ES bzw. 15 ms; nur bei größerem LS länger |
+
+**Messung im Modell** (`PlaybackBench`, acht Schüsse wie §12.5, ms):
+
+| Ablauf | Explosionston − Ringbild vorher | nachher | Abschusston − erstes Flugbild vorher | nachher |
+|---|---|---|---|---|
+| ohne Störung | 38, 34, 48, 36, 50, 48, 46, 39 | 38, 34, 48, 40, 52, 51, 46, 39 | 49, 46, 48, 40, 45, 43, 43, 41 | −51, −54, −52, −60, −53, −54, −58, −59 |
+| Rechenzeit 50 ms je Schuss | 42, 39, 48, 40, 54, 52, 47, 43 | 42, 39, 48, 40, 54, 52, 47, 43 | 53, 51, 48, 40, 49, 47, 44, 40 | −47, −49, −52, −60, −51, −53, −56, −60 |
+| Schleife hängt je Zug einmal 80 ms | 41, 39, 48, 40, 54, 51, 47, 43 | 41, 39, 48, 40, 54, 51, 47, 43 | 53, 50, 48, 40, 49, 46, 44, 39 | −47, −50, −52, −60, −51, −54, −56, −61 |
+
+Erwartung für die Spielleiste: Remake +53 ms im Mittel − 44 ms (Modell vorher) − 55 ms (Modell nachher) = **rund −46 ms**, Original
+−55 ms (`s12_01`–`03`).
+
+**Tests:** `PlaybackClockTests` und `TurnSoundTests` (Abschusston gegen das erste Flugbild und gegen den Beginn der Wiedergabe),
+`PlayfieldRoundScreenTests` (Standzeit vor dem Schuss für ballistisch, MIRV und Laser, mit und ohne Ton; Bilder und Tonausgabe gleich lang),
+`FramePacedSoundOutputTests`. **`ton_zeit.py flug`** erkennt das erste Flugbild jetzt an den Marken auf mindestens zwei der vier Rahmenseiten
+(`O4:11EE–128A`): Das Original löscht und zeichnet sie nacheinander, eine Aufnahme zeigt daher oft nur einen Teil oder zwei Nachbarlagen.
+Die Werte der Remake-Clips bleiben gleich (`s12_04`–`06`, `s13_01`–`04`, `s14_01`–`06`).
+
+**Offen:**
+
+- Gegenprobe am Windows-Build: `ton_zeit.py flug` (erwartet rund −46 ms) und `messen` (`--rot 40`, Ziel unverändert).
+- Umgekehrter Fall, nicht geändert: Bilder, die **länger** stehen als ihr `Delay` im Original. Die Laserladung wartet dort `LS div k` je Bild
+  (`O4:3789`, `37F9`, `3887`; bei LS 5 zusammen 1,6 s), im Remake steht jedes der 500 Bilder ES (bei ES 8 zusammen 4,0 s). Die
+  Explosionen der MIRV laufen mit `ES div 5` (`O4:13DB`), im Remake stehen die Palettenbilder ES. Der Ton wird dort mit gestreckt.

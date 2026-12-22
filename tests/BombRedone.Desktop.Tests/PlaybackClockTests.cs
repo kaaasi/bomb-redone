@@ -12,6 +12,12 @@ public sealed class PlaybackClockTests
     private static readonly (int Angle, int Power)[] Shots =
         [(80, 60), (100, 60), (80, 90), (100, 90), (80, 70), (100, 70), (80, 60), (100, 60)];
 
+    /// <summary>Length of the firing tone of the ballistic weapons, ms.</summary>
+    private const int LaunchMs = 100;
+
+    /// <summary>A picture of the window, ms.</summary>
+    private const double Refresh = 1000.0 / 60;
+
     private static List<PlaybackBench.Shot> Play(PlaybackBench bench, double turnStallMs = 0, double flightStallMs = 0) =>
         [.. Shots.Select(s => bench.Fire(s.Angle, s.Power, turnStallMs, flightStallMs))];
 
@@ -36,7 +42,9 @@ public sealed class PlaybackClockTests
         // the device's buffer.
         const int latest = SampleQueue.PictureLatencyMs + SampleQueue.ChunkMs;
         Assert.All(shots, s => Assert.InRange(s.RingOffset, latest - 40, latest));
-        Assert.All(shots, s => Assert.InRange(s.LaunchOffset, latest - 40, latest));
+        Assert.All(shots, s => Assert.InRange(s.StartOffset, latest - 40, latest));
+        // #420: the picture stands for the 100 ms of the firing tone (O4:01F9-02D1) before the shell appears.
+        Assert.All(shots, s => Assert.InRange(s.LaunchOffset, latest - 40 - LaunchMs - Refresh, latest - LaunchMs + Refresh));
     }
 
     /// <summary>Picture and device on clocks that differ by 2 %: the difference does not add up over the shots.</summary>
@@ -72,5 +80,22 @@ public sealed class PlaybackClockTests
 
         Assert.InRange(expected, -10, 30);        // the user's target
         Assert.InRange(expected - original.Average(), -10, 10);
+    }
+
+    /// <summary>
+    /// #420: the firing tone against the first flight picture as in the original, over the same recording path (game bar,
+    /// ton_zeit.py flug, ton.md section 12.6). Measured less bench on 97c966b is again the share of the window and the device.
+    /// </summary>
+    [Fact]
+    public void Firing_tone_comes_before_the_shell_as_in_the_original()
+    {
+        int[] original = [-52, -62, -52];                     // s12_01..03
+        int[] remake = [72, 35, 41, 61, 54, 56];              // s14_01..06, 97c966b
+        const double benchThen = 44;              // the same shots in this bench then
+
+        var now = Play(new PlaybackBench()).Average(s => s.LaunchOffset);
+        var expected = remake.Average() - benchThen + now;
+
+        Assert.InRange(expected - original.Average(), -Refresh, Refresh);
     }
 }

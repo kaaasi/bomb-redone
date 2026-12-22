@@ -325,22 +325,102 @@ public sealed class PlayfieldRoundScreenTests
         Assert.Equal(TimeSpan.FromMilliseconds(5), timing.Hold(ShotFrame.Fall));
         Assert.All([ShotFrame.Flight, ShotFrame.Explosion, ShotFrame.Crater, ShotFrame.Landslide],
             k => Assert.Equal(TimeSpan.FromMilliseconds(15), timing.Hold(k)));
+        // #420: longer when the delays given out with it are; before the first picture only those count.
+        Assert.Equal(TimeSpan.FromMilliseconds(15), timing.Hold(ShotFrame.Flight, 5));
+        Assert.Equal(TimeSpan.FromMilliseconds(44), timing.Hold(ShotFrame.Flight, 44));
+        Assert.Equal(TimeSpan.Zero, timing.Hold(null, 0));
+        Assert.Equal(TimeSpan.FromMilliseconds(100), timing.Hold(null, 100));
     }
 
-    /// <summary>Notes the frames Core reports to a sound output, per playback (#404, P3-2).</summary>
+    /// <summary>
+    /// #420: Crt.Delay of the firing tone holds the program (O4:01F9–02D1, MIRV O4:1B11–1BE9: 100 ms, laser O4:38A1–3979:
+    /// 201 ms), so the picture before the shell or the beam stands that long; without "Effect" (DS:E8B3) the original jumps
+    /// over the tone and its delays (O4:01F2, 1B0A, 389A). For the ballistic weapons and the MIRV that is the last picture of
+    /// the turn, for the laser the last one of its charging, which has its own Delay(LS div 2) = 2 ms with and without sound.
+    /// </summary>
+    [Theory]
+    [InlineData(1, true, 100)]
+    [InlineData(1, false, 0)]
+    [InlineData(7, true, 100)]
+    [InlineData(7, false, 0)]
+    [InlineData(5, true, 203)]
+    [InlineData(5, false, 8)]                     // the hold of a palette step (ES)
+    public void The_picture_before_the_shot_stands_as_long_as_the_firing_tone(int weapon, bool sound, int expected)
+    {
+        var random = new TurboPascalRandom(0x12345678);
+        var records = new BattleRecords(Enumerable.Range(1, 2).Select(i =>
+            new BattlePlayer(new PlayerAccount(i, PlayerSlot.DefaultName(i)), PlayerControl.Keyboard, null, i)));
+        RoundGame.InitializeRecords(records);
+        foreach (var r in records.InOrder)
+            r.Account.SetStock(ItemKind.Weapon, weapon, 500);
+        var game = RoundGame.Prepare(records, new PlayfieldOptions(2, Wind: 2), random);
+        var playfield = new PlayfieldScreen(Fonts, game.Field, game.Wind, game.Players.Select(p => p.Name).ToArray());
+        var view = new PlayfieldTurnView(playfield, Fonts, game.Wind);
+        var held = new bool[Scancode.Count];
+        var screen = new PlayfieldRoundScreen(playfield, view, game.Players, [PlayerControl.Keyboard, PlayerControl.Keyboard],
+            game.Start, () => held, new RoundSettings(10, game.Wind.Value, 0, true, Sound: sound,
+                Speeds: new SpeedOptions(8, 5, 8, 5)), random, ShotTiming.FromOptions(8, 5), new TurnSettings(Sound: sound), _ => null);
+        var surface = new Surface();
+        void Step()
+        {
+            screen.Update(TimeSpan.FromMilliseconds(1), default);
+            screen.Draw(surface);
+        }
+
+        while (screen.PlayingBack)
+            Step();
+        var tank = game.Players[screen.Round.ToMove - 1].Tank;
+        tank.Aim(80, 100);
+        tank.Weapon = weapon;
+        for (var i = 0; i < 100; i++)
+            Step();
+
+        // The turn ends with the key; the MIRV asks for pattern and detonation first.
+        for (var i = 0; !screen.PlayingBack; i++)
+        {
+            Assert.True(i < 5000, "the shot is fired");
+            Array.Clear(held);
+            held[i % 200 < 100 ? Scancode.Space : Scancode.Enter] = i % 100 < 50;
+            Step();
+        }
+
+        // The shell shows by its mark in the row below the field (O4:11EE–128A). The charging of the laser ends with its
+        // brightest colour 254, yellow (O4:35E4–372A); the beam is darker from its first step on.
+        const uint yellow = 0xFF00FFFF;
+        var laser = weapon == 5;
+        bool Marked() => surface.Pixels.AsSpan(191 * surface.Width + 12, 297).ContainsAnyExcept((byte)0);
+        int stood = 0, run = 0;
+        var charged = false;
+        while (screen.PlayingBack && (laser || !Marked()))
+        {
+            var bright = surface.Palette[254] == yellow;
+            run = laser && !(bright && charged) ? 1 : run + 1;
+            charged = bright;
+            if (!laser || bright)
+                stood = run;                      // for the laser that of the last time the colour is reached
+            Step();
+        }
+
+        Assert.True(screen.PlayingBack || laser, "the shot shows");
+        Assert.Equal(expected, stood);
+    }
+
+    /// <summary>Notes the frames Core reports to a sound output and the delays with them, per playback (#404 P3-2, #420).</summary>
     private sealed class FrameLog : IFrameSoundOutput
     {
-        private List<ShotFrame>? _current;
+        private List<(ShotFrame? Kind, int Delays)>? _current;
 
-        public List<List<ShotFrame>> Playbacks { get; } = [];
+        public List<List<(ShotFrame? Kind, int Delays)>> Playbacks { get; } = [];
 
         public void Play(SoundCommand command)
         {
+            if (command.Kind == SoundCommandKind.Delay && _current is not null)
+                _current[^1] = _current[^1] with { Delays = _current[^1].Delays + command.Value };
         }
 
-        public void BeginPlayback() => _current = [];
+        public void BeginPlayback() => _current = [(null, 0)];
 
-        public void Frame(ShotFrame kind) => _current?.Add(kind);
+        public void Frame(ShotFrame kind) => _current?.Add((kind, 0));
 
         public void EndPlayback()
         {
@@ -352,7 +432,7 @@ public sealed class PlayfieldRoundScreenTests
 
     /// <summary>
     /// #404 P3-2: the desktop sound follows the pictures by the frames Core reports to its output (RoundPlay) and their
-    /// holds (<see cref="ShotTiming.Hold"/>); the screen shows the frames it captures itself, with a frame more at the death
+    /// holds (<see cref="ShotTiming.Hold(ShotFrame?, int)"/>); the screen shows the frames it captures itself, with a frame more at the death
     /// start, turn start and round end. Both must give the same time, else the sound drifts from the pictures unnoticed.
     /// Expected: each playback on the screen lasts the holds of the reported frames plus the frame of the next turn start
     /// (or the round end), which the output leaves to the turn. Distinct holds per kind, 1 ms updates.
@@ -391,12 +471,12 @@ public sealed class PlayfieldRoundScreenTests
             shown.Add(run);
 
         Assert.Null(current);
-        Assert.Contains(output.Playbacks, p => p.Contains(ShotFrame.Palette));
-        Assert.Contains(output.Playbacks, p => p.Contains(ShotFrame.Fall));
+        Assert.Contains(output.Playbacks, p => p.Any(f => f.Kind == ShotFrame.Palette));
+        Assert.Contains(output.Playbacks, p => p.Any(f => f.Kind == ShotFrame.Fall));
         // The first picture (the first turn start) comes before any playback.
         Assert.Equal((int)timing.Tick.TotalMilliseconds, shown[0]);
         var expected = output.Playbacks.Select(p =>
-            p.Sum(k => (int)timing.Hold(k).TotalMilliseconds) + (int)timing.Tick.TotalMilliseconds);
+            p.Sum(f => (int)timing.Hold(f.Kind, f.Delays).TotalMilliseconds) + (int)timing.Tick.TotalMilliseconds);
         Assert.Equal(expected, shown.Skip(1));
     }
 }

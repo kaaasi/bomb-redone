@@ -108,8 +108,9 @@ Spiel**, in DOSBox sind es die eingebauten VGA-Zeichen. `BitmapFont` hält nur d
   Geprüft: Mitschnitt aller Ausgaben der DefaultFont in den UI-Tests (mit Originaldaten), dazu Gegenstand-, Lang- und
   Kurznamen und die Namen der Computergegner aus `BOMB.EXE` (nur 32–126). Keine Zeichen ab 128: Spieler- und
   Teamnamen nimmt das Original nur mit 32–125 an (`O2:42A5`), Spielstandnamen nur mit Buchstaben und Ziffern; die
-  Meldung der Startprüfung ersetzt anderes durch `?`. Nicht abgedeckt: von Hand veränderte Spielstände, `BOMB.CFG` oder
-  Dateinamen mit anderen Zeichen (Ersatz: leere Zelle). NUL beendet die Ausgabe und wird nicht gezeichnet.
+  Meldung der Startprüfung ersetzt anderes durch `?`. Nicht abgedeckt: Spieler- und Teamnamen aus von Hand
+  veränderten Spielständen (Ersatz: leere Zelle); `BOMB.CFG` liefert keinen gezeichneten Text (#417). NUL beendet die
+  Ausgabe und wird nicht gezeichnet.
   Die eigenen Pfeile sind weder aus der DOSBox-Schrift (GPL) noch aus einer ROM-Schrift übernommen oder nachgezeichnet.
   Der Boss-Bildschirm (8 × 16, Ersatz aus dieser Schrift) zeigt nur `C:\>` und den Cursor, also 32–126.
 - **Tests:** `[ReferenceFontFact]` wie Originaldaten – ohne Datei übersprungen, `BOMB_SKIP_GAMEDATA=1` blendet sie aus;

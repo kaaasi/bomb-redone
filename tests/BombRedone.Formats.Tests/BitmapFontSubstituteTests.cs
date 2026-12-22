@@ -28,6 +28,21 @@ public class BitmapFontSubstituteTests
     public void EveryDrawnCodeOutsidePrintableAsciiHasPixels(byte code) =>
         Assert.Contains(BitmapFontSubstitute.Create().GetRows(code).ToArray(), row => row != 0);
 
+    // Rows 1 and 6 hold only the head of an arrow next to its tip: right of the middle for 26, left of it for 27 (#417).
+    // Bit 7 is the leftmost pixel.
+    [Theory]
+    [InlineData(26, 0x0F)]
+    [InlineData(27, 0xF0)]
+    public void ArrowsPointInTheirDirection(byte code, byte half)
+    {
+        var rows = BitmapFontSubstitute.Create().GetRows(code).ToArray();
+        foreach (var row in new[] { rows[1], rows[6] })
+        {
+            Assert.NotEqual(0, row);
+            Assert.Equal(0, row & ~half);
+        }
+    }
+
     [Fact]
     public void UnusedControlCharactersAndSpaceAreEmpty()
     {

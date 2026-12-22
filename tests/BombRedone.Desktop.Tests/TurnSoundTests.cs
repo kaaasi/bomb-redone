@@ -39,11 +39,15 @@ public sealed class TurnSoundTests
     [InlineData(6, 50)]
     public void The_shot_after_a_computer_turn_sounds_with_its_pictures(int kind, double computeMs)
     {
-        var launches = Round(kind, playbackTones: 1, computeMs).Where(t => t.LaunchOffset is not null).ToList();
+        var launches = Round(kind, playbackTones: 1, computeMs).Where(t => t.StartOffset is not null).ToList();
 
         Assert.True(launches.Count > 5, $"{launches.Count} shots with a tone");
         const int latest = SampleQueue.PictureLatencyMs + SampleQueue.ChunkMs;
-        Assert.All(launches, t => Assert.InRange(t.LaunchOffset!.Value, latest - 40, latest));
+        Assert.All(launches, t => Assert.InRange(t.StartOffset!.Value, latest - 40, latest));
+        // #420: the shell appears after the firing tone of 100 ms; one picture of the window more or less.
+        var flights = launches.Where(t => t.LaunchOffset is not null).ToList();
+        Assert.NotEmpty(flights);
+        Assert.All(flights, t => Assert.InRange(t.LaunchOffset!.Value, latest - 40 - 100 - 17, latest - 100 + 17));
     }
 
     /// <summary>A keyboard player's shot never waits, even right after a tone of the turn.</summary>

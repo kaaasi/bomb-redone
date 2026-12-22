@@ -14,8 +14,8 @@ namespace BombRedone.Desktop.Tests;
 /// <summary>
 /// Issue #400 (spur ton-zeit): the explosion tone and the tone of an exploding tank must set in with their pictures, not
 /// when Core computes the shot. Synthetic, no original data: a round of Core with the frames played back as
-/// <see cref="PlayfieldRoundScreen"/> does (one hold of <see cref="ShotTiming"/> per frame, a frame more at turn start,
-/// death start and round end); the sound time is the sum of the delays that reach the sound output.
+/// <see cref="PlayfieldRoundScreen"/> does (one hold of <see cref="ShotTiming"/> per frame, longer if the delays given out
+/// with it are, a frame more at turn start, death start and round end); the sound time is the sum of the delays that reach the sound output.
 /// </summary>
 public sealed class FramePacedSoundOutputTests
 {
@@ -50,14 +50,21 @@ public sealed class FramePacedSoundOutputTests
     private static (double Sound, double Picture)[] Times(IReadOnlyList<Entry> log)
     {
         var times = new (double, double)[log.Count];
-        double sound = 0, picture = 0;
+        double sound = 0, picture = 0, hold = 0, delays = 0;
         for (var i = 0; i < log.Count; i++)
         {
+            if (log[i].Frame is not null)
+            {
+                picture += Math.Max(hold, delays);        // the picture before stood that long (#420)
+                (hold, delays) = (log[i].Hold.TotalMilliseconds, 0);
+            }
+
             times[i] = (sound, picture);
             if (log[i].Command is { Kind: SoundCommandKind.Delay } d)
+            {
                 sound += d.Value;
-            if (log[i].Frame is not null)
-                picture += log[i].Hold.TotalMilliseconds;
+                delays += d.Value;
+            }
         }
 
         return times;
@@ -157,29 +164,30 @@ public sealed class FramePacedSoundOutputTests
     }
 
     [Fact]
-    public void Each_frame_waits_for_the_holds_before_it_but_sound_is_never_cut()
+    public void Each_frame_waits_for_the_hold_before_it_and_for_its_delays()
     {
         var log = new List<Entry>();
         var output = new FramePacedSoundOutput(new Sink(log), Timing);
         output.Play(SoundCommand.Delay(30));      // a turn: live, not part of the playback
         output.BeginPlayback();
         output.Play(SoundCommand.Sound(1000));
-        output.Play(SoundCommand.Delay(20));      // firing tone before the first picture: sound 20 ms
-        output.Frame(ShotFrame.Flight);           // picture 0
-        output.Frame(ShotFrame.Flight);           // picture 15: the sound is still ahead
-        output.Frame(ShotFrame.Palette);          // picture 30: 10 ms to wait
-        output.Play(SoundCommand.Delay(8));       // sound 38
-        output.Frame(ShotFrame.Fall);             // picture 38
-        output.Play(SoundCommand.Delay(7));       // sound 45, longer than the hold of 5
-        output.Frame(ShotFrame.Crater);           // picture 43: nothing to wait
-        output.Play(SoundCommand.Delay(4));       // sound 49
-        output.EndPlayback();                     // the crater keeps its 15 ms: picture 58, 9 ms to wait
+        output.Play(SoundCommand.Delay(20));      // firing tone before the first picture: the turn's picture stands for it
+        output.Frame(ShotFrame.Flight);           // 20: nothing to wait
+        output.Frame(ShotFrame.Flight);           // 35: the hold of 15
+        output.Frame(ShotFrame.Palette);          // 50: 15 again
+        output.Play(SoundCommand.Delay(8));       // its hold
+        output.Frame(ShotFrame.Fall);             // 58
+        output.Play(SoundCommand.Delay(4));
+        output.Play(SoundCommand.Delay(3));       // together longer than the hold of 5: the picture stands for 7
+        output.Frame(ShotFrame.Crater);           // 65: nothing to wait
+        output.Play(SoundCommand.Delay(4));
+        output.EndPlayback();                     // the crater keeps its 15 ms: 11 ms to wait
         output.Play(SoundCommand.NoSound);
         output.Play(SoundCommand.Delay(5));       // the next turn
         output.Frame(ShotFrame.Flight);           // outside a playback: nothing
         output.EndPlayback();
 
-        Assert.Equal(["D30", "S1000", "D20", "D10", "D8", "D7", "D4", "D9", "N", "D5"],
+        Assert.Equal(["D30", "S1000", "D20", "D15", "D15", "D8", "D4", "D3", "D4", "D11", "N", "D5"],
             log.Select(e => e.Command.ToString()));
     }
 
@@ -217,9 +225,9 @@ public sealed class FramePacedSoundOutputTests
         paced.Play(SoundCommand.Sound(1000));
         paced.Play(SoundCommand.Delay(20));
         paced.Frame(ShotFrame.Flight);
-        paced.EndPlayback();                      // picture 15, sound 20: nothing to wait
+        paced.EndPlayback();                      // the picture starts after the tone and keeps its hold
 
-        Assert.Equal(["S500", "N", "start", "S1000", "D20"], output.Log);
+        Assert.Equal(["S500", "N", "start", "S1000", "D20", "D15"], output.Log);
     }
 
     private sealed class PlaybackSink : IPlaybackSoundOutput
