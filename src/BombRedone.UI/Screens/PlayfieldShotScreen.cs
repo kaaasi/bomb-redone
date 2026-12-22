@@ -20,8 +20,9 @@ public sealed record ShotTiming(TimeSpan Tick, TimeSpan Explosion, TimeSpan Fall
 
     /// <summary>
     /// How long a picture of <paramref name="frame"/> stands where no delay of Core is known (<see cref="PlayfieldShotScreen"/>):
-    /// ES after a palette step, FS after a row of a falling tank, one tick for the flight and where no drawing time is
-    /// assigned (<see cref="ShotFrameKind.Landslide"/>, pictures without a size), plus the drawing time.
+    /// ES after a palette step, FS after a row of a falling tank, one tick for the flight and for pictures without a size,
+    /// plus the drawing time. The steps of a motion (landslide, Dirt ball, the empty sky between two waves) stand only as long
+    /// as the original needs for the next picture (<see cref="Before"/>).
     /// </summary>
     public TimeSpan Hold(ShotFrame frame) => Hold(frame, null);
 
@@ -62,9 +63,16 @@ public sealed record ShotTiming(TimeSpan Tick, TimeSpan Explosion, TimeSpan Fall
             ShotFrameKind.Grains => 0.3 * size,
             // The path of the first bolt (O6:14C5), 159 rows.
             ShotFrameKind.Bolt when next.Size > 0 => 43,
+            // The motions without a delay (#428): a picture appears when the original has drawn it. Landslide: instructions counted
+            // by Core. Dirt ball: Graph.Circle of radius r takes 0.59 + 0.198 r in the probe.
+            ShotFrameKind.LandslideStep or ShotFrameKind.Landslide => size / InstructionsPerMs,
+            ShotFrameKind.Dirt => 0.198 * size,
             _ => 0,
         });
     }
+
+    /// <summary>The machine of the reference: DOSBox with cycles=fixed 3000.</summary>
+    private const double InstructionsPerMs = 3000;
 
     /// <summary>One search over the 64000 pixels of the screen (U431:0594), ms.</summary>
     private const double SearchMs = 107;
@@ -74,7 +82,7 @@ public sealed record ShotTiming(TimeSpan Tick, TimeSpan Explosion, TimeSpan Fall
         ShotFrameKind.Palette or ShotFrameKind.Ring => Explosion,
         ShotFrameKind.Fall => Fall,
         ShotFrameKind.Explosion or ShotFrameKind.Crater when frame.Size > 0 => TimeSpan.Zero,
-        ShotFrameKind.Flight or ShotFrameKind.Landslide or ShotFrameKind.Explosion or ShotFrameKind.Crater => Tick,
+        ShotFrameKind.Flight or ShotFrameKind.Explosion or ShotFrameKind.Crater => Tick,
         _ => TimeSpan.Zero,
     };
 

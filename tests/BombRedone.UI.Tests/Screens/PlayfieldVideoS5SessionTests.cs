@@ -27,7 +27,7 @@ public sealed class PlayfieldVideoS5SessionTests
     }
 
     /// <summary>
-    /// s5_106: Player 4 fires the Incinerator under itself and dies. All 762 video frames but 26 equal remake screens in
+    /// s5_106: Player 4 fires the Incinerator under itself and dies. All 762 video frames but 25 equal remake screens in
     /// order, from the picture before the shot through flight, crater and the death picture of Player 4 to its end.
     /// </summary>
     [GameDataFact]
@@ -40,7 +40,7 @@ public sealed class PlayfieldVideoS5SessionTests
 
         Assert.Equal((0, 0), matches[0]);
         Assert.Equal(video.Count - 1, matches[^1].Video);
-        Assert.True(matches.Count >= 736, $"{matches.Count} matches");
+        Assert.True(matches.Count >= 737, $"{matches.Count} matches");
         AssertShown(matches, points, RoundPointKind.Turn, RoundPointKind.AfterShot);
         AssertDeathShown(matches, points, 1);
     }
@@ -61,7 +61,7 @@ public sealed class PlayfieldVideoS5SessionTests
 
         Assert.Equal((0, 0), matches[0]);
         Assert.Equal(video.Count - 1, matches[^1].Video);
-        Assert.True(matches.Count >= 465, $"{matches.Count} matches");
+        Assert.True(matches.Count >= 761, $"{matches.Count} matches");
         AssertShown(matches, points, RoundPointKind.Turn, RoundPointKind.AfterShot);
         AssertDeathShown(matches, points, 2);
         AssertDeathShown(matches, points, 3);
@@ -83,7 +83,7 @@ public sealed class PlayfieldVideoS5SessionTests
         var matches = S5VideoMatch.Matches(screens, video);
 
         Assert.Equal((0, 0), matches[0]);
-        Assert.True(matches.Count >= 348, $"{matches.Count} matches");
+        Assert.True(matches.Count >= 674, $"{matches.Count} matches");
         AssertShown(matches, points, RoundPointKind.Turn, RoundPointKind.AfterShot);
         AssertDeathShown(matches, points, 5);
         AssertDeathShown(matches, points, 6);

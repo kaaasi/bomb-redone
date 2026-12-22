@@ -100,8 +100,8 @@ public sealed class PlayfieldLightningS7SessionTests(ITestOutputHelper output)
 
         var expected = new (string Name, int Matches, int LastFieldFrame)[]
         {
-            ("s7_113_e-blitz-t1.avi", 770, 1341), ("s7_114_e-blitz-t2.avi", 812, 1121), ("s7_115_e-blitz-t3.avi", 845, 1105),
-            ("s7_116_e-blitz-t4.avi", 816, 2000), ("s7_119_e-blitz-t5.avi", 722, 1581),
+            ("s7_113_e-blitz-t1.avi", 775, 1341), ("s7_114_e-blitz-t2.avi", 812, 1121), ("s7_115_e-blitz-t3.avi", 855, 1105),
+            ("s7_116_e-blitz-t4.avi", 1020, 2000), ("s7_119_e-blitz-t5.avi", 868, 1581),
         };
         var from = 0;
         S7Pictures.VideoResult? v = null;

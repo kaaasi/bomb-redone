@@ -126,7 +126,7 @@ public sealed class PlayfieldShieldS7SessionTests(ITestOutputHelper output)
         var (screens, points) = PlayfieldVideoS5SessionTests.Record(session, LeadBall1);
         var t1 = S7Pictures.Video("s7_24_b-r1-schuss1-t1.avi", screens, output);
         Assert.Equal((0, 0), t1.Matches[0]);
-        Assert.Equal((t1.Frames - 1, PlayfieldVideoS5SessionTests.Point(points, RoundPointKind.AfterShot) - 1), t1.Matches[^1]);
+        Assert.Equal((t1.Frames - 1, S5VideoMatch.FirstEqual(screens, PlayfieldVideoS5SessionTests.Point(points, RoundPointKind.AfterShot) - 1)), t1.Matches[^1]);
         Assert.True(t1.Matches.Count >= 1844, $"{t1.Matches.Count} matches");
         foreach (var part in new[] { "s7_25_b-r1-schuss1-t2.avi", "s7_26_b-r1-schuss1-t3.avi" })
         {
@@ -156,7 +156,7 @@ public sealed class PlayfieldShieldS7SessionTests(ITestOutputHelper output)
         v = S7Pictures.Video("s7_32_b-r1-schuss3-tod.avi", screens, output);
         Assert.Equal((0, 0), v.Matches[0]);
         Assert.True(v.Matches.Count >= 229, $"{v.Matches.Count} matches");
-        Assert.Equal(PlayfieldVideoS5SessionTests.Point(points, RoundPointKind.Death, 1) - 1, v.Matches[^1].Remake);
+        Assert.Equal(S5VideoMatch.FirstEqual(screens, PlayfieldVideoS5SessionTests.Point(points, RoundPointKind.Death, 1) - 1), v.Matches[^1].Remake);
         PlayfieldVideoS5SessionTests.AssertDeathShown(v.Matches, points, 1);
         S7Pictures.AssertLastFrameIsMenu(v, "s7_33_b-status-23.png", output);
     }
@@ -179,7 +179,7 @@ public sealed class PlayfieldShieldS7SessionTests(ITestOutputHelper output)
         (screens, points) = PlayfieldVideoS5SessionTests.Record(session, LeadBall2);
         v = S7Pictures.Video("s7_41_b-r2-schuss2-t1.avi", screens, output);
         Assert.Equal((0, 0), v.Matches[0]);
-        Assert.Equal((v.Frames - 1, PlayfieldVideoS5SessionTests.Point(points, RoundPointKind.AfterShot) - 1), v.Matches[^1]);
+        Assert.Equal((v.Frames - 1, S5VideoMatch.FirstEqual(screens, PlayfieldVideoS5SessionTests.Point(points, RoundPointKind.AfterShot) - 1)), v.Matches[^1]);
         Assert.True(v.Matches.Count >= 1895, $"{v.Matches.Count} matches");
         foreach (var part in new[] { "s7_42_b-r2-schuss2-t2.avi", "s7_43_b-r2-schuss2-t3.avi" })
         {

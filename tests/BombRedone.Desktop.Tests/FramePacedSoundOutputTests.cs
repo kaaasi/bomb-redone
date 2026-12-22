@@ -303,4 +303,26 @@ public sealed class FramePacedSoundOutputTests
 
         public TimeSpan TurnEnded(PlayerControl control) => TimeSpan.Zero;
     }
+
+    /// <summary>
+    /// #428: the flight tone ends with the impact (NoSound in Core). The first picture of a motion is the screen before it, so
+    /// the tone is off before the original spends time on the motion, not one picture later.
+    /// </summary>
+    [Fact]
+    public void A_motion_without_sound_starts_silent()
+    {
+        var log = new List<Entry>();
+        var output = new FramePacedSoundOutput(new Sink(log), Timing);
+        output.BeginPlayback();
+        output.Frame(ShotFrame.Flight);
+        output.Play(SoundCommand.Sound(700));
+        output.Play(SoundCommand.NoSound);
+        output.Frame(new ShotFrame(ShotFrameKind.LandslideStep));
+        output.Frame(new ShotFrame(ShotFrameKind.LandslideStep, 51_000));
+        output.Frame(new ShotFrame(ShotFrameKind.Landslide, 30_000));
+        output.EndPlayback();
+
+        Assert.Equal([SoundCommand.Delay(15), SoundCommand.Sound(700), SoundCommand.NoSound, SoundCommand.Delay(17), SoundCommand.Delay(10)],
+            log.Select(e => e.Command!.Value));
+    }
 }
