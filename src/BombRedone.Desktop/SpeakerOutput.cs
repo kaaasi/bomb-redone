@@ -190,8 +190,17 @@ internal sealed class SampleQueue
     /// </summary>
     private const int ToleranceMs = 40;
 
-    /// <summary>From this much queued sound on, delays are dropped (a guard against a queue that grows without end).</summary>
+    /// <summary>
+    /// From this much queued sound on, delays outside a playback are dropped (a guard against a queue that grows without end).
+    /// </summary>
     public const int MaxQueuedMs = 20_000;
+
+    /// <summary>
+    /// The same during a playback, whose sounds all arrive at once: they must reach to its last picture. Six players gave up to
+    /// 27.8 s (review #441 P3-2). Ten tanks can die once each, a death with its landslide takes up to about 8 s, the shot 10 s.
+    /// 10.6 MB; the pictures of such a playback take far more.
+    /// </summary>
+    public const int MaxPlaybackMs = 120_000;
 
     private const double PerMs = SampleRate / 1000.0;
     private const int Chunk = SampleRate / 1000 * ChunkMs;
@@ -212,7 +221,7 @@ internal sealed class SampleQueue
     public void Add(SoundCommand command)
     {
         MakeRoom(command.Kind == SoundCommandKind.Delay);
-        if (_pending.Count < PerMs * MaxQueuedMs || command.Kind != SoundCommandKind.Delay)
+        if (!Full || command.Kind != SoundCommandKind.Delay)
             _synth.Apply(command, _pending);
     }
 
@@ -220,15 +229,17 @@ internal sealed class SampleQueue
     public void Add(SoundCommand command, TimeSpan time)
     {
         MakeRoom(true);
-        _synth.Apply(command, _pending.Count < PerMs * MaxQueuedMs ? time : TimeSpan.Zero, _pending);
+        _synth.Apply(command, !Full ? time : TimeSpan.Zero, _pending);
     }
 
     /// <inheritdoc cref="IPlaybackSoundOutput.Play(IReadOnlyList{SoundCommand}, TimeSpan?, TimeSpan)"/>
     public void Add(IReadOnlyList<SoundCommand> tones, TimeSpan? gate, TimeSpan time)
     {
         MakeRoom(true);
-        _synth.Apply(tones, gate, _pending.Count < PerMs * MaxQueuedMs ? time : TimeSpan.Zero, _pending);
+        _synth.Apply(tones, gate, !Full ? time : TimeSpan.Zero, _pending);
     }
+
+    private bool Full => _pending.Count >= PerMs * (_playback ? MaxPlaybackMs : MaxQueuedMs);
 
     /// <param name="takesTime">The next command gives samples.</param>
     private void MakeRoom(bool takesTime)
