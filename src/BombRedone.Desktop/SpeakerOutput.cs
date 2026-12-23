@@ -202,8 +202,10 @@ internal sealed class SampleQueue
 
     /// <summary>
     /// The same during a playback, whose sounds all arrive at once: they must reach to its last picture. Six players gave up to
-    /// 27.8 s (review #441 P3-2). Ten tanks can die once each, a death with its landslide takes up to about 8 s, the shot 10 s.
-    /// 10.6 MB; the pictures of such a playback take far more.
+    /// 27.8 s (review #441 P3-2). Ten tanks can die once each, a death with its landslide takes up to about 8 s, the shot 10 s;
+    /// the lightning after them (<see cref="Core.Round.RoundPlay"/>, DeathLoop) goes on while the pass is above Random(100):
+    /// 74.8 s with 74 rounds of it at a forced pass of 95 (review #445). What lies beyond is silent. 10.6 MB of samples, 16.8 MB
+    /// with the room the list keeps; the pictures of such a playback take far more.
     /// </summary>
     public const int MaxPlaybackMs = 120_000;
 

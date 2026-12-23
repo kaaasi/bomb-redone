@@ -300,6 +300,30 @@ public sealed class SampleQueueTests
         Assert.True(queue.Count * sizeof(short) < 11_000_000);
     }
 
+    /// <summary>
+    /// Review #445 P3-3: runs of tones that share a time (<see cref="SampleQueue.Add(IReadOnlyList{SoundCommand}, TimeSpan?, TimeSpan, double)"/>)
+    /// stop at the same limit, with and without a gate.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Runs_of_tones_end_at_the_limit_of_a_playback_too(bool gate)
+    {
+        var queue = new SampleQueue();
+        queue.StartPlayback();
+        for (var i = 0; i < 2; i++)
+            queue.Add(SoundCommand.Delay((SampleQueue.MaxPlaybackMs - 500) / 2));     // a word: 65 s at most
+        List<SoundCommand> run = [SoundCommand.Sound(500), SoundCommand.Sound(700)];
+        TimeSpan? on = gate ? Ms(0.007) : null;
+        queue.Add(run, on, Ms(1000));             // not full yet: whole
+        var full = queue.Count;
+        Assert.InRange(full / (SampleQueue.SampleRate / 1000.0), SampleQueue.MaxPlaybackMs + 499, SampleQueue.MaxPlaybackMs + 501);
+
+        for (var i = 0; i < 20; i++)
+            queue.Add(run, on, Ms(1000));
+        Assert.Equal(full, queue.Count);
+    }
+
     [Fact]
     public void Beyond_20_seconds_delays_are_dropped_but_tone_changes_still_apply()
     {

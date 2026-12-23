@@ -132,7 +132,7 @@ Der frühere Platzhalter `Tone` (Frequenz und Dauer) entfällt. Tests: `tests/Bo
   Die Befehle eines Schusses entstehen beim Rechnen, die Bilder folgen danach: Seit #400 setzt `FramePacedSoundOutput` die
   Befehle auf die Zeitachse der Bilder (§12), seit #411 gibt `SampleQueue` die Samples nach der Zeit des gezeigten Bilds aus
   (§12.5); über 20 s Rückstand werden weitere
-  Delays verworfen, während einer Wiedergabe seit #440 erst über 120 s (10,6 MB; Review #441, P3-2). Ohne Audiogerät bleibt das Spiel stumm.
+  Delays verworfen, während einer Wiedergabe seit #440 erst über 120 s (10,6 MB Samples, belegt 16,8 MB; reicht auch für lange Blitzfolgen aus `RoundPlay.DeathLoop`, gemessen 74,8 s; Reviews #441 P3-2, #445 P3-2). Ohne Audiogerät bleibt das Spiel stumm.
 
 ## 8. WAV-Auswerter (Teil 5)
 
@@ -923,7 +923,7 @@ Pegel: RMS ohne Gleichanteil, Remake von 6000 auf 5000 umgerechnet. Tonhöhe: au
 | Laser: Strahl | `s7_03` 3,70 s; Fall 5 | 757 / 756 | Band 8 kHz: Pegel 1127 / 1189, **2350**; 18 kHz: 451 / 485, **2612** | 3015 / 2350, **5000** | behoben |
 | Laser: Funken | `s5_122` 2,65 s; Fall 29 | 2860 / 2873 | 2488 / 2571 | 4349 / 4543, **5000** | behoben (über 2,5 kHz) |
 | Explosion: Ringe, R 3 bis 15 | `s11_01` 3,640 s; Fälle 1, 2, 7, 11 | 7,6 / 7 (R 10), 14,5 / 14 (R 15) | ein Ton statt 11 bzw. 16 | 4800 / 4980 | gleich, zu kurz für einen hörbaren Unterschied |
-| Explosion: Ringe, R 30 | `s7_38` 1,314 s, `s7_46` 1,305 s; Fall 3 | 56 / 49 | Streuung 26–29 % / 31 %, **1 %** (ein Ton) | 4808 / 4803 | behoben |
+| Explosion: Ringe, R 30 | `s7_38` 1,314 s, `s7_46` 1,305 s; Fall 3 | 56 / 49 | Streuung 22–24 % / 13–24 %, **1 %** (ein Ton; berichtigt nach Review #445) | 4808 / 4803 | behoben |
 | Explosion: Ringe, R 60 | Fall 4 | 268 / 179 (Standzeit A155) | 698 / 713, **505** (ein Ton statt 61) | 4826 / 4823 | behoben |
 | Explosion: Palettenläufe | `s11_01`, `s11_02` (R 10), `s7_38` 1,37 s (R 30); Fälle 1–4, 7 | 277 / 276, 842 / 834 | R 30: 292 (Aufnahme) / 292 | 4927 / 4923 | gleich |
 | CRI: Sirene | `s16_01`–`03`, `s16_05` (§12.10) | 522 / 522 | 1000–30000 | auf 1 % | gleich |
