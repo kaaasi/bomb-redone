@@ -79,7 +79,8 @@ bleiben unverändert. Eigene Dateien des Remakes liegen unter `%LOCALAPPDATA%\Bo
   Remakes und Prüfsummen der vier Originaldateien. Originaldateien selbst werden nie aufgenommen. Wiedergabe über einen
   Befehlszeilenparameter des Remakes (R6-D6 betrifft nur die Parameter des Originals), sichtbar als Wiedergabe gekennzeichnet; sie schreibt
   keine Spielstände. Passen Version oder Prüfsummen nicht, Meldung statt falscher Wiedergabe.
-- **Offen:** R8-D1 (wann aufgezeichnet wird).
+- **Wann (R8-D1 = A, Nutzer 23.12.2026):** immer; die letzten 10 Programmläufe bleiben erhalten, ältere werden gelöscht. Schlägt das
+  Schreiben fehl (Rechte, voller Datenträger), läuft das Spiel ohne Aufzeichnung weiter.
 - **Abnahme:** Aufzeichnung und Wiedergabe ganzer Partien ohne Fenster (`GameFlow`): RandSeed, Bildschirm und Tonbefehle je Bild gleich, auch mit
   Computern, geladenem Spielstand und Boss-Taste; abgeschnittene oder beschädigte Datei ohne Absturz; Größe je Spielstunde und Aufwand je Bild
   im PR genannt; ohne Aufzeichnung kein Unterschied zur Base.

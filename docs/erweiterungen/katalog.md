@@ -2,7 +2,7 @@
 
 Grundlage: Die originalgetreue Fassung ist abgeschlossen (`archiv/runde-6.md`). Erweiterungen dürfen das Originalverhalten nicht
 verändern, solange der Spieler sie nicht wählt: jede Erweiterung ist **abschaltbar** und standardmäßig aus, außer sie betrifft nur die
-Darstellung außerhalb des 320 × 200-Bilds (E1, E2). Aufwand: S ≈ ein Lauf, M ≈ eine Spur mit Fortsetzung, L ≈ eine Runde.
+Darstellung außerhalb des 320 × 200-Bilds (E1, E2); Ausnahme E12, die Aufzeichnung läuft immer (R8-D1 = A). Aufwand: S ≈ ein Lauf, M ≈ eine Spur mit Fortsetzung, L ≈ eine Runde.
 
 | Nr. | Erweiterung | Nutzen | Aufwand | Risiken / Voraussetzungen |
 |---|---|---|---|---|
