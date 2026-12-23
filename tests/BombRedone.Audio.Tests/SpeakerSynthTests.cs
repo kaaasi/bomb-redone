@@ -235,6 +235,25 @@ public class SpeakerSynthTests
         Assert.Equal(plain.Render(after), synth.Render(after));
     }
 
+    /// <summary>
+    /// Review #441 P3-1: after a delay a run starts with the speaker at rest. What is left of the run before it (position of the
+    /// speaker, steps in the low pass) would be a crack of the full level in front of clicks of a few percent.
+    /// </summary>
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(3.7)]
+    [InlineData(6.2)]
+    public void Nothing_of_a_run_is_left_after_a_delay(double ms)
+    {
+        var synth = new SpeakerSynth(44100, A);
+        synth.Apply([SoundCommand.Sound(200)], null, TimeSpan.FromMilliseconds(ms), []);
+        synth.Render([SoundCommand.NoSound, SoundCommand.Delay(20)]);
+
+        var clicks = new List<short>();
+        synth.Apply([.. Enumerable.Repeat(SoundCommand.Sound(200), 100)], TimeSpan.FromMicroseconds(7), TimeSpan.FromMilliseconds(10), clicks);
+        Assert.InRange(clicks.Max(s => Math.Abs((int)s)), 1, A / 10);
+    }
+
     [Fact]
     public void Only_tones_share_a_time() => Assert.Throws<ArgumentException>(() =>
         new SpeakerSynth().Apply([SoundCommand.Sound(100), SoundCommand.NoSound], null, TimeSpan.FromMilliseconds(1), []));
