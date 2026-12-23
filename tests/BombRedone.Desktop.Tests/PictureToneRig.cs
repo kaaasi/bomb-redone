@@ -117,8 +117,8 @@ internal static class PictureToneRig
 
         public void Play(SoundCommand command, TimeSpan time) => _synth.Apply(command, time, Samples);
 
-        public void Play(IReadOnlyList<SoundCommand> tones, TimeSpan? gate, TimeSpan time) =>
-            _synth.Apply(tones, gate, time, Samples);
+        public void Play(IReadOnlyList<SoundCommand> tones, TimeSpan? gate, TimeSpan time, double growth = 0) =>
+            _synth.Apply(tones, gate, time, Samples, growth);
 
         public void StartPlayback()
         {
@@ -128,7 +128,7 @@ internal static class PictureToneRig
     }
 
     /// <summary>Player 1 fires <paramref name="weapon"/> with <paramref name="angle"/> and <paramref name="power"/>.</summary>
-    public static Result Fire(uint seed, int weapon, int angle, int power, bool sound = true)
+    public static Result Fire(uint seed, int weapon, int angle, int power, bool sound = true, bool fly = false)
     {
         var records = new BattleRecords(Enumerable.Range(1, 2).Select(i =>
             new BattlePlayer(new PlayerAccount(i, PlayerSlot.DefaultName(i)), PlayerControl.Keyboard, null, i)));
@@ -139,7 +139,7 @@ internal static class PictureToneRig
         var game = RoundGame.Prepare(records, new PlayfieldOptions(2, Wind: 2), random);
         var output = new Output();
         var settings = new RoundSettings(10, game.Wind.Value, Crumble: 0, FallDown: true, Sound: sound, Output: output,
-            Speeds: new SpeedOptions(8, 5, 8, 5), Frame: _ => { });
+            FlySound: fly, Speeds: new SpeedOptions(8, 5, 8, 5), Frame: _ => { });
         var session = new TurnSession(game.Field, game.Players, new TurnInput(), new TurnSettings(Sound: sound));
         var round = new RoundPlay(game.Field, game.Players, session, settings, random, game.Start);
         var choice = -1;
@@ -171,6 +171,22 @@ internal static class PictureToneRig
 
         output.EndPlayback();
         return new Result([.. output.Samples], output.Pictures, choice, output.Tones);
+    }
+
+    /// <summary>The lightning O6:14C5 in a round of two players.</summary>
+    public static Result Lightning(uint seed, bool sound = true)
+    {
+        var records = new BattleRecords(Enumerable.Range(1, 2).Select(i =>
+            new BattlePlayer(new PlayerAccount(i, PlayerSlot.DefaultName(i)), PlayerControl.Keyboard, null, i)));
+        RoundGame.InitializeRecords(records);
+        var random = new TurboPascalRandom(seed);
+        var game = RoundGame.Prepare(records, new PlayfieldOptions(2, Wind: 2), random);
+        var output = new Output();
+        output.Restart();
+        Core.Round.Lightning.Run(game.Field, PlayfieldTank.CreateRecordZero(), new RoundSettings(10, game.Wind.Value, Crumble: 0,
+            FallDown: true, Sound: sound, Output: output, Speeds: new SpeedOptions(8, 5, 8, 5), Frame: output.Frame), random);
+        output.EndPlayback();
+        return new Result([.. output.Samples], output.Pictures, -1, output.Tones);
     }
 
     /// <summary>The first <paramref name="count"/> suicides with a nuke whose death picture is <paramref name="choice"/>.</summary>

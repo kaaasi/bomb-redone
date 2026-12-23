@@ -117,7 +117,7 @@ Töne wie bisher als `TurnWait` aus. Alle 51 Fälle von `folgen.tsv` sind bitgle
 mono, Abtastrate frei, Voreinstellung 44.100 Hz): `[ORIGINAL]` `Crt.Sound` `11F8:02C7` teilt `1234DDh div Hz` und ändert für
 Hz ≤ 18 nichts (`cmp dx,bx` mit DX = 12h), `NoSound` schaltet aus. `[APPROX]` ideale Rechteckwelle (⌈Teiler/2⌉ Takte hoch,
 ⌊Teiler/2⌋ tief), Zeit vergeht nur mit `Delay` (Bruchteile eines Samples werden mitgezählt), neuer Teiler sofort mit fortlaufender
-Phase. Seit #418 kann der Aufrufer einem Ton eine eigene Dauer geben, auch unter einem Sample; solche Töne sind bandbegrenzt (§12.10).
+Phase. Töne mit `Delay` über 2500 Hz sind seit #440 bandbegrenzt (`[APPROX]` A163, §12.13). Seit #418 kann der Aufrufer einem Ton eine eigene Dauer geben, auch unter einem Sample; solche Töne sind bandbegrenzt (§12.10).
 Der frühere Platzhalter `Tone` (Frequenz und Dauer) entfällt. Tests: `tests/BombRedone.Audio.Tests/SpeakerSynthTests.cs`
 (feste Folgen, erwartete Samples von Hand gerechnet).
 
@@ -132,7 +132,7 @@ Der frühere Platzhalter `Tone` (Frequenz und Dauer) entfällt. Tests: `tests/Bo
   Die Befehle eines Schusses entstehen beim Rechnen, die Bilder folgen danach: Seit #400 setzt `FramePacedSoundOutput` die
   Befehle auf die Zeitachse der Bilder (§12), seit #411 gibt `SampleQueue` die Samples nach der Zeit des gezeigten Bilds aus
   (§12.5); über 20 s Rückstand werden weitere
-  Delays verworfen. Ohne Audiogerät bleibt das Spiel stumm.
+  Delays verworfen, während einer Wiedergabe seit #440 erst über 120 s (10,6 MB; Review #441, P3-2). Ohne Audiogerät bleibt das Spiel stumm.
 
 ## 8. WAV-Auswerter (Teil 5)
 
@@ -791,11 +791,11 @@ Hintergrundpuffer, Palette, RandSeed, Energie und Lage der Panzer an jedem bishe
 | Todesbild 3, Funken | 7035 | alle | stumm, seit #437 wie das Original |
 | Todesbild 4, Erdfontäne (`O5:288A`) | 5983 | je Ring alle bis auf den letzten | nicht stumm (Review #438, P3-1): je Ring klang der letzte Ton, solange das Bild steht; seit #437 alle |
 | Xplosive Dirt, Körner (`O6:140B`) | 2776 | alle | stumm bis auf den Abschusston, seit #437 wie das Original |
-| Blitz (`O6:181F`) | 339 | 330 | 73 ms |
-| CRI im Gelände, Waffe 8 (`O6:0D42`) | 11.896 | 10.296 | je Schritt klingt der letzte Ast |
-| Explosionsringe und Palettenrampen, R 10 | 209 | 175 | je Bild klingt der letzte Ton |
+| Blitz (`O6:181F`) | 339 | 330 | stumm (die 73 ms gehören zur Explosion danach), seit #440 wie das Original |
+| CRI im Gelände, Waffe 8 (`O6:0D42`) | 11.896 | 10.296 | je Schritt klang der letzte Ast, seit #440 alle |
+| Explosionsringe und Palettenrampen, R 10 | 209 | 175 | je Bild klingt der letzte Ton; seit #440 ab R 30 je Ring einer |
 | Todesbilder 0 und 2 | 997, 1215 | 824, 874 | je Bild klingt der letzte Ton; der Splitterflug im Todesbild 0 war stumm, seit #437 klingen im Flug alle Töne |
-| Flugton | 718 | 653 | je Bild klingt der letzte Teilschritt |
+| Flugton | 718 | 653 | je Bild klingt der letzte Teilschritt; mehrere Teile einer MIRV seit #440 alle |
 
 Töne je Teilchen, Korn und Splitter: gemessen und behoben in §12.12.
 
@@ -894,11 +894,95 @@ alle Zeiten in Runden der sieben Computerarten gleich.
 **Offen**
 - DOSBox rechnet beim Wechsel des Teilers die niedrige Halbwelle aus altem und neuem Wert zusammen; sie streut dort etwa doppelt so stark wie die hohe (`s9_16`, zweites Fünftel: 29 zu 16 %). Das
   ist eine Eigenheit des Emulators und nicht nachgebildet, das Remake klingt etwas glatter.
-- **CRI im Gelände** (`O6:0D42`), gemessen, nicht geändert: `s16_04` hat im Mittel 150 Hz, das Remake 330 Hz und bei 8–12 kHz viermal so viel Pegel. Wahrscheinliche
-  Ursache ist dieselbe Regel für den Teiler: Das Remake schaltet mitten in der Welle um.
-- **Blitz** (`O6:181F`), gemessen, nicht geändert: In `s5_100` klingt jeder Blitz 8,1–8,5 ms und schweigt bis zum nächsten (Abstand 62 ms). Im Remake
-  sind die Blitze selbst stumm (`NoSound` vor dem nächsten Bild); die 73 ms in §12.10 gehören zur Explosion danach.
-- **Farbläufe und Ringe um den Panzer:** Nach den Formeln aus §12.7 dauern die Töne vor dem letzten je Farbschritt höchstens 2 ms (R 60), je Ring höchstens 6 ms; der letzte klingt danach
-  über das `Delay` von 8 ms wie im Remake. An den Aufnahmen nicht einzeln gemessen, nicht geändert.
+- CRI im Gelände, Blitz, Farbläufe und Ringe um den Panzer: gemessen und, wo nötig, behoben in §12.13.
 
 **Tests:** `PictureToneTests` (Dauer, Stille, Tonhöhe, ohne „Effect“, Gleichlauf; Pegel gegen `s7_46`, `s8_77`, `s7_59`, `s9_16`), `FramePacedSoundOutputTests`, `SpeakerSynthTests`.
+
+### 12.13 Alle Töne abgehakt (Fixlauf `resttoene`, #440)
+
+**Verfahren.** Drei Quellen je Ton:
+
+1. **Aufnahme** (DOSBox 0.74-3, `cycles=fixed 3000`), Zeit ab Beginn der Datei.
+2. **Zeitprobe:** die 51 Fälle von `ton.py` (§4), jeder Zugriff auf die Ports 42h, 43h und 61h mit Zeitstempel (Befehle, je Wiederholung einer `REP`-Folge einer,
+   dazu 2 Takte je Portzugriff, geteilt durch 3000 je ms, plus `Delay`). Daraus der Ton von DOSBox: neuer Teiler am Ende der Halbwelle, 70 µs von Seite zu Seite, Mittel je Sample.
+   Kontrolle: Die Halbwellen des Abschusstons stimmen mit `s5_100` überein (2,25, 0,75, 1,5, 1,5, 1,5, 0,75, 1,13 … ms), Todesbild 5 mit `s7_32` in jedem Oktavband
+   zwischen 4 und 18 kHz auf 1 %.
+3. **Remake:** dieselben Befehle aus Core durch `FramePacedSoundOutput` und `SpeakerSynth`.
+
+Pegel: RMS ohne Gleichanteil, Remake von 6000 auf 5000 umgerechnet. Tonhöhe: aus der mittleren Länge der Halbwellen. Werte „Original / Remake“; **fett** = vor dem Fix.
+
+| Ton | Beleg | Dauer, ms | Tonhöhe, Hz | Pegel | Urteil |
+|---|---|---|---|---|---|
+| Abschuss ballistisch, MIRV | `s5_100` 0,792 s, `s7_04` 4,471 s; Fälle 0–28 | 100,1 / 100,0 | 1295 / 1286 | 4687 / 4999 | gleich |
+| Abschuss Laser | `s5_122` 2,432 s, `s7_03` 3,456 s; Fall 29 | 201,1 / 202,0 | 1259 / 1296 | 4681 / 5000 | gleich |
+| Flugton, ein Geschoss | `s7_04` 4,58–5,17 s, `s7_08` 1,94 s; Fall 18 | 927 / 975 (A136) | 464 / 464 | 4885 / 5000 | gleich |
+| Flugton, mehrere Teile einer MIRV | `s7_04` 5,19–5,36 s; Fall 27 | je Ton 1,2 / 1,0 | Streuung der Halbwellen 28 % / 16 %, **1–4 %** | 4875 / 4856 | behoben |
+| oben aus dem Feld | Fälle 24, 28 | 44,0 / 44,0 | 1178 / 1194 | 4657 / 4864, **4997** | gleich; der Ton von 4674 Hz mit behoben |
+| Laser: Aufladen | `s5_122` 0,823 s, `s7_03` 1,847 s; Fall 29 | 1609 / 1615 | 2532 / 2548 | 4334 / 4512, **5000** | behoben (über 2,5 kHz) |
+| Laser: Tonleiter in der Rampenrechnung `O4:371E` | Fall 29 | 14,5 / 0 | 50–5000 | – | hörbar zweifelhaft, siehe „Offen“ |
+| Laser: Strahl | `s7_03` 3,70 s; Fall 5 | 757 / 756 | Band 8 kHz: Pegel 1127 / 1189, **2350**; 18 kHz: 451 / 485, **2612** | 3015 / 2350, **5000** | behoben |
+| Laser: Funken | `s5_122` 2,65 s; Fall 29 | 2860 / 2873 | 2488 / 2571 | 4349 / 4543, **5000** | behoben (über 2,5 kHz) |
+| Explosion: Ringe, R 3 bis 15 | `s11_01` 3,640 s; Fälle 1, 2, 7, 11 | 7,6 / 7 (R 10), 14,5 / 14 (R 15) | ein Ton statt 11 bzw. 16 | 4800 / 4980 | gleich, zu kurz für einen hörbaren Unterschied |
+| Explosion: Ringe, R 30 | `s7_38` 1,314 s, `s7_46` 1,305 s; Fall 3 | 56 / 49 | Streuung 26–29 % / 31 %, **1 %** (ein Ton) | 4808 / 4803 | behoben |
+| Explosion: Ringe, R 60 | Fall 4 | 268 / 179 (Standzeit A155) | 698 / 713, **505** (ein Ton statt 61) | 4826 / 4823 | behoben |
+| Explosion: Palettenläufe | `s11_01`, `s11_02` (R 10), `s7_38` 1,37 s (R 30); Fälle 1–4, 7 | 277 / 276, 842 / 834 | R 30: 292 (Aufnahme) / 292 | 4927 / 4923 | gleich |
+| CRI: Sirene | `s16_01`–`03`, `s16_05` (§12.10) | 522 / 522 | 1000–30000 | auf 1 % | gleich |
+| CRI: Gelände | `s16_04` 1,897 s, `s5_42` 2,333 s, `s5_44` 2,871 s, `s5_46` 2,522 s, `s5_48` 1,191 s; Fälle 6, 8–10 | 0,22–0,30 / 0,23–0,28 je Pixel (§12.8) | 145–160 / 141–154, **289–396** | 4938–4963 / 4918–4965 | behoben |
+| Sonic Blaster | `s5_63` 2,197 s; Fall 12 | 1617 / 1608 | 3713 / 3759 | 3988 / 3975, **5000** | behoben |
+| Xplosive Dirt | eigene Messung (§12.12); Fall 17 | 139,8 / 134,0 | 538 / 544 | 4862 / 4864 | gleich (#437) |
+| Dirt-Waffen 13–16, Lead Ball | Fälle 0, 13–16 | nur Abschuss | – | – | gleich |
+| Erdrutsch, Fall des Panzers | §3: kein `Sound` | stumm | – | – | gleich |
+| Blitz | `s5_100` 1,005–1,325 s (sechs einzeln), `s7_119` 13,800 s, 13,861 s; Fälle 42, 43 | 8,1–8,5 / 8,3, **0** | 973 / 865 (Mittel der Folge) | 4686 / 4705 | behoben |
+| Todesbild 0: Scheibe und Beginn jedes Flugs `O5:009C–0243` | Fall 35 | 7,2 und 11 × 0,5 / 0 | 0–499 | – | hörbar zweifelhaft, siehe „Offen“ |
+| Todesbilder 0, 2: Splitterflug | `s7_75` 1,589 s, `s5_60` 2,85 s; Fälle 35, 37 | 260 / 263, 293 / 289 | 1550 / 1649, 1571 / 1581 | 4534 / 4586, 4600 / 4598 | gleich (#437) |
+| Todesbilder 0, 2: Ringstöße | `s7_75`, `s5_60`, `s8_05`; Fälle 35, 37 | 1340 / 1344, 2856 / 2896 | 1201 / 1297, 1152 / 1254 | 4661 / 4994, 4705 / 4997 | gleich |
+| Todesbilder 0, 2: Ringe um den Panzer | Fälle 35, 37 | 163 / 166, 146 / 144 | letzter Ton je Ring 84 bis 89 % der Zeit | 4476 / 4965, 4915 / 5000 | gleich |
+| Todesbilder 0, 2: Ausblenden | Fälle 35, 37 | 8,2 / 7, 8,1 / 8 | je Ton eine halbe Millisekunde | – | gleich, zu kurz |
+| Todesbilder 1, 3 | `s5_108`, `s5_111`, `s8_77`, `s7_46` (§12.12); Fälle 36, 38 | 550 / 501, 486 / 492 | Knistern | 93 / 93, 98 / 92 | gleich (#437) |
+| Todesbild 4 | `s7_59`, `s9_16` (§12.12); Fälle 39, 43 | 1923 / 1914 | 2331 / 2328 | 4391 / 4393 | gleich (#437) |
+| Todesbild 5 | `s7_32` 1,588 s, `s7_115` 0,978 s, `s9_30` 4,935 s, `s9_51` 3,408 s; Fall 40 | 1624–1626 / 1624 | 2000–12000; bei 10 kHz Pegel 1736 / 1777, **5000** | 3058 / 3120, **5000** | behoben |
+| Todesbild 6 | `s7_73` 1,716 s, `s9_63` 2,401 s (mit ES), `s5_106` 1,883 s; Fall 41 | 17,6 / 17,0 | 2000–12000 | 3213 / 3080, **5000** | behoben |
+| Zug: Winkel | `s7_01` ab 1,912 s, `s7_119` ab 1,684 s; Fälle 45, 48 | 10,0 / 10,0 | 1752 / 1752 | 4540 / 5000 | gleich |
+| Zug: Kraft, Laserkraft begrenzt | `s7_01` 3,024–3,477 s; Fälle 46, 47 | 10,0 / 10,0 | 1501, 2501 / gleiche Teiler | 4338 / 5000 | gleich |
+| Zug: Richtung | Fall 49 | 4 × 5 / 4 × 5 | 1750, 2000, 1500, 1250 / gleiche Teiler | 4576 / 5000 | gleich |
+| Menüs, Einkauf, Wertung | §3, §11 | stumm | – | – | gleich |
+
+Unter „gleich“ fällt ein Pegelunterschied bis 1,3 dB: Die Rechteckwelle des Remakes hat keine Flanke von 70 µs. Tonhöhen zufälliger Folgen streuen von Runde zu Runde um rund 10 %. Die Zeitprobe liegt beim
+CRI tiefer (87–131 Hz) als alle fünf Aufnahmen; maßgeblich sind die Aufnahmen.
+
+**Behoben**
+
+- **Blitz:** Das Original zeichnet den Blitz, nimmt ihn dann Zeile für Zeile zurück und gibt je Zeile einen Ton aus (159 je 52 µs), danach `NoSound`. Das Remake setzt diese Folge an das Ende der Standzeit des Bilds
+  (`[APPROX]` A164). Vorher folgte `NoSound` ohne Zeit dazwischen.
+- **CRI im Gelände:** alle Töne eines Schritts teilen sich dessen Bild, mit dem Zähler aus §12.12. Eine Halbwelle hat die Länge eines der Töne, tiefe Töne dauern deshalb länger als hohe; daher
+  145–160 Hz statt des Mittelwerts 250 Hz der Folge.
+- **Große Explosionen (R 30 und 60, Waffen 3 und 4):** ein Ton je Ring (`[APPROX]` A165). Vorher stand ein Ton 49 bzw. 180 ms. **Betrifft einen nach Gehör bestätigten Ton**, aber nur bei diesen Waffen und nur die Zeit bis
+  zum ersten Farbschritt. Explosionen bis R 15 sind samplegleich.
+- **MIRV mit Flugton:** Das Original spielt die Teile reihum. Core meldet dafür im Flugbild die Zahl der Schritte aller Teile (`ShotFrame.Size`); ohne diese Zahl ließen sich die Töne eines Bilds nicht von
+  denen davor trennen.
+- **Töne über 2500 Hz mit `Delay`:** bandbegrenzt und mit der Flanke von 70 µs wie die Sirene (`[APPROX]` A163). Vorher war ein Ton von 10 kHz 9 dB zu laut, und Spiegelfrequenzen lagen im ganzen Hörbereich
+  (Todesbild 5, Band 500 Hz: 211 statt 8). Bis 2500 Hz (Abschuss, Zug, Ringstöße) bleibt die Rechteckwelle.
+- **Ton nach 20 s Wiedergabe** (Review #441, P3-2): §7.
+
+**Farbläufe:** Die Töne vor dem letzten nehmen 3 % (R 10), 5 % (R 15), 9 % (R 30), 16 % (R 60) und 26 % (MIRV) der Zeit ein; die Streuung der Halbwellen ist gleich (R 15: 41 zu 44 %, MIRV im Mittel 77 zu 71 %).
+Kein hörbarer Unterschied, nicht geändert.
+
+**Unverändert** (Base `4b13494` gegen Head, 330 Runden mit 2–6 Spielern, 2555 Schüsse, jede Waffe mindestens 113-mal, jedes Todesbild mindestens 96-mal, 3543 Blitze, 119 Sirenen, ES 8 und 0, „Effect“ und Flying an und
+aus, 319.263.736 Samples):
+
+- Bildschirm und `RandSeed` an 778.270 Bildern, Energien am Rundenende und 16.784.388 Tonbefehle gleich. Alle Wiedergaben gleich lang, Bild und Ton am Ende höchstens 1,01 ms auseinander.
+- 1369 Schüsse samplegleich. In den übrigen liegen die Abweichungen in den genannten Tönen und in späteren Tonfolgen aus §12.12: Der Zähler des PIT läuft über die neuen Folgen weiter und steht danach an
+  anderer Stelle seiner Halbwelle. Beginnt er auf beiden Seiten nach jedem `Delay` neu, sind 1485 Schüsse samplegleich, und **kein** Sample weicht außerhalb der genannten Töne ab.
+- `PlaybackBench`: jeder Einzelwert gleich, Explosionston Mittel 43,0 ms, Abschusston −53,8 ms, auch in Runden aller sieben Computerarten.
+
+**Aufwand** je Wiedergabe (Release): Median 0,6 statt 0,5 ms, längster Fall 53 statt 34 ms (CRI 20/D mit mehreren Toten, 24,6 s Ton). Er fällt vor dem ersten Bild an.
+
+**Offen**
+
+- **Laser, Tonleiter in der Rampenrechnung:** 100 Töne in 14,5 ms vor dem Aufladen. Sie bräuchten Zeit vor dem ersten Bild; das Aufladen beginnt selbst mit derselben Tonleiter.
+- **Todesbild 0 und 2, Scheibe:** 104 Töne unter 500 Hz in 7,2 ms vor dem ersten Splitterflug, im Todesbild 0 dazu 0,5 ms vor jedem Flug. Auch hier fehlt im Remake die Standzeit.
+- **Zug, Pause zwischen zwei Tönen:** Original 13,4 ms (Winkel) und 10,6 ms (Kraft): 8 ms `Delay(TS)` und der Rest Rechenzeit; im Remake nur die 8 ms. Der Ton selbst ist gleich, ein Schritt dauert
+  mit Ton aber 18 statt 23,4 ms (Winkel) bzw. 20,6 ms (Kraft). Das ist eine Frage des Tempos (Standzeiten), hier nicht geändert.
+- **Keine Aufnahme mit Ton** (nur Probe): Explosion R 60 (5 Meg Nuke, Waffe 4), Richtungstöne, begrenzte Laserkraft, Schuss oben aus dem Feld, Xplosive Dirt (eigene Messung nicht abgelegt).
+
+**Tests:** `PictureToneTests` (Datei `PictureToneRestTests.cs`), `MirvFlightTests`, `SpeakerSynthTests`, `SampleQueueTests`.

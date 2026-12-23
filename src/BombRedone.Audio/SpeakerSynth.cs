@@ -11,10 +11,10 @@ namespace BombRedone.Audio;
 /// [ORIGINAL] Crt.Sound 11F8:02C7 (BOMB.EXE): for Hz ≥ 19 divisor = 1234DDh div Hz, PIT channel 2 in mode 3 (square wave),
 /// speaker gate and data on (port 61h bits 0, 1); for Hz ≤ 18 nothing changes. Crt.NoSound 11F8:02F4: port 61h bits 0, 1
 /// off. [APPROX] The tone is an ideal square wave of ±<see cref="Amplitude"/> (high for ⌈divisor / 2⌉, low for ⌊divisor / 2⌋
-/// PIT ticks), not the sound of a speaker cone; time passes only with Delay (ms as written, docs/analyse/re-grundlagen.md
+/// PIT ticks) up to <see cref="SquareUpToHz"/>, not the sound of a speaker cone; time passes only with Delay (ms as written, docs/analyse/re-grundlagen.md
 /// section 5: the original's Delay is calibrated and too short on fast machines), the computing and drawing time between
 /// two commands of the original is not modelled, except where the caller gives a tone its time
-/// (<see cref="Apply(SoundCommand, TimeSpan, List{short})"/>, <see cref="Apply(IReadOnlyList{SoundCommand}, TimeSpan?, TimeSpan, List{short})"/>);
+/// (<see cref="Apply(SoundCommand, TimeSpan, List{short})"/>, <see cref="Apply(IReadOnlyList{SoundCommand}, TimeSpan?, TimeSpan, List{short}, double)"/>);
 /// a new divisor takes effect at once with the phase kept.
 /// </remarks>
 public sealed class SpeakerSynth
@@ -70,8 +70,7 @@ public sealed class SpeakerSynth
                 var total = command.Value * TimeSpan.TicksPerMillisecond * SampleRate + _carry;
                 _carry = total % TimeSpan.TicksPerSecond;
                 Render(total / TimeSpan.TicksPerSecond, samples);
-                _cone = _stepSum = 0;      // a run of tones starts anew after it
-                Array.Clear(_history);
+                Rest();                    // a run of tones starts anew after it
                 break;
         }
     }
@@ -93,6 +92,8 @@ public sealed class SpeakerSynth
         if (command.Kind == SoundCommandKind.Delay)
             throw new ArgumentException("A delay has its own time.", nameof(command));
         Apply(command, samples);
+        if (!_on && time > TimeSpan.Zero)
+            Rest();
 
         var frequency = _on ? (double)PitClock / _divisor : 0;
         var left = time.Ticks * SampleRate;
@@ -112,8 +113,24 @@ public sealed class SpeakerSynth
             _cycles = (_cycles + frequency * part / ((double)TimeSpan.TicksPerSecond * SampleRate)) % 1;
     }
 
+    /// <summary>The speaker of a run of tones is still, nothing of it is left in the low pass.</summary>
+    private void Rest()
+    {
+        _cone = _stepSum = 0;
+        Array.Clear(_history);
+    }
+
     /// <summary>Seconds the speaker needs from one side to the other, fitted to the recordings (<see cref="Apply(SoundCommand, TimeSpan, List{short})"/>).</summary>
     private const double RiseTime = 70e-6;
+
+    /// <summary>
+    /// Above this pitch a tone with a delay is not rendered as an ideal square wave but without mirror frequencies and with the
+    /// level of the reference like <see cref="Apply(SoundCommand, TimeSpan, List{short})"/> (laser, Sonic Blaster, death pictures 5
+    /// and 6, a shell high above the field; #440). As a square wave a tone of 11 kHz was 10 dB too loud and full of mirror frequencies.
+    /// [APPROX] Lower tones (all of the turn, the firing tone and the explosions) keep the square wave, 1.5 dB louder than the
+    /// reference at most (docs/analyse/ton.md section 12.13).
+    /// </summary>
+    public const int SquareUpToHz = 2500;
 
     /// <summary>
     /// The sample at <see cref="_cycles"/>: the overtones below half the sample rate of a square wave whose edges take
@@ -137,7 +154,8 @@ public sealed class SpeakerSynth
     /// <summary>
     /// Applies a run of tones (Sound only) that share <paramref name="time"/> evenly, for tones that change faster than their
     /// own wave: one for each grain or particle of a picture (#437). With a <paramref name="gate"/> the speaker is on only that long
-    /// at the start of each tone. Without mirror frequencies like <see cref="Apply(SoundCommand, TimeSpan, List{short})"/>.
+    /// at the start of each tone. With a <paramref name="growth"/> each tone is longer than the one before it by that part of the
+    /// first (rings of an explosion). Without mirror frequencies like <see cref="Apply(SoundCommand, TimeSpan, List{short})"/>.
     /// </summary>
     /// <remarks>
     /// [APPROX] Model of the reference (DOSBox 0.74-3, recordings in docs/analyse/ton.md section 12.12), not of a real speaker:
@@ -146,7 +164,7 @@ public sealed class SpeakerSynth
     /// to the other. With a gate the speaker rests on its low side: a tone is a click of a few percent of the full level, and
     /// none while the counter is low.
     /// </remarks>
-    public void Apply(IReadOnlyList<SoundCommand> tones, TimeSpan? gate, TimeSpan time, List<short> samples)
+    public void Apply(IReadOnlyList<SoundCommand> tones, TimeSpan? gate, TimeSpan time, List<short> samples, double growth = 0)
     {
         ArgumentNullException.ThrowIfNull(tones);
         ArgumentNullException.ThrowIfNull(samples);
@@ -158,7 +176,7 @@ public sealed class SpeakerSynth
         var start = TimeSpan.Zero;
         for (var i = 0; i < tones.Count; i++)
         {
-            var end = time * ((i + 1) / (double)tones.Count);       // from the start, so that no rounding adds up
+            var end = time * (Parts(i + 1) / Parts(tones.Count));       // from the start, so that no rounding adds up
             var share = end - start;
             start = end;
             Apply(tones[i], samples);
@@ -176,6 +194,8 @@ public sealed class SpeakerSynth
 
         if (_on)
             _phase = (_phase + (long)(samples.Count - before) * PitClock) % ((long)_divisor * SampleRate);  // as if the last had stood
+
+        double Parts(int count) => count + growth * count * (count - 1) / 2;
     }
 
     /// <summary>Steps per sample in which the speaker of a run of tones is computed before the low pass.</summary>
@@ -306,6 +326,20 @@ public sealed class SpeakerSynth
         }
 
         var period = (long)_divisor * SampleRate;
+        if (_divisor < PitClock / SquareUpToHz)
+        {
+            var frequency = (double)PitClock / _divisor;
+            for (var i = 0; i < count; i++)
+            {
+                _cycles = (_phase + PitClock / 2.0) / period;      // the middle of the sample
+                samples.Add(SmoothSample(frequency));
+                _phase = (_phase + PitClock) % period;
+            }
+
+            _cycles = 0;
+            return;
+        }
+
         var high = (long)((_divisor + 1) / 2) * SampleRate;
         for (var i = 0; i < count; i++)
         {

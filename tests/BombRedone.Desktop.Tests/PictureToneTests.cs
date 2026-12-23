@@ -12,7 +12,7 @@ namespace BombRedone.Desktop.Tests;
 /// Xplosive Dirt were silent, in death pictures 2 and 4 one tone of each picture stood for all of them. Measured in recordings
 /// of the original (docs/analyse/ton.md section 12.12).
 /// </summary>
-public sealed class PictureToneTests
+public sealed partial class PictureToneTests
 {
     private const double Rate = PictureToneRig.Rate;
 
@@ -75,7 +75,9 @@ public sealed class PictureToneTests
             {
                 for (var at = from + 1; at + 10 < to; at += 10)
                     Assert.InRange(Level(Doubles(shot.Between(at, at + 10))), 20, 160);
-                Assert.False(shot.Between(to + 1, to + 10).ContainsAnyExcept((short)0), $"sound after the wave at {to} ms");
+                // The last wave of a few particles may follow after 6 ms.
+                var next = shot.Of(ShotFrameKind.Wave).Select(w => w.From).Where(w => w > to).DefaultIfEmpty(double.MaxValue).Min();
+                Assert.False(shot.Between(to + 1, Math.Min(to + 10, next - 1)).ContainsAnyExcept((short)0), $"sound after the wave at {to} ms");
             }
         }
     }
@@ -216,12 +218,12 @@ public sealed class PictureToneTests
     private static void AssertClose(double expected, double actual, double tolerance) =>
         Assert.True(Math.Abs(actual / expected - 1) <= tolerance, $"{actual:F1}, original {expected:F1}");
 
-    /// <summary>The sounds between two times (s): from edge to edge, parted by at least 20 ms without one.</summary>
-    private static List<double[]> Sounds(double[] recording, double from, double to)
+    /// <summary>The sounds between two times (s): from edge to edge, parted by at least <paramref name="gap"/> ms without one.</summary>
+    private static List<double[]> Sounds(double[] recording, double from, double to, double gap = 20)
     {
         var edges = Enumerable.Range((int)(from * 44100), (int)((to - from) * 44100))
             .Where(i => Math.Abs(recording[i + 1] - recording[i]) > 20).ToList();
-        var starts = Enumerable.Range(0, edges.Count).Where(i => i == 0 || edges[i] - edges[i - 1] > 20 * Rate).ToList();
+        var starts = Enumerable.Range(0, edges.Count).Where(i => i == 0 || edges[i] - edges[i - 1] > gap * Rate).ToList();
         return [.. starts.Select((s, n) => recording[edges[s]..(edges[(n + 1 < starts.Count ? starts[n + 1] : edges.Count) - 1] + 2)])];
     }
 
