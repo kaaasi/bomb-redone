@@ -241,6 +241,22 @@ public sealed class ShotDurationTests
     }
 
     /// <summary>
+    /// #433: in death picture 1 the screen is searched after the last particles are taken away (O5:0C19–0C66), so nothing
+    /// stands longer for it: the last picture is <see cref="ShotFrameKind.Cleanup"/>, not <see cref="ShotFrameKind.Wipe"/>.
+    /// </summary>
+    [Fact]
+    public void The_sky_is_empty_while_the_screen_is_searched()
+    {
+        var film = Death(0x2006);
+
+        var last = film.Pictures.FindLastIndex(p => p.Frame.Kind == ShotFrameKind.WaveOut);
+        Assert.Equal(new ShotFrame(ShotFrameKind.Cleanup, 1), film.Pictures[last + 1].Frame);
+        Assert.Equal(0, film.Stand(last), 0.01);
+        Assert.Equal(107, Timing.Hold(film.Pictures[last + 1].Frame).TotalMilliseconds, 0.01);
+        Assert.DoesNotContain(film.Pictures, p => p.Frame.Kind == ShotFrameKind.Wipe);
+    }
+
+    /// <summary>
     /// #428: in death picture 1 the sky is empty while the next wave is computed (recordings s5_108, s5_111: no particle on
     /// screen for up to 0.6 s). The last particles go when the next picture shows them gone, not when the next wave comes.
     /// </summary>

@@ -731,8 +731,9 @@ rechnet den Schuss samt Kopien der Bilder in 18–23 ms (vorher 14–28 ms, eing
 Bildschirm, Hintergrundpuffer, Palette, RandSeed und Panzer an jedem bisherigen Bild sowie alle Tonbefehle gleich (495.158 Bilder, 5.507.651 Befehle; 33.806
 Bilder neu). `PlaybackBench`: jeder Einzelwert gleich, Explosionston Mittel 43,0 ms, Abschusston −53,8 ms.
 
-**Offen:** Ob der Rahmen eine Erdkugel abschneidet, unterscheidet die Formel nicht. Die Probe braucht für R 60 am Rand 1156 ms, weiter innen (60°, Kraft
-200) 1236 ms; das Remake liegt mit 1196 ms dazwischen (±3,5 %).
+**Offen:** Ob der Rahmen eine Erdkugel abschneidet, unterscheidet die Formel nicht (berichtigt mit #433; hier stand ±3,5 %). Weiter innen (60°, Kraft
+200) braucht die Probe für R 60 1236 ms, das Remake 1196 ms (−3 %). Am Feldrand zeichnet das Original weniger und ist früher fertig: Im Review #432 lag
+das Remake zwischen −4 % (R 60: 1240 zu 1196 ms) und +32 % (76 zu 100 ms), höchstens 0,11 s zu lang (R 60: 1087 zu 1196 ms). Die Formel bleibt.
 
 **Tests:** `MotionProbeTests` (Bilder und Befehle gegen die Probe), `ShotDurationTests` (Dauern, leerer Himmel, höchstens ein Bild je 1/60 s; #430: die letzten
 Funken im Todesbild 3 stehen während der Suche), `FramePacedSoundOutputTests`, `PlayfieldVideoS5SessionTests`, `PlayfieldLightningS7SessionTests`.
