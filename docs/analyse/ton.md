@@ -789,7 +789,7 @@ Hintergrundpuffer, Palette, RandSeed, Energie und Lage der Panzer an jedem bishe
 |---|---:|---:|---|
 | Todesbild 1, Teilchen (`O5:0A1F` ff.) | 7155 | alle | **stumm** |
 | Todesbild 3, Funken | 7035 | alle | **stumm** |
-| Todesbild 4, Erdfontäne (`O5:288A`) | 5983 | alle | **stumm** |
+| Todesbild 4, Erdfontäne (`O5:288A`) | 5983 | fast alle | je Ring klingt der letzte Ton, solange das Bild steht (Review #438, P3-1) |
 | Xplosive Dirt, Körner (`O6:140B`) | 2776 | alle | **stumm** (nur Abschusston) |
 | Blitz (`O6:181F`) | 339 | 330 | 73 ms |
 | CRI im Gelände, Waffe 8 (`O6:0D42`) | 11.896 | 10.296 | je Schritt klingt der letzte Ast |
@@ -797,7 +797,7 @@ Hintergrundpuffer, Palette, RandSeed, Energie und Lage der Panzer an jedem bishe
 | Todesbilder 0 und 2 | 997, 1215 | 824, 874 | je Bild klingt der letzte Ton |
 | Flugton | 718 | 653 | je Bild klingt der letzte Teilschritt |
 
-Die vier stummen Fälle sind im Original wahrscheinlich hörbar: Die Tonspur von `s9_16` (Todesbild 4) ist rund 2,2 s lang nicht still und wird dabei lauter, die von
+Die drei stummen Fälle und Todesbild 4 sind im Original wahrscheinlich hörbar: Die Tonspur von `s9_16` (Todesbild 4) ist rund 2,2 s lang nicht still und wird dabei lauter, die von
 `s5_108` und `s5_111` (Todesbild 1) sowie `s7_46` und `s8_77` (Todesbild 3) hat kurze Stöße im Takt der Wellen. Wie lang der einzelne Ton ist (`Sound`, sofort `NoSound`),
 ist nicht gemessen und die Zuordnung nicht im Einzelnen geprüft; deshalb hier nicht behoben.
 
