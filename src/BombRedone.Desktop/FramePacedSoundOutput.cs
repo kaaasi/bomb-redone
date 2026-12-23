@@ -25,6 +25,8 @@ namespace BombRedone.Desktop;
 /// tone still sounded). The time line built here starts with the first picture; <see cref="IPlaybackSoundOutput"/> plays it
 /// by the pictures actually shown (#411). [APPROX] The tones of the siren (<see cref="ShotFrameKind.Siren"/>, #418) have no
 /// delay either, but the loop of tones is all the original does then: they share the hold of the picture evenly.
+/// The same holds for the tones the original gives out for each grain, particle or splinter while it draws a picture (#437):
+/// they are spread over the time that picture stands (<see cref="Spread"/>).
 /// </remarks>
 internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timing) : IFrameSoundOutput
 {
@@ -33,7 +35,7 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
     private ShotFrame? _picture;     // the picture shown now, null before the first
     private int? _delays;            // delays given out since it started, ms; null: none
     private int _tones;              // siren: tones given out since the picture started
-    private TimeSpan _toneTime;      // siren: time they took
+    private TimeSpan _toneTime;      // siren, spread tones: time they took
     private TimeSpan _behind;        // time of the pictures the sound has not caught up yet, less than 1 ms
 
     public void Play(SoundCommand command)
@@ -94,7 +96,8 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
             CatchUp(before);
         }
 
-        Flush();
+        if (!Spread(kind))
+            Flush();
         _picture = kind;
     }
 
@@ -121,6 +124,44 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
         _delays = null;
         _tones = 0;
         _toneTime = TimeSpan.Zero;
+    }
+
+    /// <summary>
+    /// [APPROX] Time from Crt.Sound to the Crt.NoSound right behind it (O5:0A1F and 0A24, 0CAC and 0CB1): 11 instructions in the
+    /// probe and five accesses to the ports of DOSBox, 21 cycles of 3000 per millisecond. The clicks of the recordings have
+    /// exactly that size (docs/analyse/ton.md section 12.12).
+    /// </summary>
+    private static readonly TimeSpan Click = TimeSpan.FromMicroseconds(7);
+
+    /// <summary>
+    /// The tones held back that belong to the single grains, particles or splinters of <paramref name="picture"/>: the
+    /// original gives them out one by one while it draws, each as long as its grain takes. Here they share the time the
+    /// picture stands evenly, in whole milliseconds like every other gap (<see cref="CatchUp"/>), so that nothing after them moves.
+    /// </summary>
+    /// <returns>False if the picture has none (also with the sound off); nothing is given out then.</returns>
+    private bool Spread(ShotFrame picture)
+    {
+        if (inner is not IPlaybackSoundOutput output || picture.Size <= 0 || picture.Kind is not (ShotFrameKind.Wave
+            or ShotFrameKind.Particles or ShotFrameKind.Fountain or ShotFrameKind.Grains or ShotFrameKind.Splinters))
+            return false;
+        // The last tones are those of the picture; before them may stand tones without a time of their own.
+        var first = _held.Count;
+        for (var missing = picture.Size; missing > 0; missing--)
+        {
+            first = first > 0 ? _held.FindLastIndex(first - 1, c => c.Kind == SoundCommandKind.Sound) : -1;
+            if (first < 0)
+                return false;
+        }
+
+        foreach (var command in _held.Take(first))
+            inner.Play(command);
+        _toneTime = TimeSpan.FromMilliseconds((int)(_behind + timing.Hold(picture, null)).TotalMilliseconds);
+        output.Play([.. _held.Skip(first).Where(c => c.Kind == SoundCommandKind.Sound)],
+            picture.Kind is ShotFrameKind.Wave or ShotFrameKind.Particles ? Click : null, _toneTime);
+        if (_held[^1].Kind == SoundCommandKind.NoSound)
+            inner.Play(_held[^1]);
+        _held.Clear();
+        return true;
     }
 
     /// <summary>The tone changes held back sound from now on.</summary>
