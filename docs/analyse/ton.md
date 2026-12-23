@@ -981,8 +981,9 @@ aus, 319.263.736 Samples):
 
 - **Laser, Tonleiter in der Rampenrechnung:** 100 Töne in 14,5 ms vor dem Aufladen. Sie bräuchten Zeit vor dem ersten Bild; das Aufladen beginnt selbst mit derselben Tonleiter.
 - **Todesbild 0 und 2, Scheibe:** 104 Töne unter 500 Hz in 7,2 ms vor dem ersten Splitterflug, im Todesbild 0 dazu 0,5 ms vor jedem Flug. Auch hier fehlt im Remake die Standzeit.
-- **Zug, Pause zwischen zwei Tönen:** Original 13,4 ms (Winkel) und 10,6 ms (Kraft): 8 ms `Delay(TS)` und der Rest Rechenzeit; im Remake nur die 8 ms. Der Ton selbst ist gleich, ein Schritt dauert
-  mit Ton aber 18 statt 23,4 ms (Winkel) bzw. 20,6 ms (Kraft). Das ist eine Frage des Tempos (Standzeiten), hier nicht geändert.
 - **Keine Aufnahme mit Ton** (nur Probe): Explosion R 60 (5 Meg Nuke, Waffe 4), Richtungstöne, begrenzte Laserkraft, Schuss oben aus dem Feld, Xplosive Dirt (eigene Messung nicht abgelegt).
+
+**Seit #444 behoben: Pause zwischen zwei Zugtönen.** Original 13,4 ms (Winkel) und 10,6 ms (Kraft), im Remake bis dahin nur die 8 ms `Delay(TS)`. Jetzt 13,2 und 10,6 ms, auch bei Computern und
+ohne Ton; die Töne sind samplegleich ([zug.md](zug.md) §9).
 
 **Tests:** `PictureToneTests` (Datei `PictureToneRestTests.cs`), `MirvFlightTests`, `SpeakerSynthTests`, `SampleQueueTests`.
