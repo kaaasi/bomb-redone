@@ -10,6 +10,12 @@ namespace BombRedone.Desktop;
 internal interface IPlaybackSoundOutput : ISoundOutput
 {
     /// <summary>
+    /// A tone (or its end) that lasts for <paramref name="time"/>, which may be shorter than a sample: one of a fast run of
+    /// tones the original plays without Crt.Delay (<see cref="SpeakerSynth.Apply(SoundCommand, TimeSpan, List{short})"/>).
+    /// </summary>
+    void Play(SoundCommand command, TimeSpan time);
+
+    /// <summary>
     /// The commands from now on belong to the pictures shown from now on, the first picture at time 0 (their delays count
     /// from there). A tone that still waits from the turn before is played to its end first; the pictures have waited for it
     /// (<see cref="TurnEnded"/>).
@@ -72,6 +78,12 @@ internal sealed class SpeakerOutput : IPlaybackSoundOutput, IDisposable
     {
         if (_device is not null)
             _queue.Add(command);
+    }
+
+    public void Play(SoundCommand command, TimeSpan time)
+    {
+        if (_device is not null)
+            _queue.Add(command, time);
     }
 
     public void StartPlayback() => _queue.StartPlayback();
@@ -187,13 +199,26 @@ internal sealed class SampleQueue
 
     public void Add(SoundCommand command)
     {
+        MakeRoom(command.Kind == SoundCommandKind.Delay);
+        if (_pending.Count < PerMs * MaxQueuedMs || command.Kind != SoundCommandKind.Delay)
+            _synth.Apply(command, _pending);
+    }
+
+    /// <inheritdoc cref="IPlaybackSoundOutput.Play(SoundCommand, TimeSpan)"/>
+    public void Add(SoundCommand command, TimeSpan time)
+    {
+        MakeRoom(true);
+        _synth.Apply(command, _pending.Count < PerMs * MaxQueuedMs ? time : TimeSpan.Zero, _pending);
+    }
+
+    /// <param name="takesTime">The next command gives samples.</param>
+    private void MakeRoom(bool takesTime)
+    {
         // Sound after a pause (a turn waiting for a key to be let go) starts now, not at the end of the last one.
         if (_pending.Count == 0)
             _head = Math.Max(_head, _now);
-        else if (_rest == 0 && command.Kind == SoundCommandKind.Delay && _now - (_head + _pending.Count) is >= PerMs and var pause)
+        else if (_rest == 0 && takesTime && _now - (_head + _pending.Count) is >= PerMs and var pause)
             _pending.AddRange(new short[(int)pause]);
-        if (_pending.Count < PerMs * MaxQueuedMs || command.Kind != SoundCommandKind.Delay)
-            _synth.Apply(command, _pending);
     }
 
     /// <inheritdoc cref="IPlaybackSoundOutput.StartPlayback"/>

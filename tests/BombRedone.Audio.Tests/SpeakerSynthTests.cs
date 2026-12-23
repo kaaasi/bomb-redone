@@ -83,6 +83,89 @@ public class SpeakerSynthTests
         Assert.All(samples, s => Assert.True(s == A || s == -A));
     }
 
+    /// <summary>The siren of the CRI (O6:0905–0931, #418): 58,002 tones, 9 µs each.</summary>
+    private static short[] Siren(int rate = 44100)
+    {
+        var synth = new SpeakerSynth(rate, 5000);                  // the level of the recordings
+        var samples = new List<short>();
+        for (var hz = 1000; hz <= 30000; hz++)
+            synth.Apply(SoundCommand.Sound(hz), TimeSpan.FromMicroseconds(9), samples);
+        for (var hz = 30000; hz >= 1000; hz--)
+            synth.Apply(SoundCommand.Sound(hz), TimeSpan.FromMicroseconds(9), samples);
+        return [.. samples];
+    }
+
+    private static double Level(ReadOnlySpan<short> samples)
+    {
+        double sum = 0;
+        foreach (var s in samples)
+            sum += (double)s * s;
+        return Math.Sqrt(sum / samples.Length);
+    }
+
+    [Fact]
+    public void Tones_shorter_than_a_sample_add_up_to_their_time()
+    {
+        Assert.Equal((int)(58002 * 9e-6 * 44100), Siren().Length);
+        Assert.Equal((int)(58002 * 9e-6 * 48000), Siren(48000).Length);
+    }
+
+    /// <summary>
+    /// Levels of the recordings s16_01 and s16_05 over 10 ms, up and down (docs/analyse/ton.md section 12.10); nothing in the
+    /// middle, where the tones lie above half the sample rate.
+    /// </summary>
+    [Theory]
+    [InlineData(20, 4134)]
+    [InlineData(80, 1902)]
+    [InlineData(150, 873)]
+    [InlineData(262, 0)]
+    [InlineData(400, 1162)]
+    [InlineData(480, 3330)]
+    public void The_siren_gets_quieter_with_the_pitch_as_in_the_recording(int ms, double expected)
+    {
+        var level = Level(Siren().AsSpan((int)(ms * 44.1) - 220, 441));
+
+        Assert.InRange(level, expected * 0.97, expected * 1.03);
+    }
+
+    /// <summary>
+    /// A square wave of 10 kHz has its third overtone at 30 kHz; sampled at 44.1 kHz it would be heard at 14.1 kHz, a tone of
+    /// 25 kHz at 19.1 kHz.
+    /// </summary>
+    [Fact]
+    public void A_tone_with_a_time_has_no_mirror_frequencies()
+    {
+        var synth = new SpeakerSynth(44100, A);
+        var samples = new List<short>();
+        synth.Apply(SoundCommand.Sound(10000), TimeSpan.FromSeconds(1), samples);
+        Assert.Equal(44100, samples.Count);
+        var hz = 1193181.0 / synth.Divisor;
+        Assert.True(Strength(samples, hz) > 2000);
+        Assert.True(Strength(samples, 44100 - 3 * hz) < 2, $"{Strength(samples, 44100 - 3 * hz)}");
+
+        samples.Clear();
+        synth.Apply(SoundCommand.Sound(25000), TimeSpan.FromMilliseconds(10), samples);
+        Assert.All(samples, s => Assert.Equal(0, s));
+    }
+
+    /// <summary>Amplitude of the part of <paramref name="samples"/> at <paramref name="hz"/>.</summary>
+    private static double Strength(List<short> samples, double hz)
+    {
+        double sin = 0, cos = 0;
+        for (var i = 0; i < samples.Count; i++)
+        {
+            var (s, c) = Math.SinCos(2 * Math.PI * hz * i / 44100);
+            sin += samples[i] * s;
+            cos += samples[i] * c;
+        }
+
+        return 2 * Math.Sqrt(sin * sin + cos * cos) / samples.Count;
+    }
+
+    [Fact]
+    public void A_delay_has_no_other_time() => Assert.Throws<ArgumentException>(() =>
+        new SpeakerSynth().Apply(SoundCommand.Delay(1), TimeSpan.FromMilliseconds(1), []));
+
     [GameDataFact]
     public void OriginalDocumentationDescribesSoundOptions()
     {

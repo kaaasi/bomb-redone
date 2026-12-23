@@ -6,6 +6,7 @@ using BombRedone.Core.Numerics;
 using BombRedone.Core.Playfield;
 using BombRedone.Core.Round;
 using BombRedone.Core.Setup;
+using BombRedone.Core.Shot;
 using BombRedone.Core.Sound;
 using BombRedone.Core.Turn;
 using BombRedone.Formats;
@@ -60,6 +61,9 @@ internal sealed class PlaybackBench
         /// <summary>Times (ms) of the samples that are not silent, since the test cleared them.</summary>
         public List<double> Tone { get; } = [];
 
+        /// <summary>The samples to <see cref="Tone"/>.</summary>
+        public List<short> Levels { get; } = [];
+
         public int PendingBuffers
         {
             get
@@ -80,6 +84,7 @@ internal sealed class PlaybackBench
                     continue;
                 var t = start + i * sampleMs;
                 Tone.Add(t);
+                Levels.Add(samples[i]);
                 if (t - _lastSound > 25)
                     Onsets.Add(t);
                 _lastSound = t;
@@ -101,6 +106,7 @@ internal sealed class PlaybackBench
     private readonly Device _device;
     private readonly SpeakerOutput _speaker;
     private readonly Output _output;
+    private readonly FrameSpy _frames;
     private readonly PlaybackLoop _loop;
     private readonly ScreenHost _host;
     private readonly PlayfieldRoundScreen _screen;
@@ -142,6 +148,9 @@ internal sealed class PlaybackBench
             inner.Play(muted ? SoundCommand.NoSound : command);
         }
 
+        public void Play(SoundCommand command, TimeSpan time) =>
+            inner.Play(++_tones > playbackTones ? SoundCommand.NoSound : command, time);
+
         public void StartPlayback()
         {
             InPlayback = true;
@@ -154,7 +163,9 @@ internal sealed class PlaybackBench
     /// <param name="deviceSpeed">Clock of the sound device against the real one.</param>
     /// <param name="computer">Four computers of this kind (1..7) instead of two keyboard players.</param>
     /// <param name="playbackTones">Only the turns and so many tones of each playback sound.</param>
-    public PlaybackBench(double computeMs = 0, double deviceSpeed = 1, int? computer = null, int playbackTones = int.MaxValue)
+    /// <param name="weapon">Everybody has only this weapon, 1000 of it; null: the stocks of a new game.</param>
+    public PlaybackBench(double computeMs = 0, double deviceSpeed = 1, int? computer = null, int playbackTones = int.MaxValue,
+        int? weapon = null)
     {
         _computeMs = computeMs;
         _device = new Device(() => _real, deviceSpeed);
@@ -169,11 +180,18 @@ internal sealed class PlaybackBench
         RoundGame.InitializeRecords(records);
         _game = RoundGame.Prepare(records, new PlayfieldOptions(count, Wind: 0), random);
         var playfield = new PlayfieldScreen(Fonts, _game.Field, _game.Wind, _game.Players.Select(p => p.Name).ToArray());
+        foreach (var tank in weapon is null ? [] : _game.Players.Select(p => p.Tank))
+        {
+            Array.Clear(tank.Stock);
+            tank.Stock[weapon!.Value] = 1000;
+            tank.Weapon = weapon.Value;
+        }
+
         var view = new PlayfieldTurnView(playfield, Fonts, _game.Wind);
         var timing = ShotTiming.FromOptions(8, 5);
         _speaker = new SpeakerOutput(_device);
         _output = new Output(_speaker, playbackTones);
-        var output = new FramePacedSoundOutput(_output, timing);
+        var output = _frames = new FrameSpy(new FramePacedSoundOutput(_output, timing), timing);
         _screen = new PlayfieldRoundScreen(playfield, view, _game.Players, Enumerable.Repeat(control, count).ToList(),
             _game.Start, () => _held, new RoundSettings(10, _game.Wind.Value, 0, true, Sound: true, Output: output,
                 Speeds: new SpeedOptions(8, 5, 8, 5)), random, timing, new TurnSettings(Sound: true, Delay: 8), _ => null)
@@ -265,6 +283,114 @@ internal sealed class PlaybackBench
         return new Shot(first, flight.Value, onsets[0], rings!.Value, onsets[1], _waited);
     }
 
+    /// <summary>The siren of a CRI on a tank: its picture and the sound heard with it, real time in ms (#418).</summary>
+    /// <param name="From">The picture is on screen (<see cref="PlayfieldRoundScreen.PlaybackPosition"/>).</param>
+    /// <param name="To">The next one is on screen.</param>
+    /// <param name="Still">The screen did not change in between.</param>
+    /// <param name="Sounds">Sounds from the start of the picture on, parted by at least 25 ms of silence; the first may be the end of the firing tone.</param>
+    /// <param name="Tone">Their samples that are not silent, with their times.</param>
+    public sealed record Siren(double From, double To, bool Still, IReadOnlyList<(double From, double To)> Sounds,
+        IReadOnlyList<(double Time, short Level)> Tone);
+
+    /// <summary>The player to move fires with <paramref name="angle"/> and <paramref name="power"/>; null: no siren.</summary>
+    public Siren? FireCri(int angle, int power)
+    {
+        BeginTurn();
+        for (var i = 0; i < 60; i++)
+            Refresh();
+        _game.Players[_screen.Round.ToMove - 1].Tank.Aim(angle, power);
+        _held[Scancode.Space] = true;
+        for (var i = 0; i < 4; i++)
+            Refresh();
+        Array.Clear(_held);
+        return ListenToSiren();
+    }
+
+    /// <summary>The sirens of the computers to the end of the round.</summary>
+    public List<Siren> ComputerSirens()
+    {
+        var sirens = new List<Siren>();
+        while (_host.IsRunning)
+        {
+            BeginTurn();
+            if (ListenToSiren() is { } siren)
+                sirens.Add(siren);
+        }
+
+        return sirens;
+    }
+
+    private Siren? ListenToSiren()
+    {
+        Run(() => _screen.PlayingBack || !_host.IsRunning);
+        double? from = null, to = null;
+        var still = true;
+        var before = Array.Empty<byte>();
+        Run(() =>
+        {
+            if (_frames.Siren is { } start && _screen.PlaybackPosition is { } now && to is null && now >= start)
+            {
+                if (now >= start + _frames.SirenHold)
+                    to = _real;
+                else if (from is not null)
+                    still &= _surface.Pixels.SequenceEqual(before);
+                from ??= _real;
+                before = _surface.Pixels.ToArray();
+            }
+
+            return !_screen.PlayingBack || !_host.IsRunning;
+        });
+        if (from is null)
+            return null;
+        var tone = _device.Tone.Zip(_device.Levels).Where(t => t.First > from - 10 && t.First < from + 700).ToList();
+        var sounds = new List<(double From, double To)>();
+        foreach (var (time, _) in tone)
+        {
+            if (sounds.Count > 0 && time - sounds[^1].To <= 25)
+                sounds[^1] = (sounds[^1].From, time);
+            else
+                sounds.Add((time, time));
+        }
+
+        return new Siren(from.Value, to ?? _real, still, sounds, tone);
+    }
+
+    /// <summary>Notes when the picture of the siren begins on the time line of the playback.</summary>
+    private sealed class FrameSpy(IFrameSoundOutput inner, ShotTiming timing) : IFrameSoundOutput
+    {
+        private TimeSpan _time;
+        private ShotFrame? _picture;
+        private int? _delays;
+
+        public TimeSpan? Siren { get; set; }
+
+        public TimeSpan SirenHold { get; private set; }
+
+        public void Play(SoundCommand command)
+        {
+            if (command.Kind == SoundCommandKind.Delay)
+                _delays = (_delays ?? 0) + command.Value;
+            inner.Play(command);
+        }
+
+        public void BeginPlayback()
+        {
+            (_time, _picture, _delays) = (TimeSpan.Zero, null, null);
+            inner.BeginPlayback();
+        }
+
+        public void Frame(ShotFrame kind)
+        {
+            _time += timing.Hold(_picture, _delays) + ShotTiming.Before(kind);
+            (_picture, _delays) = (kind, null);
+            if (kind.Kind == ShotFrameKind.Siren)
+                (Siren, SirenHold) = (_time, timing.Hold(kind));
+            inner.Frame(kind);
+        }
+
+        public void EndPlayback() => inner.EndPlayback();
+    }
+
     /// <summary>
     /// The keyboard player to move turns the barrel for a while and fires <paramref name="pause"/> pictures after letting go
     /// of the key.
@@ -297,7 +423,9 @@ internal sealed class PlaybackBench
     {
         _output.InPlayback = false;
         _output.TurnTone = 0;
+        _frames.Siren = null;
         _device.Tone.Clear();
+        _device.Levels.Clear();
         _waited = 0;
     }
 

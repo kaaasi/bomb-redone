@@ -43,6 +43,10 @@ public sealed class PlaybackLoopTests : IDisposable
         {
         }
 
+        public void Play(SoundCommand command, TimeSpan time)
+        {
+        }
+
         public void StartPlayback()
         {
             Started.Add(_asked);

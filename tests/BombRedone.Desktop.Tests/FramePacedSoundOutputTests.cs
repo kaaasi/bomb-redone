@@ -297,7 +297,12 @@ public sealed class FramePacedSoundOutputTests
     {
         public List<string> Log { get; } = [];
 
+        /// <summary>Tones with a time of their own.</summary>
+        public List<(SoundCommand Command, TimeSpan Time)> Timed { get; } = [];
+
         public void Play(SoundCommand command) => Log.Add(command.ToString());
+
+        public void Play(SoundCommand command, TimeSpan time) => Timed.Add((command, time));
 
         public void StartPlayback() => Log.Add("start");
 
@@ -324,5 +329,37 @@ public sealed class FramePacedSoundOutputTests
 
         Assert.Equal([SoundCommand.Delay(15), SoundCommand.Sound(700), SoundCommand.NoSound, SoundCommand.Delay(17), SoundCommand.Delay(10)],
             log.Select(e => e.Command!.Value));
+    }
+
+    /// <summary>
+    /// #418: the tones of the siren share the hold of its picture; what follows waits neither longer nor shorter. An output that
+    /// knows no such tones gets the time as a delay.
+    /// </summary>
+    [Fact]
+    public void The_tones_of_the_siren_fill_its_picture()
+    {
+        static void Play(FramePacedSoundOutput output)
+        {
+            output.BeginPlayback();
+            output.Frame(ShotFrame.Flight);
+            output.Frame(new ShotFrame(ShotFrameKind.Siren, 58002));
+            for (var i = 0; i < 58002; i++)
+                output.Play(SoundCommand.Sound(1000 + i % 29001));
+            output.Play(SoundCommand.NoSound);
+            output.Frame(ShotFrame.Flight);
+            output.Play(SoundCommand.Sound(700));
+            output.EndPlayback();
+        }
+
+        var sink = new PlaybackSink();
+        Play(new FramePacedSoundOutput(sink, Timing));
+        Assert.Equal(["start", "D15", "N", "D15", "S700"], sink.Log);
+        Assert.Equal(58002, sink.Timed.Count);
+        Assert.Equal(522, sink.Timed.Sum(t => t.Time.TotalMilliseconds), 0.001);
+        Assert.All(sink.Timed, t => Assert.InRange(t.Time.TotalMicroseconds, 8.9, 9.1));
+
+        var log = new List<Entry>();
+        Play(new FramePacedSoundOutput(new Sink(log), Timing));
+        Assert.Equal(15 + 522 + 15, log.Where(e => e.Command!.Value.Kind == SoundCommandKind.Delay).Sum(e => e.Command!.Value.Value));
     }
 }

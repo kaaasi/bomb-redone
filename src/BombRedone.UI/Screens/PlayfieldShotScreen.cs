@@ -116,6 +116,9 @@ public sealed record ShotTiming(TimeSpan Tick, TimeSpan Explosion, TimeSpan Fall
             ShotFrameKind.Fall => 0.32,
             // Neighbours read, one drawn by Random, the pixel copied (O6:0A50–0E3F).
             ShotFrameKind.Cri => 0.07 * size,
+            // 58,002 tones without a delay: 522 ms in all four recordings of session 16 (s16_01-03, s16_05), whatever the CRI
+            // and the damage (#418, ton.md section 12.10).
+            ShotFrameKind.Siren => 522.0 / 58002 * size,
             // Real48 sums, GetPixel and PutPixel of the driver, a tone.
             ShotFrameKind.Splinters => 0.475 * size,
             ShotFrameKind.Wave or ShotFrameKind.Particles => 0.07 * size,
