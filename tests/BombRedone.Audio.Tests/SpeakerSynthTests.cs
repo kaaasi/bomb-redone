@@ -240,18 +240,65 @@ public class SpeakerSynthTests
     /// speaker, steps in the low pass) would be a crack of the full level in front of clicks of a few percent.
     /// </summary>
     [Theory]
-    [InlineData(1.0)]
-    [InlineData(3.7)]
-    [InlineData(6.2)]
-    public void Nothing_of_a_run_is_left_after_a_delay(double ms)
+    [InlineData(1.0, false)]
+    [InlineData(3.7, false)]
+    [InlineData(6.2, false)]
+    [InlineData(3.7, true)]
+    public void Nothing_of_a_run_is_left_after_a_pause(double ms, bool timed)
     {
         var synth = new SpeakerSynth(44100, A);
         synth.Apply([SoundCommand.Sound(200)], null, TimeSpan.FromMilliseconds(ms), []);
-        synth.Render([SoundCommand.NoSound, SoundCommand.Delay(20)]);
+        if (timed)
+            synth.Apply(SoundCommand.NoSound, TimeSpan.FromMilliseconds(20), []);      // between two bolts of the lightning
+        else
+            synth.Render([SoundCommand.NoSound, SoundCommand.Delay(20)]);
 
         var clicks = new List<short>();
         synth.Apply([.. Enumerable.Repeat(SoundCommand.Sound(200), 100)], TimeSpan.FromMicroseconds(7), TimeSpan.FromMilliseconds(10), clicks);
         Assert.InRange(clicks.Max(s => Math.Abs((int)s)), 1, A / 10);
+    }
+
+    /// <summary>
+    /// #440: a high tone with a delay has the level of the recordings (death picture 5 in s7_32, of 5000: 4.5 kHz 3740,
+    /// 8.5 kHz 2184, 10.5 kHz 1740) and no mirror frequencies; up to 2500 Hz the square wave stays.
+    /// </summary>
+    [Theory]
+    [InlineData(4500, 3740)]
+    [InlineData(8500, 2184)]
+    [InlineData(10500, 1740)]
+    public void A_high_tone_has_the_level_of_the_reference(int hz, double level)
+    {
+        var synth = new SpeakerSynth(44100, 5000);
+        var samples = synth.Render([SoundCommand.Sound(hz), SoundCommand.Delay(1000)]).ToList();
+        Assert.Equal(44100, samples.Count);
+        Assert.InRange(Math.Sqrt(samples.Average(s => (double)s * s)) / level, 0.94, 1.06);
+        var pitch = 1193181.0 / synth.Divisor;
+        for (var k = 5; k <= 15; k += 2)
+        {
+            var mirror = Math.Abs(k * pitch - 44100 * Math.Round(k * pitch / 44100));
+            if (k * pitch > 22050 && Math.Abs(mirror - pitch) > 50 && Math.Abs(mirror - 3 * pitch) > 50)
+                Assert.True(Strength(samples, mirror) < 5, $"{mirror} Hz: {Strength(samples, mirror)}");
+        }
+    }
+
+    [Fact]
+    public void The_highest_tone_of_the_turn_is_still_a_square_wave()
+    {
+        var samples = new SpeakerSynth(44100, A).Render([SoundCommand.Sound(2500), SoundCommand.Delay(10)]);
+        Assert.All(samples, s => Assert.Equal(A, Math.Abs(s)));
+    }
+
+    /// <summary>#440: with a growth of 1 the second of two tones is twice as long as the first (rings of an explosion).</summary>
+    [Fact]
+    public void The_tones_of_a_run_can_grow()
+    {
+        var samples = new List<short>();
+        new SpeakerSynth(44100, A).Apply([SoundCommand.Sound(1000), SoundCommand.Sound(500)], null, TimeSpan.FromMilliseconds(30), samples, 1);
+
+        Assert.Equal(1323, samples.Count);
+        var edges = Enumerable.Range(30, samples.Count - 30).Where(i => samples[i - 1] > 0 != samples[i] > 0).Select(i => i / 44.1).ToList();
+        var change = edges.Zip(edges.Skip(1)).First(e => e.Second - e.First > 0.9).First;
+        Assert.InRange(change, 9.9, 10.8);       // the next half period after 10 ms
     }
 
     [Fact]

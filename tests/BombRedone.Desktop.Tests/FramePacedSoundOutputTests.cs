@@ -307,7 +307,7 @@ public sealed class FramePacedSoundOutputTests
         /// <summary>Runs of tones that share a time.</summary>
         public List<(IReadOnlyList<SoundCommand> Tones, TimeSpan? Gate, TimeSpan Time)> Runs { get; } = [];
 
-        public void Play(IReadOnlyList<SoundCommand> tones, TimeSpan? gate, TimeSpan time) => Runs.Add((tones, gate, time));
+        public void Play(IReadOnlyList<SoundCommand> tones, TimeSpan? gate, TimeSpan time, double growth = 0) => Runs.Add((tones, gate, time));
 
         public void StartPlayback() => Log.Add("start");
 
