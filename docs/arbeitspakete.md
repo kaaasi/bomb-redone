@@ -59,3 +59,40 @@ Spieler, Startprüfung), R7-D4 = C (nur Windows), R7-D5 = C (Startprüfung nur d
 
 - 16.12.2026: geplant, wartet auf Go.
 - 16.12.2026: Teile 1–4 umgesetzt (PR #393, Claude Code, Opus 5.5); Probe des Release-Workflows auf dem PR grün; wartet auf Erstreview.
+
+## Nächste Runde: Runde 8 – Kleine Helfer (Entwurf Leitstelle 23.12.2026, R7-D11 = A)
+
+Beginnt nach dem Rundenende von Runde 7 (restliche Töne #440, Hörprobe des Nutzers) und erst nach dem Go des Nutzers. Grundsatz aus
+`erweiterungen/katalog.md`: Das Originalverhalten ändert sich nicht. Alle drei Erweiterungen liegen im Desktop-Projekt; Core, Audio und Zufall
+bleiben unverändert. Eigene Dateien des Remakes liegen unter `%LOCALAPPDATA%\BombRedone\`, nie im Ordner der Originaldateien.
+
+| Spur | Inhalt | Reihenfolge | Modell |
+|---|---|---|---|
+| `aufzeichnung` | E12: Partie aufzeichnen und wieder abspielen | Welle 1 | Claude Opus 5.6 |
+| `fenster` | E1: Fenster und Vollbild merken | Welle 2 (ändert dieselbe Datei `DesktopGame.cs`) | Claude Opus 5.6 |
+| `protokoll` | E15: Fehlerprotokoll, verweist auf die Aufzeichnung | Welle 2, nach `fenster` | Claude Opus 5.6 |
+
+### Spur `aufzeichnung` (E12)
+
+- **Inhalt:** Aufgezeichnet werden alle Eingaben des Programmlaufs: Uhrzeit für `Randomize` (`GameFlow`, Parameter `clock`), je Update die
+  vergangene Zeit und die Eingabe (`ScreenInput`, gehaltene Tasten), dazu Inhalt geladener Spielstände und der `BOMB.CFG`, Version des
+  Remakes und Prüfsummen der vier Originaldateien. Originaldateien selbst werden nie aufgenommen. Wiedergabe über einen
+  Befehlszeilenparameter des Remakes (R6-D6 betrifft nur die Parameter des Originals), sichtbar als Wiedergabe gekennzeichnet; sie schreibt
+  keine Spielstände. Passen Version oder Prüfsummen nicht, Meldung statt falscher Wiedergabe.
+- **Offen:** R8-D1 (wann aufgezeichnet wird).
+- **Abnahme:** Aufzeichnung und Wiedergabe ganzer Partien ohne Fenster (`GameFlow`): RandSeed, Bildschirm und Tonbefehle je Bild gleich, auch mit
+  Computern, geladenem Spielstand und Boss-Taste; abgeschnittene oder beschädigte Datei ohne Absturz; Größe je Spielstunde und Aufwand je Bild
+  im PR genannt; ohne Aufzeichnung kein Unterschied zur Base.
+
+### Spur `fenster` (E1)
+
+- **Schon vorhanden:** F11 Vollbild, F12 4:3-Korrektur, ganzzahlige Skalierung (`Presentation`).
+- **Inhalt:** Größe und Lage des Fensters, Vollbild und 4:3 werden beim Beenden gemerkt und beim Start wiederhergestellt. Fehlende oder
+  beschädigte Einstellungen und ein nicht mehr vorhandener Bildschirm führen zur heutigen Grundeinstellung. `docs/spielen.md` ergänzen.
+- **Abnahme:** Tests für Lesen, Schreiben und die Rückfälle; Probe unter Windows durch den Nutzer.
+
+### Spur `protokoll` (E15)
+
+- **Inhalt:** Bei einem Absturz und auf Wunsch entsteht eine Textdatei: Version, Windows-Version, Grafik- und Tongerät, Fehler mit Aufrufliste,
+  Verweis auf die Aufzeichnung der Partie. Nur lokal, keine Übertragung, keine Benutzernamen in Pfaden. Verständliche Meldung, wo die Datei liegt.
+- **Abnahme:** Test mit absichtlich ausgelöstem Fehler; Inhalt ohne persönliche Angaben; Grenze für Zahl und Größe der Dateien.
