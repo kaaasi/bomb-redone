@@ -15,11 +15,17 @@ internal sealed class PlayfieldTurnDriver
     /// <summary>[APPROX] Most time one frame adds to the budget (the original has no frames; Crt.Delay waits on).</summary>
     private const double MaxFrameMs = 100;
 
+    /// <summary>The input of a frame in which <paramref name="Keys"/> or a mouse button went down.</summary>
+    private sealed record Press(bool[] Held, ScreenInput Input, IReadOnlyList<int> Keys);
+
     private readonly TurnSession _session;
     private readonly TurnInput _input;
     private readonly Func<bool[]> _heldKeys;
     private readonly HashSet<int> _blocked = [];
     private readonly List<ushort> _typed = [];
+    private readonly Queue<Press> _presses = new();
+    private bool[]? _heldBefore;
+    private MouseButtons _buttonsBefore;
     private bool _atPoll;
     private TurnWait? _release;
     private IEnumerator<TurnWait>? _turn;
@@ -45,8 +51,8 @@ internal sealed class PlayfieldTurnDriver
 
     /// <summary>
     /// Starts the turn of <paramref name="player"/> (after Z1). A computer runs the same turn: its intelligence gives one
-    /// command per poll without Delay(TS) (O7:15AA), so the driver shows one command per frame like a busy loop.
-    /// [APPROX] The original runs those commands as fast as the machine; one per frame keeps the barrel movement visible.
+    /// command per poll without Delay(TS) (O7:15AA). [APPROX] Those commands take the computing time of the original
+    /// (<see cref="TurnTiming"/>, #444): 5.4 ms per step of the angle, 5.45 ms in the recording s10_13; the tones come on top.
     /// </summary>
     public void Start(int player, PlayerControl control, TurnPlayer record)
     {
@@ -54,6 +60,12 @@ internal sealed class PlayfieldTurnDriver
         _control = control;
         _mirvDone = false;
         _release = null;
+        _heldBefore = null;
+        _presses.Clear();
+        // The turn of a computer may end within a frame; what was left of it would add up over the turns and be spent at once.
+        // A person's idle polls use it up.
+        if (control == PlayerControl.Computer)
+            _budgetMs = 0;
         _turn = _session.Play(player, control).GetEnumerator();
         _record = record;
     }
@@ -62,15 +74,16 @@ internal sealed class PlayfieldTurnDriver
     public bool Update(TimeSpan elapsed, ScreenInput input, bool[] held)
     {
         // A stalled frame (window moved, debugger) catches up at most MaxFrameMs; the budget saved over several frames
-        // stays, so a delay longer than one frame (TurretSpeed > 100, BOMB.CFG offset 31) still completes. The cap of
-        // the budget only keeps idle frames (at a poll or a release wait) from piling up more than one delay.
+        // stays, so a delay longer than one frame (TurretSpeed > 100, BOMB.CFG offset 31) still completes and parts of a
+        // millisecond are not lost. Loops without a delay use up the time themselves: nothing is saved there (#444).
         _budgetMs = Math.Min(_budgetMs + Math.Min(elapsed.TotalMilliseconds, MaxFrameMs), Math.Max(MaxFrameMs, _delayMs));
         _typed.AddRange(input.Keys);
+        NotePress(held, input);
         var polled = false;
         var delayed = false;
         if (_atPoll)
         {
-            Sample(held, input);
+            Poll(held, input);
             _atPoll = false;
             polled = true;
         }
@@ -80,7 +93,12 @@ internal sealed class PlayfieldTurnDriver
             if (_release is { } release)
             {
                 if (!Released(release, held, input))
+                {
+                    _budgetMs = 0;
+                    _presses.Clear();            // the loop waits for the table as it is
                     break;
+                }
+
                 _release = null;
                 Sample(held, input);
             }
@@ -111,6 +129,14 @@ internal sealed class PlayfieldTurnDriver
                 continue;
             }
 
+            if (w.Kind == TurnWaitKind.Work)
+            {
+                var time = TurnTiming.Time(w);
+                Output?.Pause(time);
+                _delayMs = time.TotalMilliseconds;
+                continue;
+            }
+
             if (w.Kind == TurnWaitKind.Sound)
             {
                 Output?.Play(SoundCommand.Sound(w.Value));
@@ -136,10 +162,11 @@ internal sealed class PlayfieldTurnDriver
             if (polled && !delayed)
             {
                 _atPoll = true;
+                _budgetMs = 0;
                 break;
             }
 
-            Sample(held, input);
+            Poll(held, input);
             polled = true;
             delayed = false;
         }
@@ -186,6 +213,38 @@ internal sealed class PlayfieldTurnDriver
             if (before[i] && !_input[i])
                 _blocked.Add(i);
         }
+    }
+
+    /// <summary>
+    /// [APPROX] Notes a key or button pressed in this frame together with the whole table of that moment. A step with sound
+    /// takes longer than a frame of 1/60 s, so a key pressed and let go again within its delays would miss the polls before
+    /// and after it; the polls get these tables first, one each, then the table as it is. The original has no frames, but
+    /// misses such a key as well (it reads DS:452A only at its polls).
+    /// </summary>
+    private void NotePress(bool[] held, ScreenInput input)
+    {
+        if (_heldBefore is { } before)
+        {
+            var keys = Enumerable.Range(0, Scancode.Count).Where(i => held[i] && !before[i]).ToList();
+            if (keys.Count > 0 || (input.Mouse & ~_buttonsBefore) != 0)
+                _presses.Enqueue(new Press([.. held], input, keys));
+        }
+
+        _heldBefore = [.. held];
+        _buttonsBefore = input.Mouse;
+    }
+
+    /// <summary>The input for a poll: the oldest press no poll has seen yet, otherwise that of the frame.</summary>
+    private void Poll(bool[] held, ScreenInput input)
+    {
+        if (!_presses.TryDequeue(out var press))
+        {
+            Sample(held, input);
+            return;
+        }
+
+        _blocked.ExceptWith(press.Keys);         // they were up in between
+        Sample(press.Held, press.Input);
     }
 
     private void Sample(bool[] held, ScreenInput input)

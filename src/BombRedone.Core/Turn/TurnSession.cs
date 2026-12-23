@@ -10,8 +10,8 @@ namespace BombRedone.Core.Turn;
 /// One player's turn of a round: turn start Z1 (O4:479A–495D), the turn O7:040C with the input routine O7:0EF7, the tank
 /// info O9:0040, the target selection O9:092E and the MIRV dialog at the start of O4:13D4 (docs/analyse/runde.md section 6,
 /// docs/analyse/zug.md). The waits of the original are yields of a coroutine (<see cref="TurnWait"/>): at a poll the host
-/// updates <see cref="Input"/>, delays and tones it plays or skips. At wait-for-release loops it resumes once the keys or
-/// buttons are up (<see cref="TurnWaitKind.ReleaseKeys"/>, <see cref="TurnWaitKind.ReleaseButtons"/>); the turn then
+/// updates <see cref="Input"/>, delays, computing times and tones it plays or skips. At wait-for-release loops it resumes
+/// once the keys or buttons are up (<see cref="TurnWaitKind.ReleaseKeys"/>, <see cref="TurnWaitKind.ReleaseButtons"/>); the turn then
 /// releases them in <see cref="Input"/> itself. Verified bit for bit against the probe zug.py (TurnProbeTests).
 /// </summary>
 public sealed class TurnSession
@@ -163,10 +163,12 @@ public sealed class TurnSession
             case TurnCommand.PreviousWeapon:
             case TurnCommand.NextWeapon:
                 ChangeWeapon(p, command == TurnCommand.NextWeapon ? 1 : -1);
+                yield return TurnWait.Compute(TurnWork.Weapon);
                 break;
             case TurnCommand.ToggleHerb:
             case TurnCommand.ToggleVick:
                 ToggleGuidance(p, command == TurnCommand.ToggleHerb ? 0 : 1);
+                yield return TurnWait.Compute(TurnWork.Guidance);
                 break;
             case TurnCommand.AnglePlus:
             case TurnCommand.AngleMinus:
@@ -188,6 +190,7 @@ public sealed class TurnSession
                 }
 
                 _field.DrawTank(tank);
+                yield return TurnWait.Compute(TurnWork.Barrel);
                 if (_settings.Sound)
                 {
                     foreach (var w in Tone(command == TurnCommand.AnglePlus ? 1750 : 2000, 10))
@@ -196,6 +199,7 @@ public sealed class TurnSession
                 }
 
                 _view.DrawAngle(p);
+                yield return Number(tank.Angle);
                 break;
         }
 
@@ -216,6 +220,7 @@ public sealed class TurnSession
             }
 
             _view.DrawPower(p);
+            yield return Number(tank.Power);
         }
 
         // O7:0C05: after every command the laser's power is at most its stock.
@@ -232,6 +237,7 @@ public sealed class TurnSession
             }
 
             _view.DrawPower(p);
+            yield return Number(tank.Power);
         }
 
         // O7:0CD8: direction.
@@ -240,6 +246,7 @@ public sealed class TurnSession
             EraseBarrel(p);
             tank.Direction = -tank.Direction;
             _field.DrawTank(tank);
+            yield return TurnWait.Compute(TurnWork.Flip);
             if (_settings.Sound)
             {
                 foreach (var hz in (int[])[1750, 2000, 1500, 1250])
@@ -252,8 +259,12 @@ public sealed class TurnSession
             }
 
             _view.DrawDirection(p);
+            yield return TurnWait.Compute(TurnWork.Arrow);
         }
     }
+
+    private static TurnWait Number(int value) =>
+        TurnWait.Compute(TurnWork.Number, value.ToString(System.Globalization.CultureInfo.InvariantCulture).Length);
 
     /// <summary>
     /// A wait-for-release loop of O7:0EF7: the host resumes once <paramref name="scancodes"/> are up (the probe at once);
@@ -571,9 +582,12 @@ public sealed class TurnSession
             result(Intelligence(p).NextCommand(context));
             if (context.Drawings.Count > 0)
                 _view.ComputerDrew(p, context.Drawings);
+            yield return TurnWait.Compute(TurnWork.PollComputer);
             yield break;
         }
 
+        if (control == PlayerControl.Mouse)
+            yield return TurnWait.Compute(TurnWork.PollMouse);
         yield return TurnWait.Delay(_settings.Delay);
         result(command);
     }

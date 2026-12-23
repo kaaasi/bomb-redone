@@ -68,6 +68,13 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
         inner.Play(command);
     }
 
+    /// <summary>Only the turns pause this way; the pictures of a playback have their own times (<see cref="ShotTiming"/>).</summary>
+    public void Pause(TimeSpan time)
+    {
+        if (!_playback)
+            inner.Pause(time);
+    }
+
     public void BeginPlayback()
     {
         _playback = true;

@@ -93,6 +93,10 @@ internal sealed class SpeakerOutput : IPlaybackSoundOutput, IDisposable
             _queue.Add(command, time);
     }
 
+    /// <inheritdoc/>
+    /// <remarks>Parts of a sample are carried over to the next command (<see cref="SpeakerSynth"/>).</remarks>
+    public void Pause(TimeSpan time) => Play(SoundCommand.NoSound, time);
+
     public void Play(IReadOnlyList<SoundCommand> tones, TimeSpan? gate, TimeSpan time, double growth = 0)
     {
         if (_device is not null)
