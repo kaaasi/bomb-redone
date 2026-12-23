@@ -11,7 +11,7 @@ namespace BombRedone.Audio;
 /// [ORIGINAL] Crt.Sound 11F8:02C7 (BOMB.EXE): for Hz ≥ 19 divisor = 1234DDh div Hz, PIT channel 2 in mode 3 (square wave),
 /// speaker gate and data on (port 61h bits 0, 1); for Hz ≤ 18 nothing changes. Crt.NoSound 11F8:02F4: port 61h bits 0, 1
 /// off. [APPROX] The tone is an ideal square wave of ±<see cref="Amplitude"/> (high for ⌈divisor / 2⌉, low for ⌊divisor / 2⌋
-/// PIT ticks), not the sound of a speaker cone; time passes only with Delay (ms as written, docs/analyse/re-grundlagen.md
+/// PIT ticks) up to <see cref="SquareUpToHz"/>, not the sound of a speaker cone; time passes only with Delay (ms as written, docs/analyse/re-grundlagen.md
 /// section 5: the original's Delay is calibrated and too short on fast machines), the computing and drawing time between
 /// two commands of the original is not modelled, except where the caller gives a tone its time
 /// (<see cref="Apply(SoundCommand, TimeSpan, List{short})"/>, <see cref="Apply(IReadOnlyList{SoundCommand}, TimeSpan?, TimeSpan, List{short}, double)"/>);
