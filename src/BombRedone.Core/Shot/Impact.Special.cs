@@ -194,8 +194,7 @@ public static partial class Impact
         BallisticShot.RestorePoint(field.Background.Pixels, screen, px, py);
         field.Palette.Set(Playfield.Playfield.ShotColor, 63, 63, 63);
         field.Palette.Set(Terrain, 0, 42, 0);
-        AfterShot.Landslide(screen, field.Background.Pixels);
-        settings.Frame?.Invoke(ShotFrame.Landslide);
+        AfterShot.Landslide(screen, field.Background.Pixels, settings.Frame);
     }
 
     /// <summary>[ORIGINAL] UCC8:0BFF (BOMB.EXE 0x0EF1F): pixel at x + 320 · y (16 bit) of the screen.</summary>

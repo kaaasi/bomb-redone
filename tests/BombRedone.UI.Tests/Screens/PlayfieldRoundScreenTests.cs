@@ -323,7 +323,7 @@ public sealed class PlayfieldRoundScreenTests
         var timing = ShotTiming.FromOptions(8, 5);
         Assert.Equal(8, timing.Hold(ShotFrame.Palette).TotalMilliseconds, 0.05);     // and its drawing time (#426)
         Assert.Equal(5, timing.Hold(ShotFrame.Fall).TotalMilliseconds, 0.35);
-        Assert.All([ShotFrame.Flight, ShotFrame.Explosion, ShotFrame.Crater, ShotFrame.Landslide],
+        Assert.All([ShotFrame.Flight, ShotFrame.Explosion, ShotFrame.Crater],
             k => Assert.Equal(TimeSpan.FromMilliseconds(15), timing.Hold(k)));
         // #420, #422: the delays given out with it decide, longer or shorter; before the first picture only those count.
         Assert.Equal(TimeSpan.FromMilliseconds(5), timing.Hold(ShotFrame.Flight, 5));

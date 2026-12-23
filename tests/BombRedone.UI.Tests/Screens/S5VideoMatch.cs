@@ -44,6 +44,18 @@ internal static class S5VideoMatch
     /// <summary>Distinct remake screens that the video shows (screens shown by several video frames count once).</summary>
     public static int DistinctRemakeScreens(List<(int Video, int Remake)> matches) => matches.Select(m => m.Remake).Distinct().Count();
 
+    /// <summary>
+    /// The first of the equal screens (field) that end at <paramref name="index"/>: a landslide that moves nothing reports the
+    /// same screen before and after it (#428), and <see cref="Matches"/> finds the first.
+    /// </summary>
+    public static int FirstEqual(IReadOnlyList<byte[]> remake, int index)
+    {
+        var key = Key(remake[index]);
+        while (index > 0 && Key(remake[index - 1]) == key)
+            index--;
+        return index;
+    }
+
     private static string Key(byte[] pixels)
     {
         var field = new byte[(Right - Left + 1) * (Bottom - Top + 1)];

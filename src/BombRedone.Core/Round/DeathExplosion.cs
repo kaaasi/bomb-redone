@@ -491,7 +491,7 @@ public static class DeathExplosion
     /// <summary>
     /// [ORIGINAL] O5:09EC: step 1, then steps 2..5: per particle (sound Random(500 · k) + 100) the pixel there (a tank 20..29:
     /// O10:0000(Random(3) + 1, shield)), the particle in colour Random(14) + 1 and the previous step from the background; at
-    /// the end step 5 from the background.
+    /// the end step 5 from the background: the sky is empty until the next wave (recordings s5_108, s5_111; #428).
     /// </summary>
     private static void Trails(Playfield.Playfield field, short[,] px, short[,] py, int n, RoundSettings settings,
         TurboPascalRandom random)
@@ -516,6 +516,7 @@ public static class DeathExplosion
 
         for (var i = 1; i <= n; i++)
             Pixels.Copy(background, screen, px[Waves, i], py[Waves, i]);
+        settings.Frame?.Invoke(new Shot.ShotFrame(Shot.ShotFrameKind.WaveOut, n));
     }
 
     /// <summary>

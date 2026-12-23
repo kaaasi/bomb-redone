@@ -120,7 +120,7 @@ public sealed class PlayfieldMouseS7SessionTests(ITestOutputHelper output)
         Assert.True(t1.Matches.Count >= 704, $"{t1.Matches.Count} matches");
         PlayfieldVideoS5SessionTests.AssertShown(t1.Matches, points, RoundPointKind.Turn, RoundPointKind.AfterShot);
         Assert.Equal(t2.Frames, t2.Matches.Count);
-        Assert.Equal(PlayfieldVideoS5SessionTests.Point(points, RoundPointKind.AfterShot) - 1, t2.Matches[^1].Remake);
+        Assert.Equal(S5VideoMatch.FirstEqual(screens, PlayfieldVideoS5SessionTests.Point(points, RoundPointKind.AfterShot) - 1), t2.Matches[^1].Remake);
 
         (screens, points) = PlayfieldVideoS5SessionTests.Record(session, P2LeadBall);
         var v = S7Pictures.Video("s7_98_d-schuss2.avi", screens, output, (280, 94));

@@ -26,6 +26,12 @@ public static partial class Impact
     private static readonly Real48 Two = Real48.FromHex("820000000000");         // O6:127F
     private static readonly Real48 Hundred = Real48.FromHex("870000000048");     // O6:1493
 
+    /// <summary>
+    /// [APPROX] Size of the circles (<see cref="ShotFrameKind.Dirt"/>) between two pictures of a Dirt ball: about 1/60 s on
+    /// the machine of the reference, like <see cref="AfterShot.PictureWork"/>. The original has no pictures.
+    /// </summary>
+    private const int DirtPictureWork = 85;
+
     /// <summary>Colour of the terrain.</summary>
     private const byte Terrain = 2;
 
@@ -92,7 +98,7 @@ public static partial class Impact
 
         if (DirtRadius(shooter.Weapon) > 0)
         {
-            Dirt(field, x, y, DirtRadius(shooter.Weapon));
+            Dirt(field, x, y, DirtRadius(shooter.Weapon), settings.Frame);
             return;
         }
 
@@ -224,9 +230,10 @@ public static partial class Impact
     /// <summary>
     /// Dirt ball. [ORIGINAL] O6:1014–1178 (BOMB.OVR 0x19F40): SetColor(2), SetViewPort(11, 31, 309, 189, ClipOn), the
     /// impact moved into the window (x − 11, y − 31 in Real48), then for i = 0..R three Graph circles of radius i around
-    /// (Trunc(x + 1), Trunc(y)), (Trunc(x − 1), Trunc(y)) and (Trunc(x), Trunc(y)). No damage, no Random.
+    /// (Trunc(x + 1), Trunc(y)), (Trunc(x − 1), Trunc(y)) and (Trunc(x), Trunc(y)). No damage, no Random. The circles are
+    /// drawn one after another straight on the screen, so the ball is seen growing from its centre (#428).
     /// </summary>
-    private static void Dirt(Playfield.Playfield field, Real48 x, Real48 y, int radius)
+    private static void Dirt(Playfield.Playfield field, Real48 x, Real48 y, int radius, Action<ShotFrame>? frame)
     {
         x -= Eleven;
         y -= ThirtyOne;
@@ -235,11 +242,20 @@ public static partial class Impact
         var left = (short)(x - Real48.One).Trunc();
         var middle = (short)x.Trunc();
         var screen = field.Screen.Pixels.AsSpan();
+        ReadOnlySpan<short> centres = [right, left, middle];
+        var work = 0;                        // size of the circles drawn since the last picture
+        frame?.Invoke(new ShotFrame(ShotFrameKind.Dirt));
         for (var i = 0; i <= radius; i++)
         {
-            BgiDraw.Circle(screen, IndexBuffer.Width, IndexBuffer.Height, Field, right, cy, i, Terrain, Aspect, Aspect);
-            BgiDraw.Circle(screen, IndexBuffer.Width, IndexBuffer.Height, Field, left, cy, i, Terrain, Aspect, Aspect);
-            BgiDraw.Circle(screen, IndexBuffer.Width, IndexBuffer.Height, Field, middle, cy, i, Terrain, Aspect, Aspect);
+            for (var c = 0; c < centres.Length; c++)
+            {
+                BgiDraw.Circle(screen, IndexBuffer.Width, IndexBuffer.Height, Field, centres[c], cy, i, Terrain, Aspect, Aspect);
+                work += i + 3;
+                if (work < DirtPictureWork && (i < radius || c < centres.Length - 1))
+                    continue;
+                frame?.Invoke(new ShotFrame(ShotFrameKind.Dirt, work));
+                work = 0;
+            }
         }
     }
 
@@ -285,10 +301,7 @@ public static partial class Impact
 
         settings.Frame?.Invoke(new ShotFrame(ShotFrameKind.Grains, rings * grains));
         if (Real48.Compare(random.NextReal() * Hundred, Real48.FromInt32(2 * settings.Crumble)) < 0)
-        {
-            AfterShot.Landslide(field.Screen.Pixels, field.Background.Pixels);
-            settings.Frame?.Invoke(ShotFrame.Landslide);
-        }
+            AfterShot.Landslide(field.Screen.Pixels, field.Background.Pixels, settings.Frame);
     }
 
     /// <summary>O10:0000 with shield, then O10:018B for the shooter if the tank belongs to another team.</summary>

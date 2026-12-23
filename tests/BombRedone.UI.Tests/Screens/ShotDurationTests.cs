@@ -52,7 +52,8 @@ public sealed class ShotDurationTests
         return (field, wind.Value, start, random);
     }
 
-    private static Film Fire(int weapon, int angle, int power)
+    /// <param name="crumble">Not 0: the tanks and the landslide after the shot too (O4:49CB).</param>
+    private static Film Fire(int weapon, int angle, int power, int crumble = 0)
     {
         var (field, wind, _, random) = Field();
         var shooter = field.Tanks[0];
@@ -62,8 +63,11 @@ public sealed class ShotDurationTests
         var film = new Film();
         WeaponShot.Fire(field, shooter, new ShotSettings(10, wind, Sound: true, Frame: film.Frame, Crumble: 75, Output: film),
             random, MirvPattern.Random, MirvDetonation.Impact);
+        AfterShot.Run(field, crumble, false, random, film.Frame, film);
         return film;
     }
+
+    private static bool IsLandslide(ShotFrame f) => f.Kind is ShotFrameKind.Landslide or ShotFrameKind.LandslideStep;
 
     /// <summary>
     /// The round of the probe (tod.py, ton.py cases 35–41): player 2 kills player 1 with a Baby Missile, RandSeed is set at the
@@ -212,10 +216,86 @@ public sealed class ShotDurationTests
         var film = Death(seed);
 
         var time = film.Time(f => f.Kind is ShotFrameKind.Wave or ShotFrameKind.Particles or ShotFrameKind.Fountain
-            or ShotFrameKind.Cleanup or ShotFrameKind.Wipe);
+            or ShotFrameKind.Cleanup or ShotFrameKind.Wipe or ShotFrameKind.WaveOut);
         if (film.Pictures.Find(p => p.Frame.Kind == ShotFrameKind.Wave).Frame is { Size: > 0 } wave)
             time += ShotTiming.Before(wave).TotalMilliseconds;    // the first one computed while the picture before stands
         Assert.InRange(time, original * 0.95, original * 1.05);
+    }
+
+    /// <summary>
+    /// #430: the sparks of death picture 3 stay on screen until the search U431:0594 reaches them (<see cref="ShotFrameKind.Wipe"/>),
+    /// the particles of picture 1 are gone before it (<see cref="ShotFrameKind.Cleanup"/>): the last sparks stand 107 ms longer.
+    /// </summary>
+    [Fact]
+    public void The_last_sparks_stand_while_the_screen_is_searched()
+    {
+        var film = Death(0x4007);
+
+        Assert.DoesNotContain(film.Pictures, p => p.Frame.Kind == ShotFrameKind.Cleanup);
+        var wipe = film.Pictures.FindIndex(p => p.Frame.Kind == ShotFrameKind.Wipe);
+        Assert.Equal(new ShotFrame(ShotFrameKind.Wipe, 1), film.Pictures[wipe].Frame);
+        var last = film.Pictures[wipe - 1].Frame;
+        Assert.Equal(ShotFrameKind.Particles, last.Kind);
+        Assert.Equal(0.07 * last.Size + 107, film.Stand(wipe - 1), 0.01);
+        Assert.Equal(0, Timing.Hold(film.Pictures[wipe].Frame, film.Pictures[wipe].Delay).TotalMilliseconds);
+    }
+
+    /// <summary>
+    /// #428: in death picture 1 the sky is empty while the next wave is computed (recordings s5_108, s5_111: no particle on
+    /// screen for up to 0.6 s). The last particles go when the next picture shows them gone, not when the next wave comes.
+    /// </summary>
+    [Fact]
+    public void The_sky_is_empty_between_two_waves()
+    {
+        var film = Death(0x2006);
+
+        var empty = Enumerable.Range(0, film.Pictures.Count).Where(i => film.Pictures[i].Frame.Kind == ShotFrameKind.WaveOut).ToList();
+        Assert.Equal(8, empty.Count);
+        foreach (var i in empty)
+        {
+            var n = film.Pictures[i].Frame.Size;
+            Assert.Equal(new ShotFrame(ShotFrameKind.Particles, n), film.Pictures[i - 1].Frame);
+            Assert.Equal(0.07 * n, film.Stand(i - 1), 0.01);
+            if (i == empty[^1])
+                continue;
+            Assert.Equal(ShotFrameKind.Wave, film.Pictures[i + 1].Frame.Kind);
+            Assert.Equal(1.53 * film.Pictures[i + 1].Frame.Size, film.Stand(i), 0.01);
+        }
+    }
+
+    /// <summary>
+    /// #428: the landslide U431:0496 after a weapon lasts as long as in the original (probe ton.py with Crumble 75; weapon 17
+    /// slides twice) and moves in steps of about 1/60 s; the longest took 0.84 s here, 4.5 s in the recording s5_44.
+    /// </summary>
+    [Theory]
+    [InlineData(4, 63.0)]
+    [InlineData(8, 835.2)]
+    [InlineData(9, 516.4)]
+    [InlineData(12, 74.1)]
+    [InlineData(16, 88.7)]
+    [InlineData(17, 307.9 + 77.1)]
+    public void The_landslide_moves_as_long_as_in_the_original(int weapon, double original)
+    {
+        var film = Fire(weapon, 45, 262, crumble: 75);
+
+        Assert.Equal(original, film.Time(IsLandslide), 0.1);
+        var steps = Enumerable.Range(0, film.Pictures.Count).Where(i => IsLandslide(film.Pictures[i].Frame)).ToList();
+        Assert.All(steps, i => Assert.True(film.Stand(i) < 100, $"{film.Stand(i)} ms"));
+        Assert.True(steps.Count <= original / (1000.0 / 60) + 4, $"{steps.Count} pictures");
+    }
+
+    /// <summary>#428: the Dirt balls O6:1083–111D (weapons 13–16) grow as long as in the original (probe).</summary>
+    [Theory]
+    [InlineData(13, 53)]
+    [InlineData(14, 102)]
+    [InlineData(15, 339)]
+    [InlineData(16, 1156)]
+    public void The_dirt_balls_grow_as_long_as_in_the_original(int weapon, int original)
+    {
+        var film = Fire(weapon, 45, 262);
+
+        Assert.InRange(film.Time(f => f.Kind == ShotFrameKind.Dirt), original * 0.95, original * 1.05);
+        Assert.True(film.Pictures.Count(p => p.Frame.Kind == ShotFrameKind.Dirt) <= original / (1000.0 / 60) + 3);
     }
 
     /// <summary>
@@ -256,12 +336,11 @@ public sealed class ShotDurationTests
         Assert.InRange(Timing.Hold(ShotFrame.Fall, 5).TotalMilliseconds, 5.3, 5.5);
 
     /// <summary>
-    /// So that no kind of picture gets the flat 15 ms of the flight unnoticed (#422, #426): only the flight (A136) and the
-    /// landslide (open question, docs/analyse/ton.md section 12.8) have them.
+    /// So that no kind of picture gets the flat 15 ms of the flight unnoticed (#422, #426): only the flight (A136) has them.
     /// </summary>
     [Fact]
-    public void Only_flight_and_landslide_stand_for_a_flat_tick() =>
-        Assert.Equal([ShotFrameKind.Flight, ShotFrameKind.Landslide], Enum.GetValues<ShotFrameKind>()
+    public void Only_the_flight_stands_for_a_flat_tick() =>
+        Assert.Equal([ShotFrameKind.Flight], Enum.GetValues<ShotFrameKind>()
             .Where(k => Timing.Hold(new ShotFrame(k, 1)) - (Timing with { Tick = TimeSpan.Zero }).Hold(new ShotFrame(k, 1)) > TimeSpan.Zero));
 
     /// <summary>

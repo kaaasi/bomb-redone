@@ -15,6 +15,13 @@ public static class AfterShot
     private static readonly Real48 Hundred = Real48.FromHex("870000000048");
 
     /// <summary>
+    /// [APPROX] Instructions of the original between two pictures of the landslide: 1/60 s on the machine of the reference
+    /// (cycles=fixed 3000, 3000 per millisecond). The original has no pictures, the screen changes with every pixel; finer
+    /// steps are not visible at 60 Hz and only take memory (docs/analyse/ton.md section 12.9).
+    /// </summary>
+    internal const int PictureWork = 50_000;
+
+    /// <summary>
     /// [ORIGINAL] O4:49CB (BOMB.OVR 0x156D0): U431:07BA for every record, Crumble (DS:E8A4) &gt; 0 → O7:03C1, FallDown
     /// (DS:E8B8) → O7:0020. The shot protocol and the death loop that follow belong to the turn (round 3).
     /// </summary>
@@ -41,8 +48,7 @@ public static class AfterShot
         field.RedrawFrame();
         if (Real48.Compare(random.NextReal() * Hundred, Real48.FromInt32(crumble)) <= 0)
         {
-            Landslide(field.Screen.Pixels, field.Background.Pixels);
-            frame?.Invoke(ShotFrame.Landslide);
+            Landslide(field.Screen.Pixels, field.Background.Pixels, frame);
         }
     }
 
@@ -55,17 +61,28 @@ public static class AfterShot
     /// <remarks>
     /// [APPROX] Reads beyond the 64000 screen bytes give 0 and writes there are dropped; the original reaches the rest of
     /// the video segment only for terrain in the last row, which the playfield never has.
+    /// <para>
+    /// The original draws every move at once into the video memory, so the terrain is seen sliding (#428). The pictures reported
+    /// are its screen in exactly this order, one after every <see cref="PictureWork"/> instructions if something moved. The
+    /// instructions counted here are those of the original code, a repetition of a REP each as one (AfterShotProbeTests).
+    /// </para>
     /// </remarks>
-    public static void Landslide(Span<byte> screen, ReadOnlySpan<byte> background)
+    /// <param name="frame">Optional: gets the pictures on the way and the last one; it must not change the screen.</param>
+    public static void Landslide(Span<byte> screen, ReadOnlySpan<byte> background, Action<ShotFrame>? frame = null)
     {
+        var work = 26;                       // U431:0496–04B4 with the 10 words of REP STOSW
+        var shown = 0;                       // work at the last picture reported
+        frame?.Invoke(new ShotFrame(ShotFrameKind.LandslideStep));
         var list = new List<int>();
         int di = IndexBuffer.Size, count = IndexBuffer.Size;
         while (true)
         {
             // repne scasb with the direction flag set: compare, then di - 1, until equal or count = 0.
+            work += 4;                       // U431:04B7–04BF
             while (count > 0)
             {
                 count--;
+                work++;
                 var value = Read(screen, di);
                 di--;
                 if (value == Playfield.Playfield.TerrainColor)
@@ -74,38 +91,70 @@ public static class AfterShot
 
             if (di == 0)
                 break;
-            if (IsAir(Read(screen, di + IndexBuffer.Width + 1)))
+            var below = Read(screen, di + IndexBuffer.Width + 1);
+            work += Compares(below);
+            if (IsAir(below))
             {
                 var at = di + 1;
                 list.Add(at + IndexBuffer.Width);
                 Write(screen, at + IndexBuffer.Width, Playfield.Playfield.TerrainColor);
                 Write(screen, at, background[at]);
+                work += 17;                  // U431:04D9–04F7
+                Show();
             }
         }
 
+        work += 4;                           // U431:04F9–0502
         var start = 0;
         while (true)
         {
+            work += 16;                      // U431:0504–051B with the REPE SCASW up to the first entry
             while (start < list.Count && list[start] == 0)
+            {
                 start++;
+                work++;
+            }
+
             if (start == list.Count)
-                return;
+                break;
+            work += 4;                       // U431:051D–0522
             for (var j = start; j < list.Count; j++)
             {
                 var at = list[j];
+                work += 7;                   // U431:0523–0530
                 if (at == 0)
                     continue;
-                if (IsAir(Read(screen, at + IndexBuffer.Width)))
+                var below = Read(screen, at + IndexBuffer.Width);
+                work += Compares(below) + 1;
+                if (IsAir(below))
                 {
                     Write(screen, at + IndexBuffer.Width, Playfield.Playfield.TerrainColor);
                     Write(screen, at, background[at]);
                     list[j] = at + IndexBuffer.Width;
+                    work += below == 0 ? 11 : 12;  // U431:054B–0564, for 30..99 also the jump 0543
+                    Show();
                 }
                 else
                 {
                     list[j] = 0;
+                    work += 2;               // U431:0545–0549
                 }
             }
+
+            work += 4;                       // end of the list, U431:0523–0529
+        }
+
+        frame?.Invoke(new ShotFrame(ShotFrameKind.Landslide, work - shown));
+
+        // Instructions of the comparisons with 0, 30 and 99 (U431:04C1–04D7, 0537–0541).
+        static int Compares(byte value) => value == 0 ? 2 : value < 30 ? 4 : 6;
+
+        void Show()
+        {
+            if (frame is null || work - shown < PictureWork)
+                return;
+            frame(new ShotFrame(ShotFrameKind.LandslideStep, work - shown));
+            shown = work;
         }
     }
 

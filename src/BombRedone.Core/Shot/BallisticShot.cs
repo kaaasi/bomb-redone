@@ -43,8 +43,17 @@ public enum ShotFrameKind
     /// <summary>Crater copied from the background buffer; size: the radius.</summary>
     Crater,
 
-    /// <summary>Landslide done (U431:0496).</summary>
+    /// <summary>
+    /// Landslide done (U431:0496), no delay in the original; size: instructions the original runs since the picture before
+    /// (<see cref="LandslideStep"/>), 0: not known.
+    /// </summary>
     Landslide,
+
+    /// <summary>
+    /// The landslide on its way (U431:0496 draws straight into the video memory): the screen before it starts (size 0), then
+    /// the pixels moved so far. Size: instructions the original runs since the picture before.
+    /// </summary>
+    LandslideStep,
 
     /// <summary>One row of a falling tank, followed by Delay(FS) in the original.</summary>
     Fall,
@@ -111,6 +120,18 @@ public enum ShotFrameKind
     /// grains.
     /// </summary>
     Grains,
+
+    /// <summary>
+    /// A Dirt ball on its way (O6:1083–111D), no delay in the original: the screen before it (size 0), then the circles drawn
+    /// so far. Size: radius + 3, summed over the circles drawn since the picture before.
+    /// </summary>
+    Dirt,
+
+    /// <summary>
+    /// The particles of a wave taken away (O5:0C19–0C66): the sky is empty while the positions of the next wave are computed.
+    /// Size: the particles.
+    /// </summary>
+    WaveOut,
 
     /// <summary>
     /// A bolt of the lightning (O6:14C5), no delay in the original; size: 1 for the first one, whose path is computed before
