@@ -68,32 +68,53 @@ bleiben unverändert. Eigene Dateien des Remakes liegen unter `%LOCALAPPDATA%\Bo
 
 | Spur | Inhalt | Reihenfolge | Modell |
 |---|---|---|---|
-| `aufzeichnung` | E12: Partie aufzeichnen und wieder abspielen | Welle 1 | Claude Opus 5.6 |
-| `fenster` | E1: Fenster und Vollbild merken | Welle 2 (ändert dieselbe Datei `DesktopGame.cs`) | Claude Opus 5.6 |
-| `protokoll` | E15: Fehlerprotokoll, verweist auf die Aufzeichnung | Welle 2, nach `fenster` | Claude Opus 5.6 |
+| `aufzeichnung` | E12: Partie aufzeichnen und wieder abspielen | 1. | Claude Opus 5.6 |
+| `fenster` | E1: Fenster und Vollbild merken | 2. | Claude Opus 5.6 |
+| `protokoll` | E15: Fehlerprotokoll, verweist auf die Aufzeichnung | 3. | Claude Opus 5.6 |
+
+Gemeinsam berührte Dateien (`DesktopGame.cs`, `GameFlow.cs`, `Program.cs`, `SpeakerOutput.cs`, `docs/spielen.md`) ändert immer nur die laufende
+Spur; deshalb laufen die drei Spuren **nacheinander**, jede vom `main` nach dem Merge der vorigen.
 
 ### Spur `aufzeichnung` (E12)
 
-- **Inhalt:** Aufgezeichnet werden alle Eingaben des Programmlaufs: Uhrzeit für `Randomize` (`GameFlow`, Parameter `clock`), je Update die
-  vergangene Zeit und die Eingabe (`ScreenInput`, gehaltene Tasten), dazu Inhalt geladener Spielstände und der `BOMB.CFG`, Version des
-  Remakes und Prüfsummen der vier Originaldateien. Originaldateien selbst werden nie aufgenommen. Wiedergabe über einen
-  Befehlszeilenparameter des Remakes (R6-D6 betrifft nur die Parameter des Originals), sichtbar als Wiedergabe gekennzeichnet; sie schreibt
-  keine Spielstände. Passen Version oder Prüfsummen nicht, Meldung statt falscher Wiedergabe.
 - **Wann (R8-D1 = A, Nutzer 23.12.2026):** immer; die letzten 10 Programmläufe bleiben erhalten, ältere werden gelöscht. Schlägt das
   Schreiben fehl (Rechte, voller Datenträger), läuft das Spiel ohne Aufzeichnung weiter.
-- **Abnahme:** Aufzeichnung und Wiedergabe ganzer Partien ohne Fenster (`GameFlow`): RandSeed, Bildschirm und Tonbefehle je Bild gleich, auch mit
-  Computern, geladenem Spielstand und Boss-Taste; abgeschnittene oder beschädigte Datei ohne Absturz; Größe je Spielstunde und Aufwand je Bild
-  im PR genannt; ohne Aufzeichnung kein Unterschied zur Base.
+- **Aufgezeichnete Eingaben** (alles, wovon ein Programmlauf abhängt; vor der Umsetzung per Codesuche auf Vollständigkeit prüfen):
+  1. Uhrzeit für `Randomize` (`GameFlow`, Parameter `clock`), Laufwerk des Boss-Bildschirms (`GameFlow.CurrentDrive`);
+  2. je Update die vergangene Zeit (auch nach `ResetElapsedTime`), `ScreenInput` und jede Abfrage der gehaltenen Tasten;
+  3. jede Antwort der Tonausgabe, die den Ablauf steuert (`TurnEnded`; hängt über `SampleQueue.SoundLeft` vom Tongerät ab);
+  4. jede Antwort von `ISaveStorage` (Namen, `Exists`, gelesene Inhalte, Lese- und Schreibfehler) und der Inhalt der `BOMB.CFG`;
+  5. Herkunft und Prüfsumme der beiden Schriften (Referenz- oder Ersatzschrift), Prüfsummen der vier Originaldateien;
+  6. Version mit Commit-Kennung und in Abständen Prüfpunkte (`RandSeed`, Prüfsumme des Bildschirms).
+- **Absturzfest:** Die Eingabe eines Updates liegt auf dem Datenträger, bevor das Update rechnet.
+- **Wiedergabe** über einen Befehlszeilenparameter des Remakes (R6-D6 betrifft nur die Parameter des Originals), sichtbar gekennzeichnet.
+  Spielstände liegen dabei nur im Arbeitsspeicher (eigene `ISaveStorage`, die Schreiben und Löschen nachhält); auf dem Datenträger ändert
+  sich nichts. Passen Kennung, Prüfsummen, Schrift oder ein Prüfpunkt nicht: Meldung mit Grund statt falscher Wiedergabe.
+- **Originalschutz:** Eine Aufzeichnung kann `BOMB.CFG` und Spielstände enthalten. Sie bekommt eine feste Endung (`.bombrec`), gesperrt in
+  `.gitignore` und in `GUARDED_SUFFIXES` (`originalschutz_pruefen.py`). Originaldateien werden nie aufgenommen, eingecheckte
+  Aufzeichnungen gibt es nicht; Tests erzeugen ihre selbst.
+- **Dateien:** neue Dateien in `src/BombRedone.Desktop/`, dazu `DesktopGame.cs`, `GameFlow.cs`, `Program.cs`, `PlaybackLoop.cs`, `SpeakerOutput.cs`,
+  `FolderSaveStorage.cs` (nur Anbindung), `Directory.Build.props` (nur Commit-Kennung, falls nötig), `.gitignore`,
+  `.github/scripts/originalschutz_pruefen.py`, `tools/originalschutz-selbsttest.sh`, `tests/BombRedone.Desktop.Tests/**`, `docs/spielen.md`.
+- **Abnahme:** ganze Partien ohne Fenster (`GameFlow`) aufzeichnen und wiedergeben: `RandSeed`, Bildschirm und Tonbefehle je Update gleich, auch
+  mit Computern, geladenem und gespeichertem Spielstand, Boss-Taste und einer Tonausgabe, deren `TurnEnded` wechselnde Werte über 0
+  liefert; Ausnahme mitten im Lauf → die Wiedergabe erreicht sie; abgeschnittene oder beschädigte Datei ohne Absturz. Höchstens 5 MB je
+  Spielstunde und 0,5 ms je Update. Spielverlauf mit laufender Aufzeichnung bitgleich zur Base. `tools/pruefen.sh` ohne Option (`.github/` geändert).
 
 ### Spur `fenster` (E1)
 
 - **Schon vorhanden:** F11 Vollbild, F12 4:3-Korrektur, ganzzahlige Skalierung (`Presentation`).
 - **Inhalt:** Größe und Lage des Fensters, Vollbild und 4:3 werden beim Beenden gemerkt und beim Start wiederhergestellt. Fehlende oder
-  beschädigte Einstellungen und ein nicht mehr vorhandener Bildschirm führen zur heutigen Grundeinstellung. `docs/spielen.md` ergänzen.
+  beschädigte Einstellungen und ein nicht mehr vorhandener Bildschirm führen zur heutigen Grundeinstellung. Eine Wiedergabe ändert die
+  Einstellungen nicht.
+- **Dateien:** neue Datei in `src/BombRedone.Desktop/`, `DesktopGame.cs`, `tests/BombRedone.Desktop.Tests/**`, `docs/spielen.md`.
 - **Abnahme:** Tests für Lesen, Schreiben und die Rückfälle; Probe unter Windows durch den Nutzer.
 
 ### Spur `protokoll` (E15)
 
-- **Inhalt:** Bei einem Absturz und auf Wunsch entsteht eine Textdatei: Version, Windows-Version, Grafik- und Tongerät, Fehler mit Aufrufliste,
-  Verweis auf die Aufzeichnung der Partie. Nur lokal, keine Übertragung, keine Benutzernamen in Pfaden. Verständliche Meldung, wo die Datei liegt.
-- **Abnahme:** Test mit absichtlich ausgelöstem Fehler; Inhalt ohne persönliche Angaben; Grenze für Zahl und Größe der Dateien.
+- **Inhalt:** Bei einem Absturz entsteht eine Textdatei: Version mit Commit-Kennung, Windows-Version, Grafik- und Tongerät, Fehler mit
+  Aufrufliste, Name der Aufzeichnung. Mit einem Befehlszeilenparameter entsteht sie auch ohne Fehler beim Beenden; eine Taste wird dafür nicht
+  belegt. Nur lokal, keine Übertragung, keine Benutzernamen in Pfaden. Verständliche Meldung, wo die Datei liegt.
+- **Dateien:** neue Datei in `src/BombRedone.Desktop/`, `Program.cs`, `DesktopGame.cs`, `SpeakerOutput.cs` (nur Name des Geräts),
+  `tests/BombRedone.Desktop.Tests/**`, `docs/spielen.md`.
+- **Abnahme:** Test mit absichtlich ausgelöstem Fehler; Inhalt ohne persönliche Angaben; höchstens 10 Dateien zu je 1 MB, ältere werden gelöscht.
