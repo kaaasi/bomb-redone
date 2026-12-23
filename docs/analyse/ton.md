@@ -787,19 +787,17 @@ Hintergrundpuffer, Palette, RandSeed, Energie und Lage der Panzer an jedem bishe
 
 | Stelle | Töne je Fall | davon 0 Samples | Ton im Remake |
 |---|---:|---:|---|
-| Todesbild 1, Teilchen (`O5:0A1F` ff.) | 7155 | alle | **stumm** |
-| Todesbild 3, Funken | 7035 | alle | **stumm** |
-| Todesbild 4, Erdfontäne (`O5:288A`) | 5983 | fast alle | je Ring klingt der letzte Ton, solange das Bild steht (Review #438, P3-1) |
-| Xplosive Dirt, Körner (`O6:140B`) | 2776 | alle | **stumm** (nur Abschusston) |
+| Todesbild 1, Teilchen (`O5:0A1F` ff.) | 7155 | alle | stumm, seit #437 wie das Original |
+| Todesbild 3, Funken | 7035 | alle | stumm, seit #437 wie das Original |
+| Todesbild 4, Erdfontäne (`O5:288A`) | 5983 | je Ring alle bis auf den letzten | nicht stumm (Review #438, P3-1): je Ring klang der letzte Ton, solange das Bild steht; seit #437 alle |
+| Xplosive Dirt, Körner (`O6:140B`) | 2776 | alle | stumm bis auf den Abschusston, seit #437 wie das Original |
 | Blitz (`O6:181F`) | 339 | 330 | 73 ms |
 | CRI im Gelände, Waffe 8 (`O6:0D42`) | 11.896 | 10.296 | je Schritt klingt der letzte Ast |
 | Explosionsringe und Palettenrampen, R 10 | 209 | 175 | je Bild klingt der letzte Ton |
-| Todesbilder 0 und 2 | 997, 1215 | 824, 874 | je Bild klingt der letzte Ton |
+| Todesbilder 0 und 2 | 997, 1215 | 824, 874 | je Bild klingt der letzte Ton; der Splitterflug im Todesbild 0 war stumm, seit #437 klingen im Flug alle Töne |
 | Flugton | 718 | 653 | je Bild klingt der letzte Teilschritt |
 
-Die drei stummen Fälle und Todesbild 4 sind im Original wahrscheinlich hörbar: Die Tonspur von `s9_16` (Todesbild 4) ist rund 2,2 s lang nicht still und wird dabei lauter, die von
-`s5_108` und `s5_111` (Todesbild 1) sowie `s7_46` und `s8_77` (Todesbild 3) hat kurze Stöße im Takt der Wellen. Wie lang der einzelne Ton ist (`Sound`, sofort `NoSound`),
-ist nicht gemessen und die Zuordnung nicht im Einzelnen geprüft; deshalb hier nicht behoben.
+Töne je Teilchen, Korn und Splitter: gemessen und behoben in §12.12.
 
 **Tests:** `SirenTests` (Dauer, Stille, stehendes Bild, Gleichlauf, auch nach Computerzügen; Tonhöhe und Pegel je 10 ms gegen `s16_05`), `SpeakerSynthTests` (Pegel, keine
 Spiegelfrequenz), `ShotDurationTests` (522 ms je CRI, nichts ohne „Effect“), `FramePacedSoundOutputTests`.
@@ -814,3 +812,93 @@ Stand `754da9c` unter Windows, ausgewertet von der Leitstelle (Bildabstand der A
   0,22–0,23), High Pres. Dirt samt Erdrutsch 1,30 s (Kugel allein 1,20 s).
 - **Offen:** Der Erdrutsch nach dem CRI (0,53 s) ist nicht gegen das Original geprüft, weil diese Runde dort nicht aufgenommen ist. Ball 'O' Dirt ist für eine Messung
   zu kurz.
+
+### 12.12 Töne je Teilchen, Korn und Splitter (Fixlauf `todesbild-ton`, #437)
+
+In fünf Bildern gibt das Original beim Zeichnen je Stück einen Ton aus, ohne `Delay`. `[ORIGINAL]` ist die Tonfolge, die Dauer ist Rechenzeit. Im Remake
+hatten diese Töne keine Zeit: Todesbilder 1 und 3, der Splitterflug im Todesbild 0 und Xplosive Dirt waren stumm, in den Todesbildern 2 und 4 stand ein Ton
+je Bild für alle.
+
+**Aufnahmen** (DOSBox 0.74-3, `cycles=fixed 3000`, 44.100 Hz). Das Todesbild ist an den Farben im Feld zugeordnet (Teilchen 1–14, Funken 201–214, wachsendes Gelände, Ringe
+130–159), die Dauer von der ersten bis zur letzten Flanke gemessen (Sprung über 20 von Sample zu Sample):
+
+| Todesbild | Aufnahme: Zeitabschnitt | Ton |
+|---|---|---|
+| 1 | `s5_108`: 2,50–8,93 s, 14 Wellen; `s5_111`: 5,1–12,6 s, 15 Wellen; `s7_65`: 2,2–5,3 s, 7 Wellen | je Welle 24–148 ms, dazwischen still |
+| 3 | `s8_77`: 2,57–3,59 s, 4 Wellen; `s7_46`: 2,87–4,69 s, 5 Wellen (ab 20 ms); `s11b_04`: 2,95–4,86 s, 6 Wellen | je Welle 27–113 ms, dazwischen still |
+| 4 | `s9_16`: 2,698 s, 2169 ms; `s7_59`: 1,610 s, 2521 ms | durchgehend, steigend |
+| 0 | `s7_75`: 1,57–4,25 s; `s11_04` | Flug je Splitter 3–7 Videobilder, dann Ringe |
+| 2 | `s5_60`: 2,84–3,63 s | Flug aller Splitter rund 0,79 s, dann Ringe |
+| Xplosive Dirt | keine im Referenz-Repo; eigene Messung, siehe unten | 150,2, 105,5 und 140,0 ms |
+
+**Eigene Messung Xplosive Dirt.** Dasselbe DOSBox 0.74-3 (Paket von Ubuntu) lief in der Arbeitsumgebung mit der `dosbox-0.74-3.conf` des Referenz-Repos, dem Stand
+`s5-1-grundfall.TWS` und `standard.CFG`; Player 1 kaufte Xplosive Dirt und schoss dreimal (Winkel 75 ←, Kraft 200, Wind 41 →), je eine WAV. Der Abschusston davor misst
+100,0–100,2 ms wie in den Aufnahmen des Referenz-Repos. Die drei WAV sind nicht abgelegt (Spuren schreiben dort nicht).
+
+**Rechenzeit je Ton** (Probe `ton.py`, Fälle 17, 36, 38, 39, Befehle zwischen zwei `Sound`; 3000 je Millisekunde):
+
+| Fall | Befehle, Median | je Ton | Standzeit im Remake (A155) |
+|---|---:|---:|---:|
+| Todesbild 1 | 228 (erster Schritt 167) | 0,056–0,076 ms | 0,07 ms |
+| Todesbild 3 | 193 | 0,064 ms | 0,07 ms |
+| Todesbild 4 | 963 | 0,32 ms | 0,32 ms |
+| Xplosive Dirt | 151 (mit Zeichnen außerhalb 119) | 0,048 ms | 0,048 ms |
+
+**Todesbilder 1 und 3: leises Knistern.** Nach jedem `Sound` folgt sofort `NoSound`: 11 Befehle in der Probe, dazu fünf Portzugriffe mit je 2 Takten Wartezeit in DOSBox,
+zusammen 21 Takte = 7 µs. Der Lautsprecher von DOSBox braucht 70 µs von einer Seite zur anderen (§12.10), kommt also nur ein Zehntel weit: rechnerisch 311 von 10.000 auf ein
+Sample gemittelt, in allen Aufnahmen 307–314. Der Zähler des PIT läuft weiter, solange der Lautsprecher aus ist; steht er gerade auf niedrig, fehlt der Knackser. So ist die Tonhöhe
+(100 bis 2600 Hz) im Knistern zu hören. Pegel (RMS ohne Gleichanteil; Remake von 6000 auf 5000 umgerechnet):
+
+| | gesamt | 100–500 Hz | 0,5–1 kHz | 1–2 kHz | 2–4 kHz | 4–8 kHz | 8–12 kHz | 12–16 kHz |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `s8_77` (3) | 100 | 29 | 24 | 21 | 13 | 12 | 13 | 85 |
+| `s7_46` (3) | 102 | 31 | 22 | 20 | 16 | 16 | 17 | 85 |
+| `s11b_04` (3) | 102 | 29 | 22 | 19 | 13 | 11 | 13 | 87 |
+| Remake, Todesbild 3 | 93 | 30 | 24 | 19 | 12 | 10 | 12 | 78 |
+| `s5_108` (1) | 99 | 28 | 19 | 16 | 12 | 17 | 29 | 63 |
+| Remake, Todesbild 1 | 95 | 30 | 24 | 19 | 12 | 10 | 12 | 79 |
+
+Das ist rund 34 dB leiser als ein gewöhnlicher Ton (RMS knapp 5000). Im Todesbild 1 ist im Original der erste Schritt kürzer als die übrigen; das Band um 14 kHz verteilt sich
+dort breiter. In `s5_111` und `s7_65` kommen drei einzelne laute Knackser von 0,1–0,2 ms dazu (vermutlich ein Interrupt zwischen `Sound` und `NoSound`); nicht nachgebildet.
+
+**Todesbild 4 und Xplosive Dirt: voller Pegel, rauh, steigend.** Der PIT übernimmt einen neuen Teiler erst am Ende der laufenden Halbwelle; jede Halbwelle hat deshalb die Länge
+eines der zufälligen Töne. Mittlere Tonhöhe und Pegel je Zehntel der Dauer:
+
+| | 1 | 2 | 3 | 5 | 7 | 9 | 10 |
+|---|---|---|---|---|---|---|---|
+| `s9_16`, Hz / Pegel | 652 / 4835 | 1059 / 4729 | 1497 / 4618 | 2110 / 4453 | 2682 / 4294 | 3522 / 4047 | 3725 / 3985 |
+| `s7_59` | 747 / 4812 | 1314 / 4666 | 1778 / 4544 | 2924 / 4224 | 3727 / 3984 | 4611 / 3703 | 4922 / 3598 |
+| Remake, Beispiel mit 2520 ms | 546 / 4856 | 975 / 4755 | 1425 / 4639 | 2313 / 4398 | 2964 / 4212 | 4073 / 3876 | 4421 / 3764 |
+| Xplosive Dirt, 150 ms | 258 / 4882 | 246 / 4044 | 431 / 4794 | 609 / 4837 | 820 / 4792 | 1016 / 4747 | 1112 / 4712 |
+| Remake, Beispiel mit 148 ms | 181 / 4866 | 307 / 4877 | 365 / 4902 | 555 / 4858 | 709 / 4823 | 916 / 4769 | 987 / 4753 |
+
+Die Runden sind nicht nachgestellt (andere Zufallszahlen, andere Zahl von Ringen und Körnern); vergleichbar sind Verlauf und Pegel bei gleicher Tonhöhe.
+
+**Todesbilder 0 und 2: Splitterflug.** `5·(y_Satz − y) + 1500` je Schritt von 0,475 ms. In `s7_75` und `s11_04` ist jeder Flug als Bogen von 1500 auf rund 1600–1670 Hz und zurück zu hören, im
+Remake war er stumm (`NoSound` vor dem Bild). Im Todesbild 2 fliegen elf Splitter zugleich: In `s5_60` schwankt die Tonhöhe innerhalb von 5 ms um bis zu ±130 Hz, das
+Remake hielt je Durchgang (5 ms) nur den Ton des letzten Splitters.
+
+**Umsetzung.** Core ist unverändert. `FramePacedSoundOutput.Spread` erkennt die Bildarten `Wave`, `Particles`, `Fountain`, `Grains` und `Splinters` und verteilt die letzten *Größe* zurückgehaltenen
+Töne gleichmäßig auf die Standzeit des Bilds, gerundet auf ganze Millisekunden wie bisher; alles danach bleibt auf dem Sample an seiner Stelle. Die Töne klingen, während das fertige Bild steht
+(im Original, während es entsteht); das ist derselbe Bezug wie bei den Ringen (§12.4). `SpeakerSynth` rechnet eine solche Folge mit Zähler und Lautsprecher wie oben in vier Schritten je Sample
+und einem Tiefpass (`[APPROX]` A161), bei den Todesbildern 1 und 3 mit 7 µs je Ton (`[APPROX]` A162). Spiegelfrequenzen liegen unter 1/2000 des Grundtons. Ohne „Effect“ kein Ton.
+
+**Aufwand** je Wiedergabe (Release, erstes Mal und danach, stark schwankend): längste Erdfontäne (3,8 s, 11.800 Töne) 20–70 ms, 1 MB; neun größte Teilchenwellen (17.595 Töne) 11–26 ms;
+Xplosive Dirt (3990 Körner) 1–4 ms.
+
+**Unverändert:** Nur `Audio` und `Desktop` sind geändert, Bilder, Endzustand, Zufall und Tonbefehle entstehen in Core und UI. Alte und neue Tonausgabe mit denselben Befehlen über 320 Runden (2967 Schüsse, jede Waffe
+mindestens 128-mal, jedes Todesbild mindestens 111-mal, ES 8 und 0, Ton an und aus, Flying an und aus, 18.997.504 Befehle, 300.585.016 Samples): alle Wiedergaben gleich lang, 2361 samplegleich, in den übrigen 606
+jede Abweichung innerhalb der fünf Bildarten. Bild und Ton liegen am Ende jeder Wiedergabe höchstens 1,01 ms auseinander. `PlaybackBench`: Explosionston Mittel 43,0 ms, Abschusston −53,8 ms, Sirene und
+alle Zeiten in Runden der sieben Computerarten gleich.
+
+**Offen**
+- DOSBox rechnet beim Wechsel des Teilers die niedrige Halbwelle aus altem und neuem Wert zusammen; sie streut dort etwa doppelt so stark wie die hohe (`s9_16`, zweites Fünftel: 29 zu 16 %). Das
+  ist eine Eigenheit des Emulators und nicht nachgebildet, das Remake klingt etwas glatter.
+- **CRI im Gelände** (`O6:0D42`), gemessen, nicht geändert: `s16_04` hat im Mittel 150 Hz, das Remake 330 Hz und bei 8–12 kHz viermal so viel Pegel. Wahrscheinliche
+  Ursache ist dieselbe Regel für den Teiler: Das Remake schaltet mitten in der Welle um.
+- **Blitz** (`O6:181F`), gemessen, nicht geändert: In `s5_100` klingt jeder Blitz 8,1–8,5 ms und schweigt bis zum nächsten (Abstand 62 ms). Im Remake
+  sind die Blitze selbst stumm (`NoSound` vor dem nächsten Bild); die 73 ms in §12.10 gehören zur Explosion danach.
+- **Farbläufe und Ringe um den Panzer:** Nach den Formeln aus §12.7 dauern die Töne vor dem letzten je Farbschritt höchstens 2 ms (R 60), je Ring höchstens 6 ms; der letzte klingt danach
+  über das `Delay` von 8 ms wie im Remake. An den Aufnahmen nicht einzeln gemessen, nicht geändert.
+
+**Tests:** `PictureToneTests` (Dauer, Stille, Tonhöhe, ohne „Effect“, Gleichlauf; Pegel gegen `s7_46`, `s8_77`, `s7_59`, `s9_16`), `FramePacedSoundOutputTests`, `SpeakerSynthTests`.

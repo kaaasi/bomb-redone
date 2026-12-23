@@ -151,6 +151,15 @@ internal sealed class PlaybackBench
         public void Play(SoundCommand command, TimeSpan time) =>
             inner.Play(++_tones > playbackTones ? SoundCommand.NoSound : command, time);
 
+        public void Play(IReadOnlyList<SoundCommand> tones, TimeSpan? gate, TimeSpan time)
+        {
+            if (_tones < playbackTones)
+                inner.Play(tones, gate, time);
+            else
+                inner.Play(SoundCommand.NoSound, time);
+            _tones += tones.Count;
+        }
+
         public void StartPlayback()
         {
             InPlayback = true;

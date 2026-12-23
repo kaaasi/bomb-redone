@@ -304,6 +304,11 @@ public sealed class FramePacedSoundOutputTests
 
         public void Play(SoundCommand command, TimeSpan time) => Timed.Add((command, time));
 
+        /// <summary>Runs of tones that share a time.</summary>
+        public List<(IReadOnlyList<SoundCommand> Tones, TimeSpan? Gate, TimeSpan Time)> Runs { get; } = [];
+
+        public void Play(IReadOnlyList<SoundCommand> tones, TimeSpan? gate, TimeSpan time) => Runs.Add((tones, gate, time));
+
         public void StartPlayback() => Log.Add("start");
 
         public TimeSpan TurnEnded(PlayerControl control) => TimeSpan.Zero;
@@ -361,5 +366,66 @@ public sealed class FramePacedSoundOutputTests
         var log = new List<Entry>();
         Play(new FramePacedSoundOutput(new Sink(log), Timing));
         Assert.Equal(15 + 522 + 15, log.Where(e => e.Command!.Value.Kind == SoundCommandKind.Delay).Sum(e => e.Command!.Value.Value));
+    }
+
+    /// <summary>
+    /// #437: the tones given out for the grains, particles and splinters of a picture share its hold; what follows waits neither
+    /// longer nor shorter than with an output that knows no such tones. A tone without a grain (before them) takes no time.
+    /// </summary>
+    [Theory]
+    [InlineData(ShotFrameKind.Wave, 300, 21, true)]
+    [InlineData(ShotFrameKind.Particles, 300, 21, true)]
+    [InlineData(ShotFrameKind.Fountain, 200, 64, false)]
+    [InlineData(ShotFrameKind.Grains, 2776, 134, false)]
+    [InlineData(ShotFrameKind.Splinters, 11, 5, false)]
+    public void The_tones_of_the_grains_fill_their_picture(ShotFrameKind kind, int size, int ms, bool clicks)
+    {
+        void Play(FramePacedSoundOutput output)
+        {
+            output.BeginPlayback();
+            output.Frame(ShotFrame.Flight);
+            output.Play(SoundCommand.Sound(50));
+            for (var i = 0; i < size; i++)
+            {
+                output.Play(SoundCommand.Sound(100 + i));
+                if (clicks)
+                    output.Play(SoundCommand.NoSound);
+            }
+
+            output.Play(SoundCommand.NoSound);
+            output.Frame(new ShotFrame(kind, size));
+            output.Frame(ShotFrame.Flight);
+            output.Play(SoundCommand.Sound(700));
+            output.EndPlayback();
+        }
+
+        static int Waited(IEnumerable<string> log) => log.Where(c => c[0] == 'D').Sum(c => int.Parse(c[1..]));
+
+        var sink = new PlaybackSink();
+        Play(new FramePacedSoundOutput(sink, Timing));
+        var (tones, gate, time) = Assert.Single(sink.Runs);
+        Assert.Equal(Enumerable.Range(100, size), tones.Select(t => (int)t.Value));
+        Assert.Equal(ms, time.TotalMilliseconds);
+        Assert.Equal(clicks ? TimeSpan.FromMicroseconds(7) : null, gate);
+        Assert.Equal("S50", sink.Log[^4]);       // before the run, N, the wait for the next picture and S700 after it
+
+        var log = new List<Entry>();
+        Play(new FramePacedSoundOutput(new Sink(log), Timing));
+        Assert.Equal(Waited(log.Select(e => e.Command!.Value.ToString())), ms + Waited(sink.Log.Where(c => c != "start")));
+    }
+
+    /// <summary>With the sound off Core gives out no tones: the picture stands in silence as before.</summary>
+    [Fact]
+    public void Without_sound_the_picture_of_the_grains_is_silent()
+    {
+        var sink = new PlaybackSink();
+        var output = new FramePacedSoundOutput(sink, Timing);
+        output.BeginPlayback();
+        output.Play(SoundCommand.NoSound);
+        output.Frame(new ShotFrame(ShotFrameKind.Fountain, 100));
+        output.EndPlayback();
+
+        Assert.Empty(sink.Runs);
+        Assert.Equal(["start", "N", "D32"], sink.Log);
     }
 }

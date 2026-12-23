@@ -47,6 +47,10 @@ public sealed class PlaybackLoopTests : IDisposable
         {
         }
 
+        public void Play(IReadOnlyList<SoundCommand> tones, TimeSpan? gate, TimeSpan time)
+        {
+        }
+
         public void StartPlayback()
         {
             Started.Add(_asked);

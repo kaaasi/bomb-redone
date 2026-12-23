@@ -16,6 +16,12 @@ internal interface IPlaybackSoundOutput : ISoundOutput
     void Play(SoundCommand command, TimeSpan time);
 
     /// <summary>
+    /// The tones of the grains or particles of a picture; they share <paramref name="time"/> evenly, with a
+    /// <paramref name="gate"/> each sounds only that long (<see cref="SpeakerSynth.Apply(IReadOnlyList{SoundCommand}, TimeSpan?, TimeSpan, List{short})"/>).
+    /// </summary>
+    void Play(IReadOnlyList<SoundCommand> tones, TimeSpan? gate, TimeSpan time);
+
+    /// <summary>
     /// The commands from now on belong to the pictures shown from now on, the first picture at time 0 (their delays count
     /// from there). A tone that still waits from the turn before is played to its end first; the pictures have waited for it
     /// (<see cref="TurnEnded"/>).
@@ -84,6 +90,12 @@ internal sealed class SpeakerOutput : IPlaybackSoundOutput, IDisposable
     {
         if (_device is not null)
             _queue.Add(command, time);
+    }
+
+    public void Play(IReadOnlyList<SoundCommand> tones, TimeSpan? gate, TimeSpan time)
+    {
+        if (_device is not null)
+            _queue.Add(tones, gate, time);
     }
 
     public void StartPlayback() => _queue.StartPlayback();
@@ -209,6 +221,13 @@ internal sealed class SampleQueue
     {
         MakeRoom(true);
         _synth.Apply(command, _pending.Count < PerMs * MaxQueuedMs ? time : TimeSpan.Zero, _pending);
+    }
+
+    /// <inheritdoc cref="IPlaybackSoundOutput.Play(IReadOnlyList{SoundCommand}, TimeSpan?, TimeSpan)"/>
+    public void Add(IReadOnlyList<SoundCommand> tones, TimeSpan? gate, TimeSpan time)
+    {
+        MakeRoom(true);
+        _synth.Apply(tones, gate, _pending.Count < PerMs * MaxQueuedMs ? time : TimeSpan.Zero, _pending);
     }
 
     /// <param name="takesTime">The next command gives samples.</param>

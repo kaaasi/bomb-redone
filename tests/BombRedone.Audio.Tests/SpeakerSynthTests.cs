@@ -162,6 +162,83 @@ public class SpeakerSynthTests
         return 2 * Math.Sqrt(sin * sin + cos * cos) / samples.Count;
     }
 
+    /// <summary>#437: a tone in a run of tones has no mirror frequencies either and the level of the one above.</summary>
+    [Fact]
+    public void A_tone_of_a_run_has_no_mirror_frequencies()
+    {
+        var time = TimeSpan.FromSeconds(1);
+        var (gated, other) = (new List<short>(), new List<short>());
+        var synth = new SpeakerSynth(44100, A);
+        synth.Apply([SoundCommand.Sound(6500)], null, time, gated);
+        new SpeakerSynth(44100, A).Apply(SoundCommand.Sound(6500), time, other);
+
+        Assert.Equal(44100, gated.Count);
+        var hz = 1193181.0 / synth.Divisor;
+        Assert.InRange(Strength(gated, hz) / Strength(other, hz), 0.99, 1.01);
+        Assert.True(Strength(gated, 44100 - 5 * hz) < 2, $"{Strength(gated, 44100 - 5 * hz)}");
+        Assert.True(Strength(gated, 44100 - 7 * hz) < 2, $"{Strength(gated, 44100 - 7 * hz)}");
+    }
+
+    /// <summary>
+    /// #437: a tone that ends after 7 µs is a click of the size in the recordings (307 to 314 of a full level of 5000, one
+    /// sample; the speaker needs 70 µs from side to side), and none in the low half of the period the counter runs through.
+    /// </summary>
+    [Fact]
+    public void A_tone_ended_at_once_is_a_click_while_the_counter_is_high()
+    {
+        var synth = new SpeakerSynth(44100, 5000);
+        var samples = new List<short>();
+        synth.Apply([.. Enumerable.Repeat(SoundCommand.Sound(100), 200)], TimeSpan.FromMicroseconds(7), TimeSpan.FromMilliseconds(20), samples);
+
+        Assert.Equal(882, samples.Count);        // 20 ms: two periods of 100 Hz, high first
+        Assert.False(synth.On);
+        int[] clicks = [.. samples.Chunk(441 / 2).Take(4).Select(half => half.Sum(s => s))];
+        Assert.InRange(clicks[0] / 50.0, 285, 325);
+        Assert.InRange(clicks[2] / 50.0, 285, 325);
+        Assert.InRange(clicks[1] / 50.0, -20, 20);
+        Assert.InRange(clicks[3] / 50.0, -20, 20);
+    }
+
+    /// <summary>#437: the counter takes a new divisor at the end of the running half period, not in the middle of it.</summary>
+    [Fact]
+    public void A_tone_of_a_run_starts_with_the_next_half_period()
+    {
+        var synth = new SpeakerSynth(44100, A);
+        var samples = new List<short>();
+        synth.Apply([SoundCommand.Sound(100)], null, TimeSpan.FromMilliseconds(1), samples);
+        synth.Apply([SoundCommand.Sound(500)], null, TimeSpan.FromMilliseconds(8), samples);
+
+        var edges = Enumerable.Range(30, samples.Count - 30).Where(i => samples[i - 1] > 0 != samples[i] > 0).Select(i => i / 44.1).ToList();
+        Assert.InRange(edges[0], 5, 5.4);        // half of 10 ms, though the tone has changed after 1 ms
+        Assert.InRange(edges[1] - edges[0], 0.95, 1.05);
+        Assert.InRange(edges[2] - edges[1], 0.95, 1.05);
+    }
+
+    /// <summary>
+    /// #437: a run is as long as its time, and what comes after it is sample for sample what it was when the last tone of
+    /// the run stood alone.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_run_of_tones_leaves_the_other_tones_as_they_are(bool clicks)
+    {
+        SoundCommand[] tones = [.. Enumerable.Range(100, 300).Select(SoundCommand.Sound)];
+        var synth = new SpeakerSynth(44100, A);
+        var samples = synth.Render([SoundCommand.Delay(3)]).ToList();
+        synth.Apply(tones, clicks ? TimeSpan.FromMicroseconds(7) : null, TimeSpan.FromMilliseconds(21), samples);
+        Assert.Equal((int)(24 * 44.1), samples.Count);
+
+        var plain = new SpeakerSynth(44100, A);
+        plain.Render([SoundCommand.Delay(3), .. tones, .. clicks ? [SoundCommand.NoSound] : Array.Empty<SoundCommand>(), SoundCommand.Delay(21)]);
+        SoundCommand[] after = [SoundCommand.Sound(700), SoundCommand.Delay(20)];
+        Assert.Equal(plain.Render(after), synth.Render(after));
+    }
+
+    [Fact]
+    public void Only_tones_share_a_time() => Assert.Throws<ArgumentException>(() =>
+        new SpeakerSynth().Apply([SoundCommand.Sound(100), SoundCommand.NoSound], null, TimeSpan.FromMilliseconds(1), []));
+
     [Fact]
     public void A_delay_has_no_other_time() => Assert.Throws<ArgumentException>(() =>
         new SpeakerSynth().Apply(SoundCommand.Delay(1), TimeSpan.FromMilliseconds(1), []));
