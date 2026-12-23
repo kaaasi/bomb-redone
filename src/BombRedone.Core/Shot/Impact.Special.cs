@@ -10,6 +10,13 @@ public static partial class Impact
     /// <summary>Number of entries of the branch list DS:E820 of the CRI (index 1..20 used).</summary>
     internal const int CriListLength = 21;
 
+    // [ORIGINAL] O6:0905–0931: bounds of the two loops of the siren, Hz.
+    private const int SirenLowest = 1000;
+    private const int SirenHighest = 30000;
+
+    /// <summary>Tones of the siren, up and down (<see cref="ShotFrameKind.Siren"/>).</summary>
+    internal const int SirenTones = 2 * (SirenHighest - SirenLowest + 1);
+
     /// <summary>
     /// Whether <paramref name="weapon"/> is a CRI. [ORIGINAL] set O6:0020 = {5..10}; 5 (laser) never reaches O6 and 7
     /// (MIRV) is taken by the explosives first, so {6, 8, 9, 10} remain.
@@ -57,9 +64,10 @@ public static partial class Impact
             if (settings.Sound)
             {
                 // O6:0905–0931: siren, every value 1000..30000 and back
-                for (var hz = 1000; hz <= 30000; hz++)
+                settings.Frame?.Invoke(new ShotFrame(ShotFrameKind.Siren, SirenTones));
+                for (var hz = SirenLowest; hz <= SirenHighest; hz++)
                     settings.Tone.Sound(hz);
-                for (var hz = 30000; hz >= 1000; hz--)
+                for (var hz = SirenHighest; hz >= SirenLowest; hz--)
                     settings.Tone.Sound(hz);
                 settings.Tone.NoSound();
             }

@@ -23,7 +23,8 @@ namespace BombRedone.Desktop;
 /// (<see cref="ShotTiming.Hold(ShotFrame?, int?)"/>, <see cref="ShotTiming.Before"/>; parts of a
 /// millisecond are carried over to the next picture), and a picture stands as long as the delays given out with it or longer, the last picture of the turn for the firing tone (#420; until then the shell flew while the
 /// tone still sounded). The time line built here starts with the first picture; <see cref="IPlaybackSoundOutput"/> plays it
-/// by the pictures actually shown (#411).
+/// by the pictures actually shown (#411). [APPROX] The tones of the siren (<see cref="ShotFrameKind.Siren"/>, #418) have no
+/// delay either, but the loop of tones is all the original does then: they share the hold of the picture evenly.
 /// </remarks>
 internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timing) : IFrameSoundOutput
 {
@@ -31,6 +32,8 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
     private bool _playback;
     private ShotFrame? _picture;     // the picture shown now, null before the first
     private int? _delays;            // delays given out since it started, ms; null: none
+    private int _tones;              // siren: tones given out since the picture started
+    private TimeSpan _toneTime;      // siren: time they took
     private TimeSpan _behind;        // time of the pictures the sound has not caught up yet, less than 1 ms
 
     public void Play(SoundCommand command)
@@ -38,6 +41,16 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
         if (!_playback)
         {
             inner.Play(command);
+            return;
+        }
+
+        if (command.Kind == SoundCommandKind.Sound && inner is IPlaybackSoundOutput output
+            && _picture is { Kind: ShotFrameKind.Siren } siren && _tones < siren.Size)
+        {
+            // Not collected first: tens of thousands of tones. Counted from the start so that no rounding adds up.
+            var end = timing.Hold(siren) * (++_tones / (double)siren.Size);
+            output.Play(command, end - _toneTime);
+            _toneTime = end;
             return;
         }
 
@@ -57,6 +70,8 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
         _playback = true;
         _picture = null;
         _delays = null;
+        _tones = 0;
+        _toneTime = TimeSpan.Zero;
         _behind = TimeSpan.Zero;
         (inner as IPlaybackSoundOutput)?.StartPlayback();
     }
@@ -92,10 +107,10 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
         _playback = false;
     }
 
-    /// <summary>The picture has stood for <paramref name="stand"/>: the sound waits for the rest its delays did not take.</summary>
+    /// <summary>The picture has stood for <paramref name="stand"/>: the sound waits for the rest its delays and tones did not take.</summary>
     private void CatchUp(TimeSpan stand)
     {
-        _behind += stand - TimeSpan.FromMilliseconds(_delays ?? 0);
+        _behind += stand - TimeSpan.FromMilliseconds(_delays ?? 0) - _toneTime;
         var gap = (int)_behind.TotalMilliseconds;
         if (gap > 0)
         {
@@ -104,6 +119,8 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
         }
 
         _delays = null;
+        _tones = 0;
+        _toneTime = TimeSpan.Zero;
     }
 
     /// <summary>The tone changes held back sound from now on.</summary>

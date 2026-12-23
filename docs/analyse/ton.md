@@ -67,7 +67,7 @@ Alle Stellen: Bedingung Effect (Flugton: Effect und Flying). Frequenzen ohne Ein
 | Todesbild 6 `O5:29A0` | `O5:2A02`, `2A4C` | `100·i + 2000` (Flackern) | 41 |
 | Explosion: Ringe | `O6:0305` (`0x19231`) | `Random(500) + 500` je Ring (`runde.md` §5.6 K1) | 1–4, 7, 11, 19, 26–28, 35–43 |
 | Explosion: Palettenläufe | `O6:03AF`, `0442`, `04D7` | `Random(500) + 250`, `Random(500) + 3`, `Random(250) + 3` je Schritt mit `Delay(ES)` | wie Ringe |
-| CRI: Sirene | `O6:090C`, `0925` | jeder Wert 1000 → 30000 und 30000 → 1000 einzeln (58.000 Töne), dann `NoSound` | 20–23 |
+| CRI: Sirene | `O6:090C`, `0925` | jeder Wert 1000 → 30000 und 30000 → 1000 einzeln (58.002 Töne), dann `NoSound`; 522 ms, §12.10 | 20–23 |
 | CRI: Gelände | `O6:0D42` | `Random(500) + 1` je Ast und Schritt (`runde.md` §5.7 K5) | 6, 8–10 |
 | Sonic Blaster | `O6:0EBF`, `0F38` | `Random(…) + 3000` (100 Takte) und `Random(…) + 3500` (100 Takte), je `Delay(ES)` | 12 |
 | Xplosive Dirt | `O6:140B` | `Random(200) + 100·i` je Korn (`runde.md` §5.7 K8) | 17 |
@@ -117,7 +117,8 @@ Töne wie bisher als `TurnWait` aus. Alle 51 Fälle von `folgen.tsv` sind bitgle
 mono, Abtastrate frei, Voreinstellung 44.100 Hz): `[ORIGINAL]` `Crt.Sound` `11F8:02C7` teilt `1234DDh div Hz` und ändert für
 Hz ≤ 18 nichts (`cmp dx,bx` mit DX = 12h), `NoSound` schaltet aus. `[APPROX]` ideale Rechteckwelle (⌈Teiler/2⌉ Takte hoch,
 ⌊Teiler/2⌋ tief), Zeit vergeht nur mit `Delay` (Bruchteile eines Samples werden mitgezählt), neuer Teiler sofort mit fortlaufender
-Phase. Der frühere Platzhalter `Tone` (Frequenz und Dauer) entfällt. Tests: `tests/BombRedone.Audio.Tests/SpeakerSynthTests.cs`
+Phase. Seit #418 kann der Aufrufer einem Ton eine eigene Dauer geben, auch unter einem Sample; solche Töne sind bandbegrenzt (§12.10).
+Der frühere Platzhalter `Tone` (Frequenz und Dauer) entfällt. Tests: `tests/BombRedone.Audio.Tests/SpeakerSynthTests.cs`
 (feste Folgen, erwartete Samples von Hand gerechnet).
 
 ## 7. Desktop und „Sound Options“ (Teil 4)
@@ -458,8 +459,8 @@ Größenordnung und das Anwachsen über die Sitzung passen.
   (`PlayfieldRoundScreen.TurnEnded`, `SampleQueue.SoundLeft`); im Original laufen Ton und Programm ohnehin nacheinander (`Crt.Delay`). Bei
   allen anderen Spielern beginnt der Schuss wie bisher sofort und der Rest fällt weg: Wer binnen etwa zwei Bildern nach dem Loslassen der
   Richtungstaste schießt, verliert bis rund 20 ms Ton `[APPROX]`.
-- Der Ton einer Wiedergabe läuft seit #420 nie länger als ihre Bilder (§12.6). Die CRI-Sirene gehört nicht dazu: Core gibt ihre 58.000 Töne ohne `Delay` aus, das sind 0 Samples; sie ist im Remake
-  unhörbar (Rechenzeit nicht nachgebildet, `SpeakerSynth` `[APPROX]`), auch schon vor #411.
+- Der Ton einer Wiedergabe läuft seit #420 nie länger als ihre Bilder (§12.6). Auch die CRI-Sirene (ohne `Delay`, bis #418 im Remake
+  unhörbar) dauert so lange wie ihr Bild (§12.10).
 - **Hänger:** Das Gerät hält in der Wiedergabe bis 85 ms vor; ein längerer Hänger lässt Bilder und die zugehörigen Töne aus
   `[APPROX]`, danach stimmt der Bezug wieder.
 - **Rechenzeit:** `Game.ResetElapsedTime` nach dem Rechnen; der Flug beginnt mit seinem ersten Bild.
@@ -659,8 +660,8 @@ Maßstab und Zählung wie §12.7. „Vorher“ ist der Stand `84004d7`; dort sta
 | Erdkugeln, Waffen 13–16 (`O6:1014`) | 53, 102, 339, 1156 ms | – | kein Bild | kein Bild, seit #428 52, 100, 331, 1196 ms (§12.9) |
 | Flug (A136), je Bild | 13,9 ms (906 ms für 65 Bilder) | nicht getrennt gemessen | 15 ms | 15 ms |
 
-Explosionen (alle Radien, auch Waffe 11 und MIRV), Laserstrahl und Ringe der Todesbilder: §12.7. Die Sirene des CRI auf einem Panzer meldet
-kein Bild und ist hier nicht behandelt (#418).
+Explosionen (alle Radien, auch Waffe 11 und MIRV), Laserstrahl und Ringe der Todesbilder: §12.7. Die Sirene des CRI auf einem Panzer
+hat seit #418 ein eigenes Bild (`Siren`, §12.10).
 
 **Umsetzung.** Core meldet statt „Flug“ und „Explosion“ ohne Größe eigene Bildarten (`ShotFrameKind`: `Cri`, `Splinters`, `Wave`, `Particles`,
 `Fountain`, `Grains`, `Bolt`, `BeamOut`, `Wipe`, `RingsOut`) mit der Größe der Zeichnung. `ShotTiming` kennt daneben zwei Arten von Zeit:
@@ -737,3 +738,79 @@ das Remake zwischen −4 % (R 60: 1240 zu 1196 ms) und +32 % (76 zu 100 ms), hö
 
 **Tests:** `MotionProbeTests` (Bilder und Befehle gegen die Probe), `ShotDurationTests` (Dauern, leerer Himmel, höchstens ein Bild je 1/60 s; #430: die letzten
 Funken im Todesbild 3 stehen während der Suche), `FramePacedSoundOutputTests`, `PlayfieldVideoS5SessionTests`, `PlayfieldLightningS7SessionTests`.
+
+### 12.10 Sirene des CRI (Fixlauf `cri-sirene`, #418, R7-D10 = A)
+
+Trifft ein CRI einen Panzer, ruft das Original 58.002-mal `Crt.Sound` ohne `Delay` auf (`O6:0905–0931`, 1000 → 30000 → 1000 Hz, dann `NoSound`; nur mit
+„Effect“, Abfrage `O6:08F8`). `[ORIGINAL]` ist die Tonfolge, ihre Dauer ist Rechenzeit. Im Remake hatte jeder Ton 0 Samples, das Bild ging sofort weiter.
+
+**Messung** (Sitzung 16, DOSBox 0.74-3, `cycles=fixed 3000`, 44.100 Hz; erste und letzte Flanke des Tons, Sprung über 20 von einem Sample zum nächsten):
+
+| Aufnahme | Beginn | Ende | Dauer | aufwärts | still | abwärts |
+|---|---:|---:|---:|---:|---:|---:|
+| `s16_01` CRI 8/D | 2,2327 s | 2,7548 s | 522,2 ms | 186,3 ms | 149,5 ms | 186,3 ms |
+| `s16_02` CRI 8/D | 2,2508 s | 2,7727 s | 521,9 ms | 186,3 ms | 149,5 ms | 186,0 ms |
+| `s16_03` CRI 4/D | 2,2458 s | 2,7680 s | 522,2 ms | 186,3 ms | 149,5 ms | 186,4 ms |
+| `s16_05` WAV, eigener Panzer | 2,4622 s | 2,9843 s | 522,0 ms | 186,1 ms | 149,5 ms | 186,3 ms |
+
+- **Dauer 522 ms, 9,0 µs je Ton**, unabhängig von Waffe und Schaden. Die erste Auswertung in #418 nennt 529 ms, still 142 ms; sie rechnete mit Fenstern von
+  10–12 ms, die an jedem Rand einige Millisekunden Stille zum Ton zählen. Gegenprobe: Still sind die Töne ab 21.695 Hz (Teiler ≤ 54, Frequenz über der
+  halben Abtastrate), das sind 28,6 % der Folge; 28,6 % von 522 ms sind 149,5 ms, von 529 ms wären es 151,5 ms.
+- **Verlauf:** gleichmäßig aufwärts und abwärts. Über der halben Abtastrate ist nichts zu hören, auch keine Spiegelfrequenz.
+- **Bild:** In `s16_01` steht das Spielfeld für 36 Videobilder (0,51 s) still; nur die Sterne laufen weiter.
+
+**Pegel** (RMS über 10 ms, ohne Gleichanteil; das Remake auf den Pegel der Aufnahme umgerechnet, 5000 statt 6000):
+
+| nach | Tonhöhe | `s16_01` | `s16_05` | Modell |
+|---:|---:|---:|---:|---:|
+| 20 ms | 3,2 kHz | 4133 | 4135 | 4143 |
+| 40 ms | 5,4 kHz | 3409 | 3408 | 3412 |
+| 80 ms | 9,9 kHz | 1908 | 1897 | 1897 |
+| 120 ms | 14,3 kHz | 1195 | 1183 | 1183 |
+| 150 ms | 17,7 kHz | 869 | 877 | 867 |
+| 400 ms | 14,6 kHz | 1164 | 1160 | 1159 |
+| 440 ms | 10,1 kHz | 1856 | 1852 | 1849 |
+| 480 ms | 5,7 kHz | 3325 | 3334 | 3330 |
+
+**Umsetzung.** Core meldet vor der Tonfolge das Bild `Siren` (Größe: Zahl der Töne); die Tonbefehle sind unverändert. `ShotTiming` lässt es 522 ms stehen (`[APPROX]`
+A155), `FramePacedSoundOutput` verteilt diese Zeit gleichmäßig auf die Töne (A160). `SpeakerSynth` gibt solche Töne bandbegrenzt aus (`[APPROX]` A159): Summe
+der ungeraden Obertöne unter der halben Abtastrate, Flanke des Lautsprechers 70 µs, Mittel über ein Sample. Alle übrigen Töne laufen wie bisher durch die
+Rechteckwelle. Ohne „Effect“ gibt es weder Ton noch Bild noch Wartezeit.
+
+**Aufwand:** Die 58.002 Töne werden nicht gesammelt, sondern sofort zu 23.020 Samples gerechnet: 6 ms, beim ersten Mal 16 ms (Release), 128 KB.
+
+**Unverändert:** 200 Runden gegen `754da9c` (alle 18 Waffen je mindestens 82-mal, 140 Sirenen, 587 Tode, Ton an und aus, Flying an und aus, ES 8 und 0): Bildschirm,
+Hintergrundpuffer, Palette, RandSeed, Energie und Lage der Panzer an jedem bisherigen Bild sowie alle Tonbefehle gleich (751.883 Bilder, 14.759.518 Befehle).
+`PlaybackBench`: jeder Einzelwert gleich, Explosionston Mittel 43,0 ms, Abschusston −53,8 ms, auch in Runden aller sieben Computerarten.
+
+**Weitere Töne ohne Dauer** (Durchgang durch §3). Ein Ton klingt im Remake nur, wenn vor dem nächsten Tonbefehl ein Bild oder ein `Delay` liegt:
+
+| Stelle | Töne je Fall | davon 0 Samples | Ton im Remake |
+|---|---:|---:|---|
+| Todesbild 1, Teilchen (`O5:0A1F` ff.) | 7155 | alle | **stumm** |
+| Todesbild 3, Funken | 7035 | alle | **stumm** |
+| Todesbild 4, Erdfontäne (`O5:288A`) | 5983 | alle | **stumm** |
+| Xplosive Dirt, Körner (`O6:140B`) | 2776 | alle | **stumm** (nur Abschusston) |
+| Blitz (`O6:181F`) | 339 | 330 | 73 ms |
+| CRI im Gelände, Waffe 8 (`O6:0D42`) | 11.896 | 10.296 | je Schritt klingt der letzte Ast |
+| Explosionsringe und Palettenrampen, R 10 | 209 | 175 | je Bild klingt der letzte Ton |
+| Todesbilder 0 und 2 | 997, 1215 | 824, 874 | je Bild klingt der letzte Ton |
+| Flugton | 718 | 653 | je Bild klingt der letzte Teilschritt |
+
+Die vier stummen Fälle sind im Original wahrscheinlich hörbar: Die Tonspur von `s9_16` (Todesbild 4) ist rund 2,2 s lang nicht still und wird dabei lauter, die von
+`s5_108` und `s5_111` (Todesbild 1) sowie `s7_46` und `s8_77` (Todesbild 3) hat kurze Stöße im Takt der Wellen. Wie lang der einzelne Ton ist (`Sound`, sofort `NoSound`),
+ist nicht gemessen und die Zuordnung nicht im Einzelnen geprüft; deshalb hier nicht behoben.
+
+**Tests:** `SirenTests` (Dauer, Stille, stehendes Bild, Gleichlauf, auch nach Computerzügen; Tonhöhe und Pegel je 10 ms gegen `s16_05`), `SpeakerSynthTests` (Pegel, keine
+Spiegelfrequenz), `ShotDurationTests` (522 ms je CRI, nichts ohne „Effect“), `FramePacedSoundOutputTests`.
+
+### 12.11 Tempoprobe des Remakes, Sitzung 15 (#434)
+
+Stand `754da9c` unter Windows, ausgewertet von der Leitstelle (Bildabstand der Aufnahme 33 ms, zugleich die Messgenauigkeit; Einzelwerte in #434).
+
+- **Explosionston − Bild** (`--rot 40`): `s15_01` +16 ms, `s15_02` (Panzerexplosion) +42 ms, Ziel −10 bis +30 ms; die 12 ms darüber sind weniger als ein Aufnahmebild.
+- **Abschusston − erstes Flugbild:** −57 und −37 ms; MIRV, Erdkugel und Nuke −73, −75, −40 ms; Original −52, −62, −52 ms.
+- **Tempo:** Laserladung 1,80–1,83 s (erwartet 1,82), 5 Meg Nuke 1,97–2,04 s (1,99), MIRV je Explosion 87–88 ms (Original 92), CRI 8/D 0,21 ms je Pixel (Probe
+  0,22–0,23), High Pres. Dirt samt Erdrutsch 1,30 s (Kugel allein 1,20 s).
+- **Offen:** Der Erdrutsch nach dem CRI (0,53 s) ist nicht gegen das Original geprüft, weil diese Runde dort nicht aufgenommen ist. Ball 'O' Dirt ist für eine Messung
+  zu kurz.

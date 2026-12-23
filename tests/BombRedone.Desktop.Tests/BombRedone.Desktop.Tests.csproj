@@ -20,5 +20,7 @@
     <Compile Include="..\BombRedone.Formats.Tests\Support\GameDataFact.cs" Link="Support\GameDataFact.cs" />
     <!-- Synthetic fonts for a round without original data (PlaybackBench, #411) -->
     <Compile Include="..\BombRedone.UI.Tests\Text\SyntheticFont.cs" Link="Support\SyntheticFont.cs" />
+    <!-- Reader of the DOSBox recordings (SirenTests, #418) -->
+    <Compile Include="..\BombRedone.UI.Tests\Screens\SoundS7Recording.cs" Link="Support\SoundS7Recording.cs" />
   </ItemGroup>
 </Project>

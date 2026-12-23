@@ -98,6 +98,12 @@ public enum ShotFrameKind
     Cri,
 
     /// <summary>
+    /// The siren of a CRI on a tank (O6:0905–0931), only with sound: nothing is drawn, the loop of tones without a delay holds
+    /// the program and the screen stands. Size: the tones that follow, all of the same length.
+    /// </summary>
+    Siren,
+
+    /// <summary>
     /// Splinters of a death picture flown, no delay in the original: one to its end (O5:0243–051B) or all of them one step
     /// (O5:1ECC–2144); size: steps computed.
     /// </summary>

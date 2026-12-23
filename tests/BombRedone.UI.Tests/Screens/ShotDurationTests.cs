@@ -28,8 +28,12 @@ public sealed class ShotDurationTests
 
         public void Frame(ShotFrame frame) => Pictures.Add((frame, null));
 
+        public int Tones { get; private set; }
+
         public void Play(SoundCommand command)
         {
+            if (command.Kind == SoundCommandKind.Sound)
+                Tones++;
             if (command.Kind == SoundCommandKind.Delay && Pictures.Count > 0)
                 Pictures[^1] = Pictures[^1] with { Delay = (Pictures[^1].Delay ?? 0) + command.Value };
         }
@@ -53,7 +57,7 @@ public sealed class ShotDurationTests
     }
 
     /// <param name="crumble">Not 0: the tanks and the landslide after the shot too (O4:49CB).</param>
-    private static Film Fire(int weapon, int angle, int power, int crumble = 0)
+    private static Film Fire(int weapon, int angle, int power, int crumble = 0, bool sound = true)
     {
         var (field, wind, _, random) = Field();
         var shooter = field.Tanks[0];
@@ -61,7 +65,7 @@ public sealed class ShotDurationTests
         shooter.Weapon = weapon;
         shooter.Stock[weapon] = 1000;
         var film = new Film();
-        WeaponShot.Fire(field, shooter, new ShotSettings(10, wind, Sound: true, Frame: film.Frame, Crumble: 75, Output: film),
+        WeaponShot.Fire(field, shooter, new ShotSettings(10, wind, Sound: sound, Frame: film.Frame, Crumble: 75, Output: film),
             random, MirvPattern.Random, MirvDetonation.Impact);
         AfterShot.Run(field, crumble, false, random, film.Frame, film);
         return film;
@@ -193,6 +197,29 @@ public sealed class ShotDurationTests
         var film = Fire(weapon, 45, 262);
 
         Assert.InRange(film.Time(f => f.Kind == ShotFrameKind.Cri), original * 0.95, original * 1.05);
+    }
+
+    /// <summary>
+    /// #418: the siren of a CRI on a tank (O6:0905–0931) has no Crt.Delay, but its 58,002 tones hold the program for 522 ms
+    /// (recordings s16_01–03, s16_05). Without "Effect" (O6:08F8) there is neither tone nor time.
+    /// </summary>
+    [Theory]
+    [InlineData(6)]
+    [InlineData(8)]
+    [InlineData(9)]
+    [InlineData(10)]
+    public void The_siren_of_the_cri_holds_the_picture(int weapon)
+    {
+        var film = Fire(weapon, 90, 50);
+
+        var siren = Assert.Single(Enumerable.Range(0, film.Pictures.Count), i => film.Pictures[i].Frame.Kind == ShotFrameKind.Siren);
+        Assert.Equal(522, film.Stand(siren), 0.5);
+        Assert.Equal(13 + 58002, film.Tones);
+
+        var silent = Fire(weapon, 90, 50, sound: false);
+        Assert.Equal(0, silent.Tones);
+        Assert.DoesNotContain(silent.Pictures, p => p.Frame.Kind == ShotFrameKind.Siren);
+        Assert.Equal(film.Pictures.Count(p => p.Frame.Kind != ShotFrameKind.Siren), silent.Pictures.Count);
     }
 
     /// <summary>Splinters of the death pictures 0 (one after another) and 2 (all at once), from the first tone to the bursts.</summary>
