@@ -31,7 +31,10 @@ public sealed record ShotSettings(int SubSteps, int Wind, bool Trail = false, bo
 /// <summary>Kind of picture passed to <see cref="ShotSettings.Frame"/>.</summary>
 public enum ShotFrameKind
 {
-    /// <summary>Start of a tick of the flight (no delay in the original: the speed of the machine).</summary>
+    /// <summary>
+    /// Start of a tick of the flight (no delay in the original: the speed of the machine). Size: 0; while several parts of a
+    /// MIRV fly, the steps computed for all of them since the picture before (each has its flight tone, O4:24C5).
+    /// </summary>
     Flight,
 
     /// <summary>Rings of the explosion drawn (O6:035E); size: the radius.</summary>

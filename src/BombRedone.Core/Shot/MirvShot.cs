@@ -117,6 +117,7 @@ public static class MirvShot
         var ticks = 0;
         var leftShooter = false;
         var split = false;
+        var steps = 0;          // of all parts since the last picture or explosion
         int first = 0, last = 0;
         while (true)
         {
@@ -133,6 +134,7 @@ public static class MirvShot
             {
                 if (done[i])
                     continue;
+                steps++;
                 x[i] = vx[i] / ss + x[i];
                 y[i] = vy[i] / ss + y[i];
                 vy[i] = Gravity / ss + vy[i];
@@ -293,11 +295,15 @@ public static class MirvShot
                     foreach (var tank in tanks)
                         field.DrawTank(tank);
                     screen = field.Screen.Pixels.AsSpan();
+                    steps = 0;
                 }
             }
 
             if (subStep == subSteps)
-                settings.Frame?.Invoke(ShotFrame.Flight);
+            {
+                settings.Frame?.Invoke(new ShotFrame(ShotFrameKind.Flight, split && done.Count(d => !d) > 1 ? steps : 0));
+                steps = 0;
+            }
 
             // O4:2EE6–2F6F: parts still flying (entries 0..5), end of the phase, sub-steps per tick.
             var flying = done.Count(d => !d);

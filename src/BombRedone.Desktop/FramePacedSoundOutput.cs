@@ -26,7 +26,8 @@ namespace BombRedone.Desktop;
 /// by the pictures actually shown (#411). [APPROX] The tones of the siren (<see cref="ShotFrameKind.Siren"/>, #418) have no
 /// delay either, but the loop of tones is all the original does then: they share the hold of the picture evenly.
 /// The same holds for the tones the original gives out for each grain, particle or splinter while it draws a picture (#437):
-/// they are spread over the time that picture stands (<see cref="Spread"/>).
+/// they are spread over the time that picture stands (<see cref="Spread"/>), those of a bolt of the lightning over the last
+/// part of it (<see cref="PictureOver"/>, #440).
 /// </remarks>
 internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timing) : IFrameSoundOutput
 {
@@ -82,7 +83,7 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
     {
         if (!_playback)
             return;
-        CatchUp(timing.Hold(_picture, _delays));
+        PictureOver();
         var before = ShotTiming.Before(kind);
         if (before > TimeSpan.Zero)
         {
@@ -105,10 +106,35 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
     {
         if (!_playback)
             return;
-        CatchUp(timing.Hold(_picture, _delays));
+        PictureOver();
         Flush();
         _playback = false;
     }
+
+    /// <summary>The picture shown now has stood its hold; the tones of a bolt sound at the end of it.</summary>
+    private void PictureOver()
+    {
+        var stand = timing.Hold(_picture, _delays);
+        var tones = _held.TakeWhile(c => c.Kind == SoundCommandKind.Sound).ToList();
+        if (_picture is { Kind: ShotFrameKind.Bolt } && tones.Count > 0 && inner is IPlaybackSoundOutput output)
+        {
+            // The original draws the bolt, then takes it back row by row with a tone each (O6:181F) and starts the next one.
+            var whole = TimeSpan.FromMilliseconds((int)(_behind + stand).TotalMilliseconds);
+            var time = BoltRow * tones.Count;
+            output.Play(SoundCommand.NoSound, whole - time);
+            output.Play(tones, null, time);
+            _held.RemoveRange(0, tones.Count);
+            _toneTime = whole;
+        }
+
+        CatchUp(stand);
+    }
+
+    /// <summary>
+    /// [APPROX] One row of a bolt taken back with its tone: 156 instructions in the probe, 3000 per millisecond. 159 rows take
+    /// 8.3 ms, 8.1 to 8.5 ms in the recording s5_100 (docs/analyse/ton.md section 12.13).
+    /// </summary>
+    private static readonly TimeSpan BoltRow = TimeSpan.FromMicroseconds(52);
 
     /// <summary>The picture has stood for <paramref name="stand"/>: the sound waits for the rest its delays and tones did not take.</summary>
     private void CatchUp(TimeSpan stand)
@@ -134,19 +160,39 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
     private static readonly TimeSpan Click = TimeSpan.FromMicroseconds(7);
 
     /// <summary>
-    /// The tones held back that belong to the single grains, particles or splinters of <paramref name="picture"/>: the
-    /// original gives them out one by one while it draws, each as long as its grain takes. Here they share the time the
-    /// picture stands evenly, in whole milliseconds like every other gap (<see cref="CatchUp"/>), so that nothing after them moves.
+    /// From this radius on the rings of an explosion get a tone each (O6:0305). They are drawn for 50 ms (radius 30) or 180 ms
+    /// (60), one tone stood for all of them before (#440). Smaller ones take 14 ms at most and are left as they were.
+    /// </summary>
+    private const int LargeExplosion = 30;
+
+    /// <summary>[APPROX] Ring i takes 0.3 + 0.09 i ms, the terms of the time all rings take (<see cref="ShotTiming"/>).</summary>
+    private const double RingGrowth = 0.09 / 0.3;
+
+    /// <summary>
+    /// The tones held back that belong to the single grains, particles, splinters, branches, rings or shells of
+    /// <paramref name="picture"/>: the original gives them out one by one while it draws, each as long as its grain takes. Here
+    /// they share the time the picture stands evenly (rings by their size), in whole milliseconds like every other gap
+    /// (<see cref="CatchUp"/>), so that nothing after them moves.
     /// </summary>
     /// <returns>False if the picture has none (also with the sound off); nothing is given out then.</returns>
     private bool Spread(ShotFrame picture)
     {
-        if (inner is not IPlaybackSoundOutput output || picture.Size <= 0 || picture.Kind is not (ShotFrameKind.Wave
-            or ShotFrameKind.Particles or ShotFrameKind.Fountain or ShotFrameKind.Grains or ShotFrameKind.Splinters))
+        if (inner is not IPlaybackSoundOutput output)
             return false;
         // The last tones are those of the picture; before them may stand tones without a time of their own.
+        var count = picture.Kind switch
+        {
+            ShotFrameKind.Wave or ShotFrameKind.Particles or ShotFrameKind.Fountain or ShotFrameKind.Grains
+                or ShotFrameKind.Splinters or ShotFrameKind.Flight => picture.Size,
+            ShotFrameKind.Explosion when picture.Size >= LargeExplosion => picture.Size + 1,
+            // A branch without earth around it dies and has no tone.
+            ShotFrameKind.Cri => Math.Min(picture.Size / 2, _held.Count - 1 - _held.FindLastIndex(c => c.Kind != SoundCommandKind.Sound)),
+            _ => 0,
+        };
+        if (count <= 0)
+            return false;
         var first = _held.Count;
-        for (var missing = picture.Size; missing > 0; missing--)
+        for (var missing = count; missing > 0; missing--)
         {
             first = first > 0 ? _held.FindLastIndex(first - 1, c => c.Kind == SoundCommandKind.Sound) : -1;
             if (first < 0)
@@ -157,7 +203,8 @@ internal sealed class FramePacedSoundOutput(ISoundOutput inner, ShotTiming timin
             inner.Play(command);
         _toneTime = TimeSpan.FromMilliseconds((int)(_behind + timing.Hold(picture, null)).TotalMilliseconds);
         output.Play([.. _held.Skip(first).Where(c => c.Kind == SoundCommandKind.Sound)],
-            picture.Kind is ShotFrameKind.Wave or ShotFrameKind.Particles ? Click : null, _toneTime);
+            picture.Kind is ShotFrameKind.Wave or ShotFrameKind.Particles ? Click : null, _toneTime,
+            picture.Kind == ShotFrameKind.Explosion ? RingGrowth : 0);
         if (_held[^1].Kind == SoundCommandKind.NoSound)
             inner.Play(_held[^1]);
         _held.Clear();

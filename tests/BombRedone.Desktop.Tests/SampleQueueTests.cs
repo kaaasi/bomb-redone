@@ -250,6 +250,56 @@ public sealed class SampleQueueTests
         Assert.InRange(device.Samples.FindIndex(s => s != 0), Latency - PerMs, Latency + PerMs);
     }
 
+    /// <summary>
+    /// Review #441 P3-2: the pictures of a shot with several deaths took up to 27.8 s (six players); from 20 s on they were
+    /// silent. Every second has a tone here, the last ones too, each with its picture.
+    /// </summary>
+    [Fact]
+    public void A_long_playback_sounds_to_its_end()
+    {
+        const int total = 27_800;
+        var queue = new SampleQueue();
+        var device = new Device();
+        queue.StartPlayback();
+        for (var ms = 0; ms < total; ms += 100)
+        {
+            queue.Add(ms % 1000 == 700 ? SoundCommand.Sound(1000) : SoundCommand.NoSound);
+            queue.Add(SoundCommand.Delay(100));
+        }
+
+        Assert.Equal(total * SampleQueue.SampleRate / 1000, queue.Count);
+        for (double now = 0; now < total; now += 5)
+        {
+            device.PendingBuffers = Math.Max(0, device.PendingBuffers - 1);
+            queue.Pump(device, Ms(now));
+        }
+
+        Assert.Equal(0, queue.Count);
+        for (var ms = 700; ms < total; ms += 1000)
+        {
+            var at = Latency + ms * SampleQueue.SampleRate / 1000;
+            Assert.Equal(0, device.Samples[at - 50 * PerMs]);
+            Assert.NotEqual(0, device.Samples[at + 50 * PerMs]);
+        }
+    }
+
+    /// <summary>The samples of a playback stay below 11 MB, however long its pictures take; tone changes still apply.</summary>
+    [Fact]
+    public void The_queue_of_a_playback_has_an_end()
+    {
+        var queue = new SampleQueue();
+        queue.StartPlayback();
+        for (var i = 0; i < 200; i++)
+        {
+            queue.Add(SoundCommand.Sound(500));
+            queue.Add(SoundCommand.Delay(1000));
+            queue.Add(SoundCommand.NoSound, Ms(1000));
+        }
+
+        Assert.InRange(queue.Count, SampleQueue.MaxPlaybackMs * PerMs, (SampleQueue.MaxPlaybackMs + 1000) * (PerMs + 1));
+        Assert.True(queue.Count * sizeof(short) < 11_000_000);
+    }
+
     [Fact]
     public void Beyond_20_seconds_delays_are_dropped_but_tone_changes_still_apply()
     {
