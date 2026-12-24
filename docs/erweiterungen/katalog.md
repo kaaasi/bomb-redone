@@ -7,7 +7,7 @@ Darstellung außerhalb des 320 × 200-Bilds (E1, E2); Ausnahmen: E12, die Aufzei
 | Nr. | Erweiterung | Nutzen | Aufwand | Risiken / Voraussetzungen |
 |---|---|---|---|---|
 | **Darstellung und Bedienung** | | | | |
-| E1 | Fenster/Vollbild, ganzzahlige Skalierung, 4:3 umschaltbar, Fenstergröße merken | Komfort | S | `Presentation` vorhanden (E6) |
+| E1 | **Erledigt (Runde 8).** Fenster/Vollbild, ganzzahlige Skalierung, 4:3 umschaltbar, Fenstergröße merken | Komfort | S | `Presentation` vorhanden (E6) |
 | E2 | Optionale Bildfilter (scharf, CRT-Anmutung) | Anmutung | S | nur Desktop |
 | E3 | Einstellungen im Remake (Ton, Lautstärke, Tastenbelegung) ohne `BOMBCFG.EXE` | Bedienung | M | eigene Konfigurationsdatei neben `BOMB.CFG` |
 | E4 | Gamepad-Steuerung | Bedienung | M | MonoGame-Eingabe; Zuordnung zu den Tastenwörtern |
@@ -20,12 +20,12 @@ Darstellung außerhalb des 320 × 200-Bilds (E1, E2); Ausnahmen: E12, die Aufzei
 | E10 | Statistik über Partien hinweg, Bestenliste | Motivation | S–M | eigene Datei, keine TWS-Änderung |
 | **Mehrspieler und Plattform** | | | | |
 | E11 | Netzwerkspiel (LAN/Internet, Züge nacheinander) | großer Mehrwert | L | deterministischer Core vorhanden; Synchronisation, Lobby |
-| E12 | Wiederholung/Replay einer Partie (Eingaben + Startwert speichern) | Analyse, Fehlerberichte | M | baut auf Determinismus auf; nützlich für Tests |
+| E12 | **Erledigt (Runde 8).** Wiederholung/Replay einer Partie (Eingaben + Startwert speichern) | Analyse, Fehlerberichte | M | baut auf Determinismus auf; nützlich für Tests |
 | E13 | Linux/macOS-Release | Reichweite | S | R7-D4 = C; nur Freischalten + Test |
 | E14 | Browser-Fassung (WebAssembly) | Reichweite | L | MonoGame-Web, Originale im Browser laden |
 | **Qualität** | | | | |
-| E15 | Absturzbericht / Protokoll für Tester | schnellere Fehlersuche | S | Datenschutz: nur lokal |
+| E15 | **Erledigt (Runde 8).** Absturzbericht / Protokoll für Tester | schnellere Fehlersuche | S | Datenschutz: nur lokal |
 | E16 | Automatischer Bildvergleich gegen alle Referenzbilder als ein Befehl (`bombtool vergleich`) | Pflege | S–M | nur mit Originaldaten |
 
-**Reihenfolge (R7-D11 = A, Nutzer 23.12.2026):** Runde 8: E1, E12, E15 (Plan: `docs/arbeitspakete.md`, „Aktuelle Runde“). Danach E3 und
+**Reihenfolge (R7-D11 = A, Nutzer 23.12.2026):** Runde 8: E1, E12, E15 (erledigt, `archiv/runde-8.md`). Danach E3 und
 E4, dann eine große Erweiterung (E11 oder E7/E8) nach Wahl des Nutzers.
