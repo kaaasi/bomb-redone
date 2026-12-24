@@ -79,3 +79,4 @@ kommen hinzu. Abnahme: roter Test vor jedem Fix, `tools/pruefen.sh --schnell`. M
 - 24.12.2026: Go des Nutzers für Spur `aufzeichnung`; alle vier Teile umgesetzt, wartet auf Review (#456).
 - 24.12.2026: Go des Nutzers für Spur `fenster`; umgesetzt, Befunde des Erstreviews behoben, wartet auf Delta-Prüfung (#459).
 - 24.12.2026: Go des Nutzers für Spur `protokoll`; umgesetzt, Befunde des Erstreviews behoben, wartet auf Delta-Prüfung (#461).
+- 24.12.2026: Go des Nutzers für den P3-Lauf am Rundenende (`p3-runde-8`: #453, #458, #463); in Arbeit.
