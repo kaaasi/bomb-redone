@@ -31,7 +31,8 @@ public sealed class GameFlow
     private readonly Func<DateTime> _clock;
     private readonly Func<ISoundOutput> _createOutput;
     private readonly Func<bool[]> _heldScancodes;
-    private readonly Func<GameData, string> _saveFolder;
+    private readonly Func<GameData, ISaveStorage> _storage;
+    private readonly Func<GameData, byte[]?> _config;
     private readonly TextWriter _errors;
 
     /// <param name="locate">The original files (<see cref="GameData.Locate()"/>); DirectoryNotFoundException if there are none.</param>
@@ -43,26 +44,63 @@ public sealed class GameFlow
     /// <param name="errors">Messages the remake writes to the console.</param>
     public GameFlow(Func<GameData> locate, Func<DateTime> clock, Func<ISoundOutput> createOutput, Func<bool[]> heldScancodes,
         Func<GameData, string> saveFolder, char drive, TextWriter errors)
+        : this(locate, clock, createOutput, heldScancodes, FolderStorage(saveFolder), ReadConfig, drive, errors)
+    {
+    }
+
+    /// <summary>
+    /// The same with every access to files as an input, so that a program run can be recorded and replayed
+    /// (<see cref="GameRecorder"/>, <see cref="GameReplay"/>).
+    /// </summary>
+    /// <param name="locate">See the other constructor.</param>
+    /// <param name="clock">See the other constructor.</param>
+    /// <param name="createOutput">See the other constructor.</param>
+    /// <param name="heldScancodes">See the other constructor.</param>
+    /// <param name="storage">The saved games for the given original files.</param>
+    /// <param name="config">Contents of BOMB.CFG for the given original files (<see cref="ReadConfig"/>); null if there is none.</param>
+    /// <param name="drive">See the other constructor.</param>
+    /// <param name="errors">See the other constructor.</param>
+    internal GameFlow(Func<GameData> locate, Func<DateTime> clock, Func<ISoundOutput> createOutput, Func<bool[]> heldScancodes,
+        Func<GameData, ISaveStorage> storage, Func<GameData, byte[]?> config, char drive, TextWriter errors)
     {
         ArgumentNullException.ThrowIfNull(locate);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(createOutput);
         ArgumentNullException.ThrowIfNull(heldScancodes);
-        ArgumentNullException.ThrowIfNull(saveFolder);
+        ArgumentNullException.ThrowIfNull(storage);
+        ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(errors);
         _locate = locate;
         _clock = clock;
         _createOutput = createOutput;
         _heldScancodes = heldScancodes;
-        _saveFolder = saveFolder;
+        _storage = storage;
+        _config = config;
         _errors = errors;
-        var font = BitmapFontSource.Load().Font;
-        BossKey = new BossKeyScreen(new TitleScreen(LoadTitleImages(), CreateMenu), BossFont.Load(font), SaveBoss, drive,
+        DefaultFont = BitmapFontSource.Load();
+        var font = DefaultFont.Font;
+        BossFont = BossFont.Load(font);
+        BossKey = new BossKeyScreen(new TitleScreen(LoadTitleImages(), CreateMenu), BossFont, SaveBoss, drive,
             () => _speaker?.Play(SoundCommand.NoSound));
         KeyHelp = new KeyHelpKeyScreen(BossKey, font, heldScancodes, () => _controlOnTurn?.Invoke(),
             () => _speaker?.Play(SoundCommand.NoSound), Abort, () => _massKillOpen?.Invoke() == true,
             elapsed => _rotateRound?.Invoke(elapsed), AnyTime, () => _statusData?.Invoke());
     }
+
+    private static Func<GameData, ISaveStorage> FolderStorage(Func<GameData, string> saveFolder)
+    {
+        ArgumentNullException.ThrowIfNull(saveFolder);
+        return data => new FolderSaveStorage(saveFolder(data));
+    }
+
+    /// <summary>Contents of BOMB.CFG in the folder of the original files, null if there is none.</summary>
+    internal static byte[]? ReadConfig(GameData data) => data.Find("BOMB.CFG") is { } path ? File.ReadAllBytes(path) : null;
+
+    /// <summary>The 8 × 8 font of the run, chosen once at the start.</summary>
+    internal BitmapFontSelection DefaultFont { get; }
+
+    /// <summary>The 8 × 16 font of the boss screen.</summary>
+    internal BossFont BossFont { get; }
 
     /// <summary>
     /// F3, F4, Ctrl+S and Ctrl+R of the any-time hook UC02:0349 (docs/analyse/tastenhilfe.md §2, review P1-1 of the final
@@ -99,7 +137,7 @@ public sealed class GameFlow
         }
     }
 
-    /// <summary>RandSeed of the run (created with the main menu); for tests.</summary>
+    /// <summary>RandSeed of the run (created with the main menu); for the checkpoints of a recording and tests.</summary>
     internal TurboPascalRandom? Random { get; private set; }
 
     /// <summary>The main menu of the run: "Pspeed" DS:E8C2 and the rotation (F3, F4).</summary>
@@ -231,10 +269,9 @@ public sealed class GameFlow
             return new PlaceholderScreen();
         }
 
-        var fonts = MenuFonts.Load(gameData, BitmapFontSource.Load().Font);
-        var shopFonts = ShopFonts.Load(gameData, BitmapFontSource.Load().Font);
-        var configPath = gameData.Find("BOMB.CFG");
-        var config = configPath is null ? null : GameConfig.Load(configPath);
+        var fonts = MenuFonts.Load(gameData, DefaultFont.Font);
+        var shopFonts = ShopFonts.Load(gameData, DefaultFont.Font);
+        var config = _config(gameData) is { } bytes ? GameConfig.Read(bytes) : null;
         // Without BOMB.CFG the defaults of BOMBCFG.EXE apply (R1-D5 = C); the original halts instead.
         var settings = MenuSettings.ForConfig(config, mouseAvailable: true);
         var options = OptionsSettings.ForConfig(config);
@@ -245,7 +282,7 @@ public sealed class GameFlow
         var teams = new PlayerSelectTeams(options, BgiFontLibrary.Load(gameData)[BgiFontLibrary.Tiny]);
         // [ORIGINAL] The saved games lie in the current directory of BOMB.EXE, the game folder (docs/analyse/speichern.md
         // SP13: BOSS.TWS in the game folder); the remake uses the folder of the original files.
-        var saving = new SaveSession(new FolderSaveStorage(_saveFolder(gameData)));
+        var saving = new SaveSession(_storage(gameData));
         var cfg = config ?? GameConfig.BombCfgDefaults;
 
         // One palette rotation for the program run (unit 0C79: direction and tick counter stay between the screens).

@@ -76,3 +76,4 @@ kommen hinzu. Abnahme: roter Test vor jedem Fix, `tools/pruefen.sh --schnell`. M
 ### Status
 
 - 24.12.2026: Runde 7 archiviert; Runde 8 wartet auf das Go des Nutzers (Leitstelle).
+- 24.12.2026: Go des Nutzers für Spur `aufzeichnung`; alle vier Teile umgesetzt, wartet auf Review (#456).

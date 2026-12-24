@@ -33,6 +33,8 @@ export/
 [Bb][Oo][Mm][Bb]32.[Zz][Ii][Pp]
 *.[Tt][Ww][Ss]
 *.zmbv
+# Recordings of the remake (E12) may hold BOMB.CFG and saved games.
+*.[Bb][Oo][Mm][Bb][Rr][Ee][Cc]
 
 # --- .NET ---------------------------------------------------------------------
 bin/

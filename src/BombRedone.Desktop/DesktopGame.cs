@@ -23,9 +23,6 @@ public sealed class DesktopGame : Game
     private readonly Surface _textSurface = new(BossScreen.Width, BossScreen.Height);
     private readonly uint[] _rgba;
     private readonly uint[] _textRgba;
-    private readonly BossKeyScreen? _bossKey;
-    private readonly ScreenHost _screens;
-    private readonly PlaybackLoop _loop;
     private SpriteBatch? _batch;
     private Texture2D? _texture;
     private Texture2D? _textTexture;
@@ -34,10 +31,10 @@ public sealed class DesktopGame : Game
     private bool _aspectCorrection = true;
 
     /// <summary>
-    /// The screens of the program run (title, menu, battles, saving, boss key) without MonoGame types; null if the start
-    /// check of the original files failed (<see cref="StartCheck"/>).
+    /// The program run without MonoGame types: start check of the original files, the screens (<see cref="GameFlow"/>) with
+    /// their recording, or a replay.
     /// </summary>
-    private readonly GameFlow? _flow;
+    private readonly ProgramRun _run;
 
     /// <summary>Tone output of the program run (docs/analyse/ton.md); created with the main menu.</summary>
     private SpeakerOutput? _speaker;
@@ -46,10 +43,11 @@ public sealed class DesktopGame : Game
     /// The end result of the last battle (O3[1], <see cref="ScoreResults"/>), printed when the program ends like the original
     /// in text mode; here on the console.
     /// </summary>
-    public IReadOnlyList<TextLine> Results => _flow?.Results ?? [];
+    public IReadOnlyList<TextLine> Results => _run.Flow?.Results ?? [];
 
-    public DesktopGame()
+    public DesktopGame(ProgramOptions options)
     {
+        ArgumentNullException.ThrowIfNull(options);
         _rgba = new uint[_surface.Width * _surface.Height];
         _textRgba = new uint[_textSurface.Width * _textSurface.Height];
         _graphics = new GraphicsDeviceManager(this)
@@ -60,16 +58,24 @@ public sealed class DesktopGame : Game
         };
         IsMouseVisible = true;
         Window.AllowUserResizing = true;
-        Window.Title = StartCheck.WindowTitle;
         // Start check of the original files (R7-D3 = A): without matching files a message replaces the game.
         // The saved games lie in the folder of the original files (GameFlow.CreateMenu, docs/analyse/speichern.md SP13).
-        var (flow, first) = StartCheck.Create(() => GameData.Locate(), gameData => new GameFlow(() => gameData,
-            () => DateTime.Now, () => _speaker ??= new SpeakerOutput(), HeldScancodes, data => data.RootDirectory,
-            GameFlow.CurrentDrive(), Console.Error), Console.Error);
-        _flow = flow;
-        _bossKey = flow?.BossKey;
-        _screens = new ScreenHost(first);
-        _loop = new PlaybackLoop(_screens, flow, () => _speaker, ResetElapsedTime);
+        _run = new ProgramRun(new ProgramInputs
+        {
+            Locate = () => GameData.Locate(),
+            Clock = () => DateTime.Now,
+            HeldScancodes = HeldScancodes,
+            Drive = GameFlow.CurrentDrive(),
+            CreateOutput = () => _speaker ??= new SpeakerOutput(),
+            Speaker = () => _speaker,
+            ResetElapsedTime = ResetElapsedTime,
+            Errors = Console.Error,
+            RecordingFolder = RecordingFiles.DefaultFolder(),
+            Replay = options.Replay,
+        });
+        Window.Title = _run.IsReplay
+            ? $"{StartCheck.WindowTitle} - REPLAY {Path.GetFileName(options.Replay)}"
+            : StartCheck.WindowTitle;
         // Printable characters come from the text input (keyboard layout and Shift applied: "?", punctuation, letters).
         Window.TextInput += (_, e) =>
         {
@@ -94,11 +100,11 @@ public sealed class DesktopGame : Game
         if (Pressed(keys, Keys.F12))
             _aspectCorrection = !_aspectCorrection;
 
-        _loop.Update(gameTime.ElapsedGameTime, ReadInput(keys));
-        if (!_screens.IsRunning)
+        _run.Update(gameTime.ElapsedGameTime, ReadInput(keys));
+        if (!_run.IsRunning)
         {
             // Without matching original files the program ends with exit code 1 after the message.
-            Environment.ExitCode = _flow?.ExitCode ?? 1;
+            Environment.ExitCode = _run.ExitCode;
             Exit();
         }
         _previousKeys = keys;
@@ -107,15 +113,17 @@ public sealed class DesktopGame : Game
 
     protected override void Draw(GameTime gameTime)
     {
-        _loop.Picture();
+        _run.Picture();
 
         // The boss screen is the text mode 80 x 25 (640 x 400), every other screen mode 13h (320 x 200).
-        var text = _bossKey?.Boss is not null;
+        var text = _run.TextMode;
         var surface = text ? _textSurface : _surface;
         var rgba = text ? _textRgba : _rgba;
         var texture = text ? _textTexture! : _texture!;
-        _screens.Draw(surface);
+        _run.Shown.Draw(surface);
         surface.CopyTo(rgba);
+        if (_run.Replaying)
+            ReplayScreen.Mark(rgba, surface.Width, surface.Height, _run.Flow!.DefaultFont.Font);
         texture.SetData(rgba);
 
         var view = GraphicsDevice.Viewport;
@@ -127,6 +135,19 @@ public sealed class DesktopGame : Game
         base.Draw(gameTime);
     }
 
+    /// <summary>The program ends in order (its own end or the window closed); a crash does not come here.</summary>
+    protected override void OnExiting(object sender, ExitingEventArgs args)
+    {
+        _run.WindowClosed();
+        base.OnExiting(sender, args);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            _run.Dispose();
+        base.Dispose(disposing);
+    }
 
     /// <summary>The held-key table DS:452A from the keyboard now (<see cref="DesktopInput.HeldScancodes"/>).</summary>
     private static bool[] HeldScancodes() => DesktopInput.HeldScancodes(Keyboard.GetState().GetPressedKeys());

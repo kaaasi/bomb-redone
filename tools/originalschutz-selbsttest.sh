@@ -19,7 +19,7 @@ ignoriert() {  # $1 = path, $2 = expected (ja|nein)
 
 # Original names (any case, any folder) and the protected folders
 for f in gamedata/x BOMB.EXE sub/bomb.exe BOMBCFG.EXE BOMB.OVR bomb1.raw BOMB2.RAW BOMBCFG.HLP BOMB.ICO BOMBCFG.ICO \
-         BOMB.ICP BOMBCFG.ICP BOMB.CFG BOMB.DOC BOMB.TXT REVISION.HST bomb32.zip spiel/GAME1.TWS \
+         BOMB.ICP BOMBCFG.ICP BOMB.CFG BOMB.DOC BOMB.TXT REVISION.HST bomb32.zip spiel/GAME1.TWS 2026-12-24_110000.bombrec sub/x.BOMBREC \
          aufnahmen/sitzung_01_start.png aufnahmen/zweck.CFG capture/a.png bilder/runde-1/a.png videos/v1/00001.png ton/runde-1/s7_01.wav \
          analyse/bomb.lst export/BOMB1.png referenz/original/x original/x; do
   ignoriert "$f" ja
@@ -51,6 +51,9 @@ pruefung "dieselbe Datei mit Eintrag in der Erlaubnisliste" bestanden
 printf 'synthetic' > "$TMP/repo/docs/s7_01_flug.wav"
 pruefung "Tonaufnahme außerhalb der Schutzordner" abgelehnt
 rm "$TMP/repo/docs/s7_01_flug.wav"; git -C "$TMP/repo" rm -q --cached docs/s7_01_flug.wav
+printf 'synthetic' > "$TMP/repo/docs/partie.bombrec"
+pruefung "Aufzeichnung einer Partie (kann Spielstände enthalten)" abgelehnt
+rm "$TMP/repo/docs/partie.bombrec"; git -C "$TMP/repo" rm -q --cached docs/partie.bombrec
 
 # Release check (.github/scripts/release_pruefen.py): folder and ZIP, synthetic files only.
 release() {  # $1 = description, $2 = expected (bestanden|abgelehnt), rest = arguments

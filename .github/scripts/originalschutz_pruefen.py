@@ -35,7 +35,7 @@ ORIGINAL_SHA256 = {
 
 # Types that need an explicit entry in the allow list before they may be tracked.
 GUARDED_SUFFIXES = {
-    ".tws", ".cfg", ".raw", ".ovr", ".hlp", ".icp", ".hst", ".exe", ".com", ".zip", ".7z", ".rar",
+    ".tws", ".bombrec", ".cfg", ".raw", ".ovr", ".hlp", ".icp", ".hst", ".exe", ".com", ".zip", ".7z", ".rar",
     ".png", ".bmp", ".gif", ".jpg", ".jpeg", ".pcx", ".ico", ".zmbv", ".avi", ".mp4", ".mkv", ".webm", ".wav",
     ".lst", ".asm",
 }

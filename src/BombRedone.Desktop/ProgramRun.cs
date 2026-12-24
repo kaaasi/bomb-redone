@@ -1,0 +1,201 @@
+using BombRedone.Core.Sound;
+using BombRedone.Formats;
+using BombRedone.UI.Screens;
+
+namespace BombRedone.Desktop;
+
+/// <summary>What a program run takes from outside.</summary>
+internal sealed record ProgramInputs
+{
+    /// <summary>Finds the original files (<see cref="GameData.Locate"/>).</summary>
+    public required Func<GameData> Locate { get; init; }
+
+    /// <summary>Checksums of the start check; null for those of the original (tests pass their own).</summary>
+    public IReadOnlyDictionary<string, string>? ExpectedSha256 { get; init; }
+
+    public required Func<DateTime> Clock { get; init; }
+
+    /// <summary>The held-key table DS:452A of the keyboard now.</summary>
+    public required Func<bool[]> HeldScancodes { get; init; }
+
+    public required char Drive { get; init; }
+
+    /// <summary>Creates the tone output with the first main menu.</summary>
+    public required Func<ISoundOutput> CreateOutput { get; init; }
+
+    /// <summary>The tone output <see cref="PlaybackLoop"/> drives; null before it was created.</summary>
+    public required Func<SpeakerOutput?> Speaker { get; init; }
+
+    public required Action ResetElapsedTime { get; init; }
+
+    public required TextWriter Errors { get; init; }
+
+    /// <summary>Folder of the recordings; null: no recording.</summary>
+    public string? RecordingFolder { get; init; }
+
+    /// <summary>File to replay (<see cref="ProgramOptions.Replay"/>); null: play.</summary>
+    public string? Replay { get; init; }
+}
+
+/// <summary>
+/// A program run without the window: start check, then the game with its recording, or the replay of one. The window
+/// (<see cref="DesktopGame"/>) gives time and input and shows the picture.
+/// </summary>
+/// <remarks>A replay writes no recording and changes nothing on the disk.</remarks>
+internal sealed class ProgramRun : IDisposable
+{
+    private readonly PlaybackLoop _loop;
+    private readonly ScreenHost _screens;
+    private readonly TextWriter _errors;
+    private GameRecorder? _recorder;
+    private bool _failed;
+    private GameReplay? _replay;
+
+    /// <summary>The message that ended the replay, null before.</summary>
+    private ScreenHost? _message;
+
+    public ProgramRun(ProgramInputs inputs)
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        _errors = inputs.Errors;
+        IsReplay = inputs.Replay is not null;
+        string? refused = null;
+        if (inputs.Replay is { } path)
+            refused = Open(path);
+
+        GameData? found = null;
+        var (flow, first) = StartCheck.Create(inputs.Locate, data =>
+        {
+            found = data;
+            return _replay is { } replay ? ReplayFlow(inputs, data, replay) : PlayFlow(inputs, data);
+        }, inputs.Errors, inputs.ExpectedSha256);
+        Flow = flow;
+        _screens = new ScreenHost(first);
+        _loop = new PlaybackLoop(_screens, flow, inputs.Speaker, inputs.ResetElapsedTime);
+        // Without the original files their message comes first.
+        if (flow is null || found is null)
+            return;
+        if (_replay is not null)
+            refused = _replay.Header.Mismatch(RecordingHeader.Of(flow, found, _replay.Header.Drive));
+        if (refused is not null)
+            Stop("This recording cannot be replayed. " + refused, failed: true);
+        else
+            _recorder?.Start(() => RecordingHeader.Of(flow, found, inputs.Drive));
+    }
+
+    /// <summary>The screens of the game; null if the start check failed.</summary>
+    public GameFlow? Flow { get; }
+
+    public bool IsReplay { get; }
+
+    /// <summary>The game of a replay is shown (not the message at its end).</summary>
+    public bool Replaying => IsReplay && _message is null && Flow is not null;
+
+    /// <summary>What the window shows: the game or a message.</summary>
+    public ScreenHost Shown => _message ?? _screens;
+
+    public bool IsRunning => Shown.IsRunning;
+
+    /// <summary>The boss screen shows, the text mode 80 x 25 (640 x 400).</summary>
+    public bool TextMode => _message is null && Flow?.BossKey.Boss is not null;
+
+    /// <summary>1 without matching original files and after a replay that failed, otherwise that of the game.</summary>
+    public int ExitCode => _message is not null ? _failed ? 1 : 0 : Flow?.ExitCode ?? 1;
+
+    /// <summary>One update; in a replay time and input of the recording count, not these.</summary>
+    public void Update(TimeSpan elapsed, ScreenInput input)
+    {
+        if (_message is not null)
+        {
+            _message.Update(elapsed, input);
+            return;
+        }
+
+        if (_replay is not null && Flow is not null)
+        {
+            ReplayUpdate(_replay, Flow);
+            return;
+        }
+
+        _recorder?.BeginUpdate(elapsed, input);
+        _loop.Update(elapsed, input);
+        if (Flow is not null)
+            _recorder?.EndUpdate(Flow, _screens);
+    }
+
+    /// <summary>Called for each picture (<see cref="PlaybackLoop.Picture"/>).</summary>
+    public void Picture()
+    {
+        if (_message is null)
+            _loop.Picture();
+    }
+
+    /// <summary>The player closes the window.</summary>
+    public void WindowClosed()
+    {
+        if (Flow is not null)
+            _recorder?.WindowClosed(Flow);
+    }
+
+    public void Dispose() => _recorder?.Dispose();
+
+    private void ReplayUpdate(GameReplay replay, GameFlow flow)
+    {
+        try
+        {
+            var (elapsed, input) = replay.BeginUpdate(flow);
+            _loop.Update(elapsed, input);
+            replay.EndUpdate(flow, _screens);
+        }
+        catch (ReplayStoppedException e)
+        {
+            Stop(e.Message, e.Deviation);
+        }
+        catch (Exception e) when (replay.HasMore)
+        {
+            // The recorded run went on here. An error it ended with too comes through like in the game.
+            Stop($"The replay deviates from the recording in update {replay.Updates}: {e.GetType().Name} {e.Message}", failed: true);
+        }
+    }
+
+    private void Stop(string message, bool failed)
+    {
+        _failed = failed;
+        _errors.WriteLine(message);
+        _message = new ScreenHost(new ReplayScreen(Flow!.DefaultFont.Font, message));
+    }
+
+    /// <summary>Reads the recording; the reason if that fails.</summary>
+    private string? Open(string path)
+    {
+        if (path.Length == 0)
+            return $"No file was given after {ProgramOptions.ReplayParameter}.";
+        try
+        {
+            _replay = new GameReplay(Recording.Load(path));
+            return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException or ArgumentException
+            or NotSupportedException)
+        {
+            return e.Message;
+        }
+    }
+
+    private GameFlow PlayFlow(ProgramInputs inputs, GameData data)
+    {
+        var recorder = _recorder = inputs.RecordingFolder is { } folder && !IsReplay
+            ? new GameRecorder(() => RecordingFiles.Create(folder, inputs.Clock()), inputs.Errors)
+            : null;
+        if (recorder is null)
+            return new GameFlow(() => data, inputs.Clock, inputs.CreateOutput, inputs.HeldScancodes, d => d.RootDirectory,
+                inputs.Drive, inputs.Errors);
+        return new GameFlow(() => data, () => recorder.Clock(inputs.Clock()), () => recorder.Sound(inputs.CreateOutput()),
+            () => recorder.Held(inputs.HeldScancodes()), d => recorder.Storage(new FolderSaveStorage(d.RootDirectory)),
+            d => recorder.Config(() => GameFlow.ReadConfig(d)), inputs.Drive, inputs.Errors);
+    }
+
+    private static GameFlow ReplayFlow(ProgramInputs inputs, GameData data, GameReplay replay) =>
+        new(() => data, replay.Clock, () => replay.Sound(inputs.CreateOutput()), replay.Held, _ => replay.Storage(),
+            _ => replay.Config(), replay.Header.Drive, inputs.Errors);
+}
