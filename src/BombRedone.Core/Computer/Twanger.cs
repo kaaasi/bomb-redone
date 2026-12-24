@@ -212,13 +212,14 @@ public sealed class Twanger : Intelligence, ISightLines
     /// <summary>
     /// |(y − y_o + 2 · (y_o − 28)) / (x_o − x)|: the slope to the mirror image of <paramref name="other"/> above the
     /// ceiling. [ORIGINAL] U129:2352–2375 (Div 12CE:11CE, sign bit cleared with <c>and dh,7Fh</c>).
+    /// [APPROX] R8-D2: x_o = x divides by 0.001, the shot goes straight up (89°).
     /// </summary>
     private static Real48 Slope(PlayfieldTank self, PlayfieldTank other)
     {
         var a = (short)(other.X - self.X);
         var b = (short)(self.Y - other.Y);
         var c = (short)(other.Y - Ceiling);
-        var q = Real48.FromInt32((short)(b + c + c)) / Real48.FromInt32(a);
+        var q = Real48.FromInt32((short)(b + c + c)) / Divisor.NonZero(Real48.FromInt32(a));
         return q.IsNegative ? -q : q;
     }
 
@@ -241,7 +242,8 @@ public sealed class Twanger : Intelligence, ISightLines
         var t = Real48.ArcTan(Slope(self, other));
         var h = (short)(self.Y - Ceiling);
         var tan = Real48.Sin(t) / Real48.Cos(t);
-        var w = (short)(Real48.FromInt32((short)(direction * h)) / tan).Trunc();
+        // [APPROX] R8-D2: slope 0 (y + y_o = 56) divides by 0.001; w keeps the low word, as for every flat line.
+        var w = (short)(Real48.FromInt32((short)(direction * h)) / Divisor.NonZero(tan)).Trunc();
         value = Line(lines, self.X, self.Y, w, h, -1, 3, color, value);
         var e = (short)(self.X + w);
         var f = (short)(self.Y - h);

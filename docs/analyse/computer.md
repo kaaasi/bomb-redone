@@ -259,7 +259,7 @@ Nur bei +02h = 0 (sonst gleich `01D0`):
    X > 0, sonst −1; Winkel +05h = `Random(90)`; X = Trunc(Real(X) − Cos(a) · 8 · r), Y = Trunc(Real(Y) + Sin(a) · 8) − 1 (Gradtabelle
    `0B25`, Rohrspitze); v² = |(Real(X) · 0,05) · Real(X) / (Real(|X|) · Tan(a) + Real(Y))|, v = Sqrt(v²), w = Tan(a) · v;
    Kraft +03h = Trunc(Sqrt((50 · w)² + (50 · v)²)) (`0DBD:008F`). **Verworfen**, wenn Tan(a) < |Y / X| und Y < 0, oder wenn
-   10 · Energie < Kraft. Teiler 0 (X = 0 oder Nenner 0) wäre Laufzeitfehler 200 (in den Fällen nicht aufgetreten).
+   10 · Energie < Kraft. Teiler 0 (X = 0 oder Nenner 0) wäre Laufzeitfehler 200 (in den Fällen nicht aufgetreten; Nachbau: §9.10).
 4. Waffe 11, überschrieben von jeder Waffe 1..4 mit Bestand > 0 (die höchste gewinnt); +02h = 1, auch wenn alle Versuche
    verworfen wurden (es gelten die Werte des 41.). Dann `01D0`.
 
@@ -354,6 +354,45 @@ geöffnet; ein Zug bekommt jetzt Wind und ein leeres Schussprotokoll wie die Pro
 prüft die Spur `computer-sicht`. Bild: `PlayfieldTurnView.ComputerDrew` spielt die Zeichenbefehle auf dem Schirm ab
 (`PlayfieldComputerWurfViewTests`): das Zielkreuz von Windless Wit und Wind Master hinterlässt nichts, am unteren Rand bleiben bei
 Wind Master die Punkte wie im Original stehen (§9.7).
+
+### 9.10 Teiler 0 in der Planung (R8-D2, #467)
+
+Stand 24.12.2026 (Fixlauf `teiler-null`, Claude Opus 5.6). Das Original endet bei Teiler 0 mit Laufzeitfehler 200 (`12CE:11CE`). Im
+Nachbau ersetzt `Divisor.NonZero` (`Core/Computer/Divisor.cs`, `[APPROX]`) einen Teiler von **genau 0** durch 0,001; jeder andere,
+auch sehr kleine, und `Real48` selbst bleiben unverändert. Reguläre Partien erreichen den Fall: Panzer rutschen an Hängen
+(`AfterShot`), auch X = 0 kommt vor. Alle Divisionen in `Core/Computer`:
+
+| Stelle | Teiler | Befund |
+|---|---|---|
+| Windless Wit, v² | Y + Tan(a) · \|X\| | **kann 0 werden:** a = 0 und Y = 0 (Ziel ein Pixel tiefer); a = 45 und Y = −\|X\| (Tan(45) ist genau 1); X = Y = 0 → ersetzt |
+| Windless Wit, Steigung | X (Rohrspitze) | **kann 0 werden:** Ziel höchstens 8 Pixel neben dem Schützen → ersetzt |
+| Windless Wit, Tan(a) | Cos(a) | nie 0: a = `Random(90)` ≤ 89 |
+| Wind Master, Wind | 5000 | Konstante |
+| Wind Master, t² | W · Sin − g · Cos | im Original abgesichert (`0129:1EA2–1F1C`), 0 etwa bei Wind −500 und 45° |
+| Wind Master, Kraft | Sqrt(t²) · Cos | im Original abgesichert (Cos ≠ 0, t² > 0) |
+| Lobber, Steigung | dx der letzten Einschläge | im Original abgesichert (0 → 1) |
+| Lobber, Rest; Konstante 0,5 | 32767; 2 | Konstanten |
+| Rifleman, Sichtlinie | d = Sqrt(dx² + dy²) | nie 0: Die Schleife läuft nur bei Trunc(d) ≥ 1 |
+| Rifleman, Winkel; Wertung | dx; 10 | im Original abgesichert (0 → 1); Konstante |
+| Twanger, Steigung | x_Z − x | **kann 0 werden:** Ziel in derselben Spalte → ersetzt |
+| Twanger, w | Sin(t) / Cos(t) | **kann 0 werden:** Steigung 0, also y + y_Z = 56 → ersetzt |
+| Twanger, Tan(t) | Cos(t) | nie 0: t = ArcTan(Steigung) < π/2, auch mit ersetztem Teiler (Test über alle 16-Bit-Zähler) |
+| Twanger, Sichtlinie | d | nie 0 wie Rifleman |
+| Mr. Stupid, `01D0` | 2 | Konstanten |
+| Lob & Shoot, Einkauf | – | keine eigene Division (Helfer: Rifleman, Lobber) |
+
+**Folgewerte bei Windless Wit:** Mit dem Nenner 0,001 ist die Kraft rund 354 · |X| / Cos(a), immer unter 2³¹ (kein Fehler 205 oder
+207), aber oft über 16 Bit; das niedrige Wort wäre negativ oder schiene zu passen. Im Ersatzfall wird die Kraft deshalb wie beim Wind
+Master (`0129:2052`) auf 32767 begrenzt statt gekürzt: Sie liegt über 10 · Energie, der Versuch gilt als unpassend, der nächste
+folgt. Nur bei |X| von wenigen Pixeln passt die ungekürzte Kraft wirklich; dann gilt der Versuch. Ist es der
+**41. Versuch**, kürzt `01D0` auf 10 · Energie: voller Schuss mit dem Winkel dieses Versuchs, wie im Original bei jedem anderen
+41. Versuch mit zu großer Kraft. Bei X = 0 ist die Kraft 0: Ein Ziel darunter oder auf gleicher Höhe passt (das Geschoss fällt auf
+es), ein Ziel darüber ist „zu flach“; als 41. Versuch bleibt es ein Schuss mit Kraft 0.
+
+**Folgewerte bei Twanger:** Gleiche Spalte ergibt 89° und w ≈ 0, Steigung 0 ergibt Winkel 0; w behält wie bei jeder flachen Linie das
+niedrige Wort und betrifft nur die Sichtlinie. Die Kraft kommt aus `Random` und hängt nicht am Teiler.
+
+Tests: `ZeroDivisorTests` (Ersatzfälle, dazu 23500 Planungen bitgleich zum Stand davor), `ComputerRandomBattlesTests`.
 
 ## 10. Rifleman, Lob & Shoot, Twanger, Wind Master (Spur `computer-sicht`)
 
