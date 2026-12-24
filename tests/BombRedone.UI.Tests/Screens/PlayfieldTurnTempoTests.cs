@@ -28,12 +28,14 @@ public sealed class PlayfieldTurnTempoTests
     private sealed class Rig
     {
         public readonly bool[] Held = new bool[Scancode.Count];
+        public readonly TurnPlayer Player;
         public readonly PlayfieldTank Tank;
+        public readonly PlayfieldTank SecondTank;
         public readonly PlayfieldTurnScreen Screen;
         private readonly double _frameMs;
 
         public Rig(TurnSettings turn, PlayerControl control = PlayerControl.Keyboard, double frameMs = At60Hz,
-            Intelligence? computer = null)
+            Intelligence? computer = null, Intelligence? second = null)
         {
             _frameMs = frameMs;
             var random = new TurboPascalRandom(0x12345678);
@@ -45,14 +47,40 @@ public sealed class PlayfieldTurnTempoTests
             foreach (var p in players)
                 p.SetDefaultStocks();
             players[0].Computer = computer;
+            players[1].Computer = second;
+            Player = players[0];
             Tank = players[0].Tank;
-            Screen = new PlayfieldTurnScreen(playfield, view, players, [control, PlayerControl.Keyboard], 1, 1,
+            SecondTank = players[1].Tank;
+            Screen = new PlayfieldTurnScreen(playfield, view, players, [control, second is null ? PlayerControl.Keyboard : PlayerControl.Computer], 1, 1,
                 () => (bool[])Held.Clone(), new ShotSettings(10, wind.Value, false, false), 0, false, random,
                 new ShotTiming(TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero), turn, () => null);
         }
 
         public void Frame(ScreenInput input = default) =>
             Assert.Same(Screen, Screen.Update(TimeSpan.FromMilliseconds(_frameMs), input));
+
+        /// <summary>Holds <paramref name="keys"/> (and nothing else) for one frame.</summary>
+        public void Tap(params int[] keys)
+        {
+            Hold(keys);
+            Hold();
+        }
+
+        /// <summary>The same without letting go afterwards.</summary>
+        public void Hold(params int[] keys)
+        {
+            Array.Clear(Held);
+            foreach (var key in keys)
+                Held[key] = true;
+            if (keys.Length > 0)
+                Frame();
+        }
+
+        public void Frames(int count, ScreenInput input = default)
+        {
+            for (var i = 0; i < count; i++)
+                Frame(input);
+        }
 
         /// <summary>Mean time of a step in ms while <paramref name="value"/> changes at least <paramref name="steps"/> times.</summary>
         public double StepMs(Func<int> value, int steps, ScreenInput input = default)
@@ -212,5 +240,261 @@ public sealed class PlayfieldTurnTempoTests
             Assert.InRange(rig.Tank.Angle - 20, 20, sound ? 20 : 40);
             Assert.InRange(rig.Tank.Power - 300, 20, sound ? 20 : 40);
         }
+    }
+
+    /// <summary>
+    /// #453 P3-4: also a delay longer than a stalled frame may add (100 ms) takes its time only, not the rest of the frame it
+    /// ends in. TurretSpeed is a word in BOMB.CFG.
+    /// </summary>
+    [Theory]
+    [InlineData(85, At60Hz)]
+    [InlineData(101, At60Hz)]
+    [InlineData(200, At60Hz)]
+    [InlineData(255, 1000.0 / 144)]
+    [InlineData(101, 70)]
+    public void A_long_delay_loses_no_time(int turretSpeed, double frameMs)
+    {
+        var rig = new Rig(new TurnSettings(false, turretSpeed), frameMs: frameMs);
+        rig.Tank.Aim(20, 300);
+        AssertTempo(turretSpeed + 5.23, rig.SwingMs(100));
+    }
+
+    /// <summary>A stalled frame still counts as 100 ms at most, also while a long delay runs.</summary>
+    [Fact]
+    public void A_stalled_frame_does_not_catch_up()
+    {
+        var rig = new Rig(new TurnSettings(false, 20), frameMs: 10_000);
+        rig.Tank.Aim(20, 300);
+        rig.Held[Scancode.Left] = true;
+        rig.Frame();
+        rig.Frame();
+        Assert.InRange(rig.Tank.Angle, 21, 20 + 2 * 4);
+    }
+
+    /// <summary>
+    /// #453 P3-1: a key that goes down in the frame in which the key the turn waits for comes up counts once, and the first
+    /// command is not lost.
+    /// </summary>
+    [Theory]
+    [InlineData(Scancode.Tab, 1)]
+    [InlineData(Scancode.Tab, 6)]
+    [InlineData(Scancode.H, 1)]
+    [InlineData(Scancode.H, 6)]
+    [InlineData(Scancode.V, 6)]
+    [InlineData(Scancode.I, 6)]
+    public void A_key_pressed_as_the_last_one_is_let_go_counts_once(int first, int frames)
+    {
+        foreach (var turretSpeed in (int[])[8, 20, 101])
+        {
+            var rig = new Rig(new TurnSettings(true, turretSpeed));
+            rig.Tank.Aim(45, 300);
+            rig.Player.Tank.Herbs = rig.Player.Tank.Vicks = 1;
+            var (weapon, direction) = (rig.Tank.Weapon, rig.Tank.Direction);
+            rig.Frames(10);
+            for (var i = 0; i < frames; i++)
+                rig.Hold(first);
+            rig.Tap(Scancode.PageUp);
+            rig.Frames(60);
+
+            Assert.Equal(400, rig.Tank.Power);
+            Assert.Equal(first == Scancode.Tab, rig.Tank.Weapon != weapon);
+            Assert.Equal(first == Scancode.I, rig.Tank.Direction != direction);
+            Assert.Equal(first == Scancode.H ? 1 : first == Scancode.V ? 2 : 0, rig.Tank.Guidance);
+        }
+    }
+
+    /// <summary>The same for the arrows, which wait with Alt only.</summary>
+    [Fact]
+    public void An_arrow_pressed_as_the_last_one_is_let_go_counts_once()
+    {
+        var rig = new Rig(new TurnSettings(true, 20));
+        rig.Tank.Aim(45, 300);
+        rig.Frames(10);
+        for (var i = 0; i < 6; i++)
+            rig.Hold(Scancode.Alt, Scancode.Left);
+        rig.Tap(Scancode.Alt, Scancode.PageUp);
+        rig.Frames(60);
+        Assert.Equal((46, 400), (rig.Tank.Angle, rig.Tank.Power));
+    }
+
+    /// <summary>
+    /// The routine tests H and V before Tab: a tap that begins as Tab comes up must wait for the next poll, not be taken as seen.
+    /// </summary>
+    [Fact]
+    public void A_key_the_routine_has_passed_already_is_not_lost()
+    {
+        var rig = new Rig(new TurnSettings(true, 20));
+        rig.Tank.Herbs = 1;
+        var weapon = rig.Tank.Weapon;
+        rig.Frames(10);
+        for (var i = 0; i < 6; i++)
+            rig.Hold(Scancode.Tab);
+        rig.Tap(Scancode.H);
+        rig.Frames(60);
+        Assert.NotEqual(weapon, rig.Tank.Weapon);
+        Assert.Equal(1, rig.Tank.Guidance);
+    }
+
+    /// <summary>Taps during a long delay: the one that waits for its release does not swallow those after it.</summary>
+    [Fact]
+    public void Taps_that_follow_a_tap_with_a_release_loop_are_not_lost()
+    {
+        var rig = new Rig(new TurnSettings(false, 200));
+        rig.Tank.Aim(45, 300);
+        var weapon = rig.Tank.Weapon;
+        rig.Tap(Scancode.Tab);
+        rig.Tap(Scancode.PageUp);
+        rig.Frame();
+        rig.Tap(Scancode.PageUp);
+        rig.Frames(100);
+        Assert.NotEqual(weapon, rig.Tank.Weapon);
+        Assert.Equal(500, rig.Tank.Power);
+    }
+
+    /// <summary>A key pressed while the turn waits for another one, and still held then, is seen like in the original.</summary>
+    [Fact]
+    public void A_key_held_since_the_wait_is_seen_at_the_release()
+    {
+        var rig = new Rig(new TurnSettings(false, 101));
+        rig.Tank.Aim(45, 300);
+        rig.Frames(10);
+        rig.Hold(Scancode.H);
+        rig.Frames(6);
+        rig.Hold(Scancode.H, Scancode.PageUp);
+        rig.Tap(Scancode.PageUp);
+        rig.Frames(60);
+        Assert.Equal(400, rig.Tank.Power);
+    }
+
+    /// <summary>No time is saved up while the turn waits for a key to be let go (#444, zug.md section 9).</summary>
+    [Fact]
+    public void Waiting_for_a_release_saves_no_time()
+    {
+        var rig = new Rig(new TurnSettings());
+        rig.Tank.Aim(20, 300);
+        rig.Hold(Scancode.H);
+        rig.Frames(60);
+        rig.Hold(Scancode.Left);
+        rig.Frame();
+        // Two frames, 33 ms, a step takes 13.2 ms.
+        Assert.InRange(rig.Tank.Angle, 21, 23);
+    }
+
+    /// <summary>The time a computer's turn did not use is not spent at once by the next one.</summary>
+    [Fact]
+    public void A_computer_starts_its_turn_without_saved_time()
+    {
+        static Intelligence Computer(int player) =>
+            Intelligence.Create(ComputerKind.MrStupid, player, new TurboPascalRandom(0x12345678));
+        // A longer frame in the first turn leaves another rest when it fires.
+        for (var frameMs = 90; frameMs <= 100; frameMs++)
+        {
+            var rig = new Rig(new TurnSettings(false), PlayerControl.Computer, computer: Computer(1), second: Computer(2));
+            IScreen? shown = rig.Screen;
+            while (shown == rig.Screen)
+                shown = shown!.Update(TimeSpan.FromMilliseconds(frameMs), default);
+            for (var i = 0; shown != rig.Screen; i++)
+            {
+                Assert.True(i < 10_000);
+                shown = shown!.Update(TimeSpan.FromMilliseconds(frameMs), default);
+            }
+
+            var (angle, power) = (rig.SecondTank.Angle, rig.SecondTank.Power);
+
+            // The first command comes at once, the second one after 2.7 ms; one makes at most 10 units of power.
+            Assert.Same(rig.Screen, rig.Screen.Update(TimeSpan.FromMilliseconds(1), default));
+            Assert.InRange(Math.Abs(rig.SecondTank.Angle - angle) + Math.Abs(rig.SecondTank.Power - power), 0, 10);
+        }
+    }
+
+    /// <summary>
+    /// The cheat loop clears Space while it is held; let go and pressed again within the delay after it, it fires.
+    /// </summary>
+    [Fact]
+    public void A_key_the_turn_cleared_works_again_after_a_new_press()
+    {
+        var rig = new Rig(new TurnSettings(false, 200));
+        rig.Frames(20);
+        rig.Hold(Scancode.PadInsert, Scancode.PadDelete);
+        rig.Frames(20);
+        rig.Hold(Scancode.Space);
+        rig.Frame();
+        rig.Hold();
+        rig.Frame();
+        rig.Hold(Scancode.Space);
+        rig.Hold();
+        var fired = false;
+        for (var i = 0; i < 30 && !fired; i++)
+            fired = rig.Screen.Update(TimeSpan.FromMilliseconds(At60Hz), default) != rig.Screen;
+        Assert.True(fired);
+    }
+
+    /// <summary>
+    /// Probe, a whole command without Delay and tones: direction 4.2 ms at 45 degrees and 4.3 at 75 (#453 P3-2; 2.3 at 0 and
+    /// 3.0 at 90), Tab 0.48 to 0.60, H 0.10. Measured up to the effect of a second key, whose own
+    /// time (power, number after the tone) is taken off by a run without the first one.
+    /// </summary>
+    [Theory]
+    [InlineData(Scancode.I, 4.1, 4.3)]
+    [InlineData(Scancode.Tab, 0.45, 0.62)]
+    [InlineData(Scancode.H, 0.08, 0.12)]
+    public void A_single_command_takes_as_long_as_in_the_original(int key, double from, double to)
+    {
+        const double frameMs = 0.01;
+        Assert.InRange((Frames(key) - Frames(Scancode.G)) * frameMs, from, to);
+
+        static int Frames(int key)
+        {
+            var rig = new Rig(new TurnSettings(false, 1), frameMs: frameMs);
+            rig.Tank.Aim(45, 300);
+            rig.Tap(key);
+            rig.Held[Scancode.PageUp] = true;
+            var frames = 0;
+            for (; rig.Tank.Power == 300; frames++)
+            {
+                Assert.True(frames < 10_000);
+                rig.Frame();
+            }
+
+            return frames;
+        }
+    }
+
+    /// <summary>Probe: the mouse takes 0.2 ms more per command than the keys, here for the power (2.58).</summary>
+    [Fact]
+    public void The_mouse_is_polled_as_slowly_as_in_the_original()
+    {
+        var rig = new Rig(new TurnSettings(false, 0), PlayerControl.Mouse, frameMs: 1);
+        rig.Tank.Aim(45, 300);
+        var click = new ScreenInput(Mouse: MouseButtons.Right) { MouseX = 140, MouseY = 12 };
+        Assert.InRange(rig.StepMs(() => rig.Tank.Power, 300, click), 2.74, 2.84);
+    }
+
+    /// <summary>Probe: a computer's angle 5.3 to 5.4 ms, 5.23 without the command of its intelligence.</summary>
+    [Fact]
+    public void A_computer_is_polled_as_slowly_as_in_the_original()
+    {
+        const double frameMs = 0.01;
+        var rig = new Rig(new TurnSettings(false), PlayerControl.Computer, frameMs: frameMs,
+            computer: Intelligence.Create(ComputerKind.MrStupid, 1, new TurboPascalRandom(0x12345678)));
+        rig.Tank.Aim(89, 200);
+        var (angle, first, last, steps) = (rig.Tank.Angle, 0, 0, 0);
+        for (var frames = 1; frames < 1_000_000 && rig.Screen.Update(TimeSpan.FromMilliseconds(frameMs), default) == rig.Screen; frames++)
+        {
+            if (rig.Tank.Angle == angle)
+                continue;
+            angle = rig.Tank.Angle;
+            // Only numbers of two digits count.
+            if (angle < 10)
+                break;
+            if (first == 0)
+                first = frames;
+            else
+                steps++;
+            last = frames;
+        }
+
+        Assert.True(steps > 20, $"{steps} steps");
+        Assert.InRange((last - first) * frameMs / steps, 5.3, 5.4);
     }
 }
