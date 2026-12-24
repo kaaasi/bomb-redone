@@ -159,6 +159,11 @@ internal sealed class WindowMemory(string? folder, bool isReplay, TextWriter err
     /// <summary>A file larger than this is not one of ours.</summary>
     private const long MaxLength = 64 * 1024;
 
+    /// <summary>A draft older than this was left behind by a run that ended in the middle of <see cref="Save"/>.</summary>
+    private static readonly TimeSpan DraftLife = TimeSpan.FromHours(1);
+
+    private bool _off;
+
     /// <summary>The settings as they would be written now.</summary>
     public WindowSettings Current { get; private set; } = WindowSettings.Default;
 
@@ -183,6 +188,14 @@ internal sealed class WindowMemory(string? folder, bool isReplay, TextWriter err
         }
 
         return Current;
+    }
+
+    /// <summary>The window cannot be asked: the default settings apply and the file stays as it is.</summary>
+    public WindowSettings TurnOff(string reason)
+    {
+        _off = true;
+        errors.WriteLine($"Fenstereinstellungen nicht verfügbar: {reason}");
+        return Current = WindowSettings.Default;
     }
 
     /// <summary>
@@ -211,13 +224,16 @@ internal sealed class WindowMemory(string? folder, bool isReplay, TextWriter err
             Current = Current with { FullScreen = fullScreen, AspectCorrection = aspectCorrection };
     }
 
-    /// <summary>Writes a new file and puts it in the place of the old one, so that a half-written one never counts.</summary>
+    /// <summary>
+    /// Writes a new file and puts it in the place of the old one, so that a half-written one never counts. The new file has
+    /// the number of the process in its name: two games ending at the same time do not write into the same one.
+    /// </summary>
     public void Save()
     {
-        if (folder is null || isReplay)
+        if (folder is null || isReplay || _off)
             return;
         var path = Path.Combine(folder, FileName);
-        var draft = path + ".tmp";
+        var draft = $"{path}.{Environment.ProcessId}.tmp";
         try
         {
             Directory.CreateDirectory(folder);
@@ -227,9 +243,178 @@ internal sealed class WindowMemory(string? folder, bool isReplay, TextWriter err
         catch (Exception e) when (IsExpected(e))
         {
             errors.WriteLine($"Fenstereinstellungen nicht gespeichert: {e.Message}");
+            Delete(draft);
+        }
+
+        DeleteOldDrafts();
+    }
+
+    private void DeleteOldDrafts()
+    {
+        try
+        {
+            foreach (var draft in Directory.GetFiles(folder!, FileName + ".*.tmp"))
+            {
+                if (DateTime.UtcNow - File.GetLastWriteTimeUtc(draft) > DraftLife)
+                    Delete(draft);
+            }
+        }
+        catch (Exception e) when (IsExpected(e))
+        {
+            // The next run tries again.
+        }
+    }
+
+    private static void Delete(string draft)
+    {
+        try
+        {
+            File.Delete(draft);
+        }
+        catch (Exception e) when (IsExpected(e))
+        {
+            // Left for a later run.
         }
     }
 
     private static bool IsExpected(Exception e) => e is IOException or UnauthorizedAccessException or SecurityException
         or FormatException or ArgumentException or NotSupportedException;
+}
+
+/// <summary>What <see cref="WindowControl"/> asks of the window of the game; a test puts its own in the place.</summary>
+internal interface IGameWindow
+{
+    bool FullScreen { get; }
+
+    /// <summary>Checks that everything below can be called.</summary>
+    /// <exception cref="TypeLoadException">The window library or one of its functions is missing.</exception>
+    void Link();
+
+    IReadOnlyList<DisplayArea> Displays();
+
+    int TitleBar();
+
+    (DesktopArea Area, bool Maximized, bool Minimized) State();
+
+    /// <summary>Size of the window before it is shown.</summary>
+    void Prepare(int width, int height);
+
+    /// <summary>Full screen on or off, with the size of the picture asked for in the new state.</summary>
+    void ToggleFullScreen(int width, int height);
+
+    void MoveTo(int x, int y);
+
+    void Resize(int width, int height);
+
+    /// <summary>Neither maximized nor minimized.</summary>
+    void Restore();
+
+    void Maximize();
+}
+
+/// <summary>Puts the window back as remembered, follows it during the run and switches full screen.</summary>
+/// <param name="width">Width of the window without settings and in full screen.</param>
+/// <param name="height">Height of the window without settings and in full screen.</param>
+internal sealed class WindowControl(WindowMemory memory, IGameWindow window, int width, int height)
+{
+    /// <summary>Updates until a window just placed is taken as settled (<see cref="Follow"/>).</summary>
+    public const int SettleUpdates = 10;
+
+    /// <summary>The first update is still to come; it brings the state that needs a visible window.</summary>
+    private bool _starting = true;
+
+    private int _settling = SettleUpdates;
+
+    /// <summary>The window library cannot be asked.</summary>
+    private bool _blind;
+
+    /// <summary>
+    /// The window exists but is not shown yet: size and position from the settings. If the window library lacks something, the
+    /// run goes on without settings; then <see cref="Follow"/> and the calls for a maximized window are not reached.
+    /// </summary>
+    public WindowSettings Start()
+    {
+        try
+        {
+            window.Link();
+        }
+        catch (TypeLoadException e) // DllNotFoundException, EntryPointNotFoundException
+        {
+            _blind = true;
+            return memory.TurnOff(e.Message);
+        }
+
+        var settings = memory.Load(window.Displays(), window.TitleBar());
+        if (settings.Window is { } area)
+        {
+            window.Prepare(area.Width, area.Height);
+            window.MoveTo(area.X, area.Y);
+        }
+
+        return settings;
+    }
+
+    /// <summary>Once per update of the game, before the keys.</summary>
+    public void Update()
+    {
+        if (!_starting)
+        {
+            Follow();
+            return;
+        }
+
+        // Full screen or maximized as remembered, in the first update and so the same way as with the keyboard.
+        _starting = false;
+        if (memory.Current.FullScreen)
+            ToggleFullScreen();
+        else if (memory.Current.Maximized)
+            window.Maximize();
+    }
+
+    /// <summary>Full screen on or off; off brings back the window from before, also that of an earlier run.</summary>
+    public void ToggleFullScreen()
+    {
+        if (!window.FullScreen)
+        {
+            window.ToggleFullScreen(width, height);
+            return;
+        }
+
+        _settling = SettleUpdates;
+        var before = memory.Current;
+        var (oldWidth, oldHeight) = before.Window is { } old ? (old.Width, old.Height) : (width, height);
+        window.ToggleFullScreen(oldWidth, oldHeight);
+        if (before.Window is { } place)
+            window.MoveTo(place.X, place.Y);
+        if (!before.Maximized)
+            return;
+        // On Windows SDL has already maximized the window again when it left full screen. The size and position set since then
+        // have made it small while it still counts as maximized, and Maximize alone would do nothing.
+        window.Restore();
+        window.Resize(oldWidth, oldHeight);
+        if (before.Window is { } normal)
+            window.MoveTo(normal.X, normal.Y);
+        window.Maximize();
+    }
+
+    /// <summary>
+    /// Remembers the window as the player leaves it, once it has settled after being placed. X11 window managers put the
+    /// frame instead of the client area at the position asked for (seen with openbox: the window came 20 lower with each run)
+    /// until they have told the size of the frame; then the position is set a second time.
+    /// </summary>
+    private void Follow()
+    {
+        if (_blind || window.FullScreen)
+            return;
+        var (area, maximized, minimized) = window.State();
+        if (_settling > 0)
+        {
+            if (--_settling == 0 && !maximized && !minimized && memory.Current.Window is { } placed
+                && (area.X, area.Y) != (placed.X, placed.Y))
+                window.MoveTo(placed.X, placed.Y);
+            return;
+        }
+
+        memory.Follow(area, maximized, minimized, window.Displays);
+    }
 }

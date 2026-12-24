@@ -177,6 +177,17 @@ public sealed class WindowSettingsTests : IDisposable
         Assert.Equal(OnMain, Memory().Load([Display(0, 0, 1280, 1024)], TitleBar).Window);
     }
 
+    /// <summary>The changed display would hold the window, but only under its task bar.</summary>
+    [Fact]
+    public void A_window_that_only_the_task_bar_hits_does_not_fit()
+    {
+        var changed = Display(0, 0, 1920, 880);
+        Run(OnMain, displays: Main);
+        Assert.True(changed.Bounds.Contains(OnMain));
+
+        AssertDefault(changed);
+    }
+
     [Fact]
     public void A_window_over_two_displays_or_partly_outside_comes_back_only_on_the_same_displays()
     {
@@ -263,7 +274,7 @@ public sealed class WindowSettingsTests : IDisposable
     {
         Run(OnMain, displays: Main);
         // The draft cannot be created: its name is taken by a folder.
-        Directory.CreateDirectory(SettingsFile + ".tmp");
+        Directory.CreateDirectory($"{SettingsFile}.{Environment.ProcessId}.tmp");
         var before = File.ReadAllBytes(SettingsFile);
         var memory = Memory();
         memory.Load([Main], TitleBar);
@@ -272,6 +283,40 @@ public sealed class WindowSettingsTests : IDisposable
 
         Assert.StartsWith("Fenstereinstellungen nicht gespeichert: ", _errors.ToString());
         Assert.Equal(before, File.ReadAllBytes(SettingsFile));
+    }
+
+    /// <summary>
+    /// A draft of a game ending at the same time is left alone, one left behind by a crash does not stay for ever.
+    /// </summary>
+    [Fact]
+    public void Drafts_of_other_runs_are_not_touched_until_they_are_old()
+    {
+        Directory.CreateDirectory(Own);
+        var other = SettingsFile + ".1.tmp";
+        var old = SettingsFile + ".2.tmp";
+        var foreign = Path.Combine(Own, "notes.tmp");
+        foreach (var file in new[] { other, old, foreign })
+            File.WriteAllText(file, "{ \"version\"");
+        foreach (var file in new[] { old, foreign })
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddDays(-2));
+
+        Run(OnMain, displays: Main);
+
+        Assert.Equal(OnMain, Memory().Load([Main], TitleBar).Window);
+        Assert.Equal(new[] { foreign, SettingsFile, other }.Order(StringComparer.Ordinal),
+            Directory.GetFiles(Own).Order(StringComparer.Ordinal));
+        Assert.Equal("{ \"version\"", File.ReadAllText(other));
+    }
+
+    [Fact]
+    public void A_draft_that_cannot_take_the_place_is_deleted()
+    {
+        Directory.CreateDirectory(Path.Combine(SettingsFile, "x"));
+
+        Memory().Save();
+
+        Assert.StartsWith("Fenstereinstellungen nicht gespeichert: ", _errors.ToString());
+        Assert.Empty(Directory.GetFiles(Own));
     }
 
     [Fact]
@@ -375,5 +420,208 @@ public sealed class WindowSettingsTests : IDisposable
         }
 
         Assert.Equal([(320, 100)], seen.Distinct());
+    }
+
+    private WindowControl Control(WindowMemory memory, FakeWindow window) => new(memory, window, 960, 720);
+
+    private static void Updates(WindowControl control, int count = 2 * WindowControl.SettleUpdates)
+    {
+        for (var i = 0; i < count; i++)
+            control.Update();
+    }
+
+    /// <summary>F11 there and back out of a maximized window (review of PR #459, P2-1), twice and after a new start.</summary>
+    [Fact]
+    public void Full_screen_and_back_leaves_a_maximized_window_maximized()
+    {
+        var memory = Memory();
+        var window = new FakeWindow(OnMain, [Main]);
+        var control = Control(memory, window);
+        control.Start();
+        Updates(control);
+        window.Maximize();
+        Updates(control);
+        var remembered = memory.Current;
+        Assert.Equal((OnMain, true), (remembered.Window!.Value, remembered.Maximized));
+
+        for (var i = 0; i < 2; i++)
+        {
+            control.ToggleFullScreen();
+            Updates(control);
+            Assert.True(window.FullScreen);
+            Assert.Same(remembered, memory.Current);
+            control.ToggleFullScreen();
+            for (var update = 0; update < 2 * WindowControl.SettleUpdates; update++)
+            {
+                control.Update();
+                Assert.Same(remembered, memory.Current);
+            }
+
+            Assert.Equal((window.MaximizedArea, true, false), window.State());
+        }
+
+        memory.Switch(fullScreen: true, aspectCorrection: true);
+        memory.Save();
+        var nextMemory = Memory();
+        var next = new FakeWindow(new DesktopArea(480, 180, 960, 720), [Main]);
+        var nextControl = Control(nextMemory, next);
+        nextControl.Start();
+        Updates(nextControl);
+        Assert.True(next.FullScreen);
+        nextControl.ToggleFullScreen();
+        Updates(nextControl);
+        Assert.Equal((next.MaximizedArea, true, false), next.State());
+
+        // The button "restore down" gives the window from before.
+        next.Restore();
+        Updates(nextControl);
+        Assert.Equal((OnMain, false, false), next.State());
+        Assert.Equal((OnMain, false), (nextMemory.Current.Window!.Value, nextMemory.Current.Maximized));
+    }
+
+    [Fact]
+    public void Full_screen_and_back_leaves_a_plain_window_where_it_was()
+    {
+        var memory = Memory();
+        var window = new FakeWindow(OnMain, [Main]);
+        var control = Control(memory, window);
+        control.Start();
+        Updates(control);
+        control.ToggleFullScreen();
+        Updates(control);
+        control.ToggleFullScreen();
+        Updates(control);
+
+        Assert.Equal((OnMain, false, false), window.State());
+        Assert.Equal((OnMain, false), (memory.Current.Window!.Value, memory.Current.Maximized));
+    }
+
+    /// <summary>The game goes on without settings and leaves those of the last run alone (P3-1).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Without_a_function_of_the_window_library_the_run_goes_on_without_settings(bool wholeLibrary)
+    {
+        Run(OnMain, maximized: true, fullScreen: true, aspect: false, displays: Main);
+        var before = File.ReadAllBytes(SettingsFile);
+        var start = new DesktopArea(480, 180, 960, 720);
+        var window = new FakeWindow(start, [Main])
+        {
+            Missing = wholeLibrary ? new DllNotFoundException("SDL2") : new EntryPointNotFoundException("SDL_X"),
+        };
+        var memory = Memory();
+        var control = Control(memory, window);
+
+        Assert.Same(WindowSettings.Default, control.Start());
+        Updates(control);
+        control.ToggleFullScreen();
+        Updates(control);
+        Assert.True(window.FullScreen);
+        control.ToggleFullScreen();
+        Updates(control);
+        Assert.False(window.FullScreen);
+        Assert.Equal((960, 720), (window.Area.Width, window.Area.Height));
+        memory.Switch(fullScreen: true, aspectCorrection: true);
+        memory.Save();
+
+        Assert.Equal(before, File.ReadAllBytes(SettingsFile));
+        Assert.StartsWith("Fenstereinstellungen nicht verfügbar: ", _errors.ToString());
+    }
+
+    /// <summary>
+    /// A window as SDL 2.32 shows it on Windows (measured with its SDL2.dll under Wine): leaving full screen brings the
+    /// maximized state back by itself, size and position then change a window that still counts as maximized, and
+    /// maximizing it once more does nothing.
+    /// </summary>
+    private sealed class FakeWindow(DesktopArea area, IReadOnlyList<DisplayArea> displays) : IGameWindow
+    {
+        private DesktopArea _normal = area;
+        private bool _maximized;
+
+        /// <summary>What the calls into the library throw.</summary>
+        public TypeLoadException? Missing { get; init; }
+
+        public DesktopArea Area { get; private set; } = area;
+
+        public bool FullScreen { get; private set; }
+
+        public DesktopArea MaximizedArea { get; } = displays[0].Usable with
+        {
+            Y = displays[0].Usable.Y + TitleBar, Height = displays[0].Usable.Height - TitleBar,
+        };
+
+        public void Link() => Library();
+
+        public IReadOnlyList<DisplayArea> Displays()
+        {
+            Library();
+            return displays;
+        }
+
+        int IGameWindow.TitleBar()
+        {
+            Library();
+            return TitleBar;
+        }
+
+        public (DesktopArea Area, bool Maximized, bool Minimized) State()
+        {
+            Library();
+            return (Area, _maximized && !FullScreen, false);
+        }
+
+        public void Prepare(int width, int height) => Set(Area with { Width = width, Height = height });
+
+        public void ToggleFullScreen(int width, int height)
+        {
+            FullScreen = !FullScreen;
+            if (FullScreen)
+            {
+                Area = displays[0].Bounds;
+                return;
+            }
+
+            Area = _maximized ? MaximizedArea : _normal;
+            Set(Area with { Width = width, Height = height });
+        }
+
+        public void MoveTo(int x, int y) => Set(Area with { X = x, Y = y });
+
+        public void Resize(int width, int height)
+        {
+            Library();
+            Set(Area with { Width = width, Height = height });
+        }
+
+        public void Restore()
+        {
+            Library();
+            if (!_maximized)
+                return;
+            _maximized = false;
+            Area = _normal;
+        }
+
+        public void Maximize()
+        {
+            Library();
+            if (_maximized)
+                return;
+            _maximized = true;
+            Area = MaximizedArea;
+        }
+
+        private void Set(DesktopArea to)
+        {
+            Area = to;
+            if (!_maximized)
+                _normal = to;
+        }
+
+        private void Library()
+        {
+            if (Missing is not null)
+                throw Missing;
+        }
     }
 }

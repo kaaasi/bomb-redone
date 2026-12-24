@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
+using Microsoft.Xna.Framework;
 
 namespace BombRedone.Desktop;
 
@@ -13,6 +14,18 @@ internal static class SdlWindow
     private const uint Minimized = 0x40, MaximizedFlag = 0x80;
 
     static SdlWindow() => NativeLibrary.SetDllImportResolver(typeof(SdlWindow).Assembly, Resolve);
+
+    /// <summary>Links all functions of this class now, so that none can be missing later.</summary>
+    /// <exception cref="DllNotFoundException">SDL is not there under the name used here.</exception>
+    /// <exception cref="EntryPointNotFoundException">SDL lacks a function.</exception>
+    public static void Link()
+    {
+        foreach (var method in typeof(SdlWindow).GetMethods(BindingFlags.Static | BindingFlags.NonPublic))
+        {
+            if (method.IsDefined(typeof(DllImportAttribute), inherit: false))
+                Marshal.Prelink(method);
+        }
+    }
 
     /// <summary>The displays; none if SDL cannot tell.</summary>
     public static IReadOnlyList<DisplayArea> Displays()
@@ -42,6 +55,11 @@ internal static class SdlWindow
     }
 
     public static void Maximize(nint window) => SDL_MaximizeWindow(window);
+
+    /// <summary>Neither maximized nor minimized.</summary>
+    public static void Restore(nint window) => SDL_RestoreWindow(window);
+
+    public static void Resize(nint window, int width, int height) => SDL_SetWindowSize(window, width, height);
 
     private static nint Resolve(string name, Assembly assembly, DllImportSearchPath? path)
     {
@@ -77,4 +95,50 @@ internal static class SdlWindow
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     private static extern void SDL_MaximizeWindow(nint window);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void SDL_RestoreWindow(nint window);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void SDL_SetWindowSize(nint window, int width, int height);
+}
+
+/// <summary>The window of MonoGame, with SDL for what MonoGame does not offer.</summary>
+internal sealed class MonoGameWindow(GraphicsDeviceManager graphics, GameWindow window) : IGameWindow
+{
+    public bool FullScreen => graphics.IsFullScreen;
+
+    public void Link() => SdlWindow.Link();
+
+    public IReadOnlyList<DisplayArea> Displays() => SdlWindow.Displays();
+
+    public int TitleBar() => SdlWindow.TitleBar(window.Handle);
+
+    public (DesktopArea Area, bool Maximized, bool Minimized) State() => SdlWindow.State(window.Handle);
+
+    public void Prepare(int width, int height)
+    {
+        Prefer(width, height);
+        graphics.ApplyChanges();
+    }
+
+    public void ToggleFullScreen(int width, int height)
+    {
+        Prefer(width, height);
+        graphics.ToggleFullScreen();
+    }
+
+    public void MoveTo(int x, int y) => window.Position = new Point(x, y);
+
+    public void Resize(int width, int height) => SdlWindow.Resize(window.Handle, width, height);
+
+    public void Restore() => SdlWindow.Restore(window.Handle);
+
+    public void Maximize() => SdlWindow.Maximize(window.Handle);
+
+    private void Prefer(int width, int height)
+    {
+        graphics.PreferredBackBufferWidth = width;
+        graphics.PreferredBackBufferHeight = height;
+    }
 }
