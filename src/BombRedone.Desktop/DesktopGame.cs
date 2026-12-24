@@ -18,6 +18,12 @@ public sealed class DesktopGame : Game
 {
     private const int DefaultScale = 3;
 
+    /// <summary>Size of the window without settings; also the size asked for in full screen.</summary>
+    private const int DefaultWidth = Surface.OriginalWidth * DefaultScale;
+
+    private const int DefaultHeight = Surface.OriginalHeight * DefaultScale * Presentation.AspectNumerator
+                                      / Presentation.AspectDenominator;
+
     private readonly GraphicsDeviceManager _graphics;
     private readonly Surface _surface = new();
     private readonly Surface _textSurface = new(BossScreen.Width, BossScreen.Height);
@@ -29,6 +35,12 @@ public sealed class DesktopGame : Game
     private KeyboardState _previousKeys;
     private readonly List<ushort> _typed = [];
     private bool _aspectCorrection = true;
+
+    /// <summary>Size, position, full screen and 4:3 correction from one run to the next (E1); no input of the game.</summary>
+    private readonly WindowMemory _memory;
+
+    /// <summary>Puts the window back, follows it and switches full screen.</summary>
+    private readonly WindowControl _window;
 
     /// <summary>
     /// The program run without MonoGame types: start check of the original files, the screens (<see cref="GameFlow"/>) with
@@ -52,9 +64,8 @@ public sealed class DesktopGame : Game
         _textRgba = new uint[_textSurface.Width * _textSurface.Height];
         _graphics = new GraphicsDeviceManager(this)
         {
-            PreferredBackBufferWidth = _surface.Width * DefaultScale,
-            PreferredBackBufferHeight = _surface.Height * DefaultScale * Presentation.AspectNumerator
-                                        / Presentation.AspectDenominator,
+            PreferredBackBufferWidth = DefaultWidth,
+            PreferredBackBufferHeight = DefaultHeight,
         };
         IsMouseVisible = true;
         Window.AllowUserResizing = true;
@@ -73,6 +84,8 @@ public sealed class DesktopGame : Game
             RecordingFolder = RecordingFiles.DefaultFolder(),
             Replay = options.Replay,
         });
+        _memory = new WindowMemory(RecordingFiles.DefaultFolder(), _run.IsReplay, Console.Error);
+        _window = new WindowControl(_memory, new MonoGameWindow(_graphics, Window), DefaultWidth, DefaultHeight);
         Window.Title = _run.IsReplay
             ? $"{StartCheck.WindowTitle} - REPLAY {Path.GetFileName(options.Replay)}"
             : StartCheck.WindowTitle;
@@ -85,6 +98,13 @@ public sealed class DesktopGame : Game
         };
     }
 
+    /// <summary>The window exists here but is not shown yet: size and position from the settings.</summary>
+    protected override void Initialize()
+    {
+        base.Initialize();
+        _aspectCorrection = _window.Start().AspectCorrection;
+    }
+
     protected override void LoadContent()
     {
         _batch = new SpriteBatch(GraphicsDevice);
@@ -95,10 +115,12 @@ public sealed class DesktopGame : Game
     protected override void Update(GameTime gameTime)
     {
         var keys = Keyboard.GetState();
+        _window.Update();
         if (Pressed(keys, Keys.F11))
-            _graphics.ToggleFullScreen();
+            _window.ToggleFullScreen();
         if (Pressed(keys, Keys.F12))
             _aspectCorrection = !_aspectCorrection;
+        _memory.Switch(_graphics.IsFullScreen, _aspectCorrection);
 
         _run.Update(gameTime.ElapsedGameTime, ReadInput(keys));
         if (!_run.IsRunning)
@@ -139,6 +161,7 @@ public sealed class DesktopGame : Game
     protected override void OnExiting(object sender, ExitingEventArgs args)
     {
         _run.WindowClosed();
+        _memory.Save();
         base.OnExiting(sender, args);
     }
 
