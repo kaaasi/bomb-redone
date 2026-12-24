@@ -73,8 +73,8 @@ public sealed class PlayfieldTurnScreenTests
         rig.Run(10);
         var turned = start - rig.Players[0].Tank.Angle;
 
-        // 160 ms at TS = 8 ms per poll: about 20 steps.
-        Assert.InRange(turned, 15, 21);
+        // 160 ms at TS = 8 ms and 5.2 ms of computing per step (#444): about 12 steps.
+        Assert.InRange(turned, 11, 13);
     }
 
     [Fact]
@@ -86,8 +86,8 @@ public sealed class PlayfieldTurnScreenTests
         rig.Run(10);
         var turned = start - rig.Players[0].Tank.Angle;
 
-        // 160 ms at TS = 16 ms per poll: about 10 steps.
-        Assert.InRange(turned, 8, 11);
+        // 160 ms at TS = 16 ms and 5.2 ms of computing per step (#444): 7 or 8 steps.
+        Assert.InRange(turned, 7, 8);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public sealed class PlayfieldTurnScreenTests
         rig.Run(100);
         var turned = start - rig.Players[0].Tank.Angle;
 
-        // 1600 ms at TS = 101 ms per poll: about 16 steps.
+        // 1600 ms at TS = 101 ms and 5.2 ms of computing per step: about 15 steps.
         Assert.InRange(turned, 14, 17);
     }
 
@@ -114,7 +114,7 @@ public sealed class PlayfieldTurnScreenTests
         current = current.Update(TimeSpan.FromSeconds(2), default);
         var turned = start - rig.Players[0].Tank.Angle;
 
-        // A stalled frame of 2 s counts as 100 ms: at TS = 8 ms about 12 steps, not 250.
+        // A stalled frame of 2 s counts as 100 ms: at TS = 8 ms about 8 steps, not 150.
         Assert.NotNull(current);
         Assert.InRange(turned, 1, 14);
     }

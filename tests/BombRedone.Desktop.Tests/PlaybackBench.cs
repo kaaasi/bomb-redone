@@ -148,6 +148,8 @@ internal sealed class PlaybackBench
             inner.Play(muted ? SoundCommand.NoSound : command);
         }
 
+        public void Pause(TimeSpan time) => inner.Pause(time);
+
         public void Play(SoundCommand command, TimeSpan time) =>
             inner.Play(++_tones > playbackTones ? SoundCommand.NoSound : command, time);
 
@@ -382,6 +384,8 @@ internal sealed class PlaybackBench
             inner.Play(command);
         }
 
+        public void Pause(TimeSpan time) => inner.Pause(time);
+
         public void BeginPlayback()
         {
             (_time, _picture, _delays) = (TimeSpan.Zero, null, null);
@@ -410,7 +414,7 @@ internal sealed class PlaybackBench
         for (var i = 0; i < 60; i++)
             Refresh();
         _held[Scancode.Left] = true;
-        for (var i = 0; i < 20 + extra; i++)
+        for (var i = 0; i < 26 + extra; i++)
             Refresh();
         _held[Scancode.Left] = false;
         for (var i = 0; i < pause; i++)
@@ -420,6 +424,33 @@ internal sealed class PlaybackBench
             Refresh();
         Array.Clear(_held);
         return EndTurn();
+    }
+
+    /// <summary>
+    /// The keyboard player to move aims with <paramref name="key"/> for a second: the tones of the steps as the device plays
+    /// them, their first samples (ms) and all their samples.
+    /// </summary>
+    public List<(double Start, List<short> Samples)> Steer(int key, int angle, int power)
+    {
+        BeginTurn();
+        _game.Players[_screen.Round.ToMove - 1].Tank.Aim(angle, power);
+        _held[key] = true;
+        for (var i = 0; i < 60; i++)
+            Refresh();
+        _held[key] = false;
+        for (var i = 0; i < 20; i++)
+            Refresh();
+        var tones = new List<(double Start, List<short> Samples)>();
+        var last = double.NegativeInfinity;
+        foreach (var (time, level) in _device.Tone.Zip(_device.Levels))
+        {
+            if (time - last > 1)
+                tones.Add((time, []));
+            tones[^1].Samples.Add(level);
+            last = time;
+        }
+
+        return tones;
     }
 
     /// <summary>

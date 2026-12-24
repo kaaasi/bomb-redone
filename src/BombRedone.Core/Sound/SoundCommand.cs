@@ -47,6 +47,14 @@ public readonly record struct SoundCommand(SoundCommandKind Kind, int Value = 0)
 public interface ISoundOutput
 {
     void Play(SoundCommand command);
+
+    /// <summary>
+    /// The turn computes and draws for <paramref name="time"/> without Crt.Delay while the speaker is off (#444): no command of
+    /// the original, only a pause between two of them. An output without time ignores it.
+    /// </summary>
+    void Pause(TimeSpan time)
+    {
+    }
 }
 
 /// <summary>

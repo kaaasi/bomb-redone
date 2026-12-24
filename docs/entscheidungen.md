@@ -88,6 +88,8 @@ und Nachteilen, Empfehlung); hier steht nur das Ergebnis mit der gewählten Opti
 | R7-D9 | Erdrutsch, Erdkugeln und Pause im Todesbild 1 (#428) | **A (Nutzer 22.12.2026):** Erdrutsch, Erdkugeln und die leere Pause im Todesbild 1 als Bewegung nachbilden (#428). |
 | R7-D10 | CRI-Sirene (#418) | **A (Nutzer 23.12.2026):** CRI-Sirene im Original aufnehmen (Sitzung 16), danach nachbauen (#418). |
 | R7-D11 | Reihenfolge der Erweiterungen (`erweiterungen/katalog.md`) | **A (Nutzer 23.12.2026):** Runde 8 beginnt mit den kleinen Helfern E1 (Fenster und Vollbild), E12 (Aufzeichnung und Wiedergabe) und E15 (Fehlerprotokoll); danach Bedienung (E3, E4), dann eine große Erweiterung nach Wahl des Nutzers. |
+| R7-D12 | Zieltempo (#444) | **C (Nutzer 23.12.2026):** Zieltempo erst unter Windows messen (Sitzung 17). |
+| R7-D13 | Zieltempo nach der Messung (#444) | **B (Nutzer 23.12.2026):** Zieltempo mit und ohne Ton ans Original angleichen (#444). |
 | R8-D1 | Wann die Aufzeichnung (E12) läuft | **A (Nutzer 23.12.2026):** immer; nur die letzten 10 Programmläufe bleiben erhalten. Ausnahme von „Erweiterungen sind standardmäßig aus“, weil die Aufzeichnung am Spiel nichts ändert und nur lokal liegt. |
 | P-0912 | Merge der automatischen DOSBox-Aufnahme (09.12.2026) | Der Aufnahme-Agent merged seinen Daten-PR im Referenz-Repo selbst, ohne unabhängiges Review, unter den Bedingungen in `vorlagen/dosbox-aufnahme.md` „Automatische Aufnahme“ Nr. 5 (statt der Merge-Prüfung `zusammenarbeit.md` §6); Ausnahme zu `AGENTS.md` §2 Nr. 4 und §6. |
 | R4-B1 | Boss-Taste F10 im Desktop (11.12.2026, Spur `speichern`) | **A:** F10 = Boss-Bildschirm wie im Original; die 4:3-Umschaltung liegt auf F12 (`analyse/speichern.md` „Offene Entscheidungen“). |

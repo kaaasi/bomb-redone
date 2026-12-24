@@ -1,3 +1,7 @@
+using BombRedone.Audio;
+using BombRedone.Core.Sound;
+using BombRedone.Core.Turn;
+
 namespace BombRedone.Desktop.Tests;
 
 /// <summary>
@@ -61,5 +65,29 @@ public sealed class TurnSoundTests
 
         Assert.All(turns, t => Assert.True(t.Given > 0));
         Assert.All(turns, t => Assert.Equal(0, t.WaitedMs));
+    }
+
+    /// <summary>
+    /// #444: the computing time of the original lies between the tones as the device plays them, 23.2 ms per step of the angle
+    /// and 20.6 of the power (recording s7_01: 23.4 and 20.6 to 21.1); the tones themselves are whole and unchanged.
+    /// </summary>
+    [Theory]
+    [InlineData(Scancode.Left, 1750, 23.23)]
+    [InlineData(Scancode.Right, 2000, 23.23)]
+    [InlineData(Scancode.Up, 2500, 20.58)]
+    [InlineData(Scancode.Down, 1500, 20.58)]
+    public void The_tones_of_a_turn_come_as_fast_as_in_the_original(int key, int hz, double original)
+    {
+        var tones = new PlaybackBench(playbackTones: 0).Steer(key, 45, 300);
+
+        Assert.InRange(tones.Count, 40, 50);
+        // The device sets the first tone on the time line; from the second on they follow the turn.
+        var step = (tones[^1].Start - tones[1].Start) / (tones.Count - 2);
+        Assert.InRange(step, original * 0.98, original * 1.02);
+        var tone = new SpeakerSynth(SampleQueue.SampleRate).Render([SoundCommand.Sound(hz), SoundCommand.Delay(10)]);
+        Assert.All(tones.Skip(1), t => Assert.Equal(tone, t.Samples));
+        // No tone is torn off the others by the frames of the window.
+        for (var i = 2; i < tones.Count; i++)
+            Assert.InRange(tones[i].Start - tones[i - 1].Start, original - 1, original + 1);
     }
 }

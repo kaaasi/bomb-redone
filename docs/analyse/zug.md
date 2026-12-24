@@ -133,7 +133,7 @@ Schließen wieder nach der Energie.
 `PlayfieldTurnScreen` (UI, ohne MonoGame testbar) ersetzt die Vorschau `RoundPreviewScreen`: Z1 und Zug aus Core mit Tastatur und
 Maus, MIRV-Dialog bei Waffe 7, dann der Schuss über `PlayfieldShotScreen`/`Core/Shot` und der nächste Spieler nach R5. Je Bild läuft
 die Koroutine bis zur nächsten Abfrage ohne vorherige Verzögerung; die Verzögerungen TS des Zugs werden von der Bildzeit abgezogen
-(gehaltener Pfeil ≈ 125 Schritte/s wie im Original bei TS = 8). Ein Bild trägt höchstens 100 ms bei, das über mehrere Bilder
+(gehaltener Pfeil bei TS = 8: 76 Schritte/s, mit Ton 43; bis #444 fehlte die Rechenzeit, 125 und 56, §9). Ein Bild trägt höchstens 100 ms bei, das über mehrere Bilder
 angesparte Guthaben bleibt bis zur Länge der anstehenden Verzögerung erhalten; so läuft auch TS > 100 (Probe mit TS 101: zwei
 Delays 101, Status `ok`; Gesamtreview Runde 3, R3-G1). An `ReleaseKeys`/`ReleaseButtons` bleibt die Koroutine stehen, bis
 der Spieler die Tasten bzw. Knöpfe physisch losgelassen hat, und läuft dann mit der Eingabe dieses Augenblicks weiter: der Befehl
@@ -225,3 +225,51 @@ Satz 1. Ablauf (Test `PlayfieldTurnS4SessionTests`, ganzer Bildschirm und DAC na
 **Rückstoß** (`runde.md` §7 Nr. 5): Satz 1 verliert in drei Schüssen keine Energie, Maximum Power bleibt 1000. Der Rückstoß ist
 zufällig: `Random:Real` < 0,2 → ein Punkt (`O4:01B7` Q2, §5.1); in dieser Folge trifft es nur Satz 2 (Energie 99, dann 98), Satz 1
 nicht – gleich dem Bild. Kein Befund in `Core/Turn`, `TankInfoWindow` oder `PlayfieldTurnView`, also kein Fix.
+
+## 9. Zieltempo: Rechenzeit je Befehl (Fixlauf `zieltempo`, #444, R7-D13 = B)
+
+Zwischen `Delay(TS)` und den Tönen rechnet und zeichnet das Original. Das Remake ließ nur die `Delay` vergehen und war deshalb zu schnell.
+
+**Zeitprobe.** `zug.py` und `computer.py`, Befehle zwischen zwei Eintritten in `O7:0EF7` (je Wiederholung einer `REP`-Folge einer, 2 Takte je Portzugriff),
+geteilt durch 3000 je ms. Alle `Delay` sind abgezogen. Mit und ohne Ton gleich (Unterschied 0,02 ms).
+
+| Befehl | Rechenzeit, ms | davon |
+|---|---:|---|
+| ← →, je Grad | 5,23 (4,42 bei einstelligem Winkel) | Rohr 3,4 vor dem Ton, Zahl danach |
+| ↑ ↓, je Einheit | 2,58 (zweistellig 1,82, einstellig 1,06) | Zahl nach dem Ton, 0,77 je Ziffer |
+| BildAuf, BildAb | 2,9 (900 → 0: 1,27) | wie ↑ ↓, runde Zahlen haben mehr Pixel |
+| I, Richtungswechsel | 3,0 | Rohr 2,1 vor den Tönen, Pfeil danach |
+| Tab, Umschalt + Tab | 0,48–0,60 | 16 Farbschritte |
+| H, V | 0,10 | |
+| Laserkraft begrenzt | zusätzlich 2,3 | Zahl ein zweites Mal |
+| Maustaste statt Taste | zusätzlich 0,2 | Abfrage der Maus und der Felder |
+| Computer statt Taste | zusätzlich 0,03–0,30 | Befehl der Intelligenz; **kein** `Delay(TS)` (`O7:15AA`) |
+| ohne Taste, fremde Taste | 0,04 | nur `Delay(TS)` |
+| Maus ohne Taste | 0,07 | Rückkehr ohne `Delay(TS)` |
+
+**Gegen die Aufnahmen des Originals** (Beginn eines Tons bis zum Beginn des nächsten; `s10_13` aus der Winkelzahl in der Kopfzeile):
+
+| | Aufnahme | Probe | Remake vorher | nachher |
+|---|---:|---:|---:|---:|
+| Tastatur mit Ton, Winkel | 23,4–23,8 (`s7_01`) | 23,2 | 18,0 (`s17_01`, `s17_02`) | 23,2 |
+| Tastatur mit Ton, Kraft | 20,8–21,2 (`s7_01`, BildAuf) | 21,0 (↑ ↓ 20,6) | 18,0 (`s17_03`, `s17_04`) | 20,6 |
+| Tastatur ohne Ton, Winkel / Kraft | – | 13,2 / 10,6 | 8 (`s17_05`) | 13,2 / 10,6 |
+| Computer mit Ton, Winkel | **15,36** (940 Schritte, 41 Folgen aus `s7_113`–`s10_15`) | 15,3–15,4 | 10,0 (`s14_08`) | 15,35 |
+| Computer mit Ton, Kraft | **12,62** (362 Schritte, 43 Folgen) | 12,5–13,1 | 10,0 (`s14_08`) | 12,7 |
+| Computer ohne Ton, Winkel | **5,45** (`s10_13`: 72 → 17 in 299,7 ms) | 5,3–5,4 | 16,7 (ein Befehl je Bild) | 5,35 |
+
+Damit ist auch das Tempo der Computer belegt, mit und ohne Ton. Ohne Ton war das Remake dort dreimal zu langsam, sonst überall zu schnell.
+
+**Umsetzung.** Core meldet die Arbeit eines Befehls als `TurnWait.Work` (`TurnWork`, bei Zahlen mit den Ziffern) an ihrer Stelle zwischen den Tönen, keine Zeit. Die Zeiten
+stehen in `TurnTiming` (UI) als `[APPROX]` A168. `PlayfieldTurnDriver` zieht sie wie `Delay` vom Zeitguthaben ab, Bruchteile bleiben erhalten. An die Tonausgabe geht eine Pause
+(`ISoundOutput.Pause`), kein Tonbefehl. Die 0,04 ms je Abfrage ohne Taste sind weggelassen (0,5 %, weder zu sehen noch zu hören).
+
+- **Kein Vorrat an Zeit in Schleifen ohne `Delay`** (Maus ohne Taste, Warten aufs Loslassen): Bis #444 sparte die Maus dort bis zu 100 ms an; ein Klick von einem Bild Länge auf „Angle“ drehte
+  dann ohne Ton um 13 Grad statt um 1 bis 2.
+- **Kurze Tastendrücke** (`[APPROX]` A167): Ein Schritt mit Ton dauert länger als ein Bild von 1/60 s. Eine Taste, die dazwischen gedrückt und losgelassen wird, bekommt die nächste Abfrage und wirkt einmal.
+
+**Unverändert:** Befehle, Bildschirme, Zufall und Tonbefehle (Proben §3, `computer.md` §5 und `ton.md` §4). `PlaybackBench` (32 Schüsse) in jedem Einzelwert gleich, Explosionston Mittel 43,0 ms, Abschusston −53,8 ms.
+
+**Offen:** Vor dem ersten Befehl plant ein Computer außer Mr. Stupid und Lobber 0,11–0,64 s lang (Probe); das Remake zeigt stattdessen die Sichtlinien ein Bild lang (A121). Hier nicht geändert.
+
+**Tests:** `PlayfieldTurnTempoTests` (Tempo höchstens 2 % neben der Probe bei 60 und 144 Hz, TS 0, 3, 8, 20), `TurnWorkTests`, `TurnSoundTests` (Abstand und Samples der Töne am Gerät).

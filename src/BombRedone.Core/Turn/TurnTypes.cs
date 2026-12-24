@@ -79,11 +79,50 @@ public enum TurnWaitKind
     /// pages O4:13D4); resumed like <see cref="ReleaseKeys"/>.
     /// </summary>
     ReleaseButtons,
+
+    /// <summary>
+    /// The original computes or draws for <see cref="TurnWait.Work"/> without Crt.Delay (#444). Core names the work and its size
+    /// (<see cref="TurnWait.Value"/>), the host knows how long it takes; a host without time (the probe) goes on at once.
+    /// </summary>
+    Work,
+}
+
+/// <summary>What the original computes or draws in a turn between its delays (docs/analyse/zug.md section 9).</summary>
+public enum TurnWork
+{
+    None,
+
+    /// <summary>
+    /// The input routine O7:0EF7 with a mouse button down, what it takes longer than with the keyboard (without a button it
+    /// returns at once, without a delay).
+    /// </summary>
+    PollMouse,
+
+    /// <summary>The next command of a computer (O7:15A0), without the planning before its first one.</summary>
+    PollComputer,
+
+    /// <summary>O7:07D9: barrel erased, turned and drawn again.</summary>
+    Barrel,
+
+    /// <summary>O7:0CD8: barrel erased and drawn to the other side.</summary>
+    Flip,
+
+    /// <summary>Angle or power written into the header; <see cref="TurnWait.Value"/>: its digits.</summary>
+    Number,
+
+    /// <summary>The arrow of the direction in the header.</summary>
+    Arrow,
+
+    /// <summary>O7:0569: the next weapon with its 16 colour steps.</summary>
+    Weapon,
+
+    /// <summary>O7:069C: Herb or Vick on or off.</summary>
+    Guidance,
 }
 
 /// <summary>What the turn coroutine yields to its host.</summary>
 public readonly record struct TurnWait(TurnWaitKind Kind, TurnPollSite Site = TurnPollSite.Input, int Value = 0,
-    IReadOnlyList<int>? Keys = null)
+    IReadOnlyList<int>? Keys = null, TurnWork Work = TurnWork.None)
 {
     public static TurnWait Poll(TurnPollSite site) => new(TurnWaitKind.Poll, site);
 
@@ -96,6 +135,8 @@ public readonly record struct TurnWait(TurnWaitKind Kind, TurnPollSite Site = Tu
     public static TurnWait ReleaseKeys(IReadOnlyList<int> scancodes) => new(TurnWaitKind.ReleaseKeys, Keys: scancodes);
 
     public static TurnWait ReleaseButtons { get; } = new(TurnWaitKind.ReleaseButtons);
+
+    public static TurnWait Compute(TurnWork work, int size = 0) => new(TurnWaitKind.Work, Value: size, Work: work);
 }
 
 /// <summary>Options the turn reads.</summary>
