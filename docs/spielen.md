@@ -48,6 +48,29 @@ steht im Fenstertitel.
 Wie im Original liegen die Spielstände (`<NAME>.TWS`, beim Speichern mit der Boss-Taste `BOSS.TWS`) im Ordner der
 Originaldateien, also in `gamedata`. Spielstände des Originals lassen sich dort ablegen und mit „Load Game“ laden.
 
+## Aufzeichnung und Wiedergabe
+
+Das Spiel zeichnet jeden Programmlauf auf, damit sich Fehler genau nachstellen lassen. Die Dateien liegen in
+`%LOCALAPPDATA%\BombRedone\` und heißen nach dem Start, z. B. `2026-12-24_190512.bombrec`. Die letzten 10 bleiben erhalten; ältere
+löscht der nächste Start. Wer eine behalten will, benennt sie um oder kopiert sie. Lässt sich nicht schreiben (Rechte, voller
+Datenträger), läuft das Spiel ohne Aufzeichnung weiter.
+
+Eine Aufzeichnung enthält alle Eingaben im Spiel, `BOMB.CFG`, die Namen der Spielstände und geladene Spielstände, aber keine
+Originaldateien und keine Ordnernamen. Sie bleibt auf dem Rechner; das Spiel überträgt nichts. Etwa 3 MB je Spielstunde.
+
+**Wiedergeben:** in der Eingabeaufforderung im Ordner des Spiels
+
+```
+BombRedone.exe --replay "%LOCALAPPDATA%\BombRedone\2026-12-24_190512.bombrec"
+```
+
+- Fenstertitel und eine Marke unten rechts zeigen „REPLAY“. Tastatur und Maus steuern dabei nichts; F11, F12 und das Schließen des
+  Fensters gehen.
+- Auf dem Datenträger ändert sich nichts: Spielstände bleiben im Arbeitsspeicher, eine Wiedergabe wird nicht aufgezeichnet.
+- Nötig sind genau die Version (mit Commit), die Originaldateien und die Schriften der Aufzeichnung. Passt etwas nicht oder weicht die
+  Wiedergabe ab, zeigt das Spiel eine Meldung (englisch) mit dem Grund; eine Taste beendet das Programm.
+- Eine nach einem Absturz unvollständige Aufzeichnung läuft bis zum Absturz, eine beschädigte bis kurz vor die beschädigte Stelle.
+
 ## Bekannte Grenzen
 
 - **Startparameter des Originals** (`NEW`, `SKIP`, `PT`/`PV`, Schalter für die Konfiguration, `SHOWMEM` u. a.) gibt es nicht
@@ -62,6 +85,6 @@ Originaldateien, also in `gamedata`. Spielstände des Originals lassen sich dort
 ## Fehler melden
 
 Befunde bitte als Issue im Repository `kaaasi/bomb-redone` melden: Version (Fenstertitel), was passiert ist und – wenn möglich –
-der Spielstand.
+der Spielstand oder die Aufzeichnung des Laufs (`.bombrec`).
 
 **Lizenz:** keine; alle Rechte vorbehalten (Entscheidung R7-D2 = C). Tank Wars ist ein Werk von Kenneth Morse.
