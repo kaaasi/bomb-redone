@@ -27,5 +27,5 @@ Darstellung außerhalb des 320 × 200-Bilds (E1, E2); Ausnahmen: E12, die Aufzei
 | E15 | Absturzbericht / Protokoll für Tester | schnellere Fehlersuche | S | Datenschutz: nur lokal |
 | E16 | Automatischer Bildvergleich gegen alle Referenzbilder als ein Befehl (`bombtool vergleich`) | Pflege | S–M | nur mit Originaldaten |
 
-**Reihenfolge (R7-D11 = A, Nutzer 23.12.2026):** Runde 8: E1, E12, E15 (Plan: `docs/arbeitspakete.md`, „Nächste Runde“). Danach E3 und
+**Reihenfolge (R7-D11 = A, Nutzer 23.12.2026):** Runde 8: E1, E12, E15 (Plan: `docs/arbeitspakete.md`, „Aktuelle Runde“). Danach E3 und
 E4, dann eine große Erweiterung (E11 oder E7/E8) nach Wahl des Nutzers.
