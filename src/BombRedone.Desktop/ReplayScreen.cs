@@ -15,6 +15,9 @@ internal sealed class ReplayScreen : IScreen
     private const int Columns = Surface.OriginalWidth / BitmapFont.CellSize;
     private const byte TextColor = 1;
 
+    /// <summary>Lines of the screen left for the message, between the title and the last line with a blank one each.</summary>
+    private const int MaxLines = Surface.OriginalHeight / BitmapFont.CellSize - 4;
+
     /// <summary>The marker of <see cref="Mark"/>.</summary>
     private const string Marker = "REPLAY";
 
@@ -26,7 +29,7 @@ internal sealed class ReplayScreen : IScreen
         ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(message);
         _text = new GraphText(font) { Color = TextColor };
-        Lines = [StartCheck.WindowTitle + " - Replay", "", .. Wrap(message), "", "Press any key to quit."];
+        Lines = [StartCheck.WindowTitle + " - Replay", "", .. Shortened(Wrap(message)), "", "Press any key to quit."];
     }
 
     public IReadOnlyList<string> Lines { get; }
@@ -77,6 +80,20 @@ internal sealed class ReplayScreen : IScreen
         }
     }
 
+    /// <summary>The lines that fit; dots at the end if there are more.</summary>
+    private static IEnumerable<string> Shortened(IEnumerable<string> lines)
+    {
+        List<string> first = [.. lines.Take(MaxLines + 1)];
+        if (first.Count > MaxLines)
+        {
+            first.RemoveAt(MaxLines);
+            var last = first[^1];
+            first[^1] = last[..Math.Min(last.Length, Columns - 3)] + "...";
+        }
+
+        return first;
+    }
+
     private static IEnumerable<string> Wrap(string message)
     {
         var line = new StringBuilder();
@@ -92,9 +109,10 @@ internal sealed class ReplayScreen : IScreen
 
             if (line.Length > 0)
                 line.Append(' ');
-            for (; rest.Length > Columns; rest = rest[Columns..])
-                yield return rest[..Columns];
-            line.Append(rest);
+            var at = 0;
+            for (; rest.Length - at > Columns; at += Columns)
+                yield return rest.Substring(at, Columns);
+            line.Append(rest, at, rest.Length - at);
         }
 
         if (line.Length > 0)

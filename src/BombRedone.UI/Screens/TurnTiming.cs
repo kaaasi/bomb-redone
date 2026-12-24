@@ -21,7 +21,7 @@ internal static class TurnTiming
         TurnWork.PollMouse => 0.21,
         TurnWork.PollComputer => 0.12,          // 0.03 to 0.30, depending on the kind and the direction
         TurnWork.Barrel => 3.4,
-        TurnWork.Flip => 2.1,
+        TurnWork.Flip => 3.4,                   // 1.4 for a level barrel, 2.1 for an upright one
         TurnWork.Number => 0.29 + 0.77 * wait.Value,
         TurnWork.Arrow => 0.84,
         TurnWork.Weapon => 0.49,

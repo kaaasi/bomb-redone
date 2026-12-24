@@ -16,6 +16,9 @@ namespace BombRedone.Desktop;
 internal sealed record RecordingHeader(string Build, char Drive, bool ReferenceFont, string FontSha256,
     bool ReferenceBossFont, string BossFontSha256, IReadOnlyList<string> Originals)
 {
+    /// <summary>Longest version read, twice as long as <see cref="CurrentBuild"/>: it is shown when it does not match.</summary>
+    private const int MaxBuild = 100;
+
     /// <summary>
     /// Version of the program with the commit it was built from, "0.9.0+&lt;sha&gt;". The SDK puts the commit there
     /// (SourceRevisionId); a build from changed sources names the commit it started from, which only the checkpoints reveal.
@@ -72,6 +75,8 @@ internal sealed record RecordingHeader(string Build, char Drive, bool ReferenceF
     public static RecordingHeader Read(PayloadReader payload)
     {
         var build = payload.Text();
+        if (build.Length > MaxBuild)
+            throw new FormatException("The version in the recording is too long.");
         var drive = (char)payload.Byte();
         var referenceFont = payload.Byte() != 0;
         var font = payload.Text();

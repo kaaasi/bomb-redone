@@ -73,10 +73,11 @@ internal sealed class PlayfieldTurnDriver
     /// <summary>Runs the turn for one frame; true when it is over (the record has its angle, power and weapon).</summary>
     public bool Update(TimeSpan elapsed, ScreenInput input, bool[] held)
     {
-        // A stalled frame (window moved, debugger) catches up at most MaxFrameMs; the budget saved over several frames
-        // stays, so a delay longer than one frame (TurretSpeed > 100, BOMB.CFG offset 31) still completes and parts of a
-        // millisecond are not lost. Loops without a delay use up the time themselves: nothing is saved there (#444).
-        _budgetMs = Math.Min(_budgetMs + Math.Min(elapsed.TotalMilliseconds, MaxFrameMs), Math.Max(MaxFrameMs, _delayMs));
+        // A stalled frame (window moved, debugger) catches up at most MaxFrameMs. The budget itself needs no limit: a frame
+        // ends only when it is less than the delay the turn waits for, and what a delay leaves of its last frame counts for
+        // the next one (#453; TurretSpeed, BOMB.CFG offset 31, may be longer than several frames). Loops without a delay use
+        // up the time themselves: nothing is saved there (#444).
+        _budgetMs += Math.Min(elapsed.TotalMilliseconds, MaxFrameMs);
         _typed.AddRange(input.Keys);
         NotePress(held, input);
         var polled = false;
@@ -100,7 +101,7 @@ internal sealed class PlayfieldTurnDriver
                 }
 
                 _release = null;
-                Sample(held, input);
+                Sample(WithoutPresses(held), input);
             }
 
             if (_delayMs > 0)
@@ -245,6 +246,21 @@ internal sealed class PlayfieldTurnDriver
 
         _blocked.ExceptWith(press.Keys);         // they were up in between
         Sample(press.Held, press.Input);
+    }
+
+    /// <summary>
+    /// The held keys as the rest of the routine sees them after a wait for a release: without those whose press the next
+    /// polls still get (<see cref="NotePress"/>), which would count twice (#453). A key that went down in the frame of the
+    /// release is taken as pressed after it; one pressed earlier in the wait and still held is seen as in the original.
+    /// </summary>
+    private bool[] WithoutPresses(bool[] held)
+    {
+        if (_presses.Count == 0)
+            return held;
+        bool[] keys = [.. held];
+        foreach (var key in _presses.SelectMany(p => p.Keys))
+            keys[key] = false;
+        return keys;
     }
 
     private void Sample(bool[] held, ScreenInput input)

@@ -25,37 +25,37 @@ internal sealed class GameRecorder : IDisposable
     private int _mouseX, _mouseY;
     private int _updates;
 
-    /// <param name="open">Opens the file (<see cref="RecordingFiles.Create"/>); may fail.</param>
     /// <param name="errors">Told once if the recording cannot be written.</param>
-    public GameRecorder(Func<Stream> open, TextWriter errors)
+    public GameRecorder(TextWriter errors)
     {
-        ArgumentNullException.ThrowIfNull(open);
         ArgumentNullException.ThrowIfNull(errors);
         _errors = errors;
-        Try(() =>
-        {
-            var stream = open();
-            try
-            {
-                _writer = new RecordingWriter(stream);
-            }
-            catch
-            {
-                stream.Dispose();
-                throw;
-            }
-        });
     }
 
-    /// <summary>False once writing failed or the recording was closed.</summary>
+    /// <summary>False before the start and once writing failed or the recording was closed.</summary>
     public bool Active => _writer is not null;
 
-    /// <summary>Must come before the first update. If <paramref name="header"/> fails to read a file, there is no recording.</summary>
-    public void Start(Func<RecordingHeader> header)
+    /// <summary>
+    /// Must come before the first update. There is a file only with a whole header; if reading the files for it or writing
+    /// fails, there is no recording.
+    /// </summary>
+    /// <param name="open">
+    /// Creates the file and has the start of the recording written to it (<see cref="RecordingFiles.Create"/>); may fail.
+    /// </param>
+    public void Start(Func<RecordingHeader> header, Action<Action<Stream>> open)
     {
-        if (Active)
-            Try(() => header().Write(_payload.Clear()));
-        Append(RecordKind.Header);
+        ArgumentNullException.ThrowIfNull(header);
+        ArgumentNullException.ThrowIfNull(open);
+        Try(() =>
+        {
+            header().Write(_payload.Clear());
+            open(stream =>
+            {
+                var writer = new RecordingWriter(stream);
+                writer.Write(RecordKind.Header, _payload.Written);
+                _writer = writer;
+            });
+        });
     }
 
     /// <summary>Called with time and input of an update before anything uses them.</summary>

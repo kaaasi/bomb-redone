@@ -34,8 +34,8 @@ public sealed class ErrorReportTests : IDisposable
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
-    private ErrorReport Report(string? folder = null, params string[] args) => new(folder ?? Own, args, _console,
-        new PrivateText(["jan.kasper", "JK-RECHNER"]), () => Now, (text, crash) => _shown.Add((text, crash)));
+    private ErrorReport Report(string? folder = null, params string[] args) => new(folder ?? Own,
+        ProgramOptions.Parse(args), _console, new PrivateText(["jan.kasper", "JK-RECHNER"]), () => Now, (text, crash) => _shown.Add((text, crash)));
 
     private string[] Reports(string? folder = null) =>
         Directory.Exists(folder ?? Own) ? Directory.GetFiles(folder ?? Own, "report-*") : [];
@@ -131,7 +131,7 @@ public sealed class ErrorReportTests : IDisposable
         WithinLimit(() =>
         {
             ErrorReport? report = null;
-            report = new ErrorReport(Own, [], _console, new PrivateText([]), () => Now, (_, _) =>
+            report = new ErrorReport(Own, new ProgramOptions(), _console, new PrivateText([]), () => Now, (_, _) =>
             {
                 order.Add("message");
                 // While the message waits, the window may still get events that fail; once is enough to see what happens.
@@ -154,7 +154,7 @@ public sealed class ErrorReportTests : IDisposable
     {
         using var shows = new ManualResetEventSlim();
         using var closed = new ManualResetEventSlim();
-        var report = new ErrorReport(Own, [], _console, new PrivateText([]), () => Now, (_, _) =>
+        var report = new ErrorReport(Own, new ProgramOptions(), _console, new PrivateText([]), () => Now, (_, _) =>
         {
             shows.Set();
             closed.Wait(TimeSpan.FromSeconds(30));
@@ -230,8 +230,13 @@ public sealed class ErrorReportTests : IDisposable
         var report = Report(rig.Recordings);
         Directory.CreateDirectory(rig.Recordings);
         File.WriteAllText(Path.Combine(rig.Recordings, "2026-12-24_190512.bombrec"), "older");
-        using (rig.Start(new UnsteadyOutput(1), now: report.Clock))
+        using (var run = rig.Start(new UnsteadyOutput(1), clock: Now))
+        {
+            // Another game of the same second.
+            using var other = rig.Start(new UnsteadyOutput(1), clock: Now);
+            report.Recording(run.RecordingName);
             report.Crashed(Thrown());
+        }
 
         Assert.Contains("Aufzeichnung:   2026-12-24_190512_2.bombrec" + Environment.NewLine, OnlyReport(rig.Recordings));
         Assert.Contains("2026-12-24_190512_2.bombrec", _shown[0].Text);
@@ -245,8 +250,9 @@ public sealed class ErrorReportTests : IDisposable
         rig.PutSave("s6-3-computer");
         var report = Report(rig.Recordings);
         var player = new RandomPlayer(7) { Loads = true };
-        using var run = rig.Start(new UnsteadyOutput(1) { FailAt = 60_000 }, player.Held, now: report.Clock);
+        using var run = rig.Start(new UnsteadyOutput(1) { FailAt = 60_000 }, player.Held);
         var recording = Path.GetFileName(rig.OnlyRecording);
+        report.Recording(run.RecordingName);
         var error = Assert.Throws<InvalidOperationException>((Action)(() =>
         {
             for (var i = 1; ; i++)
@@ -350,11 +356,44 @@ public sealed class ErrorReportTests : IDisposable
         foreach (var file in Directory.GetFiles(Own))
             File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddDays(-9));
 
-        RecordingFiles.Create(Own, Now).Dispose();
+        RecordingTests.CreateRecording(Own, Now);
         new WindowMemory(Own, false, _console).Save();
 
         Assert.Equal(10, Reports().Length);
         Assert.Equal(10, Directory.GetFiles(Own, "*.bombrec").Length);
+    }
+
+    /// <summary>#463 P3-2: after a clock that was fast the last ten reports stay, not the ten of the wrong time.</summary>
+    [Fact]
+    public void After_the_clock_was_set_back_the_new_reports_stay()
+    {
+        for (var i = 0; i < 10; i++)
+            Put($"report-2099-01-01_1200{i:00}.txt");
+        for (var i = 0; i < 3; i++)
+            Report().Crashed(Thrown());
+
+        Assert.Equal([.. Enumerable.Range(3, 7).Select(i => $"report-2099-01-01_1200{i:00}.txt"),
+            "report-2099-01-01_120009_2.txt", "report-2099-01-01_120009_3.txt", "report-2099-01-01_120009_4.txt"],
+            Reports().Select(f => Path.GetFileName(f)!).Order(StringComparer.Ordinal));
+        Assert.Contains("Zeitpunkt:      2026-12-24 19:05:12", File.ReadAllText(Path.Combine(Own, "report-2099-01-01_120009_4.txt")));
+    }
+
+    /// <summary>#463 P3-3: a forgotten file name does not swallow the parameter for the report.</summary>
+    [Fact]
+    public void A_replay_without_a_file_is_reported_as_such()
+    {
+        Report(null, "--replay", "--report").Finished();
+        Assert.Contains("Wiedergabe von: (keine Datei angegeben)" + Environment.NewLine, OnlyReport());
+    }
+
+    /// <summary>Ten later starts have deleted the recording of this run: the report does not name it.</summary>
+    [Fact]
+    public void A_recording_that_is_gone_is_not_named()
+    {
+        var report = Report();
+        report.Recording("2026-12-24_190512.bombrec");
+        report.Crashed(Thrown());
+        Assert.Contains("Aufzeichnung:   keine", OnlyReport());
     }
 
     [Fact]
@@ -457,7 +496,7 @@ public sealed class ErrorReportTests : IDisposable
     [Fact]
     public void Failing_parts_leave_gaps_only()
     {
-        var report = new ErrorReport(Own, [], new BrokenWriter(), new PrivateText([]), () => Now, (_, _) => throw new IOException());
+        var report = new ErrorReport(Own, new ProgramOptions(), new BrokenWriter(), new PrivateText([]), () => Now, (_, _) => throw new IOException());
         report.Graphics(() => throw new InvalidOperationException());
         report.HideWindow = () => throw new InvalidOperationException();
 
@@ -465,7 +504,7 @@ public sealed class ErrorReportTests : IDisposable
 
         Assert.Contains("Grafikgerät:    unbekannt", OnlyReport());
         Assert.Contains(typeof(BrokenException).FullName!, OnlyReport());
-        new ErrorReport(null, [], _console, new PrivateText([]), () => Now, (text, _) => _shown.Add((text, true))).Crashed("no exception");
+        new ErrorReport(null, new ProgramOptions(), _console, new PrivateText([]), () => Now, (text, _) => _shown.Add((text, true))).Crashed("no exception");
         Assert.Contains("Kein Fehlerprotokoll", _shown[0].Text);
     }
 
@@ -673,7 +712,7 @@ public sealed class ErrorReportTests : IDisposable
     [Fact]
     public void A_report_does_not_name_this_user_and_computer()
     {
-        var report = new ErrorReport(Own, [], _console, PrivateText.OfThisComputer(), () => Now, (_, _) => { });
+        var report = new ErrorReport(Own, new ProgramOptions(), _console, PrivateText.OfThisComputer(), () => Now, (_, _) => { });
         var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         report.Errors.WriteLine($"{Environment.UserName} an {Environment.MachineName}: {profile}{Path.DirectorySeparatorChar}x.txt");
         report.Crashed(Thrown(message: $"Not in {_root}: {Environment.UserName}"));

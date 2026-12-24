@@ -19,6 +19,12 @@ internal sealed class ReplayStoppedException(string message, bool deviation) : E
 /// </summary>
 internal sealed class GameReplay
 {
+    /// <summary>
+    /// Longest time of an update taken for true. The window reports at most 0.5 s (MonoGame, <c>MaxElapsedTime</c>); the screens
+    /// make up for the time step by step, so years of it would hold the replay up for ever.
+    /// </summary>
+    private static readonly TimeSpan MaxElapsed = TimeSpan.FromMinutes(1);
+
     private readonly Recording _recording;
     private readonly CheckpointTaker _checkpoints = new();
     private readonly List<int> _held = [];
@@ -67,11 +73,14 @@ internal sealed class GameReplay
                 : Deviation("the recorded program ended here, the replay goes on");
         }
 
-        var update = Take(RecordKind.Update, p =>
+        Updates++;
+        return Take(RecordKind.Update, p =>
         {
             var flags = p.Byte();
             if ((flags & 1) != 0)
                 _elapsed = p.Signed();
+            if (_elapsed < 0 || _elapsed > MaxElapsed.Ticks)
+                throw new FormatException("The time of the update is wrong.");
             var keys = new ushort[(flags & 0x20) != 0 ? p.Count() : 0];
             for (var i = 0; i < keys.Length; i++)
                 keys[i] = checked((ushort)p.Number());
@@ -87,8 +96,6 @@ internal sealed class GameReplay
                 Keys = keys, MouseX = _mouseX, MouseY = _mouseY,
             });
         });
-        Updates++;
-        return update;
     }
 
     /// <summary>Compares what the recording says after the update.</summary>

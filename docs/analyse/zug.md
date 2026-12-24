@@ -134,7 +134,7 @@ Schließen wieder nach der Energie.
 Maus, MIRV-Dialog bei Waffe 7, dann der Schuss über `PlayfieldShotScreen`/`Core/Shot` und der nächste Spieler nach R5. Je Bild läuft
 die Koroutine bis zur nächsten Abfrage ohne vorherige Verzögerung; die Verzögerungen TS des Zugs werden von der Bildzeit abgezogen
 (gehaltener Pfeil bei TS = 8: 76 Schritte/s, mit Ton 43; bis #444 fehlte die Rechenzeit, 125 und 56, §9). Ein Bild trägt höchstens 100 ms bei, das über mehrere Bilder
-angesparte Guthaben bleibt bis zur Länge der anstehenden Verzögerung erhalten; so läuft auch TS > 100 (Probe mit TS 101: zwei
+angesparte Guthaben bleibt erhalten (seit #453 ganz, §9); so läuft auch TS > 100 (Probe mit TS 101: zwei
 Delays 101, Status `ok`; Gesamtreview Runde 3, R3-G1). An `ReleaseKeys`/`ReleaseButtons` bleibt die Koroutine stehen, bis
 der Spieler die Tasten bzw. Knöpfe physisch losgelassen hat, und läuft dann mit der Eingabe dieses Augenblicks weiter: der Befehl
 wirkt wie im Original erst nach dem Loslassen (`O7:054E` → `0551`), währenddessen gedrückte Tasten liest die Routine danach aus der
@@ -230,15 +230,16 @@ nicht – gleich dem Bild. Kein Befund in `Core/Turn`, `TankInfoWindow` oder `Pl
 
 Zwischen `Delay(TS)` und den Tönen rechnet und zeichnet das Original. Das Remake ließ nur die `Delay` vergehen und war deshalb zu schnell.
 
-**Zeitprobe.** `zug.py` und `computer.py`, Befehle zwischen zwei Eintritten in `O7:0EF7` (je Wiederholung einer `REP`-Folge einer, 2 Takte je Portzugriff),
-geteilt durch 3000 je ms. Alle `Delay` sind abgezogen. Mit und ohne Ton gleich (Unterschied 0,02 ms).
+**Zeitprobe.** `zug.py` und `computer.py`, Befehle zwischen zwei Eintritten in `O7:0EF7` (eine ganze `REP`-Folge zählt als ein Befehl, 2 Takte je Portzugriff),
+geteilt durch 3000 je ms. Alle `Delay` sind abgezogen. Mit und ohne Ton gleich (Unterschied 0,02 ms). DOSBox zieht je Wiederholung einer `REP`-Folge einen Takt ab; so gezählt
+sind es 0,05 ms mehr je Grad, 0,08 je Krafteinheit und 0,02 je Richtungswechsel, je Schritt mit Ton höchstens 0,4 %. Die Werte bleiben (#453).
 
 | Befehl | Rechenzeit, ms | davon |
 |---|---:|---|
 | ← →, je Grad | 5,23 (4,42 bei einstelligem Winkel) | Rohr 3,4 vor dem Ton, Zahl danach |
 | ↑ ↓, je Einheit | 2,58 (zweistellig 1,82, einstellig 1,06) | Zahl nach dem Ton, 0,77 je Ziffer |
 | BildAuf, BildAb | 2,9 (900 → 0: 1,27) | wie ↑ ↓, runde Zahlen haben mehr Pixel |
-| I, Richtungswechsel | 3,0 | Rohr 2,1 vor den Tönen, Pfeil danach |
+| I, Richtungswechsel | 4,1–4,3 (0°: 2,3; 90°: 3,0) | Rohr 3,3–3,4 vor den Tönen (0°: 1,4; 90°: 2,1), Pfeil 0,8 danach; `TurnTiming` rechnet immer 3,4 (#453) |
 | Tab, Umschalt + Tab | 0,48–0,60 | 16 Farbschritte |
 | H, V | 0,10 | |
 | Laserkraft begrenzt | zusätzlich 2,3 | Zahl ein zweites Mal |
@@ -267,9 +268,13 @@ stehen in `TurnTiming` (UI) als `[APPROX]` A168. `PlayfieldTurnDriver` zieht sie
 - **Kein Vorrat an Zeit in Schleifen ohne `Delay`** (Maus ohne Taste, Warten aufs Loslassen): Bis #444 sparte die Maus dort bis zu 100 ms an; ein Klick von einem Bild Länge auf „Angle“ drehte
   dann ohne Ton um 13 Grad statt um 1 bis 2.
 - **Kurze Tastendrücke** (`[APPROX]` A167): Ein Schritt mit Ton dauert länger als ein Bild von 1/60 s. Eine Taste, die dazwischen gedrückt und losgelassen wird, bekommt die nächste Abfrage und wirkt einmal.
+  Das gilt auch, wenn sie im selben Bild gedrückt wird, in dem die Taste losgelassen wird, auf die der Zug wartet (Tab, I, H, V, Pfeile mit Alt): Der Rest der Routine sieht sie noch nicht, erst die nächste
+  Abfrage. Vorher zählte sie doppelt und verdrängte den ersten Befehl (#453). War sie schon während des Wartens gedrückt, sieht sie der Rest der Routine wie im Original.
+- **Lange Verzögerungen:** Was eine Verzögerung vom letzten Bild übrig lässt, zählt für die nächste. Bis #453 war das Guthaben auf 100 ms begrenzt; ab etwa TS 85 ging je Schritt Zeit verloren (TS 101 ohne Ton
+  bei 60 Hz 117,7 statt 106,2 ms). Ein hängendes Bild zählt weiter höchstens 100 ms.
 
 **Unverändert:** Befehle, Bildschirme, Zufall und Tonbefehle (Proben §3, `computer.md` §5 und `ton.md` §4). `PlaybackBench` (32 Schüsse) in jedem Einzelwert gleich, Explosionston Mittel 43,0 ms, Abschusston −53,8 ms.
 
 **Offen:** Vor dem ersten Befehl plant ein Computer außer Mr. Stupid und Lobber 0,11–0,64 s lang (Probe); das Remake zeigt stattdessen die Sichtlinien ein Bild lang (A121). Hier nicht geändert.
 
-**Tests:** `PlayfieldTurnTempoTests` (Tempo höchstens 2 % neben der Probe bei 60 und 144 Hz, TS 0, 3, 8, 20), `TurnWorkTests`, `TurnSoundTests` (Abstand und Samples der Töne am Gerät).
+**Tests:** `PlayfieldTurnTempoTests` (Tempo höchstens 2 % neben der Probe bei 60 und 144 Hz, TS 0 bis 255; einzelne Befehle, Tastenwechsel, Guthaben), `TurnWorkTests`, `TurnSoundTests` (Abstand und Samples der Töne am Gerät).

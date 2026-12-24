@@ -345,7 +345,7 @@ public sealed class WindowSettingsTests : IDisposable
     {
         Run(OnMain, displays: Main);
         for (var i = 0; i < RecordingFiles.Kept + 5; i++)
-            RecordingFiles.Create(Own, FlowRun.Clock.AddMinutes(i)).Dispose();
+            RecordingTests.CreateRecording(Own, FlowRun.Clock.AddMinutes(i));
 
         Assert.Equal(RecordingFiles.Kept, Directory.GetFiles(Own, "*.bombrec").Length);
         Assert.Equal(OnMain, Memory().Load([Main], TitleBar).Window);

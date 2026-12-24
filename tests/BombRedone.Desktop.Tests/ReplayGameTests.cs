@@ -320,8 +320,9 @@ public sealed class ReplayGameTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.True(perHour <= 5_000_000, $"{perHour:F0} bytes per hour.");
 
         // The recorder alone, with the questions of an update of a turn.
-        using var recorder = new GameRecorder(() => RecordingFiles.Create(rig.Recordings, FlowRun.Clock), rig.Errors);
-        recorder.Start(() => RecordingHeader.Of(run.Flow!, new Formats.GameData(rig.Game), 'C'));
+        using var recorder = new GameRecorder(rig.Errors);
+        recorder.Start(() => RecordingHeader.Of(run.Flow!, new Formats.GameData(rig.Game), 'C'),
+            start => RecordingFiles.Create(rig.Recordings, FlowRun.Clock, start));
         var watch = System.Diagnostics.Stopwatch.StartNew();
         const int updates = 6_000;
         var held = new bool[Scancode.Count];

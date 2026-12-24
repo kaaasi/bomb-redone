@@ -66,7 +66,11 @@ Originaldateien, also in `gamedata`. Spielstände des Originals lassen sich dort
 Das Spiel zeichnet jeden Programmlauf auf, damit sich Fehler genau nachstellen lassen. Die Dateien liegen in
 `%LOCALAPPDATA%\BombRedone\` und heißen nach dem Start, z. B. `2026-12-24_190512.bombrec`. Die letzten 10 bleiben erhalten; ältere
 löscht der nächste Start. Wer eine behalten will, benennt sie um oder kopiert sie. Lässt sich nicht schreiben (Rechte, voller
-Datenträger), läuft das Spiel ohne Aufzeichnung weiter.
+Datenträger), läuft das Spiel ohne Aufzeichnung weiter; ältere bleiben dann erhalten.
+
+Ging die Uhr einmal vor, zählen neue Dateien ab der neuesten vorhandenen weiter (`…_2`, `…_3`), damit immer die letzten 10 Läufe
+bleiben. Die Zeit im Namen stimmt dann nicht, bis die Uhr sie überholt oder die Dateien mit der falschen Zeit gelöscht oder umbenannt
+sind. Für die Fehlerprotokolle gilt dasselbe; der richtige Zeitpunkt steht im Protokoll.
 
 Eine Aufzeichnung enthält alle Eingaben im Spiel, `BOMB.CFG`, die Namen der Spielstände und geladene Spielstände, aber keine
 Originaldateien und keine Ordnernamen. Sie bleibt auf dem Rechner; das Spiel überträgt nichts. Etwa 3 MB je Spielstunde.
@@ -84,6 +88,7 @@ BombRedone.exe --replay "%LOCALAPPDATA%\BombRedone\2026-12-24_190512.bombrec"
 - Nötig sind genau die Version (mit Commit), die Originaldateien und die Schriften der Aufzeichnung. Passt etwas nicht oder weicht die
   Wiedergabe ab, zeigt das Spiel eine Meldung (englisch) mit dem Grund; eine Taste beendet das Programm.
 - Eine nach einem Absturz unvollständige Aufzeichnung läuft bis zum Absturz, eine beschädigte bis kurz vor die beschädigte Stelle.
+- Dateien über 128 MB (mehr als 40 Spielstunden) lehnt die Wiedergabe ab.
 
 ## Fehlerprotokoll
 
