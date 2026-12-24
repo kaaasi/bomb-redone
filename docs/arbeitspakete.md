@@ -22,7 +22,8 @@ bleiben unverändert. Eigene Dateien des Remakes liegen unter `%LOCALAPPDATA%\Bo
 Gemeinsam berührte Dateien (`DesktopGame.cs`, `GameFlow.cs`, `Program.cs`, `SpeakerOutput.cs`, `docs/spielen.md`) ändert immer nur die laufende
 Spur; deshalb laufen die drei Spuren **nacheinander**, jede vom `main` nach dem Merge der vorigen.
 
-**P3-Lauf am Rundenende (#453):** Tastendruck beim Tastenwechsel, Zeit des Richtungswechsels, Angaben in `zug.md` §9, Testlücken. Dateien:
+**P3-Lauf am Rundenende (#453):** Tastendruck beim Tastenwechsel, Zeit des Richtungswechsels, Zeitverlust ab etwa
+TS 85, Angaben in `zug.md` §9, Testlücken. Dateien:
 `src/BombRedone.UI/Screens/PlayfieldTurnDriver.cs`, `TurnTiming.cs`, `docs/analyse/zug.md`, Tests dazu. Weitere P3 der Runde
 kommen hinzu. Abnahme: roter Test vor jedem Fix, `tools/pruefen.sh --schnell`. Modell: Claude Opus 5.6.
 
