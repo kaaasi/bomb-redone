@@ -242,11 +242,11 @@ internal sealed class ReplayRig : IDisposable
 
     /// <summary>A program run; with <paramref name="replay"/> that of a recording.</summary>
     public ProgramRun Start(ISoundOutput output, Func<bool[]>? held = null, string? replay = null, bool record = true,
-        DateTime? clock = null) => new(new ProgramInputs
+        DateTime? clock = null, Func<DateTime>? now = null) => new(new ProgramInputs
         {
             Locate = () => new GameData(Game),
             ExpectedSha256 = _expected,
-            Clock = () => clock ?? FlowRun.Clock,
+            Clock = now ?? (() => clock ?? FlowRun.Clock),
             HeldScancodes = held ?? (() => new bool[Scancode.Count]),
             Drive = 'C',
             CreateOutput = () => output,

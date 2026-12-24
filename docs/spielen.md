@@ -79,10 +79,28 @@ BombRedone.exe --replay "%LOCALAPPDATA%\BombRedone\2026-12-24_190512.bombrec"
 
 - Fenstertitel und eine Marke unten rechts zeigen „REPLAY“. Tastatur und Maus steuern dabei nichts; F11, F12 und das Schließen des
   Fensters gehen.
-- Auf dem Datenträger ändert sich nichts: Spielstände bleiben im Arbeitsspeicher, eine Wiedergabe wird nicht aufgezeichnet.
+- Auf dem Datenträger ändert sich nichts: Spielstände bleiben im Arbeitsspeicher, eine Wiedergabe wird nicht aufgezeichnet. Nur auf
+  Wunsch (`--report`) entsteht ein Fehlerprotokoll.
 - Nötig sind genau die Version (mit Commit), die Originaldateien und die Schriften der Aufzeichnung. Passt etwas nicht oder weicht die
   Wiedergabe ab, zeigt das Spiel eine Meldung (englisch) mit dem Grund; eine Taste beendet das Programm.
 - Eine nach einem Absturz unvollständige Aufzeichnung läuft bis zum Absturz, eine beschädigte bis kurz vor die beschädigte Stelle.
+
+## Fehlerprotokoll
+
+Stürzt das Spiel ab, schreibt es eine Textdatei nach `%LOCALAPPDATA%\BombRedone\`, z. B. `report-2026-12-24_190512.txt`, und zeigt in einem
+Meldungsfenster, was passiert ist und wo die Datei liegt. Das gilt auch für Fehler, bevor das Spielfenster erscheint (z. B. fehlende
+Grafikunterstützung). Die letzten 10 Protokolle (je höchstens 1 MB) bleiben erhalten; Aufzeichnungen und `window.json` sind davon nicht
+betroffen.
+
+- **Inhalt:** Version mit Commit, Windows-Version, Grafik- und Tongerät, Name der Aufzeichnung, Meldungen des Laufs, Fehler mit
+  Aufrufliste.
+- **Nicht enthalten:** Ordner, Benutzer- und Rechnername, Inhalte und Namen von Spielständen, Inhalt der `BOMB.CFG`. Der Name des
+  Tongeräts steht so da, wie Windows ihn nennt; wer ein Gerät nach sich benannt hat, sieht vor dem Weitergeben nach.
+- Das Protokoll bleibt auf dem Rechner; das Spiel überträgt nichts.
+- **Ohne Absturz:** `BombRedone.exe --report` schreibt das Protokoll beim Beenden, z. B. wenn der Ton fehlt.
+- **Bei einer Wiedergabe** entsteht nur mit `--report` ein Protokoll
+  (`BombRedone.exe --replay "<Aufzeichnung>" --report`). Dabei wird kein älteres gelöscht: Gibt es schon 10, entsteht keines.
+- Kein Protokoll gibt es, wenn das Programm von außen beendet wird oder der Fehler im Grafiktreiber selbst liegt.
 
 ## Bekannte Grenzen
 
@@ -98,6 +116,6 @@ BombRedone.exe --replay "%LOCALAPPDATA%\BombRedone\2026-12-24_190512.bombrec"
 ## Fehler melden
 
 Befunde bitte als Issue im Repository `kaaasi/bomb-redone` melden: Version (Fenstertitel), was passiert ist und – wenn möglich –
-der Spielstand oder die Aufzeichnung des Laufs (`.bombrec`).
+das Fehlerprotokoll (`report-….txt`) und die Aufzeichnung des Laufs (`.bombrec`) oder der Spielstand.
 
 **Lizenz:** keine; alle Rechte vorbehalten (Entscheidung R7-D2 = C). Tank Wars ist ein Werk von Kenneth Morse.
