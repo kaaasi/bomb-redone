@@ -14,7 +14,7 @@ namespace BombRedone.Desktop;
 /// the 4:3 correction moved from F10 to F12, a key the original does not use). Esc goes to the screens like any other key
 /// (START, Random, Done, leaving dialogs); the window is closed with its close button (or Alt+F4) or when the screens end.
 /// </summary>
-public sealed class DesktopGame : Game
+internal sealed class DesktopGame : Game
 {
     private const int DefaultScale = 3;
 
@@ -48,6 +48,9 @@ public sealed class DesktopGame : Game
     /// </summary>
     private readonly ProgramRun _run;
 
+    /// <summary>Gets what an error report tells about this run (E15).</summary>
+    private readonly ErrorReport _report;
+
     /// <summary>Tone output of the program run (docs/analyse/ton.md); created with the main menu.</summary>
     private SpeakerOutput? _speaker;
 
@@ -57,9 +60,12 @@ public sealed class DesktopGame : Game
     /// </summary>
     public IReadOnlyList<TextLine> Results => _run.Flow?.Results ?? [];
 
-    public DesktopGame(ProgramOptions options)
+    public DesktopGame(ProgramOptions options, ErrorReport report)
     {
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(report);
+        _report = report;
+        _report.HideWindow = () => ReportBox.Hide(Window.Handle);
         _rgba = new uint[_surface.Width * _surface.Height];
         _textRgba = new uint[_textSurface.Width * _textSurface.Height];
         _graphics = new GraphicsDeviceManager(this)
@@ -74,17 +80,17 @@ public sealed class DesktopGame : Game
         _run = new ProgramRun(new ProgramInputs
         {
             Locate = () => GameData.Locate(),
-            Clock = () => DateTime.Now,
+            Clock = report.Clock,
             HeldScancodes = HeldScancodes,
             Drive = GameFlow.CurrentDrive(),
-            CreateOutput = () => _speaker ??= new SpeakerOutput(),
+            CreateOutput = CreateOutput,
             Speaker = () => _speaker,
             ResetElapsedTime = ResetElapsedTime,
-            Errors = Console.Error,
+            Errors = report.Errors,
             RecordingFolder = RecordingFiles.DefaultFolder(),
             Replay = options.Replay,
         });
-        _memory = new WindowMemory(RecordingFiles.DefaultFolder(), _run.IsReplay, Console.Error);
+        _memory = new WindowMemory(RecordingFiles.DefaultFolder(), _run.IsReplay, report.Errors);
         _window = new WindowControl(_memory, new MonoGameWindow(_graphics, Window), DefaultWidth, DefaultHeight);
         Window.Title = _run.IsReplay
             ? $"{StartCheck.WindowTitle} - REPLAY {Path.GetFileName(options.Replay)}"
@@ -107,6 +113,7 @@ public sealed class DesktopGame : Game
 
     protected override void LoadContent()
     {
+        _report.Graphics(() => GraphicsAdapter.DefaultAdapter.Description);
         _batch = new SpriteBatch(GraphicsDevice);
         _texture = new Texture2D(GraphicsDevice, _surface.Width, _surface.Height);
         _textTexture = new Texture2D(GraphicsDevice, _textSurface.Width, _textSurface.Height);
@@ -170,6 +177,17 @@ public sealed class DesktopGame : Game
         if (disposing)
             _run.Dispose();
         base.Dispose(disposing);
+    }
+
+    private SpeakerOutput CreateOutput()
+    {
+        if (_speaker is null)
+        {
+            _speaker = new SpeakerOutput();
+            _report.Sound(_speaker.DeviceName);
+        }
+
+        return _speaker;
     }
 
     /// <summary>The held-key table DS:452A from the keyboard now (<see cref="DesktopInput.HeldScancodes"/>).</summary>

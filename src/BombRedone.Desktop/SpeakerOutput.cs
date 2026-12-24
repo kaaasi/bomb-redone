@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using BombRedone.Audio;
 using BombRedone.Core.Setup;
 using BombRedone.Core.Sound;
@@ -70,16 +71,22 @@ internal sealed class SpeakerOutput : IPlaybackSoundOutput, IDisposable
     {
         try
         {
-            _device = new Device();
+            var device = new Device();
+            _device = device;
+            DeviceName = device.Name();
         }
         catch (Exception e) when (e is NoAudioHardwareException or InvalidOperationException or DllNotFoundException)
         {
             Console.Error.WriteLine("Keine Tonausgabe: " + e.Message);
+            DeviceName = "keins (" + e.Message + ")";
         }
     }
 
     /// <summary>An output on another device (tests).</summary>
     internal SpeakerOutput(ISampleDevice device) => _device = device;
+
+    /// <summary>Name of the sound device, or why there is none; for the error report only, the game does not depend on it.</summary>
+    public string DeviceName { get; } = "unbekannt";
 
     public void Play(SoundCommand command)
     {
@@ -137,6 +144,39 @@ internal sealed class SpeakerOutput : IPlaybackSoundOutput, IDisposable
         public Device() => _instance.Play();
 
         public int PendingBuffers => _instance.PendingBufferCount;
+
+        /// <summary>
+        /// The device of the context MonoGame has opened. MonoGame does not tell it, so OpenAL is asked, in the library MonoGame
+        /// has loaded already.
+        /// </summary>
+        public string Name()
+        {
+            const int allDevicesSpecifier = 0x1013; // ALC_ALL_DEVICES_SPECIFIER: with the name of the hardware
+            try
+            {
+                var library = NativeLibrary.Load("openal", typeof(Device).Assembly, null);
+                var context = Function<GetCurrentContext>("alcGetCurrentContext")();
+                var device = context == 0 ? 0 : Function<GetContextsDevice>("alcGetContextsDevice")(context);
+                var name = device == 0 ? 0 : Function<GetString>("alcGetString")(device, allDevicesSpecifier);
+                return Marshal.PtrToStringUTF8(name) is { Length: > 0 } known ? known : "unbekannt";
+
+                T Function<T>(string export) where T : Delegate =>
+                    Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(library, export));
+            }
+            catch (Exception e) when (e is TypeLoadException or BadImageFormatException)
+            {
+                return "unbekannt"; // DllNotFoundException, EntryPointNotFoundException
+            }
+        }
+
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        private delegate nint GetCurrentContext();
+
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        private delegate nint GetContextsDevice(nint context);
+
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        private delegate nint GetString(nint device, int name);
 
         // A source that ran dry starts again with the first buffer it still holds; the dispatcher takes the played ones off
         // (MonoGame does so only before each update, computing a shot lies in between).

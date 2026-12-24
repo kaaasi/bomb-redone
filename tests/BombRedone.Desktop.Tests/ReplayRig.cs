@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -64,9 +65,13 @@ internal sealed class UnsteadyOutput(int seed) : IPlaybackSoundOutput
     private void Note(ulong value)
     {
         if (++Commands == FailAt)
-            throw new InvalidOperationException("Simulated defect.");
+            Fail();
         Checksum = unchecked((Checksum ^ value) * 1099511628211);
     }
+
+    /// <summary>A method of its own that is never inlined, so that a stack trace always names it.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void Fail() => throw new InvalidOperationException("Simulated defect.");
 }
 
 /// <summary>
@@ -242,11 +247,11 @@ internal sealed class ReplayRig : IDisposable
 
     /// <summary>A program run; with <paramref name="replay"/> that of a recording.</summary>
     public ProgramRun Start(ISoundOutput output, Func<bool[]>? held = null, string? replay = null, bool record = true,
-        DateTime? clock = null) => new(new ProgramInputs
+        DateTime? clock = null, Func<DateTime>? now = null) => new(new ProgramInputs
         {
             Locate = () => new GameData(Game),
             ExpectedSha256 = _expected,
-            Clock = () => clock ?? FlowRun.Clock,
+            Clock = now ?? (() => clock ?? FlowRun.Clock),
             HeldScancodes = held ?? (() => new bool[Scancode.Count]),
             Drive = 'C',
             CreateOutput = () => output,
