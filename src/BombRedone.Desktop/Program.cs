@@ -2,17 +2,18 @@ using System.Runtime.CompilerServices;
 using BombRedone.Desktop;
 using BombRedone.UI.Screens;
 
-var report = ErrorReport.ForProgram(args);
+var options = ProgramOptions.Parse(args);
+var report = ErrorReport.ForProgram(options);
 AppDomain.CurrentDomain.UnhandledException += (_, e) => report.Crashed(e.ExceptionObject);
-Play(args, report);
+Play(options, report);
 report.Finished();
 
 // A method of its own: a missing library (MonoGame) is noticed when it is compiled, and the report must be ready by then.
 [MethodImpl(MethodImplOptions.NoInlining)]
-static void Play(string[] args, ErrorReport report)
+static void Play(ProgramOptions options, ErrorReport report)
 {
     IReadOnlyList<TextLine> results;
-    using (var window = new DesktopGame(ProgramOptions.Parse(args), report))
+    using (var window = new DesktopGame(options, report))
     {
         window.Run();
         results = window.Results;

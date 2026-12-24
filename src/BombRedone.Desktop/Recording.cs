@@ -3,6 +3,12 @@ namespace BombRedone.Desktop;
 /// <summary>A recording read back: its records up to the end or to the first damage.</summary>
 internal sealed class Recording
 {
+    /// <summary>
+    /// Largest file read: over 40 hours of play (2.5 to 2.9 MB each). Anything larger is no recording of a game, or its replay
+    /// would take days to come to its end.
+    /// </summary>
+    public const int MaxBytes = 128_000_000;
+
     private readonly byte[] _data;
     private readonly List<(RecordKind Kind, int Start, int Length)> _records;
 
@@ -34,20 +40,35 @@ internal sealed class Recording
     public static Recording Load(string path)
     {
         using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        using var copy = new MemoryStream();
-        file.CopyTo(copy);
-        return Read(copy.ToArray());
+        var length = file.Length;
+        var start = new byte[RecordingFormat.Magic.Length + 1];
+        var read = file.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
+        CheckStart(start.AsSpan(0, read));
+        if (length > MaxBytes)
+            throw new FormatException($"The recording is too large ({length / 1_000_000} MB, at most {MaxBytes / 1_000_000} MB).");
+        // What a running game appends from here on is left out.
+        var data = new byte[Math.Max(length, start.Length)];
+        start.CopyTo(data, 0);
+        read += file.ReadAtLeast(data.AsSpan(read), data.Length - read, throwOnEndOfStream: false);
+        return Read(read == data.Length ? data : data[..read]);
+    }
+
+    /// <summary>The first bytes of the file: magic and version.</summary>
+    private static void CheckStart(ReadOnlySpan<byte> start)
+    {
+        var magic = RecordingFormat.Magic.Length;
+        if (start.Length <= magic || !start[..magic].SequenceEqual(RecordingFormat.Magic))
+            throw new FormatException("The file is not a recording of Bomb Redone.");
+        if (start[magic] != RecordingFormat.Version)
+            throw new FormatException($"The recording has format {start[magic]}, this version reads format {RecordingFormat.Version}.");
     }
 
     /// <inheritdoc cref="Load"/>
     public static Recording Read(byte[] data)
     {
         ArgumentNullException.ThrowIfNull(data);
+        CheckStart(data);
         var start = RecordingFormat.Magic.Length + 1;
-        if (data.Length < start || !data.AsSpan(0, start - 1).SequenceEqual(RecordingFormat.Magic))
-            throw new FormatException("The file is not a recording of Bomb Redone.");
-        if (data[start - 1] != RecordingFormat.Version)
-            throw new FormatException($"The recording has format {data[start - 1]}, this version reads format {RecordingFormat.Version}.");
 
         var records = new List<(RecordKind Kind, int Start, int Length)>();
         var crc = RecordingFormat.Crc(0, data.AsSpan(0, start));

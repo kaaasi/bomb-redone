@@ -7,8 +7,9 @@ using System.Text.RegularExpressions;
 namespace BombRedone.Desktop;
 
 /// <summary>
-/// The error report (E15): a text file about a crash, with the parameter <see cref="Parameter"/> also about a run without
-/// one. It stays on this computer and names the recording of the run (<see cref="GameRecorder"/>), which can replay the crash.
+/// The error report (E15): a text file about a crash, with the parameter <see cref="ProgramOptions.ReportParameter"/> also
+/// about a run without one. It stays on this computer and names the recording of the run (<see cref="GameRecorder"/>), which can
+/// replay the crash.
 /// </summary>
 /// <remarks>
 /// <see cref="Crashed"/> hangs on <see cref="AppDomain.UnhandledException"/>: it sees the errors of all threads, also before the
@@ -20,9 +21,6 @@ namespace BombRedone.Desktop;
 /// </remarks>
 internal sealed class ErrorReport
 {
-    /// <summary>Parameter that writes a report at the end of a run without a crash, and in a replay at all.</summary>
-    public const string Parameter = "--report";
-
     /// <summary>Limits of the parts, so that the important ones fit into <see cref="ReportFiles.MaxBytes"/>.</summary>
     private const int MaxMessage = 2_000, MaxName = 200, MaxLines = 100, MaxFrames = 200, MaxErrors = 20;
 
@@ -40,20 +38,19 @@ internal sealed class ErrorReport
     private readonly MessageLog _errors;
     private string _graphics = "noch nicht geöffnet";
     private string _sound = "noch nicht geöffnet";
-    private string? _recordingTime;
-    private IReadOnlyList<string> _olderRecordings = [];
+    private string? _recording;
     private bool _crashed;
 
     /// <param name="folder">Folder of the remake's own files (<see cref="RecordingFiles.DefaultFolder"/>); null: no file.</param>
-    /// <param name="args">Parameters of the program.</param>
+    /// <param name="options">Parameters of the program.</param>
     /// <param name="console">Gets all messages (<see cref="Errors"/>).</param>
     /// <param name="show">Shows a message to the player; true: about a crash.</param>
-    public ErrorReport(string? folder, IReadOnlyList<string> args, TextWriter console, PrivateText privateText,
+    public ErrorReport(string? folder, ProgramOptions options, TextWriter console, PrivateText privateText,
         Func<DateTime> now, Action<string, bool> show)
     {
         _folder = folder;
-        _asked = args.Contains(Parameter, StringComparer.OrdinalIgnoreCase);
-        _replay = ProgramOptions.Parse(args).Replay;
+        _asked = options.Report;
+        _replay = options.Replay;
         _private = privateText;
         _now = now;
         _show = show;
@@ -62,7 +59,7 @@ internal sealed class ErrorReport
     }
 
     /// <summary>The report of this program run.</summary>
-    public static ErrorReport ForProgram(IReadOnlyList<string> args) => new(RecordingFiles.DefaultFolder(), args, Console.Error,
+    public static ErrorReport ForProgram(ProgramOptions options) => new(RecordingFiles.DefaultFolder(), options, Console.Error,
         PrivateText.OfThisComputer(), () => DateTime.Now, ReportBox.Show);
 
     /// <summary>The console for messages; the report repeats them, because a Windows program has no console.</summary>
@@ -77,21 +74,8 @@ internal sealed class ErrorReport
     /// <summary>Notes the sound device (<see cref="SpeakerOutput.DeviceName"/>).</summary>
     public void Sound(string name) => _sound = name;
 
-    /// <summary>
-    /// The clock of the program run. The first question for the time comes right before the recording gets its name from it
-    /// (<see cref="RecordingFiles.Create"/>), so the name can be found again.
-    /// </summary>
-    public DateTime Clock()
-    {
-        var now = _now();
-        if (_recordingTime is null)
-        {
-            _recordingTime = now.ToString("yyyy-MM-dd_HHmmss", CultureInfo.InvariantCulture);
-            _olderRecordings = Recordings();
-        }
-
-        return now;
-    }
+    /// <summary>Notes the recording of the run (<see cref="ProgramRun.RecordingName"/>).</summary>
+    public void Recording(string? name) => _recording = name;
 
     /// <summary>An error nobody handled: writes the report and tells the player. Never throws.</summary>
     public void Crashed(object? error)
@@ -107,7 +91,7 @@ internal sealed class ErrorReport
                 text.Append(": ").Append(e.GetType().Name).Append(": ").Append(Cut(MessageOf(e), 300));
             text.AppendLine().AppendLine();
             if (_replay is not null && !_asked)
-                text.Append("Eine Wiedergabe schreibt nur mit ").Append(Parameter).Append(" ein Fehlerprotokoll.");
+                text.Append("Eine Wiedergabe schreibt nur mit ").Append(ProgramOptions.ReportParameter).Append(" ein Fehlerprotokoll.");
             else
                 text.Append(Write(error, crash: true));
             if (Environment.CurrentManagedThreadId == _mainThread)
@@ -164,7 +148,7 @@ internal sealed class ErrorReport
     {
         var text = new StringBuilder();
         text.AppendLine("Bomb Redone - Fehlerprotokoll").AppendLine();
-        Field("Anlass", () => crash ? "Absturz" : $"Aufruf mit {Parameter}, Ende ohne Absturz");
+        Field("Anlass", () => crash ? "Absturz" : $"Aufruf mit {ProgramOptions.ReportParameter}, Ende ohne Absturz");
         Field("Zeitpunkt", () => Time(now));
         Field("Programmstart", () => Time(_started));
         Field("Version", () => RecordingHeader.CurrentBuild);
@@ -238,13 +222,9 @@ internal sealed class ErrorReport
 
     private string MessageOf(Exception e) => _private.CleanMessage(e, Try(() => e.Message) ?? "");
 
+    /// <summary>The recording of the run, if it is still there: ten later starts delete it.</summary>
     private string? Recording() =>
-        Recordings().Except(_olderRecordings).ToList() is { Count: > 0 } names ? string.Join(" oder ", names) : null;
-
-    /// <summary>Recordings with the time of this run; more than one if two games were started within the same second.</summary>
-    private IReadOnlyList<string> Recordings() => _folder is null || _recordingTime is null ? [] : Try(() =>
-        Directory.GetFiles(_folder, _recordingTime + "*" + RecordingFormat.Extension).Select(FileName)
-            .Order(StringComparer.Ordinal).ToList()) ?? [];
+        _folder is not null && _recording is { } name && File.Exists(Path.Combine(_folder, name)) ? name : null;
 
     private static string FileName(string path) => path[(path.LastIndexOfAny(['/', '\\']) + 1)..];
 
@@ -306,7 +286,7 @@ internal sealed class ErrorReport
 /// The files of the reports: the last <see cref="Kept"/> stay. Their names differ from those of the recordings
 /// (<see cref="RecordingFiles"/>) and of the window settings (<see cref="WindowMemory"/>), and each deletes only its own.
 /// </summary>
-internal static partial class ReportFiles
+internal static class ReportFiles
 {
     /// <summary>Reports kept, the new one included.</summary>
     public const int Kept = 10;
@@ -314,29 +294,23 @@ internal static partial class ReportFiles
     /// <summary>Largest size of a report.</summary>
     public const int MaxBytes = 1_000_000;
 
+    private static readonly NumberedFiles Files = new("report-", ".txt", Kept);
+
     /// <summary>
     /// Writes a new report, then deletes the oldest ones. If writing fails (disk full), the folder stays as it was: no
     /// fragment, and no older report lost.
     /// </summary>
     /// <param name="mayDelete">False in a replay: with <see cref="Kept"/> files there is no new one.</param>
-    /// <param name="create">Creates the file, which must not exist; null for the disk (tests pass their own).</param>
+    /// <param name="create">See <see cref="NumberedFiles.Create"/>.</param>
     /// <returns>Path of the file.</returns>
     public static string Write(string folder, DateTime now, string text, bool mayDelete,
         Func<string, Stream>? create = null)
     {
         Directory.CreateDirectory(folder);
-        var name = "report-" + now.ToString("yyyy-MM-dd_HHmmss", CultureInfo.InvariantCulture);
-        var own = Directory.EnumerateFiles(folder)
-            .Select(path => (Path: path, Match: OwnName().Match(Path.GetFileName(path))))
-            .Where(f => f.Match.Success)
-            .Select(f => (f.Path, Name: f.Match.Groups[1].Value,
-                Number: f.Match.Groups[2].Success ? int.Parse(f.Match.Groups[2].Value, CultureInfo.InvariantCulture) : 1))
-            .OrderBy(f => f.Name, StringComparer.Ordinal).ThenBy(f => f.Number).ToList();
-        if (!mayDelete && own.Count >= Kept)
-            throw new IOException($"Es gibt schon {own.Count} Protokolle, und eine Wiedergabe löscht keine.");
+        if (!mayDelete && Files.In(folder).Count is >= Kept and var count)
+            throw new IOException($"Es gibt schon {count} Protokolle, und eine Wiedergabe löscht keine.");
 
-        var number = own.Where(f => f.Name == name).Select(f => f.Number).DefaultIfEmpty(0).Max() + 1;
-        var (file, path) = Open(create ?? Create, n => Path.Combine(folder, (n == 1 ? name : $"{name}_{n}") + ".txt"), number);
+        var (file, path) = Files.Create(folder, now, create);
         try
         {
             using (file)
@@ -344,52 +318,13 @@ internal static partial class ReportFiles
         }
         catch (Exception)
         {
-            TryDelete(path);
+            NumberedFiles.TryDelete(path);
             throw;
         }
 
-        // One that is in use or protected stays, and the next one goes instead.
-        var tooMany = own.Count + 1 - Kept;
-        foreach (var old in own)
-        {
-            if (tooMany <= 0)
-                break;
-            if (TryDelete(old.Path))
-                tooMany--;
-        }
-
+        if (mayDelete)
+            Files.DeleteOld(folder, path);
         return path;
-    }
-
-    /// <summary>Only the creation is tried again, under the next name: another game took this one at the same moment.</summary>
-    private static (Stream File, string Path) Open(Func<string, Stream> create, Func<int, string> path, int number)
-    {
-        for (var tries = 0; ; tries++, number++)
-        {
-            try
-            {
-                return (create(path(number)), path(number));
-            }
-            catch (IOException) when (tries < 10 && File.Exists(path(number)))
-            {
-            }
-        }
-    }
-
-    private static FileStream Create(string path) =>
-        new(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read, bufferSize: 0);
-
-    private static bool TryDelete(string path)
-    {
-        try
-        {
-            File.Delete(path);
-            return true;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return false;
-        }
     }
 
     /// <summary>The path as the player can enter it in the Explorer, without the name of the user.</summary>
@@ -412,9 +347,6 @@ internal static partial class ReportFiles
             length--;
         return [.. bytes[..length], .. end];
     }
-
-    [GeneratedRegex(@"^(report-\d{4}-\d{2}-\d{2}_\d{6})(?:_(\d{1,6}))?\.txt$", RegexOptions.CultureInvariant)]
-    private static partial Regex OwnName();
 }
 
 /// <summary>

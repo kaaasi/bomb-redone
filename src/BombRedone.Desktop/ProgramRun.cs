@@ -33,6 +33,9 @@ internal sealed record ProgramInputs
     /// <summary>Folder of the recordings; null: no recording.</summary>
     public string? RecordingFolder { get; init; }
 
+    /// <summary>Creates the file of the recording; null for the disk (tests pass their own).</summary>
+    public Func<string, Stream>? CreateRecording { get; init; }
+
     /// <summary>File to replay (<see cref="ProgramOptions.Replay"/>); null: play.</summary>
     public string? Replay { get; init; }
 }
@@ -79,14 +82,18 @@ internal sealed class ProgramRun : IDisposable
             refused = _replay.Header.Mismatch(RecordingHeader.Of(flow, found, _replay.Header.Drive));
         if (refused is not null)
             Stop("This recording cannot be replayed. " + refused, failed: true);
-        else
-            _recorder?.Start(() => RecordingHeader.Of(flow, found, inputs.Drive));
+        else if (inputs.RecordingFolder is { } folder)
+            _recorder?.Start(() => RecordingHeader.Of(flow, found, inputs.Drive), start => RecordingName = Path.GetFileName(
+                RecordingFiles.Create(folder, inputs.Clock(), start, inputs.CreateRecording)));
     }
 
     /// <summary>The screens of the game; null if the start check failed.</summary>
     public GameFlow? Flow { get; }
 
     public bool IsReplay { get; }
+
+    /// <summary>File name of the recording of this run; null if there is none (a replay, or it could not be started).</summary>
+    public string? RecordingName { get; private set; }
 
     /// <summary>The game of a replay is shown (not the message at its end).</summary>
     public bool Replaying => IsReplay && _message is null && Flow is not null;
@@ -180,13 +187,15 @@ internal sealed class ProgramRun : IDisposable
         {
             return e.Message;
         }
+        catch (OutOfMemoryException)
+        {
+            return "The recording needs more memory than there is.";
+        }
     }
 
     private GameFlow PlayFlow(ProgramInputs inputs, GameData data)
     {
-        var recorder = _recorder = inputs.RecordingFolder is { } folder && !IsReplay
-            ? new GameRecorder(() => RecordingFiles.Create(folder, inputs.Clock()), inputs.Errors)
-            : null;
+        var recorder = _recorder = inputs.RecordingFolder is not null && !IsReplay ? new GameRecorder(inputs.Errors) : null;
         if (recorder is null)
             return new GameFlow(() => data, inputs.Clock, inputs.CreateOutput, inputs.HeldScancodes, d => d.RootDirectory,
                 inputs.Drive, inputs.Errors);

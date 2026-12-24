@@ -31,6 +31,10 @@ public sealed class RecordingTests : IDisposable
         public override void Write(ReadOnlySpan<byte> buffer) => Write(buffer.ToArray(), 0, buffer.Length);
     }
 
+    /// <summary>A recording with nothing in it.</summary>
+    internal static void CreateRecording(string folder, DateTime now) =>
+        RecordingFiles.Create(folder, now, file => file.Dispose());
+
     private static byte[] Sample()
     {
         var stream = new MemoryStream();
@@ -141,8 +145,8 @@ public sealed class RecordingTests : IDisposable
     [Fact]
     public void Each_input_is_with_the_operating_system_before_the_game_goes_on()
     {
-        using var recorder = new GameRecorder(() => RecordingFiles.Create(_folder, FlowRun.Clock), _errors);
-        recorder.Start(() => Header);
+        using var recorder = new GameRecorder(_errors);
+        recorder.Start(() => Header, start => RecordingFiles.Create(_folder, FlowRun.Clock, start));
         var path = Assert.Single(Directory.GetFiles(_folder));
 
         // Read through another handle, nothing flushed or closed.
@@ -203,9 +207,9 @@ public sealed class RecordingTests : IDisposable
     public void Errors_of_the_saved_games_and_BOMB_CFG_replay(Exception error)
     {
         var stream = new MemoryStream();
-        using (var recorder = new GameRecorder(() => stream, _errors))
+        using (var recorder = new GameRecorder(_errors))
         {
-            recorder.Start(() => Header);
+            recorder.Start(() => Header, start => start(stream));
             Ask(recorder.Storage(new FailingStorage(error)), error.GetType());
             Assert.Throws(error.GetType(), () => recorder.Config(() => throw error));
         }
@@ -229,9 +233,9 @@ public sealed class RecordingTests : IDisposable
     public void The_replay_keeps_written_saves_in_memory_and_refuses_others()
     {
         var stream = new MemoryStream();
-        using (var recorder = new GameRecorder(() => stream, _errors))
+        using (var recorder = new GameRecorder(_errors))
         {
-            recorder.Start(() => Header);
+            recorder.Start(() => Header, start => start(stream));
             var storage = recorder.Storage(new MemorySaveStorage());
             storage.Write("A", [1]);
             storage.Write("B", [2]);
@@ -256,8 +260,8 @@ public sealed class RecordingTests : IDisposable
     [InlineData(30)]
     public void When_writing_fails_the_game_goes_on_without_a_recording(int writes)
     {
-        var recorder = new GameRecorder(() => new FullDisk(writes), _errors);
-        recorder.Start(() => Header);
+        var recorder = new GameRecorder(_errors);
+        recorder.Start(() => Header, start => start(new FullDisk(writes)));
         var held = new bool[Scancode.Count];
         for (var i = 0; i < 40; i++)
         {
@@ -398,7 +402,7 @@ public sealed class RecordingTests : IDisposable
         foreach (var name in others)
             File.WriteAllText(Path.Combine(_folder, name), "");
         for (var day = 1; day <= 15; day++)
-            RecordingFiles.Create(_folder, new DateTime(2026, 12, day, 9, 8, 7)).Dispose();
+            CreateRecording(_folder, new DateTime(2026, 12, day, 9, 8, 7));
 
         var names = Directory.GetFiles(_folder).Select(f => Path.GetFileName(f)!).Except(others).Order(StringComparer.Ordinal);
 
@@ -410,7 +414,7 @@ public sealed class RecordingTests : IDisposable
     public void Runs_of_the_same_second_get_files_of_their_own()
     {
         for (var i = 0; i < 12; i++)
-            RecordingFiles.Create(_folder, FlowRun.Clock).Dispose();
+            CreateRecording(_folder, FlowRun.Clock);
 
         var names = Directory.GetFiles(_folder).Select(f => Path.GetFileName(f)!).ToList();
         Assert.Equal(RecordingFiles.Kept, names.Count);
@@ -425,6 +429,19 @@ public sealed class RecordingTests : IDisposable
         Assert.Null(ProgramOptions.Parse(["NEW", "SKIP", "/PT"]).Replay);
         Assert.Equal("a b.bombrec", ProgramOptions.Parse(["--replay", "a b.bombrec"]).Replay);
         Assert.Equal("", ProgramOptions.Parse(["--replay"]).Replay);
+        Assert.Equal("a", ProgramOptions.Parse(["--replay", "a", "--replay", "b"]).Replay);
+    }
+
+    /// <summary>#463 P3-3: with the file forgotten, <c>--report</c> is not taken for it.</summary>
+    [Fact]
+    public void Both_parameters_are_read_in_any_order()
+    {
+        Assert.Equal(new ProgramOptions(null, true), ProgramOptions.Parse(["NEW", "--Report"]));
+        Assert.Equal(new ProgramOptions("a", true), ProgramOptions.Parse(["--report", "--REPLAY", "a"]));
+        Assert.Equal(new ProgramOptions("a", true), ProgramOptions.Parse(["--replay", "a", "--report"]));
+        Assert.Equal(new ProgramOptions("", true), ProgramOptions.Parse(["--replay", "--report"]));
+        Assert.Equal(new ProgramOptions("", false), ProgramOptions.Parse(["--replay", "--replay"]));
+        Assert.Equal(new ProgramOptions("./--report", false), ProgramOptions.Parse(["--replay", "./--report"]));
     }
 
     [Fact]
@@ -448,5 +465,313 @@ public sealed class RecordingTests : IDisposable
         Assert.Contains(screen.Lines, l => l.StartsWith("It is ?", StringComparison.Ordinal));
         Assert.Contains(screen.Lines, l => l.EndsWith(" end", StringComparison.Ordinal));
         screen.Draw(new UI.Surface());
+    }
+
+    /// <summary>A run without original data (title screen) and a copy of its recording with some records changed.</summary>
+    private string Changed(ReplayRig rig, Func<RecordKind, int, byte[], byte[]> change, int updates = 40)
+    {
+        using (var run = rig.Start(new UnsteadyOutput(1)))
+        {
+            for (var i = 0; i < updates; i++)
+                run.Update(ReplayRig.Frame, ScreenInput.None);
+            run.WindowClosed();
+        }
+
+        var file = Path.Combine(_folder, "changed.bombrec");
+        var seen = new Dictionary<RecordKind, int>();
+        RecordingCopy.Write(rig.OnlyRecording, file, (kind, payload) =>
+        {
+            seen[kind] = seen.GetValueOrDefault(kind) + 1;
+            return change(kind, seen[kind], payload);
+        });
+        return file;
+    }
+
+    private static byte[] WithHeader(byte[] payload, Func<RecordingHeader, RecordingHeader> change)
+    {
+        var writer = new PayloadWriter();
+        change(RecordingHeader.Read(new PayloadReader(payload))).Write(writer);
+        return writer.Written.ToArray();
+    }
+
+    /// <summary>Fails the test instead of stopping all if <paramref name="act"/> does not come to an end.</summary>
+    private static void WithinLimit(Action act)
+    {
+        var task = Task.Run(act);
+        Assert.True(task.Wait(TimeSpan.FromSeconds(20)), "No end.");
+    }
+
+    /// <summary>
+    /// #458 P3-1: a time no window delivers would be made up for tick by tick. It is damage, although the checksums are right.
+    /// </summary>
+    [Theory]
+    [InlineData(900_000_000_000 * TimeSpan.TicksPerSecond)]
+    [InlineData(365 * TimeSpan.TicksPerDay)]
+    [InlineData(-1)]
+    [InlineData(long.MinValue)]
+    public void A_time_no_window_delivers_stops_the_replay(long ticks)
+    {
+        using var rig = new ReplayRig(withData: false);
+        var file = Changed(rig, (kind, n, payload) =>
+            kind == RecordKind.Update && n == 20 ? new PayloadWriter().Byte(1).Signed(ticks).Written.ToArray() : payload);
+
+        using var replay = rig.Start(new UnsteadyOutput(1), replay: file);
+        WithinLimit(() => Assert.Equal(19, rig.Replay(replay, new UnsteadyOutput(1)).Count));
+
+        Assert.Contains("The recording is damaged in update 20: The time of the update is wrong.", ReplayRig.Message(replay));
+    }
+
+    /// <summary>Pauses far longer than the window reports (MonoGame: 0.5 s) replay.</summary>
+    [Fact]
+    public void A_long_pause_replays()
+    {
+        using var rig = new ReplayRig(withData: false);
+        using (var run = rig.Start(new UnsteadyOutput(1)))
+        {
+            run.Update(TimeSpan.FromSeconds(10), ScreenInput.None);
+            run.Update(TimeSpan.Zero, ScreenInput.None);
+            run.WindowClosed();
+        }
+
+        using var replay = rig.Start(new UnsteadyOutput(1), replay: rig.OnlyRecording);
+        Assert.Equal(2, rig.Replay(replay, new UnsteadyOutput(1)).Count);
+        Assert.Contains("The replay is over", ReplayRig.Message(replay));
+    }
+
+    /// <summary>#458 P3-1: the message always fits on the screen, with the line that tells how to leave it.</summary>
+    [Theory]
+    [InlineData(2_000)]
+    [InlineData(20_000_000)]
+    public void A_huge_build_is_refused_at_once(int length)
+    {
+        using var rig = new ReplayRig(withData: false);
+        var file = Changed(rig, (kind, _, payload) => kind == RecordKind.Header
+            ? WithHeader(payload, h => h with { Build = new string('x', length) }) : payload);
+
+        WithinLimit(() =>
+        {
+            using var replay = rig.Start(new UnsteadyOutput(1), replay: file);
+            Assert.Contains("cannot be replayed. The version in the recording is too long.", ReplayRig.Message(replay));
+        });
+    }
+
+    [Fact]
+    public void A_message_of_any_length_fits_on_the_screen()
+    {
+        foreach (var message in new[] { new string('x', 5_000_000), string.Concat(Enumerable.Repeat("word ", 1_000_000)) })
+        {
+            ReplayScreen? screen = null;
+            WithinLimit(() => screen = new ReplayScreen(BitmapFontSubstitute.Create(), message));
+            Assert.True(screen!.Lines.Count <= 200 / 8, $"{screen.Lines.Count} lines");
+            Assert.Equal("Press any key to quit.", screen.Lines[^1]);
+            Assert.EndsWith("...", screen.Lines[^3]);
+        }
+    }
+
+    /// <summary>#458 P3-1: a file of another kind or without end is refused before it is read (the files here are sparse).</summary>
+    [Theory]
+    [InlineData(false, "The file is not a recording")]
+    [InlineData(true, "The recording is too large")]
+    public void A_huge_file_is_refused_unread(bool magic, string reason)
+    {
+        var path = Path.Combine(_folder, "huge.bombrec");
+        using (var file = File.Create(path))
+        {
+            if (magic)
+                file.Write([.. RecordingFormat.Magic, RecordingFormat.Version]);
+            file.SetLength(300_000_000);
+        }
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var error = Assert.Throws<FormatException>(() => Recording.Load(path));
+        Assert.StartsWith(reason, error.Message);
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 1_000_000);
+    }
+
+    private static string[] RecordingNames(string folder) =>
+        [.. Directory.GetFiles(folder).Select(f => Path.GetFileName(f)!).Order(StringComparer.Ordinal)];
+
+    /// <summary>
+    /// #458 P3-3: after a clock that was fast the new runs follow the newest file, so the last ten runs stay and not the ten
+    /// of the wrong time.
+    /// </summary>
+    [Fact]
+    public void After_the_clock_was_set_back_the_last_ten_runs_still_stay()
+    {
+        using var rig = new ReplayRig(withData: false);
+        Directory.CreateDirectory(rig.Recordings);
+        for (var i = 0; i < 10; i++)
+            File.WriteAllText(Path.Combine(rig.Recordings, $"2030-01-01_1200{i:00}.bombrec"), "");
+        for (var i = 0; i < 3; i++)
+            rig.Start(new UnsteadyOutput(1), clock: new DateTime(2026, 12, 24, 20, i, 0)).Dispose();
+
+        Assert.Equal([.. Enumerable.Range(3, 7).Select(i => $"2030-01-01_1200{i:00}.bombrec"),
+            "2030-01-01_120009_2.bombrec", "2030-01-01_120009_3.bombrec", "2030-01-01_120009_4.bombrec"],
+            RecordingNames(rig.Recordings));
+    }
+
+    /// <summary>A disk with room for some bytes only.</summary>
+    private sealed class SmallDisk(string path, int room) : FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 0)
+    {
+        public override void Write(ReadOnlySpan<byte> buffer) => Write(buffer.ToArray(), 0, buffer.Length);
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            var fits = (int)Math.Min(count, room - Length);
+            base.Write(buffer, offset, fits);
+            if (fits < count)
+                throw new IOException("No space left on device");
+        }
+    }
+
+    /// <summary>
+    /// #458 P3-2: on a full disk no fragment stays and no older recording goes; only a recording with a whole header counts.
+    /// </summary>
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(4, false)]
+    [InlineData(100, false)]
+    [InlineData(5_000, true)]
+    public void A_full_disk_costs_no_older_recording(int room, bool started)
+    {
+        using var rig = new ReplayRig(withData: false);
+        Directory.CreateDirectory(rig.Recordings);
+        for (var i = 0; i < 10; i++)
+            File.WriteAllText(Path.Combine(rig.Recordings, $"2026-12-01_1200{i:00}.bombrec"), "");
+        var before = RecordingNames(rig.Recordings);
+
+        for (var i = 0; i < 3; i++)
+        {
+            using var run = rig.Start(new UnsteadyOutput(1), create: path => new SmallDisk(path, room));
+            for (var n = 0; n < 1_000; n++)
+                run.Update(ReplayRig.Frame, new ScreenInput { MouseX = n });
+            Assert.True(run.IsRunning);
+            Assert.Equal(started, run.RecordingName is not null);
+        }
+
+        Assert.Equal(started ? 7 : 10, before.Intersect(RecordingNames(rig.Recordings)).Count());
+        Assert.Equal(10, RecordingNames(rig.Recordings).Length);
+        Assert.Equal(3, rig.Errors.ToString().Split("Keine Aufzeichnung: No space left on device").Length - 1);
+        if (started)
+            Assert.All(RecordingNames(rig.Recordings)[7..], f => Recording.Load(Path.Combine(rig.Recordings, f)));
+    }
+
+    [Fact]
+    public void A_foreign_name_is_never_deleted_or_followed()
+    {
+        string[] others = ["2030-01-01_120000 kept.bombrec", "x2030-01-01_120000.bombrec", "report-2030-01-01_120000.txt",
+            "2030-01-01_120000.bombrec.bak", "2030-01-01_120000_1234567.bombrec", "٢٠٣٠-01-01_120000.bombrec"];
+        foreach (var name in others)
+            File.WriteAllText(Path.Combine(_folder, name), "");
+        for (var i = 0; i < 12; i++)
+            CreateRecording(_folder, FlowRun.Clock.AddMinutes(i));
+
+        Assert.All(others, name => Assert.True(File.Exists(Path.Combine(_folder, name)), name));
+        Assert.Contains("2026-12-13_121100.bombrec", RecordingNames(_folder));
+        Assert.Equal(others.Length + 10, RecordingNames(_folder).Length);
+    }
+
+    /// <summary>The hour that comes twice in autumn: the order of the runs stays.</summary>
+    [Fact]
+    public void In_the_hour_that_comes_twice_the_order_stays()
+    {
+        var clock = new DateTime(2026, 10, 25, 2, 50, 0);
+        for (var i = 0; i < 10; i++)
+            CreateRecording(_folder, clock.AddMinutes(i));
+        CreateRecording(_folder, new DateTime(2026, 10, 25, 2, 5, 0));
+        CreateRecording(_folder, new DateTime(2026, 10, 25, 2, 6, 0));
+        CreateRecording(_folder, new DateTime(2026, 10, 25, 3, 0, 0));
+
+        Assert.Equal([.. Enumerable.Range(3, 7).Select(i => $"2026-10-25_025{i}00.bombrec"), "2026-10-25_025900_2.bombrec",
+            "2026-10-25_025900_3.bombrec", "2026-10-25_030000.bombrec"], RecordingNames(_folder));
+    }
+
+    /// <summary>#458 P3-4: every field of the input and the time come back, whatever they are.</summary>
+    [Fact]
+    public void Any_input_comes_back()
+    {
+        var random = new Random(1);
+        var stream = new MemoryStream();
+        var inputs = new List<(TimeSpan Elapsed, ScreenInput Input)>();
+        using (var recorder = new GameRecorder(_errors))
+        {
+            recorder.Start(() => Header, start => start(stream));
+            for (var i = 0; i < 20_000; i++)
+            {
+                var same = i > 0 && random.Next(3) == 0;
+                var elapsed = same ? inputs[^1].Elapsed : TimeSpan.FromTicks(random.NextInt64(0, 10 * TimeSpan.TicksPerSecond));
+                var input = new ScreenInput(random.Next(2) == 0, random.Next(2) == 0, (MouseButtons)random.Next(4))
+                {
+                    Keys = [.. Enumerable.Range(0, random.Next(4)).Select(_ => (ushort)random.Next(0x10000))],
+                    MouseX = random.Next(3) == 0 && i > 0 ? inputs[^1].Input.MouseX : random.Next(-5_000, 5_000),
+                    MouseY = random.Next(3) == 0 && i > 0 ? inputs[^1].Input.MouseY : random.Next(-5_000, 5_000),
+                };
+                inputs.Add((elapsed, input));
+                recorder.BeginUpdate(elapsed, input);
+            }
+        }
+
+        var replay = new GameReplay(Recording.Read(stream.ToArray()));
+        using var rig = new ReplayRig(withData: false);
+        using var run = rig.Start(new UnsteadyOutput(1), record: false);
+        foreach (var (elapsed, input) in inputs)
+        {
+            var (time, got) = replay.BeginUpdate(run.Flow!);
+            Assert.Equal(elapsed, time);
+            Assert.Equal(input.Keys, got.Keys);
+            Assert.Equal((input.KeyPressed, input.BothShiftsDown, input.Mouse, input.MouseX, input.MouseY),
+                (got.KeyPressed, got.BothShiftsDown, got.Mouse, got.MouseX, got.MouseY));
+        }
+
+        Assert.False(replay.HasMore);
+    }
+
+    /// <summary>#458 P3-4: the boss screen of a replay shows the drive of the recording, not that of this computer.</summary>
+    [Fact]
+    public void The_drive_comes_from_the_recording()
+    {
+        using var rig = new ReplayRig(withData: false);
+        var file = Changed(rig, (kind, n, payload) => kind switch
+        {
+            RecordKind.Header => WithHeader(payload, h => h with { Drive = 'Q' }),
+            RecordKind.Update when n == 30 => new PayloadWriter().Byte(0x22).Number(1).Number(BossKeyScreen.F10).Written.ToArray(),
+            _ => payload,
+        });
+
+        using var replay = rig.Start(new UnsteadyOutput(1), replay: file);
+        while (replay.Replaying && replay.Flow!.BossKey.Boss is null)
+            replay.Update(ReplayRig.Frame, ScreenInput.None);
+
+        Assert.Equal(@"Q:\>", replay.Flow!.BossKey.Boss!.Prompt);
+    }
+
+    /// <summary>#458 P3-4: a program that ends as recorded but with another exit code is a deviation.</summary>
+    [Fact]
+    public void Another_exit_code_is_a_deviation()
+    {
+        using var rig = new ReplayRig(withData: false);
+        using (var run = rig.Start(new UnsteadyOutput(1)))
+        {
+            run.Update(ReplayRig.Frame, ScreenInput.None);
+            run.Update(ReplayRig.Frame, new ScreenInput(KeyPressed: true) { Keys = [BossKeyScreen.F10] });
+            for (var i = 0; run.IsRunning; i++)
+            {
+                Assert.True(i < 100);
+                run.Update(ReplayRig.Frame, i % 2 == 0 ? ScreenInput.None
+                    : new ScreenInput(KeyPressed: true) { Keys = [BiosKey.Escape] });
+            }
+        }
+
+        var file = Path.Combine(_folder, "changed.bombrec");
+        foreach (var exitCode in (int[])[0, 1])
+        {
+            RecordingCopy.Write(rig.OnlyRecording, file, (kind, payload) => kind == RecordKind.End
+                ? new PayloadWriter().Byte((byte)RecordingEnd.ProgramEnded).Number(0).Signed(exitCode).Written.ToArray() : payload);
+            using var replay = rig.Start(new UnsteadyOutput(1), replay: file);
+            rig.Replay(replay, new UnsteadyOutput(1));
+
+            Assert.Contains(exitCode == 0 ? "ended here as recorded" : "the program ended in another way", ReplayRig.Message(replay));
+            Assert.Equal(exitCode, replay.ExitCode);
+        }
     }
 }

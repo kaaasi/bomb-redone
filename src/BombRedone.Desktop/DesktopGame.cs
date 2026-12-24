@@ -80,7 +80,7 @@ internal sealed class DesktopGame : Game
         _run = new ProgramRun(new ProgramInputs
         {
             Locate = () => GameData.Locate(),
-            Clock = report.Clock,
+            Clock = () => DateTime.Now,
             HeldScancodes = HeldScancodes,
             Drive = GameFlow.CurrentDrive(),
             CreateOutput = CreateOutput,
@@ -90,6 +90,7 @@ internal sealed class DesktopGame : Game
             RecordingFolder = RecordingFiles.DefaultFolder(),
             Replay = options.Replay,
         });
+        report.Recording(_run.RecordingName);
         _memory = new WindowMemory(RecordingFiles.DefaultFolder(), _run.IsReplay, report.Errors);
         _window = new WindowControl(_memory, new MonoGameWindow(_graphics, Window), DefaultWidth, DefaultHeight);
         Window.Title = _run.IsReplay
