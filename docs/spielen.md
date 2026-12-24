@@ -41,7 +41,20 @@ steht im Fenstertitel.
   neue Hintergrundfarben, **Strg+S:** Ton an/aus.
 - Nur im Remake: **F11** Vollbild an/aus, **F12** Korrektur auf 4:3 an/aus (Voreinstellung an). Das Fenster lässt sich frei
   vergrößern; das Bild wird ganzzahlig skaliert.
+- Größe und Lage des Fensters, maximiert, Vollbild und 4:3 merkt sich das Spiel (siehe „Fenster“).
 - Beenden: wie im Original über das Spielende oder Strg+Q, sonst das Fenster schließen (Alt+F4).
+
+## Fenster
+
+Beim Beenden speichert das Spiel Größe und Lage des Fensters, ob es maximiert ist, Vollbild (F11) und 4:3-Korrektur (F12) in
+`%LOCALAPPDATA%\BombRedone\window.json`; der nächste Start stellt sie wieder her. Aus dem Vollbild kehrt F11 zum Fenster von vorher
+zurück, auch nach einem Neustart.
+
+- Die Grundeinstellung (Fenster 960 × 720 in der Mitte, 4:3 an) gilt, wenn die Datei fehlt oder beschädigt ist, wenn der Bildschirm des
+  Fensters nicht mehr da ist oder wenn das Fenster auf einen kleineren nicht mehr passt. Von Hand zurücksetzen: Datei löschen.
+- Nach einem Absturz gelten die Einstellungen vom letzten ordentlichen Beenden. Laufen zwei Spiele, zählt das zuletzt beendete.
+- Eine Wiedergabe (siehe unten) übernimmt die Einstellungen, ändert sie aber nicht. Auf den Spielablauf haben sie keinen Einfluss.
+- Lässt sich die Datei nicht lesen oder schreiben, läuft das Spiel normal.
 
 ## Spielstände
 

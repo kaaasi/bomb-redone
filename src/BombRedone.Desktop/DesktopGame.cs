@@ -18,6 +18,12 @@ public sealed class DesktopGame : Game
 {
     private const int DefaultScale = 3;
 
+    /// <summary>Size of the window without settings; also the size asked for in full screen.</summary>
+    private const int DefaultWidth = Surface.OriginalWidth * DefaultScale;
+
+    private const int DefaultHeight = Surface.OriginalHeight * DefaultScale * Presentation.AspectNumerator
+                                      / Presentation.AspectDenominator;
+
     private readonly GraphicsDeviceManager _graphics;
     private readonly Surface _surface = new();
     private readonly Surface _textSurface = new(BossScreen.Width, BossScreen.Height);
@@ -29,6 +35,17 @@ public sealed class DesktopGame : Game
     private KeyboardState _previousKeys;
     private readonly List<ushort> _typed = [];
     private bool _aspectCorrection = true;
+
+    /// <summary>Size, position, full screen and 4:3 correction from one run to the next (E1); no input of the game.</summary>
+    private readonly WindowMemory _memory;
+
+    /// <summary>The first update is still to come; it brings the state that needs a visible window.</summary>
+    private bool _starting = true;
+
+    /// <summary>Updates until a window just placed is taken as settled (<see cref="FollowWindow"/>).</summary>
+    private const int SettleUpdates = 10;
+
+    private int _settling = SettleUpdates;
 
     /// <summary>
     /// The program run without MonoGame types: start check of the original files, the screens (<see cref="GameFlow"/>) with
@@ -52,9 +69,8 @@ public sealed class DesktopGame : Game
         _textRgba = new uint[_textSurface.Width * _textSurface.Height];
         _graphics = new GraphicsDeviceManager(this)
         {
-            PreferredBackBufferWidth = _surface.Width * DefaultScale,
-            PreferredBackBufferHeight = _surface.Height * DefaultScale * Presentation.AspectNumerator
-                                        / Presentation.AspectDenominator,
+            PreferredBackBufferWidth = DefaultWidth,
+            PreferredBackBufferHeight = DefaultHeight,
         };
         IsMouseVisible = true;
         Window.AllowUserResizing = true;
@@ -73,6 +89,7 @@ public sealed class DesktopGame : Game
             RecordingFolder = RecordingFiles.DefaultFolder(),
             Replay = options.Replay,
         });
+        _memory = new WindowMemory(RecordingFiles.DefaultFolder(), _run.IsReplay, Console.Error);
         Window.Title = _run.IsReplay
             ? $"{StartCheck.WindowTitle} - REPLAY {Path.GetFileName(options.Replay)}"
             : StartCheck.WindowTitle;
@@ -85,6 +102,19 @@ public sealed class DesktopGame : Game
         };
     }
 
+    /// <summary>The window exists here but is not shown yet: size and position from the settings.</summary>
+    protected override void Initialize()
+    {
+        base.Initialize();
+        var settings = _memory.Load(SdlWindow.Displays(), SdlWindow.TitleBar(Window.Handle));
+        _aspectCorrection = settings.AspectCorrection;
+        if (settings.Window is not { } window)
+            return;
+        Prefer(window.Width, window.Height);
+        _graphics.ApplyChanges();
+        Window.Position = new Point(window.X, window.Y);
+    }
+
     protected override void LoadContent()
     {
         _batch = new SpriteBatch(GraphicsDevice);
@@ -95,10 +125,15 @@ public sealed class DesktopGame : Game
     protected override void Update(GameTime gameTime)
     {
         var keys = Keyboard.GetState();
+        if (_starting)
+            RestoreState();
+        else
+            FollowWindow();
         if (Pressed(keys, Keys.F11))
-            _graphics.ToggleFullScreen();
+            ToggleFullScreen();
         if (Pressed(keys, Keys.F12))
             _aspectCorrection = !_aspectCorrection;
+        _memory.Switch(_graphics.IsFullScreen, _aspectCorrection);
 
         _run.Update(gameTime.ElapsedGameTime, ReadInput(keys));
         if (!_run.IsRunning)
@@ -139,6 +174,7 @@ public sealed class DesktopGame : Game
     protected override void OnExiting(object sender, ExitingEventArgs args)
     {
         _run.WindowClosed();
+        _memory.Save();
         base.OnExiting(sender, args);
     }
 
@@ -147,6 +183,64 @@ public sealed class DesktopGame : Game
         if (disposing)
             _run.Dispose();
         base.Dispose(disposing);
+    }
+
+    private void Prefer(int width, int height)
+    {
+        _graphics.PreferredBackBufferWidth = width;
+        _graphics.PreferredBackBufferHeight = height;
+    }
+
+    /// <summary>Full screen or maximized as remembered, in the first update and so the same way as with the keyboard.</summary>
+    private void RestoreState()
+    {
+        _starting = false;
+        if (_memory.Current.FullScreen)
+            ToggleFullScreen();
+        else if (_memory.Current.Maximized)
+            SdlWindow.Maximize(Window.Handle);
+    }
+
+    /// <summary>
+    /// Remembers the window as the player leaves it, once it has settled after being placed. X11 window managers put the
+    /// frame instead of the client area at the position asked for (seen with openbox: the window came 20 lower with each run)
+    /// until they have told the size of the frame; then the position is set a second time.
+    /// </summary>
+    private void FollowWindow()
+    {
+        if (_graphics.IsFullScreen)
+            return;
+        var (area, maximized, minimized) = SdlWindow.State(Window.Handle);
+        if (_settling > 0)
+        {
+            if (--_settling == 0 && !maximized && !minimized && _memory.Current.Window is { } placed
+                && (area.X, area.Y) != (placed.X, placed.Y))
+                Window.Position = new Point(placed.X, placed.Y);
+            return;
+        }
+
+        _memory.Follow(area, maximized, minimized, SdlWindow.Displays);
+    }
+
+    /// <summary>Full screen on or off; off brings back the window from before, also that of an earlier run.</summary>
+    private void ToggleFullScreen()
+    {
+        if (!_graphics.IsFullScreen)
+        {
+            Prefer(DefaultWidth, DefaultHeight);
+            _graphics.ToggleFullScreen();
+            return;
+        }
+
+        _settling = SettleUpdates;
+        var before = _memory.Current;
+        if (before.Window is { } window)
+            Prefer(window.Width, window.Height);
+        _graphics.ToggleFullScreen();
+        if (before.Window is { } place)
+            Window.Position = new Point(place.X, place.Y);
+        if (before.Maximized)
+            SdlWindow.Maximize(Window.Handle);
     }
 
     /// <summary>The held-key table DS:452A from the keyboard now (<see cref="DesktopInput.HeldScancodes"/>).</summary>
