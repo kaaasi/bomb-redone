@@ -2,7 +2,7 @@ using BombRedone.Desktop;
 using BombRedone.UI.Screens;
 
 IReadOnlyList<TextLine> results;
-using (var window = new DesktopGame())
+using (var window = new DesktopGame(ProgramOptions.Parse(args)))
 {
     window.Run();
     results = window.Results;
