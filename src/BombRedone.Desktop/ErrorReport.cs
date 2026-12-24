@@ -175,7 +175,7 @@ internal sealed class ErrorReport
         if (_replay is null)
             Field("Aufzeichnung", () => Recording() ?? "keine");
         else
-            Field("Wiedergabe von", () => _replay.Length == 0 ? "(keine Datei angegeben)" : FileName(_replay));
+            Field("Wiedergabe von", () => _replay.Length == 0 ? "(keine Datei angegeben)" : ReplayName(_replay));
         if (crash)
             Field("Faden", () => Environment.CurrentManagedThreadId == _mainThread ? "Hauptfaden" : "Hintergrundfaden");
         else
@@ -248,6 +248,10 @@ internal sealed class ErrorReport
 
     private static string FileName(string path) => path[(path.LastIndexOfAny(['/', '\\']) + 1)..];
 
+    /// <summary>The name of the recording; a path that ends otherwise may be a folder.</summary>
+    private static string ReplayName(string path) => FileName(path) is var name && (name.Length == path.Length
+        || name.EndsWith(RecordingFormat.Extension, StringComparison.OrdinalIgnoreCase)) ? name : "…";
+
     private static string Cut(string text, int length) => text.Length <= length ? text : text[..length] + " [gekürzt]";
 
     /// <summary>The value, or the default if getting it fails: a report with a gap is better than none.</summary>
@@ -310,10 +314,15 @@ internal static partial class ReportFiles
     /// <summary>Largest size of a report.</summary>
     public const int MaxBytes = 1_000_000;
 
-    /// <summary>Deletes the oldest reports and writes a new one.</summary>
+    /// <summary>
+    /// Writes a new report, then deletes the oldest ones. If writing fails (disk full), the folder stays as it was: no
+    /// fragment, and no older report lost.
+    /// </summary>
     /// <param name="mayDelete">False in a replay: with <see cref="Kept"/> files there is no new one.</param>
+    /// <param name="create">Creates the file, which must not exist; null for the disk (tests pass their own).</param>
     /// <returns>Path of the file.</returns>
-    public static string Write(string folder, DateTime now, string text, bool mayDelete)
+    public static string Write(string folder, DateTime now, string text, bool mayDelete,
+        Func<string, Stream>? create = null)
     {
         Directory.CreateDirectory(folder);
         var name = "report-" + now.ToString("yyyy-MM-dd_HHmmss", CultureInfo.InvariantCulture);
@@ -322,35 +331,64 @@ internal static partial class ReportFiles
             .Where(f => f.Match.Success)
             .Select(f => (f.Path, Name: f.Match.Groups[1].Value,
                 Number: f.Match.Groups[2].Success ? int.Parse(f.Match.Groups[2].Value, CultureInfo.InvariantCulture) : 1))
-            .OrderByDescending(f => f.Name, StringComparer.Ordinal).ThenByDescending(f => f.Number).ToList();
+            .OrderBy(f => f.Name, StringComparer.Ordinal).ThenBy(f => f.Number).ToList();
         if (!mayDelete && own.Count >= Kept)
             throw new IOException($"Es gibt schon {own.Count} Protokolle, und eine Wiedergabe löscht keine.");
-        foreach (var (path, _, _) in own.Skip(Kept - 1))
-        {
-            try
-            {
-                File.Delete(path);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                // In use or protected: the next report tries again.
-            }
-        }
 
         var number = own.Where(f => f.Name == name).Select(f => f.Number).DefaultIfEmpty(0).Max() + 1;
+        var (file, path) = Open(create ?? Create, n => Path.Combine(folder, (n == 1 ? name : $"{name}_{n}") + ".txt"), number);
+        try
+        {
+            using (file)
+                file.Write(Encode(text));
+        }
+        catch (Exception)
+        {
+            TryDelete(path);
+            throw;
+        }
+
+        // One that is in use or protected stays, and the next one goes instead.
+        var tooMany = own.Count + 1 - Kept;
+        foreach (var old in own)
+        {
+            if (tooMany <= 0)
+                break;
+            if (TryDelete(old.Path))
+                tooMany--;
+        }
+
+        return path;
+    }
+
+    /// <summary>Only the creation is tried again, under the next name: another game took this one at the same moment.</summary>
+    private static (Stream File, string Path) Open(Func<string, Stream> create, Func<int, string> path, int number)
+    {
         for (var tries = 0; ; tries++, number++)
         {
-            var path = Path.Combine(folder, (number == 1 ? name : $"{name}_{number}") + ".txt");
             try
             {
-                using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read, bufferSize: 0);
-                file.Write(Encode(text));
-                return path;
+                return (create(path(number)), path(number));
             }
-            catch (IOException) when (tries < 10 && File.Exists(path) && new FileInfo(path).Length > 0)
+            catch (IOException) when (tries < 10 && File.Exists(path(number)))
             {
-                // Another game wrote its report at the same moment.
             }
+        }
+    }
+
+    private static FileStream Create(string path) =>
+        new(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read, bufferSize: 0);
+
+    private static bool TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 
@@ -383,12 +421,13 @@ internal static partial class ReportFiles
 /// Takes out of a text what does not belong into a report: folders (they hold the name of the user or say something about
 /// him), names of user and computer, names and contents of saved games and of BOMB.CFG.
 /// </summary>
+/// <remarks>
+/// A folder may hold blanks, apostrophes and (not on Windows) almost anything else, so its end cannot always be told from the
+/// text around it. Then rather too much goes than too little. A line of a stack trace is not in doubt (<see cref="CleanFrame"/>).
+/// </remarks>
 /// <param name="names">Names of user and computer.</param>
 internal sealed partial class PrivateText(IEnumerable<string> names)
 {
-    /// <summary>A part of a path; an apostrophe ends it unless it stands within a word (O'Brien).</summary>
-    private const string Part = @"(?:[^\\/:""<>|*?'\r\n]|(?<=\w)'(?=\w))";
-
     private const int TimeoutMs = 1_000;
 
     /// <summary>What lies beyond is dropped from the last space on, so that no half name stays.</summary>
@@ -429,13 +468,9 @@ internal sealed partial class PrivateText(IEnumerable<string> names)
     {
         try
         {
-            if (text.Length > MaxLength)
-                text = text[..(text.LastIndexOf(' ', MaxLength) + 1)] + Omitted;
-            text = WrappedFolder().Replace(text.Replace(@"\\?\", ""), " " + Omitted + "\n");
-            text = UserFolder().Replace(text, "…");
-            text = Folders().Replace(text, "…\\");
-            text = UnixFolders().Replace(text, "…/");
+            text = WithoutFolders(WrappedFolder().Replace(Shortened(text), " " + Omitted + "\n"));
             text = SavedGame().Replace(text, "…");
+            text = SavedGameFile().Replace(text, "$1…");
             text = Contents().Replace(text, "…");
             return _names.Aggregate(text, (t, name) => name.Replace(t, "…"));
         }
@@ -461,7 +496,7 @@ internal sealed partial class PrivateText(IEnumerable<string> names)
             return Clean(e is IOException or UnauthorizedAccessException or TypeLoadException or TypeInitializationException
                 or MissingMemberException or BadImageFormatException
                 ? message
-                : Values().Replace(message, m => m.Groups[1].Success ? m.Value : "…"));
+                : Values().Replace(WithoutFolders(Shortened(message)), "…"));
         }
         catch (RegexMatchTimeoutException)
         {
@@ -487,32 +522,92 @@ internal sealed partial class PrivateText(IEnumerable<string> names)
         }
     }
 
+    private static string Shortened(string text) =>
+        text.Length <= MaxLength ? text : text[..(text.LastIndexOf(' ', MaxLength) + 1)] + Omitted;
+
+    /// <summary>
+    /// Paths lose their folder: everything up to the last separator. What follows stays only if it is a file by its extension;
+    /// otherwise it may be a folder too, and all that can belong to its name goes.
+    /// </summary>
+    private static string WithoutFolders(string text) => Paths().Replace(text, m =>
+    {
+        var rest = m.Groups["rest"].Value;
+        var separator = rest.LastIndexOfAny(['/', '\\']);
+        var last = rest[(separator + 1)..];
+        var (length, isFile) = NameLength(last, m.Index > 0 ? text[m.Index - 1] : ' ', m.Groups["windows"].Success);
+        return (isFile ? (m.Groups["windows"].Success ? "…\\" : "…/") + last[..length] : "…") + last[length..];
+    });
+
+    /// <summary>How much of the text after the last separator is the name, and whether that is a file.</summary>
+    private static (int Length, bool IsFile) NameLength(string text, char before, bool windows)
+    {
+        if (before is '\'' or '"')
+        {
+            // The name may hold the quote itself (Hans' Spiele): the first one after a file ends it, otherwise the last one.
+            var end = -1;
+            for (var i = 0; i < text.Length; i++)
+            {
+                if (text[i] != before || (i + 1 < text.Length && char.IsLetterOrDigit(text[i + 1])))
+                    continue;
+                end = i;
+                if (FileName().IsMatch(text[..i]))
+                    return (i, true);
+            }
+
+            if (end >= 0)
+                return (end, false);
+        }
+
+        // Without quotes a file is known only if it has no blanks.
+        var word = text.Split([' ', '\t', '"', '\''], 2)[0].TrimEnd('.', ',', ';', ':', ')', '!');
+        if (FileName().IsMatch(word))
+            return (word.Length, true);
+        // The pattern ends a Windows path at a colon. Other systems allow it in a name, so only a file after it stays (the
+        // missing one of the original).
+        var colon = windows ? -1 : text.LastIndexOf(": ", StringComparison.Ordinal);
+        return (colon >= 0 && FileName().IsMatch(text[(colon + 2)..]) ? colon : text.Length, false);
+    }
+
     /// <summary>The folder in the message of the start check, broken into lines of 39 characters.</summary>
     [GeneratedRegex(@"(?<=^Folder:\r?\n)(?: .*\n)+?(?= [A-Z0-9.]+ +(?:missing|not Tank Wars 3\.2|cannot be read|not found)\r?$)",
         RegexOptions.Multiline | RegexOptions.CultureInvariant, TimeoutMs)]
     private static partial Regex WrappedFolder();
 
-    /// <summary>The folder of a user itself, the end of a path. Everything up to the end of the path belongs to the name.</summary>
-    [GeneratedRegex(@"(?:(?<![A-Za-z])[A-Za-z]:)?[\\/]+(?:Users|Benutzer|home|Documents and Settings|Dokumente und Einstellungen)[\\/]+"
-        + Part + @"+(?![\\/])(?!" + Part + ")", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMs)]
-    private static partial Regex UserFolder();
+    /// <summary>
+    /// A path from its root on: a drive, a server or \\?\ up to a character that Windows does not allow in a name or the next
+    /// drive, or a slash up to the end of the line. Not a web address and not a slash within a text (50/50, 8 / 16).
+    /// </summary>
+    [GeneratedRegex(@"(?<windows>(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\(?:\?\\(?:[A-Za-z]:)?)?|(?i:\\(?=(?:Users|Benutzer|Documents and Settings|Dokumente und Einstellungen)\\)))"
+        + @"(?<rest>(?:(?!(?<![A-Za-z])[A-Za-z]:[\\/])[^:""<>|*?\r\n])*)"
+        + @"|(?:(?<![\w.…\\/])(?<!\bhttps?:)/+(?![\s/])|(?i:/+(?=(?:Users|home)/)))(?<rest>[^\r\n]*)",
+        RegexOptions.CultureInvariant, TimeoutMs)]
+    private static partial Regex Paths();
 
-    [GeneratedRegex(@"(?:(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\)(?:" + Part + @"*[\\/]+)*", RegexOptions.CultureInvariant, TimeoutMs)]
-    private static partial Regex Folders();
-
-    [GeneratedRegex(@"(?<![\w.:…\\/])/(?! )(?:" + Part + "+/+)+", RegexOptions.CultureInvariant, TimeoutMs)]
-    private static partial Regex UnixFolders();
-
-    [GeneratedRegex(@"[^\\/:""<>|*?'\s]+(?=\.TWS\b)|(?<=\bSaved game )\S+(?= cannot be read)",
+    /// <summary>Files of the program, of the system and of the original: everything else could be a folder.</summary>
+    [GeneratedRegex(@"\.(?:exe|dll|pdb|cs|json|tmp|txt|bombrec|tws|cfg|ovr|raw|doc|hlp|hst|chr|bgi|dylib|so(?:\.\d+)*)$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMs)]
+    private static partial Regex FileName();
+
+    /// <summary>
+    /// Names of saved games. They hold blanks, and a file put into the folder by hand has any name: everything back to the last
+    /// folder, colon or start of the line goes.
+    /// </summary>
+    [GeneratedRegex(@"(^|[\\/]|: )(?:(?!: )[^\\/\r\n])*(?=\.TWS\b)",
+        RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.CultureInvariant, TimeoutMs)]
+    private static partial Regex SavedGameFile();
+
+    [GeneratedRegex(@"(?<=\bSaved game )[^\r\n]*?(?= cannot be read: )", RegexOptions.CultureInvariant, TimeoutMs)]
     private static partial Regex SavedGame();
 
-    /// <summary>Bytes that the readers of BOMB.CFG and of saved games put into their messages.</summary>
-    [GeneratedRegex(@"(?<=\bversion tag )[0-9A-F]+|(?<=\bPlayer count )\d+", RegexOptions.CultureInvariant, TimeoutMs)]
+    /// <summary>Bytes that the readers of BOMB.CFG and of saved games put into their messages, and the key of a list.</summary>
+    [GeneratedRegex(@"(?<=\bversion tag )[0-9A-F]+|(?<=\bPlayer count )\d+|(?<=\badded\. Key: ).+", RegexOptions.CultureInvariant, TimeoutMs)]
     private static partial Regex Contents();
 
-    /// <summary>Everything in quotes but the name of a parameter, and the value of an argument.</summary>
-    [GeneratedRegex(@"(Parameter )?(?<!\w)'(?:[^'\r\n]|'(?=\w))*'|(?<=Actual value was ).+",
+    /// <summary>
+    /// The value of an argument, and everything from the first to the last quote of a line (a value may hold quotes) but the
+    /// name of a parameter.
+    /// </summary>
+    [GeneratedRegex(@"(?<!\w|\(Parameter )'(?:(?!\(Parameter ')[^\r\n])*'|(?<=Actual value was ).+",
         RegexOptions.CultureInvariant, TimeoutMs)]
     private static partial Regex Values();
 

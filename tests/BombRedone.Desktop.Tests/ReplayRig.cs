@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -64,9 +65,13 @@ internal sealed class UnsteadyOutput(int seed) : IPlaybackSoundOutput
     private void Note(ulong value)
     {
         if (++Commands == FailAt)
-            throw new InvalidOperationException("Simulated defect.");
+            Fail();
         Checksum = unchecked((Checksum ^ value) * 1099511628211);
     }
+
+    /// <summary>A method of its own that is never inlined, so that a stack trace always names it.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void Fail() => throw new InvalidOperationException("Simulated defect.");
 }
 
 /// <summary>
