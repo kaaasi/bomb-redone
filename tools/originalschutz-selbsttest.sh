@@ -21,12 +21,13 @@ ignoriert() {  # $1 = path, $2 = expected (ja|nein)
 for f in gamedata/x BOMB.EXE sub/bomb.exe BOMBCFG.EXE BOMB.OVR bomb1.raw BOMB2.RAW BOMBCFG.HLP BOMB.ICO BOMBCFG.ICO \
          BOMB.ICP BOMBCFG.ICP BOMB.CFG BOMB.DOC BOMB.TXT REVISION.HST bomb32.zip spiel/GAME1.TWS 2026-12-24_110000.bombrec sub/x.BOMBREC \
          aufnahmen/sitzung_01_start.png aufnahmen/zweck.CFG capture/a.png bilder/runde-1/a.png videos/v1/00001.png ton/runde-1/s7_01.wav \
-         analyse/bomb.lst export/BOMB1.png referenz/original/x original/x; do
+         analyse/bomb.lst export/BOMB1.png referenz/original/x original/x \
+         userdata/window.json userdata/report-2026-12-24_190512.txt spiel/userdata/window.json; do
   ignoriert "$f" ja
 done
 # Own files must stay addable
 for f in assets/BombRedone.ico eigene/BombWerkzeug.exe docs/analyse/re-grundlagen.md src/BombRedone.Formats/RawImage.cs \
-         docs/bilder.md BombRedone.slnx; do
+         docs/bilder.md BombRedone.slnx src/BombRedone.Desktop/UserData.cs; do
   ignoriert "$f" nein
 done
 
@@ -75,6 +76,13 @@ printf 'synthetic original' > "$TMP/rel/out/gamedata/umbenannt.bin"
 release "Datei mit verbotener Prüfsumme (Ordner)" abgelehnt "$TMP/rel/out" --verboten "$verboten=SYNTHETISCH"
 (cd "$TMP/rel/out" && python3 -c "import shutil; shutil.make_archive('$TMP/rel/spiel2', 'zip', '.')")
 release "Datei mit verbotener Prüfsumme (ZIP)" abgelehnt "$TMP/rel/spiel2.zip" --verboten "$verboten=SYNTHETISCH"
+mkdir -p "$TMP/rel/lauf/userdata"
+printf 'own program' > "$TMP/rel/lauf/BombRedone.exe"
+release "leerer Ordner userdata" bestanden "$TMP/rel/lauf"
+printf '{}' > "$TMP/rel/lauf/userdata/window.json"
+release "gefüllter Ordner userdata (Ordner)" abgelehnt "$TMP/rel/lauf"
+(cd "$TMP/rel/lauf" && python3 -c "import shutil; shutil.make_archive('$TMP/rel/spiel3', 'zip', '.')")
+release "gefüllter Ordner userdata (ZIP)" abgelehnt "$TMP/rel/spiel3.zip"
 mkdir -p "$TMP/rel/leer"
 release "leerer Ordner" abgelehnt "$TMP/rel/leer"
 release "ohne Ziel" abgelehnt

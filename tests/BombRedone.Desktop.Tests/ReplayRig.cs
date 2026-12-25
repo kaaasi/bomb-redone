@@ -230,7 +230,12 @@ internal sealed class ReplayRig : IDisposable
     /// <summary>The folder of the original files and the saved games.</summary>
     public string Game => Path.Combine(_root, "game");
 
-    public string Recordings => Path.Combine(_root, "own");
+    /// <summary>The folder of the recordings; another one is not deleted with the rig.</summary>
+    public string Recordings
+    {
+        get => field ?? Path.Combine(_root, "own");
+        init;
+    }
 
     public string OnlyRecording => Assert.Single(Directory.GetFiles(Recordings));
 

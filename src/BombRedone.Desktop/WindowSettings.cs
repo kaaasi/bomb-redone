@@ -149,9 +149,8 @@ internal sealed record WindowSettings
 /// Reads the settings at the start, follows the window during the run and writes them at the end. Failing to read or write
 /// never stops the game. A replay reads them but does not write.
 /// </summary>
-/// <param name="folder">Folder of the remake's own files (<see cref="RecordingFiles.DefaultFolder"/>); null: nothing is
-/// remembered.</param>
-internal sealed class WindowMemory(string? folder, bool isReplay, TextWriter errors)
+/// <param name="folder">Folder of the remake's own files (<see cref="UserData.Folder"/>).</param>
+internal sealed class WindowMemory(string folder, bool isReplay, TextWriter errors)
 {
     /// <summary>Name of the file; not one that <see cref="RecordingFiles"/> deletes.</summary>
     public const string FileName = "window.json";
@@ -173,7 +172,7 @@ internal sealed class WindowMemory(string? folder, bool isReplay, TextWriter err
         Current = WindowSettings.Default;
         try
         {
-            if (folder is not null && new FileInfo(Path.Combine(folder, FileName)) is { Exists: true } file)
+            if (new FileInfo(Path.Combine(folder, FileName)) is { Exists: true } file)
             {
                 if (file.Length > MaxLength)
                     throw new FormatException("too large");
@@ -230,7 +229,7 @@ internal sealed class WindowMemory(string? folder, bool isReplay, TextWriter err
     /// </summary>
     public void Save()
     {
-        if (folder is null || isReplay || _off)
+        if (isReplay || _off)
             return;
         var path = Path.Combine(folder, FileName);
         var draft = $"{path}.{Environment.ProcessId}.tmp";
@@ -253,7 +252,7 @@ internal sealed class WindowMemory(string? folder, bool isReplay, TextWriter err
     {
         try
         {
-            foreach (var draft in Directory.GetFiles(folder!, FileName + ".*.tmp"))
+            foreach (var draft in Directory.GetFiles(folder, FileName + ".*.tmp"))
             {
                 if (DateTime.UtcNow - File.GetLastWriteTimeUtc(draft) > DraftLife)
                     Delete(draft);

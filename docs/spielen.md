@@ -44,10 +44,22 @@ steht im Fenstertitel.
 - Größe und Lage des Fensters, maximiert, Vollbild und 4:3 merkt sich das Spiel (siehe „Fenster“).
 - Beenden: wie im Original über das Spielende oder Strg+Q, sonst das Fenster schließen (Alt+F4).
 
+## Eigene Dateien des Spiels
+
+Einstellungen des Fensters (`window.json`), Aufzeichnungen (`.bombrec`) und Fehlerprotokolle (`report-….txt`) liegen im Ordner `userdata`
+neben `BombRedone.exe` (Entscheidung R8-D4). Er entsteht, sobald das Spiel zum ersten Mal etwas speichert.
+
+- **Schreibgeschützter Spielordner** (z. B. unter `C:\Program Files`): Das Spiel läuft normal, merkt sich aber keine Einstellungen und
+  schreibt weder Aufzeichnung noch Fehlerprotokoll. Besser in einen beschreibbaren Ordner entpacken, z. B. `C:\Spiele`.
+- **Neue Version in einem neuen Ordner:** Die Einstellungen beginnen neu. Wer sie behalten will, kopiert `window.json` in den neuen
+  Ordner `userdata`.
+- **Alter Ablageort:** Frühere Versionen speicherten in `%LOCALAPPDATA%\BombRedone`. Das Spiel benutzt diesen Ordner nicht mehr und übernimmt
+  nichts daraus; er kann von Hand gelöscht werden.
+
 ## Fenster
 
 Beim Beenden speichert das Spiel Größe und Lage des Fensters, ob es maximiert ist, Vollbild (F11) und 4:3-Korrektur (F12) in
-`%LOCALAPPDATA%\BombRedone\window.json`; der nächste Start stellt sie wieder her. Aus dem Vollbild kehrt F11 zum Fenster von vorher
+`userdata\window.json`; der nächste Start stellt sie wieder her. Aus dem Vollbild kehrt F11 zum Fenster von vorher
 zurück, auch nach einem Neustart.
 
 - Die Grundeinstellung (Fenster 960 × 720 in der Mitte, 4:3 an) gilt, wenn die Datei fehlt oder beschädigt ist, wenn der Bildschirm des
@@ -63,8 +75,8 @@ Originaldateien, also in `gamedata`. Spielstände des Originals lassen sich dort
 
 ## Aufzeichnung und Wiedergabe
 
-Das Spiel zeichnet jeden Programmlauf auf, damit sich Fehler genau nachstellen lassen. Die Dateien liegen in
-`%LOCALAPPDATA%\BombRedone\` und heißen nach dem Start, z. B. `2026-12-24_190512.bombrec`. Die letzten 10 bleiben erhalten; ältere
+Das Spiel zeichnet jeden Programmlauf auf, damit sich Fehler genau nachstellen lassen. Die Dateien liegen im
+Ordner `userdata` und heißen nach dem Start, z. B. `2026-12-24_190512.bombrec`. Die letzten 10 bleiben erhalten; ältere
 löscht der nächste Start. Wer eine behalten will, benennt sie um oder kopiert sie. Lässt sich nicht schreiben (Rechte, voller
 Datenträger), läuft das Spiel ohne Aufzeichnung weiter; ältere bleiben dann erhalten.
 
@@ -78,7 +90,7 @@ Originaldateien und keine Ordnernamen. Sie bleibt auf dem Rechner; das Spiel üb
 **Wiedergeben:** in der Eingabeaufforderung im Ordner des Spiels
 
 ```
-BombRedone.exe --replay "%LOCALAPPDATA%\BombRedone\2026-12-24_190512.bombrec"
+BombRedone.exe --replay userdata\2026-12-24_190512.bombrec
 ```
 
 - Fenstertitel und eine Marke unten rechts zeigen „REPLAY“. Tastatur und Maus steuern dabei nichts; F11, F12 und das Schließen des
@@ -92,7 +104,7 @@ BombRedone.exe --replay "%LOCALAPPDATA%\BombRedone\2026-12-24_190512.bombrec"
 
 ## Fehlerprotokoll
 
-Stürzt das Spiel ab, schreibt es eine Textdatei nach `%LOCALAPPDATA%\BombRedone\`, z. B. `report-2026-12-24_190512.txt`, und zeigt in einem
+Stürzt das Spiel ab, schreibt es eine Textdatei in den Ordner `userdata`, z. B. `report-2026-12-24_190512.txt`, und zeigt in einem
 Meldungsfenster, was passiert ist und wo die Datei liegt. Das gilt auch für Fehler, bevor das Spielfenster erscheint (z. B. fehlende
 Grafikunterstützung). Die letzten 10 Protokolle (je höchstens 1 MB) bleiben erhalten; Aufzeichnungen und `window.json` sind davon nicht
 betroffen.
@@ -105,7 +117,8 @@ betroffen.
 - **Ohne Absturz:** `BombRedone.exe --report` schreibt das Protokoll beim Beenden, z. B. wenn der Ton fehlt.
 - **Bei einer Wiedergabe** entsteht nur mit `--report` ein Protokoll
   (`BombRedone.exe --replay "<Aufzeichnung>" --report`). Dabei wird kein älteres gelöscht: Gibt es schon 10, entsteht keines.
-- Kein Protokoll gibt es, wenn das Programm von außen beendet wird oder der Fehler im Grafiktreiber selbst liegt.
+- Kein Protokoll gibt es, wenn das Programm von außen beendet wird oder der Fehler im Grafiktreiber selbst liegt. Lässt es sich nicht
+  speichern, sagt das Meldungsfenster das.
 
 ## Bekannte Grenzen
 
