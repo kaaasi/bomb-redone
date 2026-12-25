@@ -66,12 +66,19 @@ public sealed class WindlessWit : Intelligence
             var tan = TanDegrees(a);
             var denominator = Real48.FromInt32(y) + tan * Real48.FromInt32(Word(Math.Abs(x)));
             var rx = Real48.FromInt32(x);
-            var v = Real48.Sqrt(Abs(rx * Twentieth * rx / denominator));
+            var v = Real48.Sqrt(Abs(rx * Twentieth * rx / Divisor.NonZero(denominator)));
             var w = tan * v;
-            PlanPower = Word(Real48.Distance(w * Fifty, v * Fifty).Trunc());
+            var power = Real48.Distance(w * Fifty, v * Fifty).Trunc();
+
+            // [APPROX] R8-D2: with the replaced denominator the power (about 354 · |X| / Cos(a), always below 2^31) can
+            // exceed a word. It is limited to 32767 like the one of Wind Master (U129:2052) instead of cut to its low
+            // word, so the check of the energy below sees that it is too much; as try 41 it ends as 10 · energy in
+            // U129:01D0 like every other try 41 with too much power.
+            PlanPower = denominator.IsZero ? Math.Min(power, short.MaxValue) : Word(power);
 
             // [ORIGINAL] U129:1A24–1A85: too flat for a target above, or more power than 10 · energy.
-            var slope = Abs(Real48.FromInt32(y) / Real48.FromInt32(x));
+            // X = 0 has the power 0 and, with the replaced divisor, a slope steeper than every angle.
+            var slope = Abs(Real48.FromInt32(y) / Divisor.NonZero(Real48.FromInt32(x)));
             if (tan < slope && y < 0)
                 fits = false;
             if (unchecked((short)(10 * (ushort)self.Energy)) < PlanPower)
