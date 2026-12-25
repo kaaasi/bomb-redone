@@ -2,7 +2,7 @@
 
 Go des Nutzers am 24.12.2026 für alle drei Spuren und den P3-Lauf. Ergebnis: **Fenster merken (E1), Aufzeichnung und Wiedergabe (E12) und
 Fehlerprotokoll (E15) sind auf `main`**; das Originalverhalten ist unverändert bis auf die berichtigte Zeit des Richtungswechsels und die
-übrigen Punkte aus #453.
+übrigen Punkte aus #453 sowie den Fall Teiler 0 bei Computergegnern (R8-D2).
 
 | Ergebnis | Stand |
 |---|---|
@@ -10,13 +10,14 @@ Fehlerprotokoll (E15) sind auf `main`**; das Originalverhalten ist unverändert 
 | `fenster` (E1) | #459 (Erstreview #460, Fixlauf, Delta-Prüfung der Leitstelle) |
 | `protokoll` (E15) | #461 (Erstreview #462, Fixlauf, Delta-Prüfung der Leitstelle) |
 | `p3-runde-8` | #464 (Erstreview #465); erledigt #453, #458, #463 |
+| `teiler-null` (R8-D2) | #470 (Erstreview #471); erledigt #467: Computergegner teilen nicht mehr durch 0 |
 
-**Offen:** Probe unter Windows durch den Nutzer (Fenster mit mehreren Bildschirmen und Skalierung, Meldungsfenster, Gerätenamen; Prüflisten in
-den Übergaben von #459 und #461). Der Fix für F11 aus „maximiert“ ist nur mit der Windows-SDL unter Wine belegt.
+**Offen:** Probe unter Windows durch den Nutzer (Aufzeichnung und Wiedergabe samt Schreibzeit, Fenster mit mehreren Bildschirmen und Skalierung,
+Meldungsfenster, Gerätenamen; Übergaben von #456, #459 und #461). Der Fix für F11 aus „maximiert“ ist nur mit der Windows-SDL unter Wine belegt.
 
 **Bekannte Folge:** Aufzeichnungen lassen sich nur mit genau der Version (Commit) wiedergeben, die sie geschrieben hat.
 
-**Offene Issues am Rundenende:** #466 (P3), #467 (Windless Wit, Entscheidung R8-D2 des Nutzers).
+**Offene Issues am Rundenende:** #466 (P3), #472 (Hänger ohne Waffe, Entscheidung R8-D3 des Nutzers).
 
 ## Plan und Status (Stand Rundenende)
 

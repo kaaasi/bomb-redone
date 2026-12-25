@@ -16,9 +16,9 @@ beginnen erst nach dem Go des Nutzers.
 Aus Runde 8 zu übernehmen:
 
 - Befunde aus der Probe des Nutzers unter Windows,
-- #467: Division durch 0 bei Windless Wit, nach der Entscheidung R8-D2,
+- #472: Endlosschleife am Zugbeginn ohne Waffe, nach der Entscheidung R8-D3,
 - #466 (P3) in den P3-Lauf am Rundenende.
 
 ### Status
 
-- 24.12.2026: Runde 8 archiviert; Runde 9 wartet auf die Planung (Leitstelle).
+- 25.12.2026: Runde 8 archiviert; Runde 9 wartet auf die Planung (Leitstelle).
