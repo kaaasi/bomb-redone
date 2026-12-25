@@ -76,6 +76,13 @@ printf 'synthetic original' > "$TMP/rel/out/gamedata/umbenannt.bin"
 release "Datei mit verbotener Prüfsumme (Ordner)" abgelehnt "$TMP/rel/out" --verboten "$verboten=SYNTHETISCH"
 (cd "$TMP/rel/out" && python3 -c "import shutil; shutil.make_archive('$TMP/rel/spiel2', 'zip', '.')")
 release "Datei mit verbotener Prüfsumme (ZIP)" abgelehnt "$TMP/rel/spiel2.zip" --verboten "$verboten=SYNTHETISCH"
+mkdir -p "$TMP/rel/lauf/userdata"
+printf 'own program' > "$TMP/rel/lauf/BombRedone.exe"
+release "leerer Ordner userdata" bestanden "$TMP/rel/lauf"
+printf '{}' > "$TMP/rel/lauf/userdata/window.json"
+release "gefüllter Ordner userdata (Ordner)" abgelehnt "$TMP/rel/lauf"
+(cd "$TMP/rel/lauf" && python3 -c "import shutil; shutil.make_archive('$TMP/rel/spiel3', 'zip', '.')")
+release "gefüllter Ordner userdata (ZIP)" abgelehnt "$TMP/rel/spiel3.zip"
 mkdir -p "$TMP/rel/leer"
 release "leerer Ordner" abgelehnt "$TMP/rel/leer"
 release "ohne Ziel" abgelehnt

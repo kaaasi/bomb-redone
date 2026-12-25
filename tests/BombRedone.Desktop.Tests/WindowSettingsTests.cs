@@ -17,7 +17,7 @@ public sealed class WindowSettingsTests : IDisposable
     private readonly string _root = Directory.CreateTempSubdirectory("bomb-window-").FullName;
     private readonly StringWriter _errors = new();
 
-    private string Own => Path.Combine(_root, "BombRedone");
+    private string Own => Path.Combine(_root, UserData.FolderName);
 
     private string SettingsFile => Path.Combine(Own, WindowMemory.FileName);
 
@@ -244,11 +244,10 @@ public sealed class WindowSettingsTests : IDisposable
         Assert.Equal(OnMain, memory.Current.Window);
     }
 
-    /// <summary>The same for a folder that is a file, a settings file that is a folder and no folder at all.</summary>
+    /// <summary>The same for a folder that is a file, and a settings file that is a folder.</summary>
     [Theory]
     [InlineData("folder is a file")]
     [InlineData("file is a folder")]
-    [InlineData("no folder")]
     public void Where_nothing_can_be_written_the_run_starts_and_ends(string what)
     {
         switch (what)
@@ -261,12 +260,12 @@ public sealed class WindowSettingsTests : IDisposable
                 break;
         }
 
-        var memory = new WindowMemory(what == "no folder" ? null : Own, false, _errors);
+        var memory = Memory();
         Assert.Same(WindowSettings.Default, memory.Load([Main], TitleBar));
         memory.Follow(OnMain, false, false, () => [Main]);
         memory.Save();
 
-        Assert.Equal(what != "no folder", _errors.ToString().Contains("Fenstereinstellungen nicht gespeichert: "));
+        Assert.Contains("Fenstereinstellungen nicht gespeichert: ", _errors.ToString());
     }
 
     [Fact]

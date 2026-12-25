@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Checks a release before it is published: no file may be an original file of Tank Wars 3.2 or the DOSBox font.
+"""Checks a release before it is published: no file may be an original file of Tank Wars 3.2 or the DOSBox font, and none may
+lie in a folder userdata (settings, recordings and error reports of somebody's own runs, R8-D4).
 
 Usage: release_pruefen.py <folder or .zip> [--verboten <sha256>=<name> ...]
 
@@ -21,6 +22,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from originalschutz_pruefen import ORIGINAL_SHA256  # noqa: E402
 
 FONT_SOURCE = ROOT / "src" / "BombRedone.Formats" / "BitmapFontSource.cs"
+USER_DATA = "userdata"  # UserData.FolderName in src/BombRedone.Desktop/UserData.cs
 BOSS_FONT_SOURCE = ROOT / "src" / "BombRedone.UI" / "Screens" / "BossFont.cs"
 
 
@@ -66,6 +68,8 @@ def check(target, extra=()):
         digest = hashlib.sha256(data).hexdigest()
         if digest in hashes:
             errors.append(f"{name}: Inhalt ist {hashes[digest]}")
+        if USER_DATA in pathlib.PurePosixPath(name.lower()).parts[:-1]:
+            errors.append(f"{name}: eigene Datei eines Programmlaufs (Ordner {USER_DATA})")
     return errors, count
 
 
@@ -89,7 +93,7 @@ def main(argv):
     for e in errors:
         print(f"::error title=Release-Prüfung::{e}")
     print(f"{count} Dateien geprüft gegen {len(forbidden(extra))} verbotene Prüfsummen: "
-          + ("keine Originaldatei, keine DOSBox-Schrift." if not errors else f"{len(errors)} Treffer."))
+          + ("keine Originaldatei, keine DOSBox-Schrift, kein gefüllter Ordner userdata." if not errors else f"{len(errors)} Treffer."))
     if count == 0:
         print("::error title=Release-Prüfung::keine Dateien gefunden")
         return 1

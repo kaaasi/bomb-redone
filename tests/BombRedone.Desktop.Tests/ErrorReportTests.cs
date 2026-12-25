@@ -30,7 +30,7 @@ public sealed class ErrorReportTests : IDisposable
     private readonly StringWriter _console = new();
     private readonly List<(string Text, bool Crash)> _shown = [];
 
-    private string Own => Path.Combine(_root, "BombRedone");
+    private string Own => Path.Combine(_root, UserData.FolderName);
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -105,7 +105,9 @@ public sealed class ErrorReportTests : IDisposable
             Assert.Contains(part, text);
         var (message, crash) = Assert.Single(_shown);
         Assert.True(crash);
-        Assert.Contains(Reports()[0], message);
+        Assert.Contains("Fehlerprotokoll: " + Path.Combine("userdata", "report-2026-12-24_190512.txt") + Environment.NewLine, message);
+        Assert.Contains("neben BombRedone.exe", message);
+        Assert.DoesNotContain(_root, message);
         Assert.Contains(message, _console.ToString());
         Assert.StartsWith("Keine Aufzeichnung: voll", _console.ToString());
     }
@@ -491,6 +493,7 @@ public sealed class ErrorReportTests : IDisposable
 
         Assert.Contains("Simulated defect.", _shown[0].Text);
         Assert.All(_shown, s => Assert.Contains("Kein Fehlerprotokoll: ", s.Text));
+        Assert.All(_shown, s => Assert.DoesNotContain(_root, s.Text));
     }
 
     [Fact]
@@ -504,8 +507,8 @@ public sealed class ErrorReportTests : IDisposable
 
         Assert.Contains("Grafikgerät:    unbekannt", OnlyReport());
         Assert.Contains(typeof(BrokenException).FullName!, OnlyReport());
-        new ErrorReport(null, new ProgramOptions(), _console, new PrivateText([]), () => Now, (text, _) => _shown.Add((text, true))).Crashed("no exception");
-        Assert.Contains("Kein Fehlerprotokoll", _shown[0].Text);
+        Report().Crashed("no exception");
+        Assert.Contains("Fehlerprotokoll: ", _shown[0].Text);
     }
 
     private sealed class BrokenException : Exception
@@ -726,26 +729,72 @@ public sealed class ErrorReportTests : IDisposable
     }
 
     /// <summary>
-    /// The real program without its window library, an error before there is a window: the report is there, and the runtime
-    /// still prints the error and ends the program with the exit code of a crash.
+    /// The real program without its window library, an error before there is a window: the report lies next to the program
+    /// (R8-D4), and the runtime still prints the error and ends the program with the exit code of a crash.
     /// </summary>
     [ProcessFact]
     public void The_program_reports_an_error_before_its_window_and_still_crashes()
     {
-        var program = Directory.CreateDirectory(Path.Combine(_root, "program")).FullName;
+        var program = CopyOfTheProgram();
+        var own = Path.Combine(program, "userdata");
+
+        var errors = CrashOfTheProgram(program);
+
+        var text = OnlyReport(own);
+        Assert.Contains("System.IO.FileNotFoundException: ", text);
+        Assert.Contains("MonoGame.Framework", text);
+        Assert.Contains("Program.<Main>$(", text);
+        Assert.DoesNotContain("Jan", text);
+        var message = OwnMessage(errors);
+        Assert.Contains(Path.Combine("userdata", Path.GetFileName(Reports(own)[0])), message);
+        Assert.Contains("neben BombRedone.exe", message);
+        Assert.DoesNotContain("Jan", message);
+    }
+
+    /// <summary>A folder of the game that cannot be written: no report anywhere else, the player is told, the error stays.</summary>
+    [ProcessFact]
+    public void The_program_says_so_if_it_cannot_write_its_report()
+    {
+        var program = CopyOfTheProgram();
+        File.WriteAllText(Path.Combine(program, "userdata"), "a file where the folder should be");
+        var before = Directory.GetFileSystemEntries(program).Order(StringComparer.Ordinal).ToList();
+
+        var message = OwnMessage(CrashOfTheProgram(program));
+
+        Assert.Contains("FileNotFoundException", message);
+        Assert.Contains("Es konnte nicht im Ordner userdata neben BombRedone.exe gespeichert werden", message);
+        Assert.DoesNotContain("Jan", message);
+        Assert.Equal(before, Directory.GetFileSystemEntries(program).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>What the program itself says, without the error the runtime prints after it.</summary>
+    private static string OwnMessage(string errors) => errors[..errors.IndexOf("Unhandled exception. ", StringComparison.Ordinal)];
+
+    /// <summary>The program without MonoGame, in a folder that names somebody.</summary>
+    private string CopyOfTheProgram()
+    {
+        var program = Directory.CreateDirectory(Path.Combine(_root, "Spiele von Jan", "program")).FullName;
         foreach (var file in Directory.GetFiles(AppContext.BaseDirectory, "BombRedone*"))
         {
             if (Path.GetExtension(file) is ".dll" or ".pdb" || file.EndsWith("BombRedone.runtimeconfig.json", StringComparison.Ordinal))
                 File.Copy(file, Path.Combine(program, Path.GetFileName(file)));
         }
 
+        return program;
+    }
+
+    /// <summary>Runs it from another folder. Nothing may appear there or in the folder of the system for local data.</summary>
+    /// <returns>The output for errors.</returns>
+    private string CrashOfTheProgram(string program)
+    {
         var data = Directory.CreateDirectory(Path.Combine(_root, "home", "Library", "Application Support")).FullName;
+        var elsewhere = Directory.CreateDirectory(Path.Combine(_root, "elsewhere")).FullName;
         var dotnet = Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", "..", "dotnet"));
         var start = new ProcessStartInfo(dotnet, [Path.Combine(program, "BombRedone.dll")])
         {
             RedirectStandardError = true,
             RedirectStandardOutput = true,
-            WorkingDirectory = program,
+            WorkingDirectory = elsewhere,
         };
         start.Environment["XDG_DATA_HOME"] = data;
         start.Environment["HOME"] = Path.Combine(_root, "home");
@@ -757,12 +806,9 @@ public sealed class ErrorReportTests : IDisposable
 
         Assert.Equal(134, process.ExitCode); // SIGABRT, as without a report
         Assert.Equal("", output.Result);
-        var own = Path.Combine(data, "BombRedone");
-        var text = OnlyReport(own);
-        Assert.Contains("System.IO.FileNotFoundException: ", text);
-        Assert.Contains("MonoGame.Framework", text);
-        Assert.Contains("Program.<Main>$(", text);
-        Assert.Contains(Reports(own)[0], errors);
         Assert.Contains("Unhandled exception. System.IO.FileNotFoundException: ", errors);
+        Assert.Empty(Directory.GetFileSystemEntries(data));
+        Assert.Empty(Directory.GetFileSystemEntries(elsewhere));
+        return errors;
     }
 }

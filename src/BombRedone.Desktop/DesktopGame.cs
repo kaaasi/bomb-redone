@@ -87,11 +87,11 @@ internal sealed class DesktopGame : Game
             Speaker = () => _speaker,
             ResetElapsedTime = ResetElapsedTime,
             Errors = report.Errors,
-            RecordingFolder = RecordingFiles.DefaultFolder(),
+            RecordingFolder = UserData.Folder,
             Replay = options.Replay,
         });
         report.Recording(_run.RecordingName);
-        _memory = new WindowMemory(RecordingFiles.DefaultFolder(), _run.IsReplay, report.Errors);
+        _memory = new WindowMemory(UserData.Folder, _run.IsReplay, report.Errors);
         _window = new WindowControl(_memory, new MonoGameWindow(_graphics, Window), DefaultWidth, DefaultHeight);
         Window.Title = _run.IsReplay
             ? $"{StartCheck.WindowTitle} - REPLAY {Path.GetFileName(options.Replay)}"

@@ -27,7 +27,7 @@ internal sealed class ErrorReport
     private const string Unknown = "unbekannt";
 
     private readonly object _sync = new();
-    private readonly string? _folder;
+    private readonly string _folder;
     private readonly bool _asked;
     private readonly string? _replay;
     private readonly PrivateText _private;
@@ -41,11 +41,11 @@ internal sealed class ErrorReport
     private string? _recording;
     private bool _crashed;
 
-    /// <param name="folder">Folder of the remake's own files (<see cref="RecordingFiles.DefaultFolder"/>); null: no file.</param>
+    /// <param name="folder">Folder of the remake's own files (<see cref="UserData.Folder"/>).</param>
     /// <param name="options">Parameters of the program.</param>
     /// <param name="console">Gets all messages (<see cref="Errors"/>).</param>
     /// <param name="show">Shows a message to the player; true: about a crash.</param>
-    public ErrorReport(string? folder, ProgramOptions options, TextWriter console, PrivateText privateText,
+    public ErrorReport(string folder, ProgramOptions options, TextWriter console, PrivateText privateText,
         Func<DateTime> now, Action<string, bool> show)
     {
         _folder = folder;
@@ -59,7 +59,7 @@ internal sealed class ErrorReport
     }
 
     /// <summary>The report of this program run.</summary>
-    public static ErrorReport ForProgram(ProgramOptions options) => new(RecordingFiles.DefaultFolder(), options, Console.Error,
+    public static ErrorReport ForProgram(ProgramOptions options) => new(UserData.Folder, options, Console.Error,
         PrivateText.OfThisComputer(), () => DateTime.Now, ReportBox.Show);
 
     /// <summary>The console for messages; the report repeats them, because a Windows program has no console.</summary>
@@ -128,19 +128,18 @@ internal sealed class ErrorReport
     {
         try
         {
-            if (_folder is null)
-                return "Kein Fehlerprotokoll: Das System nennt keinen Ordner für die Daten des Programms.";
             var now = _now();
             var path = ReportFiles.Write(_folder, now, Text(now, error, crash), mayDelete: _replay is null);
             return $"Fehlerprotokoll: {ReportFiles.Shown(path)}" + Environment.NewLine
-                + "Es liegt nur auf diesem Rechner, nichts wurde übertragen."
+                + $"Der Ordner {UserData.FolderName} liegt neben BombRedone.exe. Nichts wurde übertragen."
                 + (Recording() is { } recording && _replay is null
                     ? $"{Environment.NewLine}Zum Nachstellen im selben Ordner: {recording}"
                     : "");
         }
         catch (Exception e)
         {
-            return "Kein Fehlerprotokoll: " + Try(() => e.Message);
+            return $"Kein Fehlerprotokoll: Es konnte nicht im Ordner {UserData.FolderName} neben BombRedone.exe gespeichert werden."
+                + Environment.NewLine + MessageOf(e);
         }
     }
 
@@ -224,7 +223,7 @@ internal sealed class ErrorReport
 
     /// <summary>The recording of the run, if it is still there: ten later starts delete it.</summary>
     private string? Recording() =>
-        _folder is not null && _recording is { } name && File.Exists(Path.Combine(_folder, name)) ? name : null;
+        _recording is { } name && File.Exists(Path.Combine(_folder, name)) ? name : null;
 
     private static string FileName(string path) => path[(path.LastIndexOfAny(['/', '\\']) + 1)..];
 
@@ -327,14 +326,8 @@ internal static class ReportFiles
         return path;
     }
 
-    /// <summary>The path as the player can enter it in the Explorer, without the name of the user.</summary>
-    public static string Shown(string path)
-    {
-        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return OperatingSystem.IsWindows() && local.Length > 0 && path.StartsWith(local + "\\", StringComparison.OrdinalIgnoreCase)
-            ? "%LOCALAPPDATA%" + path[local.Length..]
-            : path;
-    }
+    /// <summary>The path from the folder of the game on: what comes before may hold the name of the user.</summary>
+    public static string Shown(string path) => Path.Combine(UserData.FolderName, Path.GetFileName(path));
 
     private static byte[] Encode(string text)
     {

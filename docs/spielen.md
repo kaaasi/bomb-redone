@@ -50,7 +50,7 @@ Einstellungen des Fensters (`window.json`), Aufzeichnungen (`.bombrec`) und Fehl
 neben `BombRedone.exe` (Entscheidung R8-D4). Er entsteht, sobald das Spiel zum ersten Mal etwas speichert.
 
 - **Schreibgeschützter Spielordner** (z. B. unter `C:\Program Files`): Das Spiel läuft normal, merkt sich aber keine Einstellungen und
-  schreibt weder Aufzeichnung noch Fehlerprotokoll. Besser in einen eigenen Ordner entpacken, z. B. unter „Dokumente“.
+  schreibt weder Aufzeichnung noch Fehlerprotokoll. Besser in einen beschreibbaren Ordner entpacken, z. B. `C:\Spiele`.
 - **Neue Version in einem neuen Ordner:** Die Einstellungen beginnen neu. Wer sie behalten will, kopiert `window.json` in den neuen
   Ordner `userdata`.
 - **Alter Ablageort:** Frühere Versionen speicherten in `%LOCALAPPDATA%\BombRedone`. Das Spiel benutzt diesen Ordner nicht mehr und übernimmt
