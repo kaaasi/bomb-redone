@@ -35,6 +35,8 @@ export/
 *.zmbv
 # Recordings of the remake (E12) may hold BOMB.CFG and saved games.
 *.[Bb][Oo][Mm][Bb][Rr][Ee][Cc]
+# The remake's own files next to the program (R8-D4): settings, recordings, error reports; unanchored on purpose.
+userdata/
 
 # --- .NET ---------------------------------------------------------------------
 bin/

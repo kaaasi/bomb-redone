@@ -14,6 +14,8 @@ Fehlerprotokoll (E15) sind auf `main`**; das Originalverhalten ist unverändert 
 
 **Offen:** Probe unter Windows durch den Nutzer (Aufzeichnung und Wiedergabe samt Schreibzeit, Fenster mit mehreren Bildschirmen und Skalierung,
 Meldungsfenster, Gerätenamen; Übergaben von #456, #459 und #461). Der Fix für F11 aus „maximiert“ ist nur mit der Windows-SDL unter Wine belegt.
+Die Probe unter Windows hat der Nutzer am 25.12.2026 bestanden (Fenster, Neustart, Wiedergabe, Protokoll); der Ablageort wurde danach nach
+R8-D4 geändert (`userdata` neben `BombRedone.exe` statt `%LOCALAPPDATA%\BombRedone`).
 
 **Bekannte Folge:** Aufzeichnungen lassen sich nur mit genau der Version (Commit) wiedergeben, die sie geschrieben hat.
 
