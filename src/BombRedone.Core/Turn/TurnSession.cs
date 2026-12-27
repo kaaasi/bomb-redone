@@ -1,6 +1,7 @@
 using BombRedone.Core.Computer;
 using BombRedone.Core.Graphics;
 using BombRedone.Core.Numerics;
+using BombRedone.Core.Playfield;
 using BombRedone.Core.Setup;
 using PlayfieldModel = BombRedone.Core.Playfield.Playfield;
 
@@ -90,6 +91,7 @@ public sealed class TurnSession
     /// Turn start Z1. [ORIGINAL] O4:479A–4958 (BOMB.OVR 0x1549F–0x1565D): tank U431:07BA, +5Eh + 1, +70h + 1; a weapon
     /// without stock (+2Eh + 2w = 0) is replaced by the next one with stock &gt; 0 (w + 1, after 17 again 0); weapon bar
     /// O4:0000; header (name, wind); power at most 10 · energy.
+    /// [APPROX] R8-D3, R9-D1: a tank without a usable weapon gets one Baby Missile; the original searches forever (#472).
     /// </summary>
     public void Begin(int number)
     {
@@ -97,6 +99,12 @@ public sealed class TurnSession
         _field.DrawTank(p.Tank);
         p.Tank.Field5E++;
         p.Turns++;
+        if (!HasUsableWeapon(p.Tank))
+        {
+            p.Tank.Stock[BabyMissile] = 1;
+            p.Tank.Weapon = BabyMissile;
+        }
+
         if (p.Tank.Stock[p.Tank.Weapon] == 0)
         {
             do
@@ -113,6 +121,24 @@ public sealed class TurnSession
         var max = MaxPower(p);
         if (p.Tank.Power > max)
             p.Tank.Power = max;
+    }
+
+    /// <summary>Weapon 1, the standard weapon of a new record ("Incinerator" in the item table).</summary>
+    private const int BabyMissile = 1;
+
+    /// <summary>
+    /// Any weapon with stock &gt; 0; the laser counts only above 100, the least the input routine O7:0EF7 accepts
+    /// (<see cref="ReadCommand"/>).
+    /// </summary>
+    private static bool HasUsableWeapon(PlayfieldTank tank)
+    {
+        for (var w = 0; w < TurnPlayer.Weapons; w++)
+        {
+            if (tank.Stock[w] > (w == TurnPlayer.Laser ? 100 : 0))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>10 · energy as the 16-bit product of the original (<c>mul word</c>, O4:4922 and O7:0B1E).</summary>
