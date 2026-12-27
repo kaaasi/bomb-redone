@@ -9,6 +9,7 @@ using BombRedone.Formats;
 using BombRedone.Tests.Support;
 using BombRedone.UI;
 using BombRedone.UI.Screens;
+using Microsoft.Xna.Framework.Input;
 
 namespace BombRedone.Desktop.Tests;
 
@@ -96,6 +97,9 @@ internal sealed class RandomPlayer(int seed)
     /// <summary>Updates in which F10 is typed; the space bar follows 20 updates later.</summary>
     public IReadOnlyCollection<int> BossAt { get; init; } = [];
 
+    /// <summary>Updates in which F1 is typed.</summary>
+    public IReadOnlyCollection<int> HelpAt { get; init; } = [];
+
     /// <summary>Esc instead of the space bar on the boss screen: saves BOSS and ends the program.</summary>
     public bool BossEnds { get; init; }
 
@@ -120,6 +124,8 @@ internal sealed class RandomPlayer(int seed)
     {
         if (BossAt.Contains(update))
             return Typed(BossKeyScreen.F10);
+        if (HelpAt.Contains(update))
+            return Typed(KeyHelpKeyScreen.F1);
         if (flow.BossKey.Boss is not null)
             return BossAt.Contains(update - 20) ? Typed(BossEnds ? BiosKey.Escape : BiosKey.Space) : ScreenInput.None;
         if (_script.Count > 0)
@@ -204,6 +210,7 @@ internal sealed class ReplayRig : IDisposable
 
     private readonly string _root = Directory.CreateTempSubdirectory("bomb-replay-").FullName;
     private readonly Dictionary<string, string>? _expected;
+    private readonly HeldKeyTable _table = new();
     private readonly Surface _surface = new();
     private readonly Surface _text = new(BossScreen.Width, BossScreen.Height);
 
@@ -263,13 +270,16 @@ internal sealed class ReplayRig : IDisposable
     public void PutSave(string stand) => File.Copy(SavedGames.Path(stand + ".TWS"), Path.Combine(Game, "GAME.TWS"));
 
     /// <summary>A program run; with <paramref name="replay"/> that of a recording.</summary>
+    /// <param name="keyboard">The keys down now, instead of the table <paramref name="held"/>.</param>
     public ProgramRun Start(ISoundOutput output, Func<bool[]>? held = null, string? replay = null, bool record = true,
-        DateTime? clock = null, Func<string, Stream>? create = null) => new(new ProgramInputs
+        DateTime? clock = null, Func<string, Stream>? create = null,
+        Func<IReadOnlyCollection<Keys>>? keyboard = null) => new(new ProgramInputs
         {
             Locate = () => new GameData(Game),
             ExpectedSha256 = _expected,
             Clock = () => clock ?? FlowRun.Clock,
-            HeldScancodes = held ?? (() => new bool[Scancode.Count]),
+            HeldScancodes = keyboard is null ? _ => held?.Invoke() ?? new bool[Scancode.Count] : b => _table.Held(keyboard(), b),
+            PressedKeys = keyboard,
             Drive = 'C',
             CreateOutput = () => output,
             Speaker = () => output as SpeakerOutput,
@@ -290,11 +300,12 @@ internal sealed class ReplayRig : IDisposable
     }
 
     /// <summary>Plays at most <paramref name="updates"/> updates with a time that changes a little now and then.</summary>
-    public List<UpdateTrace> Play(ProgramRun run, RandomPlayer player, UnsteadyOutput output, int updates)
+    public List<UpdateTrace> Play(ProgramRun run, RandomPlayer player, UnsteadyOutput output, int updates,
+        int first = 1)
     {
         var trace = new List<UpdateTrace>();
         Visited.Clear();
-        for (var i = 1; i <= updates && run.IsRunning; i++)
+        for (var i = first; i < first + updates && run.IsRunning; i++)
         {
             run.Update(i % 97 == 0 ? Frame * 3 + TimeSpan.FromTicks(i) : Frame, player.Next(i, run.Flow!));
             run.Picture();

@@ -37,6 +37,12 @@ internal enum RecordKind : byte
     /// <summary>The program run ended regularly (<see cref="RecordingEnd"/>). A run that crashed has none.</summary>
     End = 13,
 
+    /// <summary>
+    /// The changed keys of a turn (<see cref="KeyBindings"/>), asked when the key overview opens, because it shows them. The
+    /// held-key table is recorded after their translation.
+    /// </summary>
+    Bindings = 14,
+
     /// <summary>The held-key table is the same as in the answer before.</summary>
     HeldSame = 0x80,
 }
@@ -108,7 +114,8 @@ internal static class RecordingFormat
     /// <summary>File extension; blocked in .gitignore and originalschutz_pruefen.py (a recording may hold saved games).</summary>
     public const string Extension = ".bombrec";
 
-    public const byte Version = 1;
+    /// <summary>2: <see cref="RecordKind.Bindings"/>.</summary>
+    public const byte Version = 2;
 
     public static ReadOnlySpan<byte> Magic => "BOMBREC"u8;
 

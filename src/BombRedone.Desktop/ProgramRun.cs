@@ -1,6 +1,7 @@
 using BombRedone.Core.Sound;
 using BombRedone.Formats;
 using BombRedone.UI.Screens;
+using Microsoft.Xna.Framework.Input;
 
 namespace BombRedone.Desktop;
 
@@ -15,8 +16,11 @@ internal sealed record ProgramInputs
 
     public required Func<DateTime> Clock { get; init; }
 
-    /// <summary>The held-key table DS:452A of the keyboard now.</summary>
-    public required Func<bool[]> HeldScancodes { get; init; }
+    /// <summary>The held-key table DS:452A of the keyboard now, with the keys the player has set (<see cref="HeldKeyTable"/>).</summary>
+    public required Func<KeyBindings, bool[]> HeldScancodes { get; init; }
+
+    /// <summary>The keys down now, for the choice of a key in the settings; null: none.</summary>
+    public Func<IReadOnlyCollection<Keys>>? PressedKeys { get; init; }
 
     public required char Drive { get; init; }
 
@@ -79,7 +83,8 @@ internal sealed class ProgramRun : IDisposable
         _errors = inputs.Errors;
         IsReplay = inputs.Replay is not null;
         _settings = new SettingsMemory(inputs.SettingsFolder, IsReplay, inputs.Errors);
-        _settingsPage = new SettingsPage(_settings, inputs.Picture, ApplyVolume);
+        _settingsPage = new SettingsPage(_settings, inputs.Picture, ApplyVolume,
+            inputs.PressedKeys ?? (() => []));
         string? refused = null;
         if (inputs.Replay is { } path)
             refused = Open(path);
@@ -149,7 +154,7 @@ internal sealed class ProgramRun : IDisposable
             return;
         }
 
-        input = _heldBack.Input(input, _inputs.HeldScancodes);
+        input = _heldBack.Input(input, KeyboardNow);
         _recorder?.BeginUpdate(elapsed, input);
         _loop.Update(elapsed, input);
         if (Flow is null)
@@ -164,7 +169,7 @@ internal sealed class ProgramRun : IDisposable
     private void CloseSettings(ScreenInput input)
     {
         _settings.Save();
-        _heldBack.Start(_inputs.HeldScancodes(), input);
+        _heldBack.Start(KeyboardNow(), input);
         _inputs.ResetElapsedTime();
     }
 
@@ -235,7 +240,9 @@ internal sealed class ProgramRun : IDisposable
 
     private void OpenSettings() => _openSettings = true;
 
-    private bool[] Held() => _heldBack.Held(_inputs.HeldScancodes());
+    private bool[] KeyboardNow() => _inputs.HeldScancodes(_settings.Current.Keys);
+
+    private bool[] Held() => _heldBack.Held(KeyboardNow());
 
     private ISoundOutput CreateOutput()
     {
@@ -256,15 +263,18 @@ internal sealed class ProgramRun : IDisposable
         if (recorder is null)
         {
             return new GameFlow(() => data, inputs.Clock, CreateOutput, Held, d => d.RootDirectory,
-                inputs.Drive, inputs.Errors) { OpenSettings = OpenSettings };
+                inputs.Drive, inputs.Errors) { OpenSettings = OpenSettings, Bindings = () => _settings.Current.Keys };
         }
 
         return new GameFlow(() => data, () => recorder.Clock(inputs.Clock()), () => recorder.Sound(CreateOutput()),
             () => recorder.Held(Held()), d => recorder.Storage(new FolderSaveStorage(d.RootDirectory)),
-            d => recorder.Config(() => GameFlow.ReadConfig(d)), inputs.Drive, inputs.Errors) { OpenSettings = OpenSettings };
+            d => recorder.Config(() => GameFlow.ReadConfig(d)), inputs.Drive, inputs.Errors)
+        {
+            OpenSettings = OpenSettings, Bindings = () => recorder.Bindings(_settings.Current.Keys),
+        };
     }
 
     private GameFlow ReplayFlow(ProgramInputs inputs, GameData data, GameReplay replay) =>
         new(() => data, replay.Clock, () => replay.Sound(CreateOutput()), replay.Held, _ => replay.Storage(),
-            _ => replay.Config(), replay.Header.Drive, inputs.Errors);
+            _ => replay.Config(), replay.Header.Drive, inputs.Errors) { Bindings = replay.Bindings };
 }

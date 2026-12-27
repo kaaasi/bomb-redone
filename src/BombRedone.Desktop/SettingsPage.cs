@@ -2,6 +2,7 @@ using BombRedone.Core.Turn;
 using BombRedone.Formats;
 using BombRedone.UI;
 using BombRedone.UI.Screens;
+using Microsoft.Xna.Framework.Input;
 
 namespace BombRedone.Desktop;
 
@@ -19,8 +20,13 @@ internal interface IPictureSwitches
 /// </summary>
 /// <param name="picture">The window; null: there is none (tests).</param>
 /// <param name="applyVolume">Hands the volume of the settings to the sound device.</param>
-internal sealed class SettingsPage(SettingsMemory memory, IPictureSwitches? picture, Action applyVolume) : ISettingsControl
+/// <param name="pressed">The keys down now.</param>
+internal sealed class SettingsPage(SettingsMemory memory, IPictureSwitches? picture, Action applyVolume,
+    Func<IReadOnlyCollection<Keys>> pressed) : ISettingsControl
 {
+    /// <summary>The keys down when they were last asked for the choice of a key.</summary>
+    private HashSet<Keys> _before = [];
+
     private ScreenHost? _screen;
 
     /// <summary>The settings screen while it shows.</summary>
@@ -54,6 +60,32 @@ internal sealed class SettingsPage(SettingsMemory memory, IPictureSwitches? pict
             if (picture is not null)
                 picture.AspectCorrection = value;
         }
+    }
+
+    public IReadOnlyDictionary<TurnKey, string> ChangedKeys => memory.Current.Keys.Names;
+
+    public void RestoreKeys() => memory.Current = memory.Current with { Keys = KeyBindings.Original };
+
+    public void StartKeyChoice() => _before = [.. pressed()];
+
+    public string? ChooseKey(TurnKey action)
+    {
+        var now = pressed();
+        var fresh = now.Where(k => !_before.Contains(k) && !DesktopInput.WindowKeys.Contains(k)
+            && !DesktopInput.ModifierKeys.Contains(k)).ToList();
+        _before = [.. now];
+        if (fresh.Count == 0)
+            return null;
+        var key = fresh[0];
+        if (key == Keys.Escape)
+            return "";
+        if (!KeyBindings.CanBeChosen(key))
+            return "This key cannot be used.";
+        var keys = memory.Current.Keys;
+        if (keys.With(action, key) is not { } changed)
+            return "Used already: " + TurnKeys.Label(keys.ActionOf(key)!.Value);
+        memory.Current = memory.Current with { Keys = changed };
+        return "";
     }
 
     public void RestoreDefaults()

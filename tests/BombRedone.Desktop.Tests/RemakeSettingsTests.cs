@@ -1,3 +1,6 @@
+using BombRedone.UI.Screens;
+using Microsoft.Xna.Framework.Input;
+
 namespace BombRedone.Desktop.Tests;
 
 /// <summary>The settings of the remake (E3) from one run to the next, without a window.</summary>
@@ -16,6 +19,7 @@ public sealed class RemakeSettingsTests : IDisposable
     internal static readonly RemakeSettings Changed = new()
     {
         Volume = 35,
+        Keys = KeyBindings.Of([(TurnKey.Fire, Keys.F), (TurnKey.TurretLeft, Keys.NumPad7)]),
     };
 
     private SettingsMemory Memory(bool replay = false) => new(Own, replay, _errors);
@@ -96,6 +100,15 @@ public sealed class RemakeSettingsTests : IDisposable
     [InlineData("\"volume\": 35", "\"volume\": 99999999999")]
     [InlineData("\"volume\": 35", "\"volume\": \"35\"")]
     [InlineData("\"volume\"", "\"loudness\"")]
+    [InlineData("\"Fire\": \"F\"", "\"Fire\": \"Escape\"")]
+    [InlineData("\"Fire\": \"F\"", "\"Fire\": \"Tab\"")] // the key of the next weapon
+    [InlineData("\"Fire\": \"F\"", "\"Fire\": \"NumPad7\"")]
+    [InlineData("\"Fire\": \"F\"", "\"Fire\": \"70\"")]
+    [InlineData("\"Fire\": \"F\"", "\"Fire\": 70")]
+    [InlineData("\"Fire\": \"F\"", "\"8\": \"F\"")]
+    [InlineData("\"Fire\": \"F\"", "\"Jump\": \"F\"")]
+    [InlineData("\"TurretLeft\"", "\"Fire\"")]
+    [InlineData("\"keys\"", "\"buttons\"")]
     [InlineData("\"version\": 1", "\"version\": 2")]
     public void Values_without_sense_give_the_default(string from, string to)
     {

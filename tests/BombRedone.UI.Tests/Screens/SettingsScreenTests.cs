@@ -16,6 +16,28 @@ public sealed class SettingsScreenTests
 
         public int Restored { get; private set; }
 
+        public Dictionary<TurnKey, string> Changed { get; } = [];
+
+        public IReadOnlyDictionary<TurnKey, string> ChangedKeys => Changed;
+
+        /// <summary>What the next question for the key says.</summary>
+        public string? Answer { get; set; }
+
+        /// <summary>Choices started and asked for.</summary>
+        public List<string> Log { get; } = [];
+
+        public void RestoreKeys() => Changed.Clear();
+
+        public void StartKeyChoice() => Log.Add("start");
+
+        public string? ChooseKey(TurnKey action)
+        {
+            Log.Add(action.ToString());
+            if (Answer == "")
+                Changed[action] = "K";
+            return Answer;
+        }
+
         public void RestoreDefaults() => Restored++;
     }
 
@@ -173,5 +195,100 @@ public sealed class SettingsScreenTests
         Assert.Equal(33, first[SettingsScreen.PanelLeft - 3, 100]);
         Assert.Equal(33, first[SettingsScreen.PanelRight + 3, 100]);
         Assert.Equal(MenuGraphics.FrameFace, first[SettingsScreen.PanelLeft, SettingsScreen.PanelTop]);
+    }
+
+    private SettingsScreen OpenKeys()
+    {
+        var screen = Open();
+        Choose(screen, "Keys");
+        Press(screen, BiosKey.Enter);
+        Assert.Equal("Keys in a Turn", screen.Title);
+        return screen;
+    }
+
+    [Fact]
+    public void The_keys_page_lists_every_key_and_goes_back_to_its_row()
+    {
+        var screen = OpenKeys();
+        Assert.Equal(["Left", "Right", "Up", "Down", "PgUp", "PgDn", "Tab", "Shift-Tab", "Space/Enter", "I", "H", "V", "", ""],
+            screen.Rows.Select(r => r.Value));
+        _control.Changed[TurnKey.NextWeapon] = "B";
+        _control.Changed[TurnKey.Fire] = "F";
+        Assert.Equal(("B", "Shift-B", "F/Enter"), (Value(screen, "Next"), Value(screen, "Previous"), Value(screen, "Fire")));
+        Choose(screen, "Original Keys");
+        Press(screen, BiosKey.Enter);
+        Assert.Equal("Tab", Value(screen, "Next"));
+        Assert.Same(screen, Press(screen, BiosKey.Escape));
+        Assert.Equal(("Settings", RowOf(screen, "Keys")), (screen.Title, screen.Selection));
+        Press(screen, BiosKey.Enter);
+        Choose(screen, "Back");
+        Press(screen, BiosKey.Enter);
+        Assert.Equal("Settings", screen.Title);
+    }
+
+    [Fact]
+    public void A_new_key_moves_nothing_on_the_screen()
+    {
+        var screen = OpenKeys();
+        Choose(screen, "Increase Power");
+        Press(screen, BiosKey.Left, BiosKey.Right);
+        Assert.Empty(_control.Log);
+        Press(screen, BiosKey.Enter, BiosKey.Down);
+        Assert.Equal(["start"], _control.Log);
+        Assert.Contains("Press the new key", screen.BottomLine);
+        Press(screen);
+        _control.Answer = "";
+        // The new key may be one that the screen uses itself.
+        Press(screen, BiosKey.Down, BiosKey.Escape);
+
+        Assert.Equal("K", Value(screen, "Increase Power"));
+        Assert.Equal((RowOf(screen, "Increase Power"), "Keys in a Turn"), (screen.Selection, screen.Title));
+        Assert.Equal(["start", "PowerUp", "PowerUp"], _control.Log);
+        Press(screen, BiosKey.Down);
+        Assert.Equal(3, _control.Log.Count);
+        Assert.Equal(RowOf(screen, "Decrease Power"), screen.Selection);
+    }
+
+    [Fact]
+    public void A_refused_key_says_why_until_the_next_input()
+    {
+        var screen = OpenKeys();
+        Press(screen, BiosKey.Enter);
+        _control.Answer = "This key cannot be used.";
+        Press(screen, BiosKey.Down);
+        Assert.Equal(_control.Answer, screen.BottomLine);
+        Press(screen);
+        Assert.Equal(_control.Answer, screen.BottomLine);
+        Press(screen, BiosKey.Down);
+        Assert.Contains("Esc: back", screen.BottomLine);
+    }
+
+    [Fact]
+    public void A_click_starts_the_choice_and_the_next_one_gives_up()
+    {
+        var screen = OpenKeys();
+        Click(screen, MouseButtons.Left, 100, YOf(screen, "Fire"));
+        Assert.Contains("Press the new key", screen.BottomLine);
+        Click(screen, MouseButtons.Left, 100, YOf(screen, "Back"));
+        Assert.Contains("Esc: back", screen.BottomLine);
+        Assert.Equal("Keys in a Turn", screen.Title);
+    }
+
+    /// <summary>All texts lie inside the panel: 8 pixels a character, label left and value right.</summary>
+    [Fact]
+    public void Texts_fit_into_the_panel()
+    {
+        foreach (var key in TurnKeys.All)
+            _control.Changed[key] = "Space";
+        _control.Changed.Remove(TurnKey.PreviousWeapon);
+        foreach (var screen in new[] { Open(), OpenKeys() })
+        {
+            const int columns = (SettingsScreen.PanelRight - SettingsScreen.PanelLeft - 15) / 8;
+            Assert.All(screen.Rows, r => Assert.True(r.Label.Length + 1 + r.Value.Length <= columns, r.Label));
+            Assert.True(SettingsScreen.FirstRowTop + screen.Rows.Count * SettingsScreen.RowPitch <= 178);
+            Assert.True(screen.BottomLine.Length <= columns);
+        }
+
+        Assert.All(TurnKeys.All, k => Assert.True(("Used already: " + TurnKeys.Label(k)).Length <= 33));
     }
 }

@@ -36,6 +36,9 @@ internal sealed class DesktopGame : Game, IPictureSwitches
     private readonly List<ushort> _typed = [];
     private bool _aspectCorrection = true;
 
+    /// <summary>The held-key table DS:452A from the keys down now.</summary>
+    private readonly HeldKeyTable _heldKeys = new();
+
     /// <summary>Size, position, full screen and 4:3 correction from one run to the next (E1); no input of the game.</summary>
     private readonly WindowMemory _memory;
 
@@ -81,7 +84,8 @@ internal sealed class DesktopGame : Game, IPictureSwitches
         {
             Locate = () => GameData.Locate(),
             Clock = () => DateTime.Now,
-            HeldScancodes = HeldScancodes,
+            HeldScancodes = bindings => _heldKeys.Held(PressedKeys(), bindings),
+            PressedKeys = PressedKeys,
             Drive = GameFlow.CurrentDrive(),
             CreateOutput = CreateOutput,
             Speaker = () => _speaker,
@@ -209,8 +213,7 @@ internal sealed class DesktopGame : Game, IPictureSwitches
         return _speaker;
     }
 
-    /// <summary>The held-key table DS:452A from the keyboard now (<see cref="DesktopInput.HeldScancodes"/>).</summary>
-    private static bool[] HeldScancodes() => DesktopInput.HeldScancodes(Keyboard.GetState().GetPressedKeys());
+    private static Keys[] PressedKeys() => Keyboard.GetState().GetPressedKeys();
 
     /// <summary>The input of this update from the window state (<see cref="DesktopInput.Read"/>).</summary>
     private ScreenInput ReadInput(KeyboardState keys)

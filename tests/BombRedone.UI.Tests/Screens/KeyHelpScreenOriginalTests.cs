@@ -46,4 +46,27 @@ public class KeyHelpScreenOriginalTests
         var help = new KeyHelpScreen(ReferenceFont(), StartScreen(), control, () => new bool[0x200], () => null);
         Assert.Equal(sha256, Convert.ToHexStringLower(SHA256.HashData(help.Screen.Pixels)));
     }
+
+    /// <summary>Without a changed key the picture is that of the original.</summary>
+    [GameDataTheory]
+    [MemberData(nameof(Pictures))]
+    public void Overview_with_no_changed_key_is_equal_to_the_probe(PlayerControl control, string sha256)
+    {
+        _ = TestGameData.Load();
+        var help = new KeyHelpScreen(ReferenceFont(), StartScreen(), control, () => new bool[0x200], () => null,
+            new Dictionary<TurnKey, string>());
+        Assert.Equal(sha256, Convert.ToHexStringLower(SHA256.HashData(help.Screen.Pixels)));
+    }
+
+    /// <summary>The keys of a keyboard player do not show in the overview of anybody else.</summary>
+    [GameDataTheory]
+    [MemberData(nameof(Pictures))]
+    public void Changed_keys_show_for_keyboard_players_only(PlayerControl control, string sha256)
+    {
+        _ = TestGameData.Load();
+        var help = new KeyHelpScreen(ReferenceFont(), StartScreen(), control, () => new bool[0x200], () => null,
+            TurnKeys.All.ToDictionary(k => k, _ => "Space"));
+        Assert.Equal(control != PlayerControl.Keyboard,
+            sha256 == Convert.ToHexStringLower(SHA256.HashData(help.Screen.Pixels)));
+    }
 }

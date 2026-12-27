@@ -1,5 +1,7 @@
 using System.Security;
 using System.Text.Json;
+using BombRedone.UI.Screens;
+using Microsoft.Xna.Framework.Input;
 
 namespace BombRedone.Desktop;
 
@@ -19,6 +21,9 @@ internal sealed record RemakeSettings
     /// <summary>Volume of the sound device in percent.</summary>
     public int Volume { get; init; } = MaxVolume;
 
+    /// <summary>The keys of a turn.</summary>
+    public KeyBindings Keys { get; init; } = KeyBindings.Original;
+
     public byte[] ToJson()
     {
         using var stream = new MemoryStream();
@@ -27,6 +32,10 @@ internal sealed record RemakeSettings
             json.WriteStartObject();
             json.WriteNumber("version", Version);
             json.WriteNumber("volume", Volume);
+            json.WriteStartObject("keys");
+            foreach (var (action, key) in Keys.Changed)
+                json.WriteString(action.ToString(), key.ToString());
+            json.WriteEndObject();
             json.WriteEndObject();
         }
 
@@ -45,13 +54,24 @@ internal sealed record RemakeSettings
             var volume = root.GetProperty("volume").GetInt32();
             if (volume is < 0 or > MaxVolume)
                 throw new FormatException("volume out of range");
-            return new RemakeSettings { Volume = volume };
+            return new RemakeSettings
+            {
+                Volume = volume,
+                Keys = KeyBindings.Of(root.GetProperty("keys").EnumerateObject()
+                    .Select(p => (Named<TurnKey>(p.Name), Named<Keys>(p.Value.GetString())))),
+            };
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException)
         {
             throw new FormatException(e.Message, e);
         }
     }
+
+    /// <summary>The value called exactly <paramref name="name"/>; no numbers.</summary>
+    private static T Named<T>(string? name) where T : struct, Enum =>
+        Enum.TryParse<T>(name, out var value) && value.ToString() == name
+            ? value
+            : throw new FormatException("an unknown name");
 }
 
 /// <summary>

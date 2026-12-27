@@ -1,6 +1,7 @@
 using BombRedone.Core.Turn;
 using BombRedone.Tests.Support;
 using BombRedone.UI.Screens;
+using Microsoft.Xna.Framework.Input;
 
 namespace BombRedone.Desktop.Tests;
 
@@ -160,5 +161,158 @@ public sealed class SettingsRunTests : IDisposable
             run.Update(ReplayRig.Frame, i % 10 == 0 ? Typed(BiosKey.Char('s')) : ScreenInput.None);
         Assert.IsType<PlayfieldRoundScreen>(run.Flow.BossKey.Inner);
         Assert.Same(run.Flow.KeyHelp, run.Shown.Current);
+    }
+
+    /// <summary>The keys for the choice in the settings: Enter, the new key, everything up.</summary>
+    private void ChooseKey(ProgramRun run, List<Keys> keyboard, TurnKey action, params Keys[] pressed)
+    {
+        var screen = Assert.IsType<SettingsScreen>(run.Shown.Current);
+        Assert.Equal("Keys in a Turn", screen.Title);
+        while (screen.Selection > (int)action)
+            run.Update(ReplayRig.Frame, Typed(BiosKey.Up));
+        while (screen.Selection < (int)action)
+            run.Update(ReplayRig.Frame, Typed(BiosKey.Down));
+        keyboard.Add(Keys.Enter);
+        run.Update(ReplayRig.Frame, Typed(BiosKey.Enter));
+        run.Update(ReplayRig.Frame, ScreenInput.None);
+        keyboard.AddRange(pressed);
+        run.Update(ReplayRig.Frame, ScreenInput.None);
+        keyboard.Clear();
+        run.Update(ReplayRig.Frame, ScreenInput.None);
+    }
+
+    [GameDataFact]
+    public void Keys_are_chosen_refused_and_stored()
+    {
+        List<Keys> keyboard = [];
+        using var run = _rig.Start(_output, keyboard: () => keyboard);
+        for (var i = 0; i < 1000 && run.Flow!.BossKey.Inner is not MenuScreen; i++)
+            run.Update(ReplayRig.Frame, new ScreenInput(KeyPressed: true));
+        run.Update(ReplayRig.Frame, Typed(BiosKey.Char('s')));
+        var screen = Assert.IsType<SettingsScreen>(run.Shown.Current);
+        while (screen.Rows[screen.Selection].Label != "Keys")
+            run.Update(ReplayRig.Frame, Typed(BiosKey.Down));
+        run.Update(ReplayRig.Frame, Typed(BiosKey.Enter));
+
+        ChooseKey(run, keyboard, TurnKey.Fire, Keys.F);
+        Assert.Equal("F/Enter", screen.Rows[(int)TurnKey.Fire].Value);
+        ChooseKey(run, keyboard, TurnKey.TurretLeft, Keys.F);
+        Assert.Equal("Used already: Fire", screen.BottomLine);
+        ChooseKey(run, keyboard, TurnKey.TurretLeft, Keys.Y);
+        Assert.Equal("This key cannot be used.", screen.BottomLine);
+        ChooseKey(run, keyboard, TurnKey.TurretLeft, Keys.Escape);
+        Assert.Contains("Esc: back", screen.BottomLine);
+        // Shift is no key of its own: the choice goes on until Tab comes.
+        ChooseKey(run, keyboard, TurnKey.NextWeapon, Keys.LeftShift, Keys.B);
+        ChooseKey(run, keyboard, TurnKey.TurretLeft, Keys.Tab);
+        Assert.Equal(["Tab", "B", "Shift-B"], new[] { TurnKey.TurretLeft, TurnKey.NextWeapon, TurnKey.PreviousWeapon }
+            .Select(k => screen.Rows[(int)k].Value));
+
+        run.Update(ReplayRig.Frame, Typed(BiosKey.Escape));
+        run.Update(ReplayRig.Frame, Typed(BiosKey.Escape));
+        Assert.Same(run.Flow!.KeyHelp, run.Shown.Current);
+        Assert.Equal([(TurnKey.TurretLeft, Keys.Tab), (TurnKey.NextWeapon, Keys.B), (TurnKey.Fire, Keys.F)],
+            RemakeSettings.Parse(File.ReadAllText(_rig.SettingsFile)).Keys.Changed);
+    }
+
+    private static readonly KeyBindings AllChanged = KeyBindings.Of(
+    [
+        (TurnKey.TurretLeft, Keys.A), (TurnKey.TurretRight, Keys.D), (TurnKey.PowerUp, Keys.W), (TurnKey.PowerDown, Keys.S),
+        (TurnKey.FastPowerUp, Keys.R), (TurnKey.FastPowerDown, Keys.Left), (TurnKey.NextWeapon, Keys.Q),
+        (TurnKey.PreviousWeapon, Keys.Tab), (TurnKey.Fire, Keys.NumPad5), (TurnKey.Direction, Keys.Space),
+        (TurnKey.GuidanceH, Keys.OemComma), (TurnKey.GuidanceV, Keys.PageUp),
+    ]);
+
+    /// <summary>The keys of <paramref name="player"/> as somebody with <paramref name="bindings"/> presses them.</summary>
+    private static Func<IReadOnlyCollection<Keys>> Keyboard(RandomPlayer player, KeyBindings bindings)
+    {
+        var keys = new Dictionary<int, Keys>
+        {
+            [Scancode.LeftShift] = Keys.LeftShift,
+            [Scancode.Left] = Keys.Left, [Scancode.Right] = Keys.Right, [Scancode.Up] = Keys.Up, [Scancode.Down] = Keys.Down,
+            [Scancode.PageUp] = Keys.PageUp, [Scancode.PageDown] = Keys.PageDown, [Scancode.Tab] = Keys.Tab,
+            [Scancode.I] = Keys.I, [Scancode.Space] = Keys.Space,
+        };
+        foreach (var (_, key) in bindings.Changed)
+        {
+            if (bindings.CodesOf(key) is [var code])
+                keys[code] = key;
+        }
+
+        return () =>
+        {
+            var held = player.Held();
+            return [.. keys.Where(k => held[k.Key]).Select(k => k.Value)];
+        };
+    }
+
+    private static readonly int[] Checkpoints = [.. Enumerable.Range(1, 40).Select(i => i * CheckpointTaker.Interval - 3)];
+
+    /// <summary>
+    /// The same battle played with the original keys and with changed ones is the same battle; only the key overview differs.
+    /// The recording of the second, with the overview open at checkpoints, replays without the settings.
+    /// </summary>
+    [GameDataFact]
+    public void A_battle_with_changed_keys_is_the_same_and_replays_with_the_overview_open()
+    {
+        RandomPlayer Player() => new(5) { HelpAt = Checkpoints };
+        var first = Player();
+        List<UpdateTrace> original, changed;
+        using (var run = _rig.Start(_output, record: false, keyboard: Keyboard(first, KeyBindings.Original)))
+            original = _rig.Play(run, first, _output, 12_000);
+        _rig.PutSettings(new RemakeSettings { Keys = AllChanged });
+        var second = Player();
+        var output = new UnsteadyOutput(1);
+        var helped = new HashSet<int>();
+        using (var run = _rig.Start(output, keyboard: Keyboard(second, AllChanged)))
+        {
+            changed = [];
+            for (var i = 0; i < original.Count; i++)
+            {
+                changed.AddRange(_rig.Play(run, second, output, 1, i + 1));
+                if (run.Flow!.KeyHelp.Help is not null)
+                    helped.Add(i);
+            }
+
+            run.WindowClosed();
+        }
+
+        Assert.Equal(original.Select(t => (t.Seed, t.Sound)), changed.Select(t => (t.Seed, t.Sound)));
+        Assert.True(original.Select(t => t.Seed).Distinct().Count() > 10);
+        var different = Enumerable.Range(0, original.Count).Where(i => original[i].Screen != changed[i].Screen).ToHashSet();
+        Assert.NotEmpty(different);
+        Assert.Subset(helped, different);
+        Assert.Contains(helped, i => (i + 1) % CheckpointTaker.Interval == 0);
+
+        Directory.Delete(_rig.Settings, recursive: true);
+        var replayOutput = new UnsteadyOutput(2);
+        using var replay = _rig.Start(replayOutput, replay: _rig.OnlyRecording);
+        Assert.Equal(changed, _rig.Replay(replay, replayOutput));
+        Assert.Contains("window was closed", ReplayRig.Message(replay));
+        Assert.False(Directory.Exists(_rig.Settings));
+    }
+
+    /// <summary>Other keys in the recording than the game showed give another picture: the checkpoints find it.</summary>
+    [GameDataFact]
+    public void The_keys_of_the_overview_come_from_the_recording()
+    {
+        _rig.PutSettings(new RemakeSettings { Keys = AllChanged });
+        var player = new RandomPlayer(5) { HelpAt = Checkpoints };
+        using (var run = _rig.Start(_output, keyboard: Keyboard(player, AllChanged)))
+        {
+            _rig.Play(run, player, _output, 6_000);
+            run.WindowClosed();
+        }
+
+        var copy = Path.Combine(_rig.Game, "copy.bombrec");
+        RecordingCopy.Write(_rig.OnlyRecording, copy, (kind, payload) => kind == RecordKind.Bindings ? [0] : payload);
+        using var replay = _rig.Start(new UnsteadyOutput(2), replay: copy);
+        _rig.Replay(replay, new UnsteadyOutput(2));
+        Assert.Contains("another picture", ReplayRig.Message(replay));
+
+        RecordingCopy.Write(_rig.OnlyRecording, copy, (kind, payload) => kind == RecordKind.Bindings ? [1, 200, 5] : payload);
+        using var damaged = _rig.Start(new UnsteadyOutput(2), replay: copy);
+        _rig.Replay(damaged, new UnsteadyOutput(2));
+        Assert.Contains("damaged", ReplayRig.Message(damaged));
     }
 }

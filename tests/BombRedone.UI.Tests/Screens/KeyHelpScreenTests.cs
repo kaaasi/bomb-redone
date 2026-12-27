@@ -110,4 +110,70 @@ public class KeyHelpScreenTests
         Assert.Equal(0xFF123456, target.Palette[13]);
         Assert.Equal(help.Screen.Pixels, target.Pixels);
     }
+
+    private static readonly string[] OriginalLines =
+    [
+        "Fire:Space Bar", "Increase Power:Cursor Up", "Decrease Power:Cursor Down", "Fast Increase Power:Page Up",
+        "Fast Decrease Power:Page Down", "Turret Left:Cursor Left", "Turret Right:Cursor Right", "Change Weapon:Tab/Shift-Tab",
+        "Activate Guidace System:H or V", "Player Status:Press player number",
+    ];
+
+    /// <summary>The ten lines of the player, read back from the pixels; nothing may touch the frame at x = 317.</summary>
+    private static string[] Lines(Dictionary<TurnKey, string>? changed)
+    {
+        var font = BitmapFontSubstitute.Create();
+        var screen = new KeyHelpScreen(font, new Surface(), PlayerControl.Keyboard, () => [], () => null, changed).Screen;
+        return [.. Enumerable.Range(0, 10).Select(line =>
+        {
+            var text = "";
+            for (var x = 43; x + 8 <= 317; x += 8)
+                text += Enumerable.Range(32, 95).Select(c => (char)c).First(c => Enumerable.Range(0, 64)
+                    .All(i => font.IsSet((byte)c, i % 8, i / 8) == (screen[x + i % 8, 27 + 10 * line + i / 8] != 0)));
+            return text.TrimEnd();
+        })];
+    }
+
+    [Fact]
+    public void Without_a_changed_key_the_lines_are_those_of_the_original()
+    {
+        Assert.Equal(OriginalLines, Lines(null));
+        Assert.Equal(OriginalLines, Lines([]));
+    }
+
+    /// <summary>Each changed key shows in its line and nowhere else.</summary>
+    [Theory]
+    [InlineData(TurnKey.Fire, 0, "Fire:K or Enter")]
+    [InlineData(TurnKey.PowerUp, 1, "Increase Power:K")]
+    [InlineData(TurnKey.PowerDown, 2, "Decrease Power:K")]
+    [InlineData(TurnKey.FastPowerUp, 3, "Fast Increase Power:K")]
+    [InlineData(TurnKey.FastPowerDown, 4, "Fast Decrease Power:K")]
+    [InlineData(TurnKey.TurretLeft, 5, "Turret Left:K")]
+    [InlineData(TurnKey.TurretRight, 6, "Turret Right:K")]
+    [InlineData(TurnKey.NextWeapon, 7, "Change Weapon:K/Shift-K")]
+    [InlineData(TurnKey.PreviousWeapon, 7, "Change Weapon:Tab/K")]
+    [InlineData(TurnKey.GuidanceH, 8, "Activate Guidance:K or V")]
+    [InlineData(TurnKey.GuidanceV, 8, "Activate Guidance:H or K")]
+    [InlineData(TurnKey.Direction, 9, "Player Status:Press player number")] // no line in the original
+    public void A_changed_key_shows_in_its_line_only(TurnKey key, int line, string text)
+    {
+        var expected = OriginalLines.ToArray();
+        expected[line] = text;
+        Assert.Equal(expected, Lines(new Dictionary<TurnKey, string> { [key] = "K" }));
+    }
+
+    [Fact]
+    public void All_changed_keys_fit_with_the_longest_names()
+    {
+        var all = TurnKeys.All.ToDictionary(k => k, _ => "Num 0");
+        string[] expected =
+        [
+            "Fire:Num 0 or Enter", "Increase Power:Num 0", "Decrease Power:Num 0", "Fast Increase Power:Num 0",
+            "Fast Decrease Power:Num 0", "Turret Left:Num 0", "Turret Right:Num 0", "Change Weapon:Num 0/Num 0",
+            "Activate Guidance:Num 0 or Num 0", "Player Status:Press player number",
+        ];
+        Assert.Equal(expected, Lines(all));
+        all.Remove(TurnKey.PreviousWeapon);
+        expected[7] = "Change Weapon:Num 0/Shift-Num 0";
+        Assert.Equal(expected, Lines(all));
+    }
 }

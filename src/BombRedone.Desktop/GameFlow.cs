@@ -84,7 +84,8 @@ public sealed class GameFlow
             () => _speaker?.Play(SoundCommand.NoSound));
         KeyHelp = new KeyHelpKeyScreen(BossKey, font, heldScancodes, () => _controlOnTurn?.Invoke(),
             () => _speaker?.Play(SoundCommand.NoSound), Abort, () => _massKillOpen?.Invoke() == true,
-            elapsed => _rotateRound?.Invoke(elapsed), AnyTime, () => _statusData?.Invoke());
+            elapsed => _rotateRound?.Invoke(elapsed), AnyTime, () => _statusData?.Invoke(),
+            () => (Bindings?.Invoke() ?? KeyBindings.Original).Names);
     }
 
     private static Func<GameData, ISaveStorage> FolderStorage(Func<GameData, string> saveFolder)
@@ -139,6 +140,12 @@ public sealed class GameFlow
 
     /// <summary>Called when the player chooses "Settings" in the main menu; not set in a replay.</summary>
     internal Action? OpenSettings { get; init; }
+
+    /// <summary>
+    /// The keys the player has set, asked when the key overview opens; not set: those of the original. The table of
+    /// <c>heldScancodes</c> has them already.
+    /// </summary>
+    internal Func<KeyBindings>? Bindings { get; init; }
 
     /// <summary>RandSeed of the run (created with the main menu); for the checkpoints of a recording and tests.</summary>
     internal TurboPascalRandom? Random { get; private set; }

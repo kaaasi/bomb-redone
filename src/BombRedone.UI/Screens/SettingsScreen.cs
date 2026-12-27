@@ -15,6 +15,21 @@ public interface ISettingsControl
     /// <summary>The picture is stretched to 4:3.</summary>
     bool AspectCorrection { get; set; }
 
+    /// <summary>Names of the keys of a turn that are not those of the original.</summary>
+    IReadOnlyDictionary<TurnKey, string> ChangedKeys { get; }
+
+    /// <summary>Gives the turn the keys of the original back.</summary>
+    void RestoreKeys();
+
+    /// <summary>The next key that goes down is the one for <see cref="ChooseKey"/>.</summary>
+    void StartKeyChoice();
+
+    /// <summary>
+    /// Asked in each update after <see cref="StartKeyChoice"/>: null while no key has gone down; then the choice is over and the
+    /// text says why the key was not taken, empty if it was or the player gave up with Esc.
+    /// </summary>
+    string? ChooseKey(TurnKey action);
+
     void RestoreDefaults();
 }
 
@@ -38,14 +53,16 @@ public sealed class SettingsScreen : IScreen
 
     private const byte TitleColor = 1, LabelColor = 0, ValueColor = 14, SelectedColor = 15;
 
-    private const string Hint = "Arrows: change  Esc: back";
+    private const string Hint = "Arrows: change  Esc: back", KeysHint = "Enter: new key  Esc: back",
+        ChoiceHint = "Press the new key.  Esc: cancel";
 
     /// <summary>One line of a page.</summary>
     /// <param name="Value">Text at the right edge; null: none.</param>
     /// <param name="Change">Gets −1 for Left, 1 for Right and 0 for Enter or Space.</param>
-    private sealed record Row(string Label, Func<string>? Value, Action<int> Change);
+    /// <param name="Arrows">Left and Right work too; otherwise only Enter, Space and a click.</param>
+    private sealed record Row(string Label, Func<string>? Value, Action<int> Change, bool Arrows = true);
 
-    private sealed record Page(string Title, IReadOnlyList<Row> Rows, Action Back)
+    private sealed record Page(string Title, string Hint, IReadOnlyList<Row> Rows, Action Back)
     {
         public int Selection { get; set; }
     }
@@ -53,7 +70,16 @@ public sealed class SettingsScreen : IScreen
     private readonly ISettingsControl _control;
     private readonly Surface _background = new();
     private readonly GraphText _text;
+    private readonly Page _main;
+    private readonly Page _keys;
     private Page _page;
+
+    /// <summary>The action whose new key is to be pressed.</summary>
+    private TurnKey? _choosing;
+
+    /// <summary>Shown instead of the hint until the next key or click.</summary>
+    private string _message = "";
+
     private bool _closed;
 
     /// <summary>A mouse button pressed on this screen or before it is still down.</summary>
@@ -70,14 +96,21 @@ public sealed class SettingsScreen : IScreen
         _text = new GraphText(font);
         background.Pixels.CopyTo(_background.Pixels, 0);
         background.Palette.CopyTo(_background.Palette, 0);
-        _page = new Page("Settings",
+        _main = _page = new Page("Settings", Hint,
         [
             new Row("Volume", () => _control.Volume.ToString(CultureInfo.InvariantCulture) + " %", ChangeVolume),
             Switch("Full Screen (F11)", () => _control.FullScreen, value => _control.FullScreen = value),
             Switch("4:3 Picture (F12)", () => _control.AspectCorrection, value => _control.AspectCorrection = value),
+            Command("Keys", OpenKeys),
             Command("Restore Defaults", _control.RestoreDefaults),
             Command("Done", Close),
         ], Close);
+        _keys = new Page("Keys in a Turn", KeysHint,
+        [
+            .. TurnKeys.All.Select(KeyRow),
+            Command("Original Keys", _control.RestoreKeys),
+            Command("Back", CloseKeys),
+        ], CloseKeys);
     }
 
     /// <summary>Title of the page shown.</summary>
@@ -89,17 +122,33 @@ public sealed class SettingsScreen : IScreen
     /// <summary>The chosen row.</summary>
     public int Selection => _page.Selection;
 
+    /// <summary>The line below the rows.</summary>
+    public string BottomLine => _choosing is not null ? ChoiceHint : _message.Length > 0 ? _message : _page.Hint;
+
     /// <returns>null once the player leaves the settings.</returns>
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)
     {
+        var button = input.Mouse != MouseButtons.None;
+        if (_choosing is { } action)
+        {
+            // The new key itself moves nothing on this screen; a click gives up.
+            var result = _control.ChooseKey(action);
+            _message = result ?? "";
+            if (result is not null || (button && !_buttonDown))
+                _choosing = null;
+            _buttonDown = button;
+            return this;
+        }
+
         foreach (var key in input.Keys)
         {
             Type(key);
             if (_closed)
                 return null;
+            if (_choosing is not null)
+                break;
         }
 
-        var button = input.Mouse != MouseButtons.None;
         if (button && !_buttonDown)
             Click(input);
         _buttonDown = button;
@@ -128,7 +177,7 @@ public sealed class SettingsScreen : IScreen
                 Write(surface, HorizontalJustify.Right, PanelRight - 7, y, ValueColor, value());
         }
 
-        Write(surface, HorizontalJustify.Center, 160, HintY, LabelColor, Hint);
+        Write(surface, HorizontalJustify.Center, 160, HintY, LabelColor, BottomLine);
     }
 
     private void Write(Surface surface, HorizontalJustify justify, int x, int y, byte color, string text)
@@ -140,6 +189,7 @@ public sealed class SettingsScreen : IScreen
 
     private void Type(ushort key)
     {
+        _message = "";
         switch (key)
         {
             case BiosKey.Up:
@@ -148,14 +198,8 @@ public sealed class SettingsScreen : IScreen
             case BiosKey.Down:
                 _page.Selection = Math.Min(_page.Rows.Count - 1, _page.Selection + 1);
                 break;
-            // A row without a value is carried out with Enter or Space only.
-            case BiosKey.Left or BiosKey.Right when _page.Rows[_page.Selection].Value is null:
-                break;
-            case BiosKey.Left:
-                Change(-1);
-                break;
-            case BiosKey.Right:
-                Change(1);
+            case BiosKey.Left or BiosKey.Right when _page.Rows[_page.Selection].Arrows:
+                Change(key == BiosKey.Left ? -1 : 1);
                 break;
             case BiosKey.Enter or BiosKey.Space:
                 Change(0);
@@ -169,6 +213,7 @@ public sealed class SettingsScreen : IScreen
     /// <summary>A click on a row chooses it and acts like Left or Right; one beside the rows does nothing.</summary>
     private void Click(ScreenInput input)
     {
+        _message = "";
         var x = input.MouseX / 2;
         var row = (input.MouseY - FirstRowTop) / RowPitch;
         if (x < PanelLeft || x > PanelRight || input.MouseY < FirstRowTop || row >= _page.Rows.Count)
@@ -178,6 +223,24 @@ public sealed class SettingsScreen : IScreen
     }
 
     private void Change(int direction) => _page.Rows[_page.Selection].Change(direction);
+
+    private void OpenKeys()
+    {
+        _page = _keys;
+        _keys.Selection = 0;
+    }
+
+    private void CloseKeys() => _page = _main;
+
+    private Row KeyRow(TurnKey key) => new(TurnKeys.Label(key), () => KeyText(key), _ =>
+    {
+        _choosing = key;
+        _control.StartKeyChoice();
+    }, Arrows: false);
+
+    /// <summary>Enter always fires.</summary>
+    private string KeyText(TurnKey key) =>
+        TurnKeys.Name(key, _control.ChangedKeys) + (key == TurnKey.Fire ? "/Enter" : "");
 
     private void Close() => _closed = true;
 
@@ -191,5 +254,5 @@ public sealed class SettingsScreen : IScreen
     private static Row Switch(string label, Func<bool> get, Action<bool> set) =>
         new(label, () => OptionsSettings.YesNo(get()), _ => set(!get()));
 
-    private static Row Command(string label, Action carryOut) => new(label, null, _ => carryOut());
+    private static Row Command(string label, Action carryOut) => new(label, null, _ => carryOut(), Arrows: false);
 }
