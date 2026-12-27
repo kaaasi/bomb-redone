@@ -134,10 +134,12 @@ R9-D5 = C (eigene Steuerart), R9-D6 = B + C + D (anfangs aus, Belegung wählbar,
 - **Teil 4:** Verdacht aus dem Plan-Review (#478): Ladedialog öffnet sich nach einem Lesefehler womöglich sofort wieder
   (`MenuScreen._loadGame`); erst nachstellen. Dazu weitere P3 der Runde.
 - **Teil 5, Waffenwahl der Computer (#484, R9-D7 = A):** Findet die Wahl nichts Brauchbares, nimmt der Computer eine Waffe, die er noch hat. In `Intelligence.Execute`
-  überspringt die vorhandene Suche einen Laser mit höchstens 100; in `Lobber` geht die Suche nach 0 in derselben Reihenfolge weiter wie dort (ab 12 abwärts),
-  statt eine Ausnahme zu werfen. `[APPROX]`, sonst bitgleich. Dateien: `src/BombRedone.Core/Computer/Intelligence.cs`, `Lobber.cs`, Tests dazu,
-  `docs/analyse/computer.md`, `restliste-v1*` (A087, A089). Abnahme: rote Tests mit Zeitgrenze für beide Fälle (Zahlen in der Übergabe von #481) mit Rifleman, Twanger,
-  Lobber und Lob & Shoot; vorhandene Proben und Zufallspartien bitgleich. **Dateien:** die genannten samt Tests, `docs/analyse/zug.md`. **Abnahme:** `tools/pruefen.sh --schnell`.
+  überspringt die vorhandene Suche einen Laser mit höchstens 100, außer er ist schon die gewählte Waffe (`tank.Weapon`; sonst wird die Originalprobe `befehl`
+  Fall 28 rot). In `Lobber` folgt nach der erfolglosen Suche 4 → 3 → 2 → 1 → 11 → 0 eine zweite Stufe 12, 11, …, 2 mit höchstens einem Umlauf; findet auch
+  sie nichts (Bestand nur in 13 bis 17), bleibt die Ausnahme A089. `[APPROX]`, sonst bitgleich. Eigene Dateien: `src/BombRedone.Core/Computer/Intelligence.cs`,
+  `Lobber.cs`, Tests dazu, `docs/analyse/computer.md`, `restliste-v1*` (A087, A089). Eigene Abnahme: rote Tests mit Zeitgrenze für beide Fälle (Zahlen in der
+  Übergabe von #481) mit Rifleman, Twanger, Lobber und Lob & Shoot; vorhandene Proben und Zufallspartien bitgleich.
+- **Für den ganzen Lauf:** Dateien: die genannten samt Tests, `docs/analyse/zug.md`. Abnahme: `tools/pruefen.sh --schnell`.
 - Die Doku-Berichtigung in `archiv/runde-8.md` (Nachtrag aus #475) ist mit diesem Plan erledigt.
 
 ### Probe des Nutzers unter Windows (Rundenende)
