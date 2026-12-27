@@ -33,6 +33,9 @@ internal sealed record ProgramInputs
     /// <summary>Folder of the recordings; null: no recording.</summary>
     public string? RecordingFolder { get; init; }
 
+    /// <summary>Folder of the settings (<see cref="SettingsMemory"/>); null: the default ones, nothing is kept.</summary>
+    public string? SettingsFolder { get; init; }
+
     /// <summary>Creates the file of the recording; null for the disk (tests pass their own).</summary>
     public Func<string, Stream>? CreateRecording { get; init; }
 
@@ -50,6 +53,8 @@ internal sealed class ProgramRun : IDisposable
     private readonly PlaybackLoop _loop;
     private readonly ScreenHost _screens;
     private readonly TextWriter _errors;
+    private readonly ProgramInputs _inputs;
+    private readonly SettingsMemory _settings;
     private GameRecorder? _recorder;
     private bool _failed;
     private GameReplay? _replay;
@@ -60,8 +65,10 @@ internal sealed class ProgramRun : IDisposable
     public ProgramRun(ProgramInputs inputs)
     {
         ArgumentNullException.ThrowIfNull(inputs);
+        _inputs = inputs;
         _errors = inputs.Errors;
         IsReplay = inputs.Replay is not null;
+        _settings = new SettingsMemory(inputs.SettingsFolder, IsReplay, inputs.Errors);
         string? refused = null;
         if (inputs.Replay is { } path)
             refused = Open(path);
@@ -193,18 +200,31 @@ internal sealed class ProgramRun : IDisposable
         }
     }
 
+    private ISoundOutput CreateOutput()
+    {
+        var output = _inputs.CreateOutput();
+        ApplyVolume();
+        return output;
+    }
+
+    private void ApplyVolume()
+    {
+        if (_inputs.Speaker() is { } speaker)
+            speaker.Volume = _settings.Current.Volume;
+    }
+
     private GameFlow PlayFlow(ProgramInputs inputs, GameData data)
     {
         var recorder = _recorder = inputs.RecordingFolder is not null && !IsReplay ? new GameRecorder(inputs.Errors) : null;
         if (recorder is null)
-            return new GameFlow(() => data, inputs.Clock, inputs.CreateOutput, inputs.HeldScancodes, d => d.RootDirectory,
+            return new GameFlow(() => data, inputs.Clock, CreateOutput, inputs.HeldScancodes, d => d.RootDirectory,
                 inputs.Drive, inputs.Errors);
-        return new GameFlow(() => data, () => recorder.Clock(inputs.Clock()), () => recorder.Sound(inputs.CreateOutput()),
+        return new GameFlow(() => data, () => recorder.Clock(inputs.Clock()), () => recorder.Sound(CreateOutput()),
             () => recorder.Held(inputs.HeldScancodes()), d => recorder.Storage(new FolderSaveStorage(d.RootDirectory)),
             d => recorder.Config(() => GameFlow.ReadConfig(d)), inputs.Drive, inputs.Errors);
     }
 
-    private static GameFlow ReplayFlow(ProgramInputs inputs, GameData data, GameReplay replay) =>
-        new(() => data, replay.Clock, () => replay.Sound(inputs.CreateOutput()), replay.Held, _ => replay.Storage(),
+    private GameFlow ReplayFlow(ProgramInputs inputs, GameData data, GameReplay replay) =>
+        new(() => data, replay.Clock, () => replay.Sound(CreateOutput()), replay.Held, _ => replay.Storage(),
             _ => replay.Config(), replay.Header.Drive, inputs.Errors);
 }

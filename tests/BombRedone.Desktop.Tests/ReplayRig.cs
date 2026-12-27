@@ -237,6 +237,18 @@ internal sealed class ReplayRig : IDisposable
         init;
     }
 
+    /// <summary>The folder of the settings; it exists only once a test or a run has written them.</summary>
+    public string Settings => Path.Combine(_root, "settings");
+
+    public string SettingsFile => Path.Combine(Settings, SettingsMemory.FileName);
+
+    /// <summary>Settings a run before this one has left.</summary>
+    public void PutSettings(RemakeSettings settings)
+    {
+        Directory.CreateDirectory(Settings);
+        File.WriteAllBytes(SettingsFile, settings.ToJson());
+    }
+
     public string OnlyRecording => Assert.Single(Directory.GetFiles(Recordings));
 
     public StringWriter Errors { get; } = new();
@@ -264,6 +276,7 @@ internal sealed class ReplayRig : IDisposable
             ResetElapsedTime = () => ElapsedResets++,
             Errors = Errors,
             RecordingFolder = record ? Recordings : null,
+            SettingsFolder = Settings,
             CreateRecording = create,
             Replay = replay,
         });

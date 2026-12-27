@@ -1,0 +1,165 @@
+using System.Security;
+using System.Text.Json;
+
+namespace BombRedone.Desktop;
+
+/// <summary>
+/// The settings of the remake (E3, decisions R9-D2 to R9-D4), remembered from one program run to the next. Full screen and
+/// 4:3 correction are kept with the window (<see cref="WindowSettings"/>).
+/// </summary>
+internal sealed record RemakeSettings
+{
+    public const int MaxVolume = 100;
+
+    private const int Version = 1;
+
+    /// <summary>The settings without a file: the game as the original plays it.</summary>
+    public static readonly RemakeSettings Default = new();
+
+    /// <summary>Volume of the sound device in percent.</summary>
+    public int Volume { get; init; } = MaxVolume;
+
+    public byte[] ToJson()
+    {
+        using var stream = new MemoryStream();
+        using (var json = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+        {
+            json.WriteStartObject();
+            json.WriteNumber("version", Version);
+            json.WriteNumber("volume", Volume);
+            json.WriteEndObject();
+        }
+
+        return stream.ToArray();
+    }
+
+    /// <exception cref="FormatException">Damaged, incomplete, of another version or without sense.</exception>
+    public static RemakeSettings Parse(string text)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(text);
+            var root = document.RootElement;
+            if (root.GetProperty("version").GetInt32() != Version)
+                throw new FormatException("unknown version");
+            var volume = root.GetProperty("volume").GetInt32();
+            if (volume is < 0 or > MaxVolume)
+                throw new FormatException("volume out of range");
+            return new RemakeSettings { Volume = volume };
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException)
+        {
+            throw new FormatException(e.Message, e);
+        }
+    }
+}
+
+/// <summary>
+/// Reads the settings at the start and writes them when they have changed, in the way of <see cref="WindowMemory"/>. Failing
+/// to read or write never stops the game. A replay reads them but does not write.
+/// </summary>
+internal sealed class SettingsMemory
+{
+    /// <summary>Name of the file; not one that <see cref="RecordingFiles"/> or <see cref="ReportFiles"/> deletes.</summary>
+    public const string FileName = "settings.json";
+
+    /// <summary>A file larger than this is not one of ours.</summary>
+    private const long MaxLength = 64 * 1024;
+
+    /// <summary>A draft older than this was left behind by a run that ended in the middle of <see cref="Save"/>.</summary>
+    private static readonly TimeSpan DraftLife = TimeSpan.FromHours(1);
+
+    private readonly string? _folder;
+    private readonly bool _isReplay;
+    private readonly TextWriter _errors;
+
+    /// <summary>What the file holds, or the default settings.</summary>
+    private byte[] _stored;
+
+    /// <param name="folder">Folder of the remake's own files (<see cref="UserData.Folder"/>); null: nothing is read or written.</param>
+    public SettingsMemory(string? folder, bool isReplay, TextWriter errors)
+    {
+        ArgumentNullException.ThrowIfNull(errors);
+        _folder = folder;
+        _isReplay = isReplay;
+        _errors = errors;
+        Current = Load();
+        _stored = Current.ToJson();
+    }
+
+    public RemakeSettings Current { get; set; }
+
+    private RemakeSettings Load()
+    {
+        if (_folder is null)
+            return RemakeSettings.Default;
+        try
+        {
+            if (new FileInfo(Path.Combine(_folder, FileName)) is not { Exists: true } file)
+                return RemakeSettings.Default;
+            return file.Length <= MaxLength
+                ? RemakeSettings.Parse(File.ReadAllText(file.FullName))
+                : throw new FormatException("too large");
+        }
+        catch (Exception e) when (IsExpected(e))
+        {
+            _errors.WriteLine($"Einstellungen nicht gelesen: {e.Message}");
+            return RemakeSettings.Default;
+        }
+    }
+
+    /// <summary>Writes the settings if they are not those of the file: a new file takes the place of the old one.</summary>
+    public void Save()
+    {
+        var data = Current.ToJson();
+        if (_isReplay || _folder is null || data.AsSpan().SequenceEqual(_stored))
+            return;
+        var path = Path.Combine(_folder, FileName);
+        var draft = $"{path}.{Environment.ProcessId}.tmp";
+        try
+        {
+            Directory.CreateDirectory(_folder);
+            File.WriteAllBytes(draft, data);
+            File.Move(draft, path, overwrite: true);
+            _stored = data;
+        }
+        catch (Exception e) when (IsExpected(e))
+        {
+            _errors.WriteLine($"Einstellungen nicht gespeichert: {e.Message}");
+            Delete(draft);
+        }
+
+        DeleteOldDrafts(_folder);
+    }
+
+    private static void DeleteOldDrafts(string folder)
+    {
+        try
+        {
+            foreach (var draft in Directory.GetFiles(folder, FileName + ".*.tmp"))
+            {
+                if (DateTime.UtcNow - File.GetLastWriteTimeUtc(draft) > DraftLife)
+                    Delete(draft);
+            }
+        }
+        catch (Exception e) when (IsExpected(e))
+        {
+            // The next run tries again.
+        }
+    }
+
+    private static void Delete(string draft)
+    {
+        try
+        {
+            File.Delete(draft);
+        }
+        catch (Exception e) when (IsExpected(e))
+        {
+            // Left for a later run.
+        }
+    }
+
+    private static bool IsExpected(Exception e) => e is IOException or UnauthorizedAccessException or SecurityException
+        or FormatException or ArgumentException or NotSupportedException;
+}

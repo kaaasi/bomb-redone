@@ -88,6 +88,7 @@ internal sealed class DesktopGame : Game
             ResetElapsedTime = ResetElapsedTime,
             Errors = report.Errors,
             RecordingFolder = UserData.Folder,
+            SettingsFolder = UserData.Folder,
             Replay = options.Replay,
         });
         report.Recording(_run.RecordingName);
