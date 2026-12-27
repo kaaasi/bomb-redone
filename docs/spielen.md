@@ -73,8 +73,8 @@ lässt sie sich nicht schreiben, gelten Änderungen bis zum Beenden.
 Nur im Remake, anfangs **aus**: in den Einstellungen „Gamepad“ auf YES stellen (Taste S im Hauptmenü). Gedacht für Xbox-Controller; andere gehen, soweit
 MonoGame sie kennt. Alle angeschlossenen Gamepads gelten gleich, eines reicht zum Weitergeben. Der linke Stick wirkt wie das Steuerkreuz.
 
-**Spieler:** Ist das Gamepad eingeschaltet, steht in der Spielerauswahl unter „COMPUTER“ zusätzlich **„GAMEPAD“** (LB/RB, Mausklick oder Taste G; G startet dann
-nicht mehr das Spiel). Im Zug steuert nur das Gamepad diesen Spieler, Tastatur- und Mausspieler reagieren nicht darauf. Ist keines angeschlossen oder ist es
+**Spieler:** Ist das Gamepad eingeschaltet, steht in der Spielerauswahl unter „COMPUTER“ zusätzlich **„GAMEPAD“** (LB/RB oder Mausklick; eine Taste gibt
+es dafür nicht, G startet wie im Original das Spiel). Im Zug steuert nur das Gamepad diesen Spieler, Tastatur- und Mausspieler reagieren nicht darauf. Ist keines angeschlossen oder ist es
 ausgeschaltet, steuert ihn die Tastatur; das wechselt auch mitten im Zug. Strg+Q, F1, F10 und die anderen Jederzeit-Tasten der Tastatur gelten immer.
 
 | Gamepad | im Zug (wählbar) | in Menüs (fest) |

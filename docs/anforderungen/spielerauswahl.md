@@ -52,10 +52,11 @@ Spielaufstellung `src/BombRedone.Core/Setup/*`.
 
 ### 3.1 Steuerart „GAMEPAD“ (nur Remake, `[APPROX]`)
 
-R9-D5 = C, R9-D6; Spur `gamepad`. Nur wenn das Gamepad in den Einstellungen eingeschaltet ist, sonst bleiben Bild und Bedienung die des Originals.
+R9-D5 = C, R9-D6, R9-D8 = B; Spur `gamepad`. Nur wenn das Gamepad in den Einstellungen eingeschaltet ist, sonst bleiben Bild und Bedienung die des Originals.
 
 - **Bild:** vier Wörter bei y1 + 17/26/35/44 statt 19/29/39, „GAMEPAD“ zuletzt, damit alle zwischen Namensfeld und Marke passen; Farben wie oben.
-- **Maus:** Zeile = (y − y1 − 14) div 9, die letzte bis zum Rand des Felds. **Taste G** wählt die Steuerart (sonst START; Esc, P und S starten weiter).
+- **Maus:** Zeile = (y − y1 − 14) div 9, die letzte bis zum Rand des Felds. Eine Taste gibt es nicht: **G** startet wie im
+  Original (R9-D8 = B).
 - **Gamepad:** LB/RB gehen durch die Steuerarten (`ControlKey`), Start und B starten. War der Spieler ein Computer, folgt wie bei Tastatur und Maus der Name.
 - **Wert 4** in `PlayerControl`. Der Zug läuft wie bei der Tastatur (`TurnSession`), der Einkauf mit deren Tasten, die Statistik zeigt „Human (G)“.
 - **Namen** (auch Teams, Spielstände und „# TO ADD:“): `PadMenu` macht aus den Knöpfen die Tasten der Felder. Auf/ab schreibt das nächste Zeichen der Reihe

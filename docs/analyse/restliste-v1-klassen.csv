@@ -178,5 +178,5 @@ A180,E,Spielablauf,Zug eines Gamepad-Spielers,"Der Zug läuft wie bei der Tastat
 A181,E,Bedienung/Plattform,Gamepad: Jederzeit-Fenster und Menüs,"Zwei Knöpfe öffnen im Zug Übersicht und Statusfenster; beim Wechsel des Bildschirms gehaltene Knöpfe wirken erst nach dem Loslassen.","Remake-Erweiterung: R9-D6 = B (tastenhilfe.md §3.3)",,
 A182,E,Bedienung/Plattform,Tastenübersicht: Gamepad,"Eigene Liste mit den geltenden Knöpfen im Stil der anderen.","Remake-Erweiterung: Vorgabe des Nutzers 27.12.2026 (tastenhilfe.md §3.3)",,
 A183,E,Bedienung/Plattform,Gamepad in Menüs und Namensfeldern,"Knöpfe werden je Bildschirm in Tasten übersetzt; gehaltene Richtungen wiederholen nach 400 ms alle 80 ms.","Remake-Erweiterung: R9-D6 = B und D (spielerauswahl.md §3.1)",,
-A184,E,Bedienung/Pixel,Spielerauswahl: viertes Wort,"Nur bei eingeschaltetem Gamepad: viertes Wort, die Zeilen enger, G wählt die Steuerart.","Remake-Erweiterung: R9-D5 = C (spielerauswahl.md §3.1)",,
+A184,E,Bedienung/Pixel,Spielerauswahl: viertes Wort,"Nur bei eingeschaltetem Gamepad: viertes Wort, die Zeilen enger; gewählt per Klick oder LB/RB.","Remake-Erweiterung: R9-D5 = C, R9-D8 = B (spielerauswahl.md §3.1)",,
 A185,E,Bedienung/Plattform,Gamepad im Zug,"Tastentabelle und Zielwahl kommen aus den Knöpfen, im MIRV-Dialog mit der Belegung der Menüs.","Remake-Erweiterung: R9-D5 = C, R9-D6 (spielen.md)",,

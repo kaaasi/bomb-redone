@@ -219,16 +219,17 @@ public sealed class PadMenuTests
         Assert.False(setup.AllComputers);
     }
 
-    [Fact]
-    public void G_and_a_click_choose_the_gamepad_only_where_it_is_offered()
+    /// <summary>As in the original (R9-D8 = B); the gamepad is chosen with a click or the shoulder buttons.</summary>
+    [Theory]
+    [InlineData('g', true)]
+    [InlineData('G', true)]
+    [InlineData('g', false)]
+    public void G_starts_the_game_whether_or_not_the_gamepad_is_offered(char key, bool offered)
     {
-        foreach (var offered in new[] { true, false })
-        {
-            var (rig, screen, roster) = Select(offered);
-            rig.Frame(null, BiosKey.Right, BiosKey.Char('g'));
-            Assert.Equal(offered ? PlayerControl.Gamepad : PlayerControl.Keyboard, roster[2].Control);
-            Assert.Equal(!offered, rig.Boss.Inner != screen);
-        }
+        var (rig, screen, roster) = Select(offered);
+        rig.Frame(null, BiosKey.Right, BiosKey.Char(key));
+        Assert.Equal(PlayerControl.Keyboard, roster[2].Control);
+        Assert.NotSame(screen, rig.Boss.Inner);
     }
 
     /// <summary>The four words, each from its first to its last line; the original has three with others.</summary>

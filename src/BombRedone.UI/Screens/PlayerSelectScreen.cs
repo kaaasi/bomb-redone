@@ -150,8 +150,9 @@ public sealed class PlayerSelectScreen : IScreen, IPadTextScreen
     /// before <paramref name="start"/>; null = never.
     /// </param>
     /// <param name="gamepad">
-    /// [APPROX] The gamepad is on (decision R9-D5 = C): "GAMEPAD" stands below "COMPUTER"; a click on it or G chooses it, which
-    /// otherwise is one of the keys for START. False: the screen of the original.
+    /// [APPROX] The gamepad is on (decision R9-D5 = C): "GAMEPAD" stands below "COMPUTER"; a click on it or the shoulder
+    /// buttons choose it. No key does: G is one of the keys for START as in the original (R9-D8 = B). False: the screen of the
+    /// original.
     /// </param>
     public PlayerSelectScreen(MenuScreen menu, PlayerRoster roster, Func<int, int> random, Func<GameSetup, IScreen?> start,
         PlayerSelectTeams? teams = null, bool gamepad = false)
@@ -192,16 +193,24 @@ public sealed class PlayerSelectScreen : IScreen, IPadTextScreen
         : null;
 
     /// <summary>
+    /// What <see cref="ControlKey"/> gives for "GAMEPAD": an extended key word (character 0) with a scan code no keyboard has.
+    /// </summary>
+    private const ushort GamepadWord = 0xFF00;
+
+    /// <summary>
     /// The key that gives the selected player the next (<paramref name="step"/> 1) or the previous (−1) control in the order of
     /// the box; the gamepad has no letters.
     /// </summary>
     public ushort ControlKey(int step)
     {
-        (PlayerControl Control, char Key)[] keys =
-            [(PlayerControl.Keyboard, 'K'), (PlayerControl.Mouse, 'M'), (PlayerControl.Computer, 'C'), (PlayerControl.Gamepad, 'G')];
+        (PlayerControl Control, ushort Key)[] keys =
+        [
+            (PlayerControl.Keyboard, BiosKey.Char('K')), (PlayerControl.Mouse, BiosKey.Char('M')),
+            (PlayerControl.Computer, BiosKey.Char('C')), (PlayerControl.Gamepad, GamepadWord),
+        ];
         var count = _gamepadOffered ? keys.Length : keys.Length - 1;
         var now = Array.FindIndex(keys, k => k.Control == _roster[Selection + 1].Control);
-        return BiosKey.Char(keys[(now + step + count) % count].Key);
+        return keys[(now + step + count) % count].Key;
     }
 
     /// <summary>True while the list of computer opponents O2:481B is open.</summary>
@@ -430,9 +439,9 @@ public sealed class PlayerSelectScreen : IScreen, IPadTextScreen
             ChooseControl(keyboard: false, mouse: true);
         if (character == (byte)'C')
             ChooseControl(keyboard: true, mouse: true);
-        if (_gamepadOffered && character == (byte)'G')
+        if (_gamepadOffered && word == GamepadWord)
             ChooseControl(keyboard: false, mouse: false, gamepad: true);
-        else if (character is 27 or (byte)'G' or (byte)'P' or (byte)'S')
+        if (character is 27 or (byte)'G' or (byte)'P' or (byte)'S')
             _chosen = StartEntry;
         if (character != 0)
             return;
