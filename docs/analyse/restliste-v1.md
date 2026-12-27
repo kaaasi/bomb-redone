@@ -31,13 +31,13 @@ E (blau) bzw. K/D (gelb); V bleibt wie unklassifiziert rot.
 
 <!-- BEGIN generiert: tools/reverse-engineering/markerliste.py – nicht von Hand ändern -->
 
-**Zählung:** 75 Dateien, 147 Markerzeilen (= `grep -rc '\[APPROX\]' src/ | awk -F: '$2>0{n++;s+=$2}END{print n,s}'`); 21 IDs entfallen.
+**Zählung:** 75 Dateien, 148 Markerzeilen (= `grep -rc '\[APPROX\]' src/ | awk -F: '$2>0{n++;s+=$2}END{print n,s}'`); 21 IDs entfallen.
 
 | Klasse | Bedeutung | Stellen |
 |---|---|---:|
 | V | offene Lücke | 0 |
 | D | nur DOSBox/Video | 14 |
-| E | bewusst | 66 |
+| E | bewusst | 67 |
 | K | kosmetisch | 67 |
 | X | Marker veraltet | 0 |
 | – | unklassifiziert | 0 |
@@ -96,6 +96,7 @@ Stelle relativ zu `src/BombRedone.`; Schlüssel = Datei + Wortlaut (`markerliste
 | A158 | `Core/Shot/Impact.cs:30` | `fa21892eaf` | [APPROX] Size of the circles (&lt;see cref=„…“/&gt;) between two pictures of a Dirt ball: about 1/60 s on | neu | E | Spielablauf | Erdkugeln: Abstand der Bilder | Zwischenbilder der Erdkugeln nach Kreisen von zusammen rund 1/60 s Zeichenzeit; das Original hat keine Bilder, jeder Kreis ist sofort zu sehen. | Plattformersatz (Bildrate); Reihenfolge und Inhalt bitgleich zur Probe (MotionProbeTests, ton.md §12.9, #428) |  |  |
 | A019 | `Core/Shot/LaserShot.cs:300` | `f2fca70f99` | 16-bit address. [APPROX] Addresses beyond the screen give 0 (the original reads the rest of the video segment… | neu | K | Grafik | Laser: Adressen außerhalb | Adressen außerhalb geben 0 statt Rest des Videosegments. | Randfall |  |  |
 | A020 | `Core/Shot/LaserShot.cs:326` | `51f1576cd2` | low ≤ colour ≤ high from the background buffer. [APPROX] Address 64000 lies beyond the buffers and is skipped. | neu | K | Grafik | Laser: Adresse 64000 | Adresse 64000 liegt hinter den Puffern und wird übersprungen. | Randfall |  |  |
+| A169 | `Core/Turn/TurnSession.cs:94` | `f0b486e3ac` | [APPROX] R8-D3, R9-D1: a tank without a usable weapon gets one Baby Missile; the original searches forever (#… | neu | E | Spielablauf | Zugbeginn ohne brauchbare Waffe | Hat ein Panzer keinen Bestand mehr oder nur noch den Laser mit höchstens 100, bekommt er eine Baby Missile (Waffe 1) als gewählte Waffe; der Laserrest bleibt. Das Original sucht hier endlos. | Entscheidungen R8-D3 = C, R9-D1 = A (#472); korrigierter Fehler des Originals (Randfall), zug.md §10 |  |  |
 | A021 | `Core/Turn/TurnSession.cs:627` | `7c69c67f09` | (addresses 64000 down to 1; [APPROX] address 64000 lies outside both buffers and is skipped, address 0 is nev… | neu | K | Grafik | Zug: Adresse 64000 | Adresse 64000 liegt außerhalb beider Puffer und wird übersprungen. | Randfall |  |  |
 | A022 | `Core/Turn/TurnSession.cs:711` | `bc98bc704f` | throw new InvalidOperationException(„…“); | neu | E | Spielablauf | Zug ohne lebenden Gegner | Original läuft endlos, Remake bricht mit Ausnahme ab. | korrigierter Fehler des Originals (Endlosschleife) |  |  |
 | A023 | `Core/Turn/TurnSession.cs:788` | `e7118f81e7` | (63, 22, 22), the others (0, 0, 44). Before each page the dialog waits until both buttons are up. [APPROX] The | neu | K | Spielablauf | Explosionsgeschwindigkeit im Dialog | ES wird beim Schuss durch 5 geteilt; Zuordnung zum Schuss statt zum Dialog. | nur Ort im Code |  |  |
