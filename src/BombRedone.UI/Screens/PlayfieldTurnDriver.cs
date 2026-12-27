@@ -52,6 +52,13 @@ internal sealed class PlayfieldTurnDriver
     /// <summary>The buttons of the gamepad players (only in the remake).</summary>
     public PadBindings PadBindings { get; set; } = PadBindings.Original;
 
+    /// <inheritdoc cref="IPadTurnScreen.DialogButtons"/>
+    public PadButtons DialogButtons =>
+        _turn is null ? PadButtons.None
+        : _mirvDone ? PadButtons.Directions | PadButtons.A | PadButtons.B | PadButtons.X
+        : _turn.Current is { Kind: TurnWaitKind.Poll, Site: TurnPollSite.TargetKey } ? PadButtons.Directions | PadButtons.A
+        : PadButtons.None;
+
     /// <summary>The MIRV choice of the dialog of this turn, if it ran.</summary>
     public (int Pattern, int Detonation)? MirvChoice => _mirvDone ? _session.MirvChoice : null;
 

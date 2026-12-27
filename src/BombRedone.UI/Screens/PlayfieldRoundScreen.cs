@@ -22,7 +22,7 @@ namespace BombRedone.UI.Screens;
 /// (<see cref="ShotTiming"/>). Where Core gives out delays, the picture stands as long as they take
 /// (<see cref="ShotTiming.Hold(ShotFrame?, int?)"/>, #420, #422).
 /// </remarks>
-public sealed class PlayfieldRoundScreen : IScreen
+public sealed class PlayfieldRoundScreen : IScreen, IPadTurnScreen
 {
     private readonly PlayfieldScreen _playfield;
     private readonly PlayfieldTurnView _view;
@@ -109,6 +109,9 @@ public sealed class PlayfieldRoundScreen : IScreen
         get => _driver.PadBindings;
         init => _driver.PadBindings = value;
     }
+
+    /// <inheritdoc/>
+    public PadButtons DialogButtons => _driver.DialogButtons;
 
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)
     {

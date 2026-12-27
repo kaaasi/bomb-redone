@@ -89,7 +89,8 @@ ausgeschaltet, steuert ihn die Tastatur; das wechselt auch mitten im Zug. Strg+Q
 - **Hauptmenü:** LB „Load Game“, RB „Settings“. **Spielerauswahl:** LB/RB wechselt die Steuerart, A öffnet den Namen, Start (oder B) startet.
 - **Wertung:** A weiter, LB „Save“, RB „Add“, auf/ab öffnet die Statistik der nächsten Zeile. **„SAVE GAME“:** A speichert, X neuer Name, Y Autosave, B
   Abbruch, Back speichert und beendet.
-- **Zielwahl der Lenkung:** immer Steuerkreuz links/rechts und A. **MIRV-Dialog:** auf/ab, A oder X bestätigt, B zurück.
+- **Zielwahl der Lenkung:** immer Steuerkreuz links/rechts und A. **MIRV-Dialog:** auf/ab, A oder X bestätigt, B zurück. Liegen Tastenübersicht oder Status
+  auf einem dieser Knöpfe (Steuerkreuz, A, im MIRV-Dialog auch B und X), öffnet er dort kein Fenster.
 - **Namen und Zahlen:** auf/ab wechselt das Zeichen an der Schreibmarke, links/rechts bewegt sie, X löscht (hinter dem Namen das letzte Zeichen), A bestätigt.
 - **Eigene Belegung:** Einstellungen, „Gamepad Buttons“: Zeile wählen, A, dann den neuen Knopf drücken. War er vergeben, tauschen beide Aktionen den Knopf. „Original
   Buttons“ stellt die Tabelle wieder her. F1 bzw. Back zeigt im Zug die geltende Belegung.

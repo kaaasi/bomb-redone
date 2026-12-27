@@ -20,7 +20,7 @@ namespace BombRedone.UI.Screens;
 /// intelligence on the record (<see cref="TurnPlayer.Computer"/>); no sound (the host passes
 /// <see cref="TurnSettings.Sound"/> false).
 /// </remarks>
-public sealed class PlayfieldTurnScreen : IScreen
+public sealed class PlayfieldTurnScreen : IScreen, IPadTurnScreen
 {
     /// <summary>F2 (scancode 3Ch): the next round (until spur runde ends rounds).</summary>
     public const int NextRoundKey = 0x3C;
@@ -79,6 +79,9 @@ public sealed class PlayfieldTurnScreen : IScreen
         get => _driver.PadBindings;
         init => _driver.PadBindings = value;
     }
+
+    /// <inheritdoc/>
+    public PadButtons DialogButtons => _driver.DialogButtons;
 
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)
     {

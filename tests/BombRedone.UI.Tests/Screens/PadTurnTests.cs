@@ -23,9 +23,11 @@ public sealed class PadTurnTests
         private readonly bool[] _held = new bool[Scancode.Count];
         private readonly PlayfieldTurnScreen _screen;
         private readonly Playfield _field;
+        private readonly BossKeyScreen? _boss;
         private PadButtons _before;
 
-        public Rig(PlayerControl control, PadBindings? bindings = null, int players = 3)
+        /// <param name="anyTime">The turn runs behind the any-time keys (<see cref="Host"/>), as in the game.</param>
+        public Rig(PlayerControl control, PadBindings? bindings = null, int players = 3, bool anyTime = false)
         {
             var random = new TurboPascalRandom(0x12345678);
             var field = _field = Playfield.Build(new PlayfieldOptions(players, 0, 0, 0xFFFF, 2, false), random);
@@ -41,7 +43,20 @@ public sealed class PadTurnTests
             {
                 PadBindings = bindings ?? PadBindings.Original,
             };
+            if (!anyTime)
+                return;
+            _boss = new BossKeyScreen(_screen, BossFont.FromBitmapFont(BitmapFontSubstitute.Create()), () => null);
+            var status = new StatusWindowData(OptionsSettings.ForConfig(null), true, true, 1, 2, WallSetting.None, WindSetting.None);
+            Host = new KeyHelpKeyScreen(_boss, BitmapFontSubstitute.Create(), () => [.. _held], () => control, status: () => status,
+                padBindings: () => _screen.PadBindings) { Enabled = true };
+            Frame();
         }
+
+        /// <summary>The any-time keys around the turn, if asked for.</summary>
+        public KeyHelpKeyScreen? Host { get; }
+
+        /// <summary>The overview or the status window is open.</summary>
+        public bool WindowOpen => Host is { Help: not null } or { Status: not null };
 
         public List<TurnPlayer> Players { get; }
 
@@ -62,7 +77,12 @@ public sealed class PadTurnTests
                 _held[key] = true;
             PadInput? input = pad is { } b ? new PadInput(b) { Pressed = b & ~_before } : null;
             _before = pad ?? PadButtons.None;
-            if (!Over)
+            if (Host is not null && !Over)
+            {
+                Host.Update(TimeSpan.FromMilliseconds(16), new ScreenInput(Mouse: mouse) { Pad = pad is { } raw ? new PadInput(raw) : null });
+                Over = _boss!.Inner != _screen;
+            }
+            else if (!Over)
                 Over = _screen.Update(TimeSpan.FromMilliseconds(16), new ScreenInput(Mouse: mouse) { Pad = input }) != _screen;
         }
 
@@ -233,6 +253,88 @@ public sealed class PadTurnTests
         rig.Press(PadButtons.X, PadButtons.Down);
         Assert.Equal((1, false), (rig.MirvLine, rig.Over));
         rig.Press(PadButtons.A);
+        Assert.True(rig.Over);
+    }
+
+    // ---------------------------------------------------------------- the windows on the buttons of the dialogs
+
+    /// <summary>
+    /// The buttons of the target selection and the MIRV dialog are fixed, those of the overview and the status window are not:
+    /// on the same button the window would come each time and the turn never end (review P2-1 of #489).
+    /// </summary>
+    [Theory]
+    [InlineData(PadAction.KeyList, PadButtons.A)]
+    [InlineData(PadAction.Status, PadButtons.A)]
+    [InlineData(PadAction.KeyList, PadButtons.Left)]
+    [InlineData(PadAction.Status, PadButtons.Right)]
+    public void A_window_on_a_button_of_the_target_selection_does_not_open_there(PadAction window, PadButtons button)
+    {
+        var bindings = PadBindings.Original.With(window, button);
+        var rig = new Rig(PlayerControl.Gamepad, bindings, anyTime: true);
+        rig.Tank.Herbs = 1;
+        // In the turn itself it opens, and a button closes it.
+        rig.Press(button);
+        Assert.True(rig.WindowOpen);
+        rig.Press(PadButtons.Y);
+        Assert.False(rig.WindowOpen);
+
+        rig.Press(bindings[PadAction.GuidanceH], bindings[PadAction.Fire]);
+        Assert.Equal((1, 2, false), (rig.Tank.Guidance, rig.Tank.GuidanceTarget, rig.Over));
+        rig.Press(PadButtons.Right);
+        Assert.Equal((3, false), (rig.Tank.GuidanceTarget, rig.WindowOpen));
+        rig.Press(PadButtons.Left);
+        Assert.Equal((2, false), (rig.Tank.GuidanceTarget, rig.WindowOpen));
+        rig.Press(PadButtons.A);
+        Assert.Equal((true, false), (rig.Over, rig.WindowOpen));
+    }
+
+    [Theory]
+    [InlineData(PadButtons.A, PadButtons.X)]
+    [InlineData(PadButtons.B, PadButtons.A)]
+    [InlineData(PadButtons.Up, PadButtons.Down)]
+    public void Windows_on_the_buttons_of_the_MIRV_dialog_do_not_open_there(PadButtons list, PadButtons status)
+    {
+        var bindings = PadBindings.Original.With(PadAction.KeyList, list).With(PadAction.Status, status);
+        var rig = new Rig(PlayerControl.Gamepad, bindings, anyTime: true);
+        rig.Tank.Stock[TurnPlayer.Mirv] = 1;
+        rig.Tank.Weapon = TurnPlayer.Mirv;
+        rig.Press(bindings[PadAction.Fire]);
+        rig.Press(PadButtons.Down, PadButtons.Down, PadButtons.Up);
+        Assert.Equal((1, false), (rig.MirvLine, rig.WindowOpen));
+        rig.Press(PadButtons.X, PadButtons.Down);
+        Assert.Equal((1, false), (rig.MirvLine, rig.WindowOpen));
+        rig.Press(PadButtons.B);
+        Assert.Equal((0, false, false), (rig.MirvLine, rig.WindowOpen, rig.Over));
+        rig.Press(PadButtons.A, PadButtons.A);
+        Assert.Equal((true, false), (rig.Over, rig.WindowOpen));
+    }
+
+    /// <summary>Only the buttons of the dialog are taken: the windows on others open over it, and the dialog goes on.</summary>
+    [Fact]
+    public void Windows_on_other_buttons_open_in_the_dialogs_too()
+    {
+        // X means something in the MIRV dialog only.
+        var bindings = PadBindings.Original.With(PadAction.KeyList, PadButtons.X);
+        var rig = new Rig(PlayerControl.Gamepad, bindings, anyTime: true);
+        rig.Tank.Herbs = 1;
+        rig.Tank.Stock[TurnPlayer.Mirv] = 1;
+        rig.Tank.Weapon = TurnPlayer.Mirv;
+        rig.Press(PadButtons.Y, PadButtons.A);
+        foreach (var button in new[] { PadButtons.X, PadButtons.Start })
+        {
+            rig.Press(button);
+            Assert.True(rig.WindowOpen);
+            rig.Press(PadButtons.A);
+            Assert.Equal((false, false), (rig.WindowOpen, rig.Over));
+        }
+
+        rig.Press(PadButtons.A);
+        Assert.Equal(0, rig.MirvLine);
+        rig.Press(PadButtons.Start);
+        Assert.True(rig.WindowOpen);
+        rig.Press(PadButtons.A);
+        Assert.Equal((false, 0), (rig.WindowOpen, rig.MirvLine));
+        rig.Press(PadButtons.X, PadButtons.X);
         Assert.True(rig.Over);
     }
 }

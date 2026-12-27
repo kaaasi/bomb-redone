@@ -14,6 +14,16 @@ public interface IPadTextScreen
     PadTextField? PadText { get; }
 }
 
+/// <summary>A screen with the turn of a player.</summary>
+public interface IPadTurnScreen
+{
+    /// <summary>
+    /// The buttons the target selection or the MIRV dialog has for itself while it is open, otherwise none. They are fixed, so
+    /// a window the player has put on one of them must not open there: the dialog could not be ended.
+    /// </summary>
+    PadButtons DialogButtons { get; }
+}
+
 /// <summary>
 /// [APPROX] The gamepad outside the turns (E4, R9-D6 = B and D), only in the remake: which buttons count, and the keys they type
 /// on the screen of the moment. Everything follows from the time and the buttons of the updates, so a replay does the same.
