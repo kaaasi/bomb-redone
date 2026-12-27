@@ -278,3 +278,14 @@ stehen in `TurnTiming` (UI) als `[APPROX]` A168. `PlayfieldTurnDriver` zieht sie
 **Offen:** Vor dem ersten Befehl plant ein Computer außer Mr. Stupid und Lobber 0,11–0,64 s lang (Probe); das Remake zeigt stattdessen die Sichtlinien ein Bild lang (A121). Hier nicht geändert.
 
 **Tests:** `PlayfieldTurnTempoTests` (Tempo höchstens 2 % neben der Probe bei 60 und 144 Hz, TS 0 bis 255; einzelne Befehle, Tastenwechsel, Guthaben), `TurnWorkTests`, `TurnSoundTests` (Abstand und Samples der Töne am Gerät).
+
+## 10. Zugbeginn ohne brauchbare Waffe (Spur `keine-waffe`, #472, R8-D3 = C, R9-D1 = A)
+
+**Original:** Z1 sucht bei leerem Bestand der gewählten Waffe die nächste mit Bestand, ohne Abbruch (`O4:479A–4958`, `BOMB.OVR 0x1549F–0x1565D`). Ist alles leer, endet die Suche nie. Ist nur der Laser
+mit höchstens 100 übrig, läuft Z1 durch, aber der Zug endet nicht: `O7:0EF7` verlangt mehr als 100 und meldet immer wieder Befehl 8, der Waffenwechsel (`O7:05FF`) nimmt den Laser erst ab 100. Unter 100
+sucht er endlos, bei genau 100 wählt er stets wieder den Laser. Das folgt aus dem Code; in DOSBox ist es nicht nachgestellt.
+
+**Remake** (`[APPROX]` A169, `TurnSession.Begin`): Hat keine Waffe Bestand über 0, wobei der Laser erst ab 101 zählt, bekommt der Panzer genau eine Baby Missile (Waffe 1, in der Gerätetabelle „Incinerator“) als
+gewählte Waffe; der Laserrest bleibt. Das gilt für Menschen und Computer und in jedem Zug neu. In allen anderen Fällen ist der Ablauf unverändert.
+
+**Tests:** `TurnWithoutWeaponTests` (Bestand leer; Laser 1, 99, 100, 101 und 1000; jede andere einzelne Waffe mit und ohne Laserrest; Computer aller sieben Arten).
