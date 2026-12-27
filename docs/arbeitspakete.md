@@ -127,6 +127,7 @@ R9-D5 = C (eigene Steuerart), R9-D6 = B + C + D (anfangs aus, Belegung wählbar,
 - **Abnahme:** Übersetzung mit Werten statt Gerät getestet (jeder Knopf, Totzone, Fokus, Abziehen, Rückfall auf die Tastatur). Eine Partie vom Titel bis zum
   Spielende nur mit Gamepad-Werten samt Namen, Einkauf, Speichern und Laden, aufgezeichnet und ohne Gamepad wiedergegeben. Ausgeschaltet: Bilder, Spielstände und
   Ablauf bitgleich zur Base. Im Zug reagieren Tastaturspieler nicht auf das Gamepad und umgekehrt (außer dem Rückfall auf die Tastatur). `tools/pruefen.sh --schnell`.
+- **Status:** 27.12.2026 begonnen (Claude Code), Teile im PR der Spur.
 
 ### P3-Lauf `p3-runde-9` (#466)
 
