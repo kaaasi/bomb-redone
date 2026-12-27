@@ -18,7 +18,7 @@ einzige Ausnahme ist der neue Knopf im Hauptmenü (R9-D2 = B).
 | `keine-waffe` | #472: Hänger ohne brauchbare Waffe (R8-D3 = C, R9-D1) | 1., gleichzeitig mit `einstellungen` | Claude Opus 5.6 |
 | `einstellungen` | E3: Einstellungen im Remake | 1. | Claude Opus 5.6 |
 | `gamepad` | E4: Gamepad-Steuerung | 2., nach dem Merge von `keine-waffe` und `einstellungen` | Claude Opus 5.6 |
-| `p3-runde-9` | #466 samt Nachträgen, weitere P3 der Runde | zuletzt | Claude Opus 5.6 |
+| `p3-runde-9` | #466 samt Nachträgen, #478, #484 (R9-D7), weitere P3 der Runde | zuletzt | Claude Opus 5.6 |
 
 `keine-waffe` ändert nur Core und teilt mit `einstellungen` nur die Restliste (`restliste-v1*`, je eigene Einträge; wer später mergt, rebased).
 `gamepad` ändert auch `TurnSession.cs` und beginnt deshalb erst, wenn beide gemergt sind. `einstellungen` und `gamepad` teilen sich `DesktopGame.cs`,
@@ -132,7 +132,14 @@ R9-D5 = C (eigene Steuerart), R9-D6 = B + C + D (anfangs aus, Belegung wählbar,
   Aufzeichnung und Fenstereinstellungen in `DesktopGame`; Kraftgrenze 32767 nur im Ersatzfall (Windless Wit: Energie 19, Ziel (−181, −151), Winkel 40);
   `ComputerRandomBattlesTests` um `Play` 166, 580, 1666, 2434, 2714, 3661, 4024, 4197, 4947. Jeder Test mit Gegenprobe (Mutation wird rot).
 - **Teil 4:** Verdacht aus dem Plan-Review (#478): Ladedialog öffnet sich nach einem Lesefehler womöglich sofort wieder
-  (`MenuScreen._loadGame`); erst nachstellen. Dazu weitere P3 der Runde. **Dateien:** die genannten samt Tests, `docs/analyse/zug.md`. **Abnahme:** `tools/pruefen.sh --schnell`.
+  (`MenuScreen._loadGame`); erst nachstellen. Dazu weitere P3 der Runde.
+- **Teil 5, Waffenwahl der Computer (#484, R9-D7 = A):** Findet die Wahl nichts Brauchbares, nimmt der Computer eine Waffe, die er noch hat. In `Intelligence.Execute`
+  überspringt die vorhandene Suche einen Laser mit höchstens 100, außer er ist schon die gewählte Waffe (`tank.Weapon`; sonst wird die Originalprobe `befehl`
+  Fall 28 rot). In `Lobber` folgt nach der erfolglosen Suche 4 → 3 → 2 → 1 → 11 → 0 eine zweite Stufe 12, 11, …, 2 mit höchstens einem Umlauf; findet auch
+  sie nichts (Bestand nur in 13 bis 17), bleibt die Ausnahme A089. `[APPROX]`, sonst bitgleich. Eigene Dateien: `src/BombRedone.Core/Computer/Intelligence.cs`,
+  `Lobber.cs`, Tests dazu, `docs/analyse/computer.md`, `restliste-v1*` (A087, A089). Eigene Abnahme: rote Tests mit Zeitgrenze für beide Fälle (Zahlen in der
+  Übergabe von #481) mit Rifleman, Twanger, Lobber und Lob & Shoot; vorhandene Proben und Zufallspartien bitgleich.
+- **Für den ganzen Lauf:** Dateien: die genannten samt Tests, `docs/analyse/zug.md`. Abnahme: `tools/pruefen.sh --schnell`.
 - Die Doku-Berichtigung in `archiv/runde-8.md` (Nachtrag aus #475) ist mit diesem Plan erledigt.
 
 ### Probe des Nutzers unter Windows (Rundenende)
