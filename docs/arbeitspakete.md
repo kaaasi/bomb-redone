@@ -60,18 +60,20 @@ einzige Ausnahme ist der neue Knopf im Hauptmenü (R9-D2 = B).
   Doppelbelegung wird abgelehnt oder getauscht; nicht belegbar sind Esc, Enter, Strg, Alt, Umschalt, F-Tasten, Ziffern, Y und N. Solange Strg gehalten ist, gilt
   die Originalbelegung (Strg+S, P, R, Q, M). **Tastenübersicht (F1), Nutzer 27.12.2026:** Für Tastaturspieler steht in jeder Zeile mit geänderter Belegung der Name der geltenden Taste (H und V in ihrer
   gemeinsamen Zeile beide), beim Schuss auch Enter, sobald seine Taste geändert ist (`[APPROX]`, nur Remake). Ohne geänderte Belegung bleibt das Bild bitgleich zum
-  Original; lange Tastennamen müssen in die Zeile passen.
+  Original; lange Tastennamen müssen in die Zeile passen. Die Taste für die Richtung (I) hat im Original keine Zeile: Nur wenn sie geändert ist, steht
+  rechts neben „Keyboard:“ (y = 21) „Change Direction: <Taste>“ in den Farben der anderen Zeilen.
 - **Teil 4, Spieloptionen merken (R9-D3 = B):** Schalter, Voreinstellung aus; Werte aus „Game Options“ und „Sound Options“ sowie „Games“. Gespeichert wird
   beim Verlassen dieser Bildschirme und der Einstellungen sowie bei START; Strg+S während einer Partie zählt nicht. Die gemerkten Werte
   überlagern den Inhalt der `BOMB.CFG` (bzw. die Voreinstellungen), **bevor** `GameRecorder.Config` ihn aufnimmt; die Wiedergabe braucht
   `settings.json` nicht. `BOMB.CFG` wird nie geschrieben.
 - **Dateien:** neue Dateien in `src/BombRedone.Desktop/` und `src/BombRedone.UI/Screens/`; `DesktopGame.cs`, `DesktopInput.cs`, `ProgramRun.cs`, `PlaybackLoop.cs`,
   `SpeakerOutput.cs`, `GameFlow.cs`, `MenuScreen.cs`, `KeyHelpScreen.cs`, `KeyHelpKeyScreen.cs`, `GameRecorder.cs`, `GameReplay.cs`, `Recording*.cs`,
-  `docs/analyse/tastenhilfe.md`; `src/BombRedone.Formats/GameConfig.cs` (nur
+  `docs/analyse/tastenhilfe.md`, `docs/anforderungen/bildschirme.md` (B4a); `src/BombRedone.Formats/GameConfig.cs` (nur
   Schreiben in Bytes); `tests/BombRedone.Desktop.Tests/**`, `tests/BombRedone.UI.Tests/**`, `tests/BombRedone.Formats.Tests/**`,
   `docs/spielen.md`, `docs/anforderungen/menue.md`, `docs/analyse/restliste-v1*` (nur eigene neue Einträge).
-- **Abnahme der Tastenübersicht:** Bild mit unveränderter Belegung (vorhandene Prüfsummen), teilweise und vollständig geänderter; Wiedergabe mit geöffneter
-  Übersicht ohne `settings.json`.
+- **Abnahme der Tastenübersicht:** Bild mit unveränderter Belegung (vorhandene Prüfsummen), nur geänderter Richtung, teilweise und
+  vollständig geänderter; Wiedergabe ohne `settings.json` mit mindestens 300 Updates lang geöffneter Übersicht (Abstand der Prüfpunkte), Gegenprobe ohne den
+  Belegungssatz wird rot.
 - **Abnahme:** ohne `settings.json` ganze Partien bitgleich zur Base (`RandSeed`, Tonbefehle, Bildschirm bis auf den Knopf). Dieselbe Partie mit
   Lautstärke 0 und 100 % hat denselben Ablauf, auch mit Computern. Aufzeichnung mit gemerkten Optionen, ersetzten Tasten und einem Besuch der Einstellungen
   lässt sich ohne `settings.json` wiedergeben; dabei wird nichts gespeichert. Beschädigte, zu große und schreibgeschützte Datei: Spiel läuft.
@@ -116,7 +118,7 @@ R9-D5 = C (eigene Steuerart), R9-D6 = B + C + D (anfangs aus, Belegung wählbar,
 - **Dateien:** neue Dateien in `src/BombRedone.Desktop/`; die Dateien der Spur `einstellungen`; `src/BombRedone.Core/Setup/**`, `Turn/TurnSession.cs`,
   `Save/**`, `Battle/StatisticValues.cs`; `src/BombRedone.Formats/` (nur Steuerart im Spielstand); `src/BombRedone.UI/Screens/` (Spielerauswahl, Namensfelder,
   Tastenübersicht, `PlayfieldTurnDriver.cs`, `PlayfieldRoundScreen.cs`, `ScreenInput.cs` und die in Teil 1 bis 3 nötigen); `GameRecorder.cs`, `GameReplay.cs`,
-  `Recording*.cs`; `src/BombRedone.Tools/TwsCommand.cs` (Name der Steuerart); alle Testprojekte; `docs/spielen.md`, `docs/anforderungen/spielerauswahl.md`, `docs/formate/spielstand.md`,
+  `Recording*.cs`; `src/BombRedone.Tools/TwsCommand.cs` (Name der Steuerart); alle Testprojekte; `docs/spielen.md`, `docs/anforderungen/spielerauswahl.md`, `docs/anforderungen/bildschirme.md` (B4a), `docs/formate/spielstand.md`,
   `docs/analyse/restliste-v1*` (nur eigene neue Einträge).
 - **Abnahme:** Übersetzung mit Werten statt Gerät getestet (jeder Knopf, Totzone, Fokus, Abziehen, Rückfall auf die Tastatur). Eine Partie vom Titel bis zum
   Spielende nur mit Gamepad-Werten samt Namen, Einkauf, Speichern und Laden, aufgezeichnet und ohne Gamepad wiedergegeben. Ausgeschaltet: Bilder, Spielstände und
