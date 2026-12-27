@@ -52,9 +52,10 @@ einzige Ausnahme ist der neue Knopf im Hauptmenü (R9-D2 = B).
   gleich weiter. Ein neuer Satz ist nicht nötig: Tasten wirken vor `Held`, Spieloptionen stecken in `Config`, Lautstärke und Bild ändern den Ablauf nicht.
 - **Teil 3, Tasten im Zug (R9-D4 = B):** Winkel, Kraft, Kraft schnell, Waffe vor/zurück, Schuss, Richtung, H und V. Die neue Taste **ersetzt** die
   Originaltaste (samt Ziffernblock) in der Tastentabelle `DS:452A` (`DesktopInput.HeldScancodes`); getippte Zeichen (`ScreenInput.Keys`) bleiben
-  unverändert, damit Menüs und Namenseingabe normal gehen. Der Ersatz gilt überall, wo die Runde die Tabelle liest, also auch in Zielwahl und
-  MIRV-Dialog (dort wählen die Tasten für Kraft). Sonderfall „Waffe zurück“ (Original: Umschalt+Tab): Eine eigene Taste dafür setzt Umschalt und Tab
-  in der Tabelle; Umschalt mit der Taste für „Waffe vor“ bedeutet immer „zurück“; Voreinstellung und Zurücksetzen: Umschalt+Tab. Festlegungen gegen Aussperren: **Enter** schießt und bestätigt immer, Enter und Esc schließen die Übersicht immer; je Aktion genau eine Taste,
+  unverändert, damit Menüs und Namenseingabe normal gehen. Der Ersatz gilt überall, wo die Runde die Tabelle liest, also auch im
+  MIRV-Dialog (dort wählen die Tasten für Kraft). Die Zielwahl liest getippte Zeichen und behält ←/→, Leertaste und Enter. Sonderfall „Waffe zurück“ (Original: Umschalt+Tab): Eine eigene Taste dafür setzt Umschalt und Tab
+  in der Tabelle; Umschalt mit der Taste für „Waffe vor“ bedeutet immer „zurück“. Liegt „vor“ auf einer
+  neuen Taste, ist Tab frei (auch mit Umschalt) und wieder belegbar. Voreinstellung und Zurücksetzen: Tab und Umschalt+Tab. Festlegungen gegen Aussperren: **Enter** schießt und bestätigt immer, Enter und Esc schließen die Übersicht immer; je Aktion genau eine Taste,
   Doppelbelegung wird abgelehnt oder getauscht; nicht belegbar sind Esc, Enter, Strg, Alt, Umschalt, F-Tasten, Ziffern, Y und N. Solange Strg gehalten ist, gilt
   die Originalbelegung (Strg+S, P, R, Q, M). Die Tastenübersicht (F1) zeigt weiter die Originaltasten; Hinweis im Bildschirm und in `spielen.md`.
 - **Teil 4, Spieloptionen merken (R9-D3 = B):** Schalter, Voreinstellung aus; Werte aus „Game Options“ und „Sound Options“ sowie „Games“. Gespeichert wird
@@ -81,7 +82,8 @@ R9-D5 = C (eigene Steuerart), R9-D6 = B + C + D (anfangs aus, Belegung wählbar,
   Spielerauswahl unter „COMPUTER“ das Wort „GAMEPAD“. Neue Steuerart 4 (`PlayerControl`); jede Stelle, die Tastatur, Maus und Computer
   unterscheidet, per Codesuche prüfen (Zug, Zielwahl, MIRV, Statistik „Human (G)“, Teams, Spielstand). Spielstände schreiben 4 und lesen 1 bis 4; ohne
   Gamepad-Spieler bleiben sie bytegleich zum Original.
-- **Teil 2, Zug:** Der Zug läuft wie bei der Tastatur, liest für den Gamepad-Spieler aber nur das Gamepad. Alle angeschlossenen Gamepads gelten gleich,
+- **Teil 2, Zug:** Der Zug läuft wie bei der Tastatur, liest für den Gamepad-Spieler aber nur das Gamepad (Tastentabelle und, für die
+  Zielwahl, getippte Zeichen: Steuerkreuz links/rechts und A). Alle angeschlossenen Gamepads gelten gleich,
   auch bei mehreren Gamepad-Spielern (Festlegung der Leitstelle: eines reicht, weitergeben genügt). **Kein Gamepad angeschlossen oder ausgeschaltet** (abgezogen,
   geladener Spielstand): Dann steuert die Tastatur diesen Spieler, damit der Zug nie hängt. Jederzeit-Tasten der Tastatur gelten immer.
 - **Teil 3, Menüs:** Das Gamepad bedient alle Bildschirme vom Titel bis zum Spielende, auch „Load Game“, Einstellungen, Einkauf mit „+“ und „-“, Teams,
@@ -133,4 +135,4 @@ R9-D5 = C (eigene Steuerart), R9-D6 = B + C + D (anfangs aus, Belegung wählbar,
 ### Status
 
 - 25.12.2026: Runde 8 archiviert; Runde 9 wartet auf die Planung (Leitstelle).
-- 27.12.2026: R9-D1 bis R9-D6 entschieden, Go des Nutzers für alle vier Spuren; Plan im Review (Leitstelle).
+- 27.12.2026: R9-D1 bis R9-D6 entschieden, Go des Nutzers für alle vier Spuren; Plan geprüft (#477, #479) und gemergt (Leitstelle).
