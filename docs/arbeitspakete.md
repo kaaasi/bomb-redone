@@ -49,17 +49,20 @@ einzige Ausnahme ist der neue Knopf im Hauptmenü (R9-D2 = B).
   Die Bildvergleiche des Hauptmenüs nehmen genau das Rechteck des Knopfs aus; alle anderen Pixel bleiben gleich. Knopf `[APPROX]` („nur Remake“).
 - **Aufzeichnung:** Der Bildschirm liegt außerhalb der aufgezeichneten Bildschirme: Solange er offen ist, bekommt das Spiel kein Update, danach zählt die
   Pause nicht als vergangene Zeit, und noch gehaltene Tasten wirken erst nach dem Loslassen. In der Wiedergabe öffnet er sich nicht, das Spiel läuft
-  gleich weiter. Einstellungen, von denen der Ablauf abhängt, werden als eigener Satz aufgenommen (`RecordingFormat.Version` 2).
+  gleich weiter. Ein neuer Satz ist nicht nötig: Tasten wirken vor `Held`, Spieloptionen stecken in `Config`, Lautstärke und Bild ändern den Ablauf nicht.
 - **Teil 3, Tasten im Zug (R9-D4 = B):** Winkel, Kraft, Kraft schnell, Waffe vor/zurück, Schuss, Richtung, H und V. Die neue Taste **ersetzt** die
   Originaltaste (samt Ziffernblock) in der Tastentabelle `DS:452A` (`DesktopInput.HeldScancodes`); getippte Zeichen (`ScreenInput.Keys`) bleiben
-  unverändert, damit Menüs und Namenseingabe normal gehen. Festlegungen gegen Aussperren: **Enter** schießt und bestätigt immer; je Aktion genau eine Taste,
+  unverändert, damit Menüs und Namenseingabe normal gehen. Der Ersatz gilt überall, wo die Runde die Tabelle liest, also auch in Zielwahl und
+  MIRV-Dialog (dort wählen die Tasten für Kraft). Sonderfall „Waffe zurück“ (Original: Umschalt+Tab): Eine eigene Taste dafür setzt Umschalt und Tab
+  in der Tabelle; Umschalt mit der Taste für „Waffe vor“ bedeutet immer „zurück“; Voreinstellung und Zurücksetzen: Umschalt+Tab. Festlegungen gegen Aussperren: **Enter** schießt und bestätigt immer, Enter und Esc schließen die Übersicht immer; je Aktion genau eine Taste,
   Doppelbelegung wird abgelehnt oder getauscht; nicht belegbar sind Esc, Enter, Strg, Alt, Umschalt, F-Tasten, Ziffern, Y und N. Solange Strg gehalten ist, gilt
   die Originalbelegung (Strg+S, P, R, Q, M). Die Tastenübersicht (F1) zeigt weiter die Originaltasten; Hinweis im Bildschirm und in `spielen.md`.
-- **Teil 4, Spieloptionen merken (R9-D3 = B):** Schalter, Voreinstellung aus; Werte aus „Game Options“ und „Sound Options“ sowie „Games“. Die gemerkten Werte
+- **Teil 4, Spieloptionen merken (R9-D3 = B):** Schalter, Voreinstellung aus; Werte aus „Game Options“ und „Sound Options“ sowie „Games“. Gespeichert wird
+  beim Verlassen dieser Bildschirme und der Einstellungen sowie bei START; Strg+S während einer Partie zählt nicht. Die gemerkten Werte
   überlagern den Inhalt der `BOMB.CFG` (bzw. die Voreinstellungen), **bevor** `GameRecorder.Config` ihn aufnimmt; die Wiedergabe braucht
   `settings.json` nicht. `BOMB.CFG` wird nie geschrieben.
 - **Dateien:** neue Dateien in `src/BombRedone.Desktop/` und `src/BombRedone.UI/Screens/`; `DesktopGame.cs`, `DesktopInput.cs`, `ProgramRun.cs`, `PlaybackLoop.cs`,
-  `SpeakerOutput.cs`, `GameFlow.cs`, `GameRecorder.cs`, `GameReplay.cs`, `Recording*.cs`, `MenuScreen.cs`; `src/BombRedone.Formats/GameConfig.cs` (nur
+  `SpeakerOutput.cs`, `GameFlow.cs`, `MenuScreen.cs`; `src/BombRedone.Formats/GameConfig.cs` (nur
   Schreiben in Bytes); `tests/BombRedone.Desktop.Tests/**`, `tests/BombRedone.UI.Tests/**`, `tests/BombRedone.Formats.Tests/**`,
   `docs/spielen.md`, `docs/anforderungen/menue.md`, `docs/analyse/restliste-v1*` (nur eigene neue Einträge).
 - **Abnahme:** ohne `settings.json` ganze Partien bitgleich zur Base (`RandSeed`, Tonbefehle, Bildschirm bis auf den Knopf). Dieselbe Partie mit
@@ -73,7 +76,8 @@ R9-D5 = C (eigene Steuerart), R9-D6 = B + C + D (anfangs aus, Belegung wählbar,
 
 - **Technik:** MonoGame `GamePad`; ein Zustand je Update, übersetzt in Eingaben, **bevor** die Aufzeichnung sie aufnimmt. Die Wiedergabe braucht
   kein Gamepad. Ist das Gamepad ausgeschaltet, wird es nicht abgefragt und **kein** Bild ändert sich.
-- **Teil 1, Steuerart:** Schalter „Gamepad“ in den Einstellungen, Voreinstellung aus; der Zustand gehört in die Aufzeichnung. Nur wenn er an ist, zeigt die
+- **Teil 1, Steuerart:** Schalter „Gamepad“ in den Einstellungen, Voreinstellung aus; der Zustand gehört als neuer Satz in die Aufzeichnung
+  (`RecordingFormat.Version` 2), ebenso alles andere, wovon der Ablauf neu abhängt. Nur wenn er an ist, zeigt die
   Spielerauswahl unter „COMPUTER“ das Wort „GAMEPAD“. Neue Steuerart 4 (`PlayerControl`); jede Stelle, die Tastatur, Maus und Computer
   unterscheidet, per Codesuche prüfen (Zug, Zielwahl, MIRV, Statistik „Human (G)“, Teams, Spielstand). Spielstände schreiben 4 und lesen 1 bis 4; ohne
   Gamepad-Spieler bleiben sie bytegleich zum Original.
@@ -81,7 +85,8 @@ R9-D5 = C (eigene Steuerart), R9-D6 = B + C + D (anfangs aus, Belegung wählbar,
   auch bei mehreren Gamepad-Spielern (Festlegung der Leitstelle: eines reicht, weitergeben genügt). **Kein Gamepad angeschlossen oder ausgeschaltet** (abgezogen,
   geladener Spielstand): Dann steuert die Tastatur diesen Spieler, damit der Zug nie hängt. Jederzeit-Tasten der Tastatur gelten immer.
 - **Teil 3, Menüs:** Das Gamepad bedient alle Bildschirme vom Titel bis zum Spielende, auch „Load Game“, Einstellungen, Einkauf mit „+“ und „-“, Teams,
-  MIRV-Dialog, Status, Tastenübersicht und die Abfragen mit Y/N. Vorher je Bildschirm per Codesuche prüfen, ob er erreichbar und verlassbar ist.
+  Status, Tastenübersicht und die Abfragen mit Y/N (A = Y, B = N). Menüs und Einkauf nehmen Tastatur und Gamepad zugleich; die Trennung nach Steuerart
+  gilt nur für den Zug samt Zielwahl und MIRV-Dialog. Vorher je Bildschirm per Codesuche prüfen, ob er erreichbar und verlassbar ist.
 - **Teil 4, Belegung:** im Zug frei wählbar in den Einstellungen, ohne Doppelbelegung, mit Zurücksetzen; in Menüs fest. Voreinstellung:
 
   | Gamepad | im Zug | in Menüs |
@@ -101,20 +106,22 @@ R9-D5 = C (eigene Steuerart), R9-D6 = B + C + D (anfangs aus, Belegung wählbar,
   getrennter Schwelle für Drücken und Loslassen.
 - **Dateien:** neue Dateien in `src/BombRedone.Desktop/`; die Dateien der Spur `einstellungen`; `src/BombRedone.Core/Setup/**`, `Turn/TurnSession.cs`,
   `Save/**`, `Battle/StatisticValues.cs`; `src/BombRedone.Formats/` (nur Steuerart im Spielstand); `src/BombRedone.UI/Screens/` (Spielerauswahl, Namensfelder,
-  Tastenübersicht und die in Teil 3 nötigen); alle Testprojekte; `docs/spielen.md`, `docs/anforderungen/spielerauswahl.md`, `docs/formate/spielstand.md`,
+  Tastenübersicht, `PlayfieldTurnDriver.cs`, `PlayfieldRoundScreen.cs`, `ScreenInput.cs` und die in Teil 1 bis 3 nötigen); `GameRecorder.cs`, `GameReplay.cs`,
+  `Recording*.cs`; `src/BombRedone.Tools/TwsCommand.cs` (Name der Steuerart); alle Testprojekte; `docs/spielen.md`, `docs/anforderungen/spielerauswahl.md`, `docs/formate/spielstand.md`,
   `docs/analyse/restliste-v1*` (nur eigene neue Einträge).
 - **Abnahme:** Übersetzung mit Werten statt Gerät getestet (jeder Knopf, Totzone, Fokus, Abziehen, Rückfall auf die Tastatur). Eine Partie vom Titel bis zum
   Spielende nur mit Gamepad-Werten samt Namen, Einkauf, Speichern und Laden, aufgezeichnet und ohne Gamepad wiedergegeben. Ausgeschaltet: Bilder, Spielstände und
-  Ablauf bitgleich zur Base. Tastaturspieler reagieren nicht auf das Gamepad und umgekehrt. `tools/pruefen.sh --schnell`.
+  Ablauf bitgleich zur Base. Im Zug reagieren Tastaturspieler nicht auf das Gamepad und umgekehrt (außer dem Rückfall auf die Tastatur). `tools/pruefen.sh --schnell`.
 
 ### P3-Lauf `p3-runde-9` (#466)
 
 - **Teil 1, Zug:** dieselbe Taste zweimal innerhalb einer Verzögerung (`PlayfieldTurnDriver.cs`); roter Test zuerst. Zeilennummern in `restliste-v1.md`.
 - **Teil 2, Fehlerprotokoll:** Ordnername mit Zeilenumbruch (`ErrorReport.cs`, nur Linux); roter Test zuerst.
-- **Teil 3, nur Tests:** `NumberedFiles.DeleteOld` bei gescheitertem Löschen; Name der Aufzeichnung im Protokoll; `UserData.Folder` für
+- **Teil 3, Tests** (kleine Umstellung in `DesktopGame.cs` erlaubt, damit sich die Übergaben ohne Fenster testen lassen)**:** `NumberedFiles.DeleteOld` bei gescheitertem Löschen; Name der Aufzeichnung im Protokoll; `UserData.Folder` für
   Aufzeichnung und Fenstereinstellungen in `DesktopGame`; Kraftgrenze 32767 nur im Ersatzfall (Windless Wit: Energie 19, Ziel (−181, −151), Winkel 40);
   `ComputerRandomBattlesTests` um `Play` 166, 580, 1666, 2434, 2714, 3661, 4024, 4197, 4947. Jeder Test mit Gegenprobe (Mutation wird rot).
-- **Teil 4:** weitere P3 der Runde. **Dateien:** die genannten samt Tests, `docs/analyse/zug.md`. **Abnahme:** `tools/pruefen.sh --schnell`.
+- **Teil 4:** Verdacht aus dem Plan-Review (#478): Ladedialog öffnet sich nach einem Lesefehler womöglich sofort wieder
+  (`MenuScreen._loadGame`); erst nachstellen. Dazu weitere P3 der Runde. **Dateien:** die genannten samt Tests, `docs/analyse/zug.md`. **Abnahme:** `tools/pruefen.sh --schnell`.
 - Die Doku-Berichtigung in `archiv/runde-8.md` (Nachtrag aus #475) ist mit diesem Plan erledigt.
 
 ### Probe des Nutzers unter Windows (Rundenende)
