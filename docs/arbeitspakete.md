@@ -17,10 +17,11 @@ einzige Ausnahme ist der neue Knopf im Hauptmenü (R9-D2 = B).
 |---|---|---|---|
 | `keine-waffe` | #472: Hänger ohne brauchbare Waffe (R8-D3 = C, R9-D1) | 1., gleichzeitig mit `einstellungen` | Claude Opus 5.6 |
 | `einstellungen` | E3: Einstellungen im Remake | 1. | Claude Opus 5.6 |
-| `gamepad` | E4: Gamepad-Steuerung | 2., nach dem Merge von `einstellungen` | Claude Opus 5.6 |
+| `gamepad` | E4: Gamepad-Steuerung | 2., nach dem Merge von `keine-waffe` und `einstellungen` | Claude Opus 5.6 |
 | `p3-runde-9` | #466 samt Nachträgen, weitere P3 der Runde | zuletzt | Claude Opus 5.6 |
 
-`keine-waffe` ändert nur Core und berührt keine Datei von `einstellungen`. `einstellungen` und `gamepad` teilen sich `DesktopGame.cs`,
+`keine-waffe` ändert nur Core und teilt mit `einstellungen` nur die Restliste (`restliste-v1*`, je eigene Einträge; wer später mergt, rebased).
+`gamepad` ändert auch `TurnSession.cs` und beginnt deshalb erst, wenn beide gemergt sind. `einstellungen` und `gamepad` teilen sich `DesktopGame.cs`,
 `DesktopInput.cs` und `docs/spielen.md` und laufen deshalb nacheinander. Danach Gesamtreview (ChatGPT) und Probe des Nutzers unter Windows.
 
 ### Spur `keine-waffe` (#472)
