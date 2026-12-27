@@ -122,6 +122,18 @@ Vorgabe des Nutzers vom 27.12.2026 (geht R9-D4 vor): Hat der Spieler in den Eins
 - Aufzeichnung: Beim Öffnen fragt die Übersicht die Belegung ab; sie steht als eigener Satz in der Datei (`RecordKind.Bindings`,
   `RecordingFormat.Version` 2), damit Prüfpunkte auch ohne `settings.json` stimmen.
 
+### 3.3 Gamepad-Spieler (nur Remake, `[APPROX]`)
+
+Vorgabe des Nutzers vom 27.12.2026 (R9-D4, Ergänzung). Steuert das Gamepad den Spieler am Zug, steht statt „Keyboard:“ die Überschrift „Gamepad:“ mit zehn
+Zeilen im Stil der Tastatur (x = 43, ab y = 31) und den Namen der geltenden Knöpfe; zuletzt „Change Direction“ statt der Spielernummer. Rechts neben der
+Überschrift (ab x = 83) stehen die Knöpfe für die Übersicht und das Statusfenster. Der längste Text endet bei x = 282.
+
+- Ohne angeschlossenes oder eingeschaltetes Gamepad steuert die Tastatur, dann zeigt die Übersicht deren Tasten (§3 bzw. §3.2).
+- Im Zug eines Gamepad-Spielers öffnen zwei Knöpfe (anfangs Back und Start) Übersicht und Statusfenster; jeder Knopf außer dem Steuerkreuz schließt sie nach dem
+  Loslassen. In den Abfragen mit Y/N gilt A als Y und B als N.
+- Aufzeichnung: Belegung und Schalter als eigener Satz (`RecordKind.Gamepad`, beim Öffnen von Spielerauswahl und Ladedialog), die gedrückten Knöpfe in jedem
+  Update (`RecordingFormat.Version` 3). Die Wiedergabe braucht weder Gamepad noch `settings.json`.
+
 ## 4. Abfrage Beenden `0431:0C98` und Meldung `0431:0C38`
 
 `0431:0C98` (`BOMB.EXE 0x06648`, Strg+Q): Mauszeiger aus, `NoSound`, Bildschirm nach `DS:E5BC`, Einstellungen sichern; Fenster

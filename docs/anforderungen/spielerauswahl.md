@@ -50,6 +50,17 @@ Spielaufstellung `src/BombRedone.Core/Setup/*`.
   „Random“ (`O2:52D6`) Name := Name `Random(7)+1`; `O2:0078` setzt je Name die Intelligenz (für jede Steuerart); Warten auf das
   Loslassen der Maustasten.
 
+### 3.1 Steuerart „GAMEPAD“ (nur Remake, `[APPROX]`)
+
+R9-D5 = C, R9-D6; Spur `gamepad`. Nur wenn das Gamepad in den Einstellungen eingeschaltet ist, sonst bleiben Bild und Bedienung die des Originals.
+
+- **Bild:** vier Wörter bei y1 + 17/26/35/44 statt 19/29/39, „GAMEPAD“ zuletzt, damit alle zwischen Namensfeld und Marke passen; Farben wie oben.
+- **Maus:** Zeile = (y − y1 − 14) div 9, die letzte bis zum Rand des Felds. **Taste G** wählt die Steuerart (sonst START; Esc, P und S starten weiter).
+- **Gamepad:** LB/RB gehen durch die Steuerarten (`ControlKey`), Start und B starten. War der Spieler ein Computer, folgt wie bei Tastatur und Maus der Name.
+- **Wert 4** in `PlayerControl`. Der Zug läuft wie bei der Tastatur (`TurnSession`), der Einkauf mit deren Tasten, die Statistik zeigt „Human (G)“.
+- **Namen** (auch Teams, Spielstände und „# TO ADD:“): `PadMenu` macht aus den Knöpfen die Tasten der Felder. Auf/ab schreibt das nächste Zeichen der Reihe
+  (Leerzeichen, A–Z, a–z, 0–9, Satzzeichen; Spielstände nur A–Z, 0–9) und geht mit „links“ zurück, X ist Entf bzw. auf einem Leerzeichen Rückschritt.
+
 ## 4. Namenseingabe `O2:42E8` (`BOMB.OVR 0x048D0`, `[ORIGINAL]`)
 
 - Name bis Stelle 13 mit Leerzeichen auffüllen; `GetImage(108,83,212,117)`; Knopf (110,85)–(210,115); „NAME:“ magenta (5)
