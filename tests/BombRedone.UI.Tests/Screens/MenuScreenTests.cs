@@ -341,4 +341,72 @@ public class MenuScreenTests
         Assert.Equal(first.Palette, second.Palette);
         Assert.Equal(menu.Screen.Pixels, first.Pixels);
     }
+
+    private static MenuScreen WithSettings(List<string> opened, Recorder? recorder = null) =>
+        new(Fonts, new MenuSettings(), _ => 1, (recorder ?? new Recorder()).Choose) { OpenSettings = () => opened.Add("x") };
+
+    /// <summary>Key S opens the settings; what was typed after it in the same update does not reach the menu.</summary>
+    [Theory]
+    [InlineData('s')]
+    [InlineData('S')]
+    public void S_opens_the_settings_and_the_menu_stays(char key)
+    {
+        var opened = new List<string>();
+        var recorder = new Recorder();
+        var menu = WithSettings(opened, recorder);
+        var before = menu.Screen.Pixels.ToArray();
+
+        Assert.Same(menu, Press(menu, BiosKey.Char(key), BiosKey.Down, BiosKey.Char('l')));
+        Assert.Same(menu, Press(menu));
+
+        Assert.Single(opened);
+        Assert.Empty(recorder.Choices);
+        Assert.Equal(0, menu.Selection);
+        Assert.Equal(before, menu.Screen.Pixels);
+    }
+
+    /// <summary>A click opens them once, when the button is let go, and leaves no button behind for the next action.</summary>
+    [Fact]
+    public void A_click_on_the_button_opens_the_settings_once()
+    {
+        var opened = new List<string>();
+        var menu = WithSettings(opened);
+        for (var i = 0; i < 3; i++)
+            menu.Update(TimeSpan.Zero, Click(MouseButtons.Right, 50, 170));
+        Assert.Empty(opened);
+        menu.Update(TimeSpan.Zero, Click(MouseButtons.None, 50, 170));
+        menu.Update(TimeSpan.Zero, Click(MouseButtons.None, 50, 170));
+        Assert.Single(opened);
+
+        Press(menu, BiosKey.Down, BiosKey.Down, BiosKey.Enter);
+        Assert.Equal(3, menu.Players);
+    }
+
+    [Theory]
+    [InlineData(20, 170)]
+    [InlineData(80, 170)]
+    [InlineData(50, 165)]
+    [InlineData(50, 175)]
+    [InlineData(50, 160)]
+    public void A_click_beside_the_button_does_not(int x, int y)
+    {
+        var opened = new List<string>();
+        var recorder = new Recorder();
+        var menu = WithSettings(opened, recorder);
+        menu.Update(TimeSpan.Zero, Click(MouseButtons.Left, x, y));
+        menu.Update(TimeSpan.Zero, ScreenInput.None);
+
+        Assert.Empty(opened);
+        Assert.Empty(recorder.Choices);
+    }
+
+    /// <summary>In a replay nothing opens; the menu does the same as in the recorded run.</summary>
+    [Fact]
+    public void Without_settings_S_does_nothing()
+    {
+        var menu = Create();
+        Assert.Same(menu, Press(menu, BiosKey.Char('s')));
+        Press(menu, BiosKey.Down);
+        Assert.Equal(1, menu.Selection);
+    }
 }

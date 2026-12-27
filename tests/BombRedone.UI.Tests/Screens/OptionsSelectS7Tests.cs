@@ -84,6 +84,7 @@ public sealed class OptionsSelectS7Tests(ITestOutputHelper output)
         var (pixels, palette) = S7Pictures.Read(name);
         var surface = new Surface();
         screen.Draw(surface);
+        SettingsButton.TakeOut(surface, screen);
         var first = Enumerable.Range(0, pixels.Length).First(i => pixels[i] != surface.Pixels[i]);
         var diff = SaveDialogPictureTests.Differences(pixels, surface, Pointer);
         output.WriteLine($"{name}: first difference ({first % 320},{first / 320}), {diff.Count} outside the pointer " +

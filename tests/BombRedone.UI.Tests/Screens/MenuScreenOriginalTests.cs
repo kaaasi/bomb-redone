@@ -35,7 +35,8 @@ public class MenuScreenOriginalTests
     [InlineData(1, "92cb551e899a437ecf2a69867a9beb5b7cb5291acc536bb509c48ef3508a15b6")]
     public void ScreenMatchesTheRecordedChecksum(int pick, string sha)
     {
-        Assert.Equal(sha, Sha(Create(pick).Screen.Pixels));
+        var menu = Create(pick);
+        Assert.Equal(sha, Sha(SettingsButton.Without(menu.Screen.Pixels, menu)));
     }
 
     [GameDataFact]
@@ -51,6 +52,21 @@ public class MenuScreenOriginalTests
         Assert.InRange(Count(menu, 12, 20, 145, 80, 155), 3, 50);
         // Nothing is drawn outside the header, caption, panel and Load Game button except the background.
         Assert.Equal(0, Count(menu, 10, 210, 50, 319, 199));
+    }
+
+    /// <summary>The button "Settings" is the only thing the remake adds; its letter S is red like the L above it.</summary>
+    [GameDataFact]
+    public void The_settings_button_looks_like_Load_Game()
+    {
+        var menu = Create(1);
+        Assert.InRange(Count(menu, 10, 20, 165, 80, 175), 60, 300);
+        Assert.InRange(Count(menu, 12, 20, 165, 80, 175), 5, 30);
+        Assert.Equal(0, Count(menu, 12, 40, 165, 80, 175));
+        for (var x = SettingsButton.Left; x <= SettingsButton.Right; x++)
+        {
+            foreach (var y in new[] { -2, -1, 0, 11, 12 })
+                Assert.Equal(menu.Screen[x, 145 + y], menu.Screen[x, 165 + y]);
+        }
     }
 
     [GameDataFact]

@@ -137,6 +137,9 @@ public sealed class GameFlow
         }
     }
 
+    /// <summary>Called when the player chooses "Settings" in the main menu; not set in a replay.</summary>
+    internal Action? OpenSettings { get; init; }
+
     /// <summary>RandSeed of the run (created with the main menu); for the checkpoints of a recording and tests.</summary>
     internal TurboPascalRandom? Random { get; private set; }
 
@@ -302,7 +305,7 @@ public sealed class GameFlow
                     name => Load(fonts, shopFonts, cfg, random, name, menu, saving)),
                 _ => new PlaceholderScreen(),
             };
-        }, rotation);
+        }, rotation) { OpenSettings = OpenSettings };
     }
 
     /// <summary>

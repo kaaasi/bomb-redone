@@ -36,6 +36,9 @@ internal sealed record ProgramInputs
     /// <summary>Folder of the settings (<see cref="SettingsMemory"/>); null: the default ones, nothing is kept.</summary>
     public string? SettingsFolder { get; init; }
 
+    /// <summary>The window, for the settings; null: there is none (tests).</summary>
+    public IPictureSwitches? Picture { get; init; }
+
     /// <summary>Creates the file of the recording; null for the disk (tests pass their own).</summary>
     public Func<string, Stream>? CreateRecording { get; init; }
 
@@ -47,7 +50,8 @@ internal sealed record ProgramInputs
 /// A program run without the window: start check, then the game with its recording, or the replay of one. The window
 /// (<see cref="DesktopGame"/>) gives time and input and shows the picture.
 /// </summary>
-/// <remarks>A replay writes no recording and changes nothing on the disk.</remarks>
+/// <remarks>A replay writes no recording and changes nothing on the disk. It does not open the settings: the game goes on as
+/// recorded, without the time they were open.</remarks>
 internal sealed class ProgramRun : IDisposable
 {
     private readonly PlaybackLoop _loop;
@@ -55,6 +59,12 @@ internal sealed class ProgramRun : IDisposable
     private readonly TextWriter _errors;
     private readonly ProgramInputs _inputs;
     private readonly SettingsMemory _settings;
+    private readonly SettingsPage _settingsPage;
+    private readonly HeldBack _heldBack = new();
+
+    /// <summary>The player has chosen "Settings" in the main menu; they open when the update is over.</summary>
+    private bool _openSettings;
+
     private GameRecorder? _recorder;
     private bool _failed;
     private GameReplay? _replay;
@@ -69,6 +79,7 @@ internal sealed class ProgramRun : IDisposable
         _errors = inputs.Errors;
         IsReplay = inputs.Replay is not null;
         _settings = new SettingsMemory(inputs.SettingsFolder, IsReplay, inputs.Errors);
+        _settingsPage = new SettingsPage(_settings, inputs.Picture, ApplyVolume);
         string? refused = null;
         if (inputs.Replay is { } path)
             refused = Open(path);
@@ -105,8 +116,8 @@ internal sealed class ProgramRun : IDisposable
     /// <summary>The game of a replay is shown (not the message at its end).</summary>
     public bool Replaying => IsReplay && _message is null && Flow is not null;
 
-    /// <summary>What the window shows: the game or a message.</summary>
-    public ScreenHost Shown => _message ?? _screens;
+    /// <summary>What the window shows: the game, the settings over it or a message.</summary>
+    public ScreenHost Shown => _message ?? _settingsPage.Shown ?? _screens;
 
     public bool IsRunning => Shown.IsRunning;
 
@@ -131,22 +142,44 @@ internal sealed class ProgramRun : IDisposable
             return;
         }
 
+        if (_settingsPage.Shown is not null)
+        {
+            if (!_settingsPage.Update(elapsed, input))
+                CloseSettings(input);
+            return;
+        }
+
+        input = _heldBack.Input(input, _inputs.HeldScancodes);
         _recorder?.BeginUpdate(elapsed, input);
         _loop.Update(elapsed, input);
-        if (Flow is not null)
-            _recorder?.EndUpdate(Flow, _screens);
+        if (Flow is null)
+            return;
+        _recorder?.EndUpdate(Flow, _screens);
+        if (!_openSettings)
+            return;
+        _openSettings = false;
+        _settingsPage.Open(_screens, Flow.DefaultFont.Font);
+    }
+
+    private void CloseSettings(ScreenInput input)
+    {
+        _settings.Save();
+        _heldBack.Start(_inputs.HeldScancodes(), input);
+        _inputs.ResetElapsedTime();
     }
 
     /// <summary>Called for each picture (<see cref="PlaybackLoop.Picture"/>).</summary>
     public void Picture()
     {
-        if (_message is null)
+        if (_message is null && _settingsPage.Shown is null)
             _loop.Picture();
     }
 
     /// <summary>The player closes the window.</summary>
     public void WindowClosed()
     {
+        if (_settingsPage.Shown is not null)
+            _settings.Save();
         if (Flow is not null)
             _recorder?.WindowClosed(Flow);
     }
@@ -200,6 +233,10 @@ internal sealed class ProgramRun : IDisposable
         }
     }
 
+    private void OpenSettings() => _openSettings = true;
+
+    private bool[] Held() => _heldBack.Held(_inputs.HeldScancodes());
+
     private ISoundOutput CreateOutput()
     {
         var output = _inputs.CreateOutput();
@@ -217,11 +254,14 @@ internal sealed class ProgramRun : IDisposable
     {
         var recorder = _recorder = inputs.RecordingFolder is not null && !IsReplay ? new GameRecorder(inputs.Errors) : null;
         if (recorder is null)
-            return new GameFlow(() => data, inputs.Clock, CreateOutput, inputs.HeldScancodes, d => d.RootDirectory,
-                inputs.Drive, inputs.Errors);
+        {
+            return new GameFlow(() => data, inputs.Clock, CreateOutput, Held, d => d.RootDirectory,
+                inputs.Drive, inputs.Errors) { OpenSettings = OpenSettings };
+        }
+
         return new GameFlow(() => data, () => recorder.Clock(inputs.Clock()), () => recorder.Sound(CreateOutput()),
-            () => recorder.Held(inputs.HeldScancodes()), d => recorder.Storage(new FolderSaveStorage(d.RootDirectory)),
-            d => recorder.Config(() => GameFlow.ReadConfig(d)), inputs.Drive, inputs.Errors);
+            () => recorder.Held(Held()), d => recorder.Storage(new FolderSaveStorage(d.RootDirectory)),
+            d => recorder.Config(() => GameFlow.ReadConfig(d)), inputs.Drive, inputs.Errors) { OpenSettings = OpenSettings };
     }
 
     private GameFlow ReplayFlow(ProgramInputs inputs, GameData data, GameReplay replay) =>

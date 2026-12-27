@@ -26,6 +26,7 @@ public sealed class MenuScreensS9Tests(ITestOutputHelper output)
         var surface = new Surface();
         screen.Draw(surface);
         var first = Enumerable.Range(0, pixels.Length).First(i => pixels[i] != surface.Pixels[i]);
+        SettingsButton.TakeOut(surface, screen);
         var diff = SaveDialogPictureTests.Differences(pixels, surface, pointer);
         output.WriteLine($"{name}: first difference ({first % 320},{first / 320}), {diff.Count} pixels outside the pointer " +
             string.Join(" ", diff.Take(12).Select(d => $"({d.X},{d.Y}) {d.Picture}/{d.Screen}")));

@@ -14,7 +14,7 @@ namespace BombRedone.Desktop;
 /// the 4:3 correction moved from F10 to F12, a key the original does not use). Esc goes to the screens like any other key
 /// (START, Random, Done, leaving dialogs); the window is closed with its close button (or Alt+F4) or when the screens end.
 /// </summary>
-internal sealed class DesktopGame : Game
+internal sealed class DesktopGame : Game, IPictureSwitches
 {
     private const int DefaultScale = 3;
 
@@ -89,6 +89,7 @@ internal sealed class DesktopGame : Game
             Errors = report.Errors,
             RecordingFolder = UserData.Folder,
             SettingsFolder = UserData.Folder,
+            Picture = this,
             Replay = options.Replay,
         });
         report.Recording(_run.RecordingName);
@@ -104,6 +105,22 @@ internal sealed class DesktopGame : Game
             if (word != 0)
                 _typed.Add(word);
         };
+    }
+
+    bool IPictureSwitches.FullScreen
+    {
+        get => _graphics.IsFullScreen;
+        set
+        {
+            if (_graphics.IsFullScreen != value)
+                _window.ToggleFullScreen();
+        }
+    }
+
+    bool IPictureSwitches.AspectCorrection
+    {
+        get => _aspectCorrection;
+        set => _aspectCorrection = value;
     }
 
     /// <summary>The window exists here but is not shown yet: size and position from the settings.</summary>
@@ -129,9 +146,9 @@ internal sealed class DesktopGame : Game
             _window.ToggleFullScreen();
         if (Pressed(keys, Keys.F12))
             _aspectCorrection = !_aspectCorrection;
-        _memory.Switch(_graphics.IsFullScreen, _aspectCorrection);
 
         _run.Update(gameTime.ElapsedGameTime, ReadInput(keys));
+        _memory.Switch(_graphics.IsFullScreen, _aspectCorrection);
         if (!_run.IsRunning)
         {
             // Without matching original files the program ends with exit code 1 after the message.

@@ -42,7 +42,8 @@ public class OptionsScreenOriginalTests
     [GameDataFact]
     public void ScreenMatchesTheRecordedChecksum()
     {
-        Assert.Equal("55bc0e4907580de5ba7d81c6bbd40f5595b06d7c01926438dd452e692f72de08", Sha(Create().Menu.Screen.Pixels));
+        var (menu, _) = Create();
+        Assert.Equal("55bc0e4907580de5ba7d81c6bbd40f5595b06d7c01926438dd452e692f72de08", Sha(SettingsButton.Without(menu.Screen.Pixels, menu)));
     }
 
     [GameDataFact]
