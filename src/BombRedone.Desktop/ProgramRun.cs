@@ -323,7 +323,7 @@ internal sealed class ProgramRun : IDisposable
 
     private GameFlow ReplayFlow(ProgramInputs inputs, GameData data, GameReplay replay) =>
         new(() => data, replay.Clock, () => replay.Sound(CreateOutput()), replay.Held, _ => replay.Storage(),
-            _ => replay.Config(), replay.Header.Drive, inputs.Errors) 
+            _ => replay.Config(), replay.Header.Drive, inputs.Errors)
         {
             Bindings = replay.Bindings, Gamepad = replay.Gamepad,
         };
