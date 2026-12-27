@@ -49,7 +49,8 @@ einzige Ausnahme ist der neue Knopf im Hauptmenü (R9-D2 = B).
   Die Bildvergleiche des Hauptmenüs nehmen genau das Rechteck des Knopfs aus; alle anderen Pixel bleiben gleich. Knopf `[APPROX]` („nur Remake“).
 - **Aufzeichnung:** Der Bildschirm liegt außerhalb der aufgezeichneten Bildschirme: Solange er offen ist, bekommt das Spiel kein Update, danach zählt die
   Pause nicht als vergangene Zeit, und noch gehaltene Tasten wirken erst nach dem Loslassen. In der Wiedergabe öffnet er sich nicht, das Spiel läuft
-  gleich weiter. Ein neuer Satz ist nicht nötig: Tasten wirken vor `Held`, Spieloptionen stecken in `Config`, Lautstärke und Bild ändern den Ablauf nicht.
+  gleich weiter. Tasten wirken vor `Held`, Spieloptionen stecken in `Config`, Lautstärke und Bild ändern den Ablauf nicht.
+  Nur die geltende Belegung braucht einen eigenen Satz (`RecordingFormat.Version` 2), weil die Tastenübersicht sie zeigt und ihr Bild in die Prüfpunkte eingeht.
 - **Teil 3, Tasten im Zug (R9-D4 = B):** Winkel, Kraft, Kraft schnell, Waffe vor/zurück, Schuss, Richtung, H und V. Die neue Taste **ersetzt** die
   Originaltaste (samt Ziffernblock) in der Tastentabelle `DS:452A` (`DesktopInput.HeldScancodes`); getippte Zeichen (`ScreenInput.Keys`) bleiben
   unverändert, damit Menüs und Namenseingabe normal gehen. Der Ersatz gilt überall, wo die Runde die Tabelle liest, also auch im
@@ -57,15 +58,20 @@ einzige Ausnahme ist der neue Knopf im Hauptmenü (R9-D2 = B).
   in der Tabelle; Umschalt mit der Taste für „Waffe vor“ bedeutet immer „zurück“. Liegt „vor“ auf einer
   neuen Taste, ist Tab frei (auch mit Umschalt) und wieder belegbar. Voreinstellung und Zurücksetzen: Tab und Umschalt+Tab. Festlegungen gegen Aussperren: **Enter** schießt und bestätigt immer, Enter und Esc schließen die Übersicht immer; je Aktion genau eine Taste,
   Doppelbelegung wird abgelehnt oder getauscht; nicht belegbar sind Esc, Enter, Strg, Alt, Umschalt, F-Tasten, Ziffern, Y und N. Solange Strg gehalten ist, gilt
-  die Originalbelegung (Strg+S, P, R, Q, M). Die Tastenübersicht (F1) zeigt weiter die Originaltasten; Hinweis im Bildschirm und in `spielen.md`.
+  die Originalbelegung (Strg+S, P, R, Q, M). **Tastenübersicht (F1), Nutzer 27.12.2026:** Für Tastaturspieler steht in jeder Zeile mit geänderter Belegung der Name der geltenden Taste (H und V in ihrer
+  gemeinsamen Zeile beide), beim Schuss auch Enter, sobald seine Taste geändert ist (`[APPROX]`, nur Remake). Ohne geänderte Belegung bleibt das Bild bitgleich zum
+  Original; lange Tastennamen müssen in die Zeile passen.
 - **Teil 4, Spieloptionen merken (R9-D3 = B):** Schalter, Voreinstellung aus; Werte aus „Game Options“ und „Sound Options“ sowie „Games“. Gespeichert wird
   beim Verlassen dieser Bildschirme und der Einstellungen sowie bei START; Strg+S während einer Partie zählt nicht. Die gemerkten Werte
   überlagern den Inhalt der `BOMB.CFG` (bzw. die Voreinstellungen), **bevor** `GameRecorder.Config` ihn aufnimmt; die Wiedergabe braucht
   `settings.json` nicht. `BOMB.CFG` wird nie geschrieben.
 - **Dateien:** neue Dateien in `src/BombRedone.Desktop/` und `src/BombRedone.UI/Screens/`; `DesktopGame.cs`, `DesktopInput.cs`, `ProgramRun.cs`, `PlaybackLoop.cs`,
-  `SpeakerOutput.cs`, `GameFlow.cs`, `MenuScreen.cs`; `src/BombRedone.Formats/GameConfig.cs` (nur
+  `SpeakerOutput.cs`, `GameFlow.cs`, `MenuScreen.cs`, `KeyHelpScreen.cs`, `KeyHelpKeyScreen.cs`, `GameRecorder.cs`, `GameReplay.cs`, `Recording*.cs`,
+  `docs/analyse/tastenhilfe.md`; `src/BombRedone.Formats/GameConfig.cs` (nur
   Schreiben in Bytes); `tests/BombRedone.Desktop.Tests/**`, `tests/BombRedone.UI.Tests/**`, `tests/BombRedone.Formats.Tests/**`,
   `docs/spielen.md`, `docs/anforderungen/menue.md`, `docs/analyse/restliste-v1*` (nur eigene neue Einträge).
+- **Abnahme der Tastenübersicht:** Bild mit unveränderter Belegung (vorhandene Prüfsummen), teilweise und vollständig geänderter; Wiedergabe mit geöffneter
+  Übersicht ohne `settings.json`.
 - **Abnahme:** ohne `settings.json` ganze Partien bitgleich zur Base (`RandSeed`, Tonbefehle, Bildschirm bis auf den Knopf). Dieselbe Partie mit
   Lautstärke 0 und 100 % hat denselben Ablauf, auch mit Computern. Aufzeichnung mit gemerkten Optionen, ersetzten Tasten und einem Besuch der Einstellungen
   lässt sich ohne `settings.json` wiedergeben; dabei wird nichts gespeichert. Beschädigte, zu große und schreibgeschützte Datei: Spiel läuft.
@@ -78,7 +84,7 @@ R9-D5 = C (eigene Steuerart), R9-D6 = B + C + D (anfangs aus, Belegung wählbar,
 - **Technik:** MonoGame `GamePad`; ein Zustand je Update, übersetzt in Eingaben, **bevor** die Aufzeichnung sie aufnimmt. Die Wiedergabe braucht
   kein Gamepad. Ist das Gamepad ausgeschaltet, wird es nicht abgefragt und **kein** Bild ändert sich.
 - **Teil 1, Steuerart:** Schalter „Gamepad“ in den Einstellungen, Voreinstellung aus; der Zustand gehört als neuer Satz in die Aufzeichnung
-  (`RecordingFormat.Version` 2), ebenso alles andere, wovon der Ablauf neu abhängt. Nur wenn er an ist, zeigt die
+  (`RecordingFormat.Version` 3), ebenso alles andere, wovon der Ablauf neu abhängt. Nur wenn er an ist, zeigt die
   Spielerauswahl unter „COMPUTER“ das Wort „GAMEPAD“. Neue Steuerart 4 (`PlayerControl`); jede Stelle, die Tastatur, Maus und Computer
   unterscheidet, per Codesuche prüfen (Zug, Zielwahl, MIRV, Statistik „Human (G)“, Teams, Spielstand). Spielstände schreiben 4 und lesen 1 bis 4; ohne
   Gamepad-Spieler bleiben sie bytegleich zum Original.
@@ -103,7 +109,8 @@ R9-D5 = C (eigene Steuerart), R9-D6 = B + C + D (anfangs aus, Belegung wählbar,
 - **Teil 5, Namen:** Spieler-, Team- und Spielstandnamen mit dem Gamepad: auf/ab wechselt das Zeichen an der Schreibmarke, links/rechts bewegt sie, A
   bestätigt, X löscht. Umsetzung über die vorhandenen Tastenwörter der Namensfelder, ohne neue Bilder; erlaubt sind nur die Zeichen, die das Feld auch
   von der Tastatur nimmt.
-- **Tastenübersicht (F1):** für Gamepad-Spieler eine eigene Liste mit der geltenden Belegung im Stil der anderen (`[APPROX]`, nur Remake).
+- **Tastenübersicht (F1), Nutzer 27.12.2026:** für Gamepad-Spieler eine eigene Liste mit der geltenden Belegung im Stil der anderen (`[APPROX]`, nur Remake);
+  steuert ersatzweise die Tastatur, zeigt sie deren Tasten. Die Belegung gehört in die Aufzeichnung.
 - **Randfälle:** Fenster ohne Fokus: Gamepad wirkt nicht. Abziehen bei gehaltenem Knopf: gilt als losgelassen. Totzone für Stick und Schultertasten mit
   getrennter Schwelle für Drücken und Loslassen.
 - **Dateien:** neue Dateien in `src/BombRedone.Desktop/`; die Dateien der Spur `einstellungen`; `src/BombRedone.Core/Setup/**`, `Turn/TurnSession.cs`,
@@ -136,3 +143,4 @@ R9-D5 = C (eigene Steuerart), R9-D6 = B + C + D (anfangs aus, Belegung wählbar,
 
 - 25.12.2026: Runde 8 archiviert; Runde 9 wartet auf die Planung (Leitstelle).
 - 27.12.2026: R9-D1 bis R9-D6 entschieden, Go des Nutzers für alle vier Spuren; Plan geprüft (#477, #479) und gemergt (Leitstelle).
+- 27.12.2026: Vorgabe des Nutzers: F1 zeigt geänderte Tasten und die Belegung des Gamepads; Spur `einstellungen` hat sie im Startaufruf (Leitstelle).
