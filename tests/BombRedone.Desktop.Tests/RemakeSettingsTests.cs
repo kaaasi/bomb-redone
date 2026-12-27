@@ -1,4 +1,5 @@
 using BombRedone.Formats;
+using BombRedone.UI;
 using BombRedone.UI.Screens;
 using Microsoft.Xna.Framework.Input;
 
@@ -267,5 +268,30 @@ public sealed class RemakeSettingsTests : IDisposable
         Save(Changed with { RememberOptions = false });
 
         Assert.Null(Memory().Current.Options);
+    }
+
+    /// <summary>Switched off no gamepad is asked, so the choice of a button would wait for ever (review P3-1 of #489).</summary>
+    [Fact]
+    public void Without_the_gamepad_switched_on_no_button_can_be_chosen()
+    {
+        var memory = new SettingsMemory(null, false, _errors);
+        var page = new SettingsPage(memory, null, () => { }, () => []);
+        var screen = new SettingsScreen(BitmapFontSubstitute.Create(), new Surface(), page);
+        void Type(params ushort[] keys) => screen.Update(ReplayRig.Frame, new ScreenInput(keys.Length > 0) { Keys = keys });
+        Type();
+        Type([.. Enumerable.Repeat(BiosKey.Down, 5), BiosKey.Enter]);
+        Assert.Equal("Gamepad in a Turn", screen.Title);
+        Type(BiosKey.Enter);
+        Type();
+        Assert.Equal("Switch the gamepad on first.", screen.BottomLine);
+        // The choice is over: the next key moves on the page.
+        Type(BiosKey.Down);
+        Assert.Equal(1, screen.Selection);
+        Assert.Empty(memory.Current.PadButtons.Changed);
+
+        memory.Current = memory.Current with { Gamepad = true };
+        Type(BiosKey.Enter);
+        Type();
+        Assert.Contains("Press the button", screen.BottomLine);
     }
 }

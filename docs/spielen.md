@@ -92,8 +92,8 @@ ausgeschaltet, steuert ihn die Tastatur; das wechselt auch mitten im Zug. Strg+Q
 - **Zielwahl der Lenkung:** immer Steuerkreuz links/rechts und A. **MIRV-Dialog:** auf/ab, A oder X bestätigt, B zurück. Liegen Tastenübersicht oder Status
   auf einem dieser Knöpfe (Steuerkreuz, A, im MIRV-Dialog auch B und X), öffnet er dort kein Fenster.
 - **Namen und Zahlen:** auf/ab wechselt das Zeichen an der Schreibmarke, links/rechts bewegt sie, X löscht (hinter dem Namen das letzte Zeichen), A bestätigt.
-- **Eigene Belegung:** Einstellungen, „Gamepad Buttons“: Zeile wählen, A, dann den neuen Knopf drücken. War er vergeben, tauschen beide Aktionen den Knopf. „Original
-  Buttons“ stellt die Tabelle wieder her. F1 bzw. Back zeigt im Zug die geltende Belegung.
+- **Eigene Belegung:** Einstellungen, „Gamepad Buttons“: Zeile wählen, A, dann den neuen Knopf drücken. War er vergeben, tauschen beide Aktionen den Knopf. Dazu
+  muss das Gamepad eingeschaltet sein. „Original Buttons“ stellt die Tabelle wieder her. F1 bzw. Back zeigt im Zug die geltende Belegung.
 - **Fenster ohne Fokus:** Das Gamepad wirkt nicht. Ein Knopf, der beim Anstecken, beim Wechsel ins Fenster oder beim Wechsel des Bildschirms schon gedrückt
   ist, zählt erst nach dem Loslassen.
 - **Grenzen:** Der Einkauf eines Mausspielers geht wie im Original nur mit der Maus. Die Panzerdaten (Zifferntasten im Zug) gibt es mit dem Gamepad nicht.

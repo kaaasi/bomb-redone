@@ -82,6 +82,9 @@ internal sealed class SettingsPage(SettingsMemory memory, IPictureSwitches? pict
 
     public string? ChoosePadButton(PadAction action)
     {
+        // Switched off no gamepad is asked: there would be no button to wait for.
+        if (!Gamepad)
+            return "Switch the gamepad on first.";
         var now = pressed();
         var givenUp = now.Contains(Keys.Escape) && !_before.Contains(Keys.Escape);
         _before = [.. now];
