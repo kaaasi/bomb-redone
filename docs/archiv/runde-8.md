@@ -12,10 +12,11 @@ Fehlerprotokoll (E15) sind auf `main`**; das Originalverhalten ist unverändert 
 | `p3-runde-8` | #464 (Erstreview #465); erledigt #453, #458, #463 |
 | `teiler-null` (R8-D2) | #470 (Erstreview #471); erledigt #467: Computergegner teilen nicht mehr durch 0 |
 
-**Offen:** Probe unter Windows durch den Nutzer (Aufzeichnung und Wiedergabe samt Schreibzeit, Fenster mit mehreren Bildschirmen und Skalierung,
-Meldungsfenster, Gerätenamen; Übergaben von #456, #459 und #461). Der Fix für F11 aus „maximiert“ ist nur mit der Windows-SDL unter Wine belegt.
-Die Probe unter Windows hat der Nutzer am 25.12.2026 bestanden (Fenster, Neustart, Wiedergabe, Protokoll); der Ablageort wurde danach nach
-R8-D4 geändert (`userdata` neben `BombRedone.exe` statt `%LOCALAPPDATA%\BombRedone`).
+**Probe unter Windows:** vom Nutzer am 25.12.2026 bestanden (Fenster, Neustart, Wiedergabe, Protokoll). Der Fix für F11 aus „maximiert“ ist
+ausdrücklich nur mit der Windows-SDL unter Wine belegt. Danach wurde der Ablageort nach R8-D4 geändert (`userdata` neben `BombRedone.exe` statt
+`%LOCALAPPDATA%\BombRedone`, #474).
+
+**Offen:** die Probe des neuen Ablageorts und von F11 aus „maximiert“ unter Windows (`arbeitspakete.md`, Runde 9).
 
 **Bekannte Folge:** Aufzeichnungen lassen sich nur mit genau der Version (Commit) wiedergeben, die sie geschrieben hat.
 
