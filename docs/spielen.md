@@ -35,7 +35,8 @@ steht im Fenstertitel.
 ## Steuerung
 
 - Bedienung wie im Original (Tastatur und Maus), beschrieben in `BOMB.DOC` des Originalpakets.
-- **F1** in einer Runde: Tastenübersicht „Control List“ des Originals (alle Tasten der Runde und die „Any Time“-Tasten).
+- **F1** in einer Runde: Tastenübersicht „Control List“ des Originals (alle Tasten der Runde und die „Any Time“-Tasten). Geänderte Tasten
+  (siehe „Einstellungen“) stehen dort so, wie sie eingestellt sind.
 - **F10:** Boss-Taste wie im Original (Esc auf dem Boss-Bildschirm speichert als `BOSS` und beendet).
 - **Strg+Q:** Spiel abbrechen (Abfrage), **Strg+P:** Status/Pause, **F3/F4:** Hintergrund langsamer/schneller, **Strg+R:**
   neue Hintergrundfarben, **Strg+S:** Ton an/aus.
@@ -44,14 +45,36 @@ steht im Fenstertitel.
 - Größe und Lage des Fensters, maximiert, Vollbild und 4:3 merkt sich das Spiel (siehe „Fenster“).
 - Beenden: wie im Original über das Spielende oder Strg+Q, sonst das Fenster schließen (Alt+F4).
 
+## Einstellungen
+
+Nur im Remake: Knopf **„Settings“** im Hauptmenü (Taste **S** oder Mausklick). Während einer Partie sind die Einstellungen nicht erreichbar.
+Pfeiltasten oder linke/rechte Maustaste ändern einen Wert, Enter wählt, Esc geht zurück. Änderungen gelten sofort.
+
+- **Volume:** Lautstärke 0 bis 100 % (Voreinstellung 100 %). Auf den Spielablauf hat sie keinen Einfluss.
+- **Full Screen, 4:3 Picture:** wie F11 und F12, die weiter überall gelten.
+- **Keys:** Tasten im Zug (Winkel, Kraft, Waffe, Schuss, Richtung, Lenkung H und V). Die neue Taste **ersetzt** die des Originals samt
+  der auf dem Ziffernblock.
+  - Enter schießt immer. Umschalt mit der Taste für die nächste Waffe geht immer zur vorigen.
+  - Jede Taste gilt für eine Aktion; eine vergebene lehnt das Spiel ab. Nicht wählbar sind Esc, Enter, Strg, Alt, Umschalt, F-Tasten, die Ziffern über
+    den Buchstaben, Y und N sowie Umlaute.
+  - Menüs, Namenseingabe und die Zielwahl der Lenkung (←/→, Leertaste, Enter) behalten ihre Tasten. Solange Strg gehalten wird, gelten die
+    Originaltasten.
+  - „Original Keys“ stellt alle Tasten des Originals wieder her.
+- **Remember Game Options:** merkt sich „Game Options“, „Sound Options“ und „Games“ für den nächsten Start (Voreinstellung aus). Die gemerkten
+  Werte gehen denen der `BOMB.CFG` vor; die Datei selbst ändert das Spiel nie. Was während einer Partie umgeschaltet wird (Strg+S, F3, F4), zählt nicht.
+- **Restore Defaults:** alles auf dieser Seite auf die Voreinstellung.
+
+Lautstärke, Tasten und Spieloptionen stehen in `userdata\settings.json`. Fehlt die Datei oder ist sie beschädigt, gelten die Voreinstellungen;
+lässt sie sich nicht schreiben, gelten Änderungen bis zum Beenden.
+
 ## Eigene Dateien des Spiels
 
-Einstellungen des Fensters (`window.json`), Aufzeichnungen (`.bombrec`) und Fehlerprotokolle (`report-….txt`) liegen im Ordner `userdata`
+Einstellungen (`settings.json`), Fenster (`window.json`), Aufzeichnungen (`.bombrec`) und Fehlerprotokolle (`report-….txt`) liegen im Ordner `userdata`
 neben `BombRedone.exe` (Entscheidung R8-D4). Er entsteht, sobald das Spiel zum ersten Mal etwas speichert.
 
 - **Schreibgeschützter Spielordner** (z. B. unter `C:\Program Files`): Das Spiel läuft normal, merkt sich aber keine Einstellungen und
   schreibt weder Aufzeichnung noch Fehlerprotokoll. Besser in einen beschreibbaren Ordner entpacken, z. B. `C:\Spiele`.
-- **Neue Version in einem neuen Ordner:** Die Einstellungen beginnen neu. Wer sie behalten will, kopiert `window.json` in den neuen
+- **Neue Version in einem neuen Ordner:** Die Einstellungen beginnen neu. Wer sie behalten will, kopiert `settings.json` und `window.json` in den neuen
   Ordner `userdata`.
 - **Alter Ablageort:** Frühere Versionen speicherten in `%LOCALAPPDATA%\BombRedone`. Das Spiel benutzt diesen Ordner nicht mehr und übernimmt
   nichts daraus; er kann von Hand gelöscht werden.
@@ -84,7 +107,7 @@ Ging die Uhr einmal vor, zählen neue Dateien ab der neuesten vorhandenen weiter
 bleiben. Die Zeit im Namen stimmt dann nicht, bis die Uhr sie überholt oder die Dateien mit der falschen Zeit gelöscht oder umbenannt
 sind. Für die Fehlerprotokolle gilt dasselbe; der richtige Zeitpunkt steht im Protokoll.
 
-Eine Aufzeichnung enthält alle Eingaben im Spiel, `BOMB.CFG`, die Namen der Spielstände und geladene Spielstände, aber keine
+Eine Aufzeichnung enthält alle Eingaben im Spiel, geänderte Tasten, `BOMB.CFG` (mit gemerkten Spieloptionen), die Namen der Spielstände und geladene Spielstände, aber keine
 Originaldateien und keine Ordnernamen. Sie bleibt auf dem Rechner; das Spiel überträgt nichts. Etwa 3 MB je Spielstunde.
 
 **Wiedergeben:** in der Eingabeaufforderung im Ordner des Spiels
@@ -93,7 +116,7 @@ Originaldateien und keine Ordnernamen. Sie bleibt auf dem Rechner; das Spiel üb
 BombRedone.exe --replay userdata\2026-12-24_190512.bombrec
 ```
 
-- Fenstertitel und eine Marke unten rechts zeigen „REPLAY“. Tastatur und Maus steuern dabei nichts; F11, F12 und das Schließen des
+- Fenstertitel und eine Marke unten rechts zeigen „REPLAY“. Tastatur und Maus steuern dabei nichts, ein Besuch der Einstellungen fehlt; F11, F12 und das Schließen des
   Fensters gehen.
 - Auf dem Datenträger ändert sich nichts: Spielstände bleiben im Arbeitsspeicher, eine Wiedergabe wird nicht aufgezeichnet. Nur auf
   Wunsch (`--report`) entsteht ein Fehlerprotokoll.
@@ -106,7 +129,7 @@ BombRedone.exe --replay userdata\2026-12-24_190512.bombrec
 
 Stürzt das Spiel ab, schreibt es eine Textdatei in den Ordner `userdata`, z. B. `report-2026-12-24_190512.txt`, und zeigt in einem
 Meldungsfenster, was passiert ist und wo die Datei liegt. Das gilt auch für Fehler, bevor das Spielfenster erscheint (z. B. fehlende
-Grafikunterstützung). Die letzten 10 Protokolle (je höchstens 1 MB) bleiben erhalten; Aufzeichnungen und `window.json` sind davon nicht
+Grafikunterstützung). Die letzten 10 Protokolle (je höchstens 1 MB) bleiben erhalten; Aufzeichnungen, `settings.json` und `window.json` sind davon nicht
 betroffen.
 
 - **Inhalt:** Version mit Commit, Windows-Version, Grafik- und Tongerät, Name der Aufzeichnung, Meldungen des Laufs, Fehler mit

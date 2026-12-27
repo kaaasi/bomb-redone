@@ -31,6 +31,7 @@ public sealed class SoundOptionsPictureTests
         {
             var screen = Open(pick);
             act(screen);
+            SettingsButton.TakeOut(screen.Menu.Screen, screen);
             var differences = SaveDialogPictureTests.Differences(pixels, screen.Menu.Screen, pointer);
             if (differences.Count == 0)
                 return;

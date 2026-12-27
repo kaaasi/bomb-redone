@@ -50,6 +50,11 @@ internal interface ISampleDevice
     void Refresh()
     {
     }
+
+    /// <summary>Volume of everything the device plays, 0 to 1.</summary>
+    void SetVolume(float volume)
+    {
+    }
 }
 
 /// <summary>
@@ -87,6 +92,15 @@ internal sealed class SpeakerOutput : IPlaybackSoundOutput, IDisposable
 
     /// <summary>Name of the sound device, or why there is none; for the error report only, the game does not depend on it.</summary>
     public string DeviceName { get; } = "unbekannt";
+
+    /// <summary>
+    /// Volume in percent. It acts on the device only: the samples in the queue stay as they are, because
+    /// <see cref="SampleQueue.SoundLeft"/> looks for the last one that is not silent and a computer's shot waits for it.
+    /// </summary>
+    public int Volume
+    {
+        set => _device?.SetVolume(value / 100f);
+    }
 
     public void Play(SoundCommand command)
     {
@@ -181,6 +195,8 @@ internal sealed class SpeakerOutput : IPlaybackSoundOutput, IDisposable
         // A source that ran dry starts again with the first buffer it still holds; the dispatcher takes the played ones off
         // (MonoGame does so only before each update, computing a shot lies in between).
         public void Refresh() => FrameworkDispatcher.Update();
+
+        public void SetVolume(float volume) => _instance.Volume = volume;
 
         public void Submit(short[] samples) => _instance.SubmitBuffer(SpeakerSynth.ToBytes(samples));
 

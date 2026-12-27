@@ -145,3 +145,25 @@ zeichnet über das Hauptmenü und stellt beim Verlassen den verdeckten Bereich w
   verlassen; dann Warten auf das Loslassen. Rechte Taste setzt ON, linke OFF (Beobachtung Sitzung 2 bestätigt).
 - **Ändern** (`O2:0CC8–0DAE`): `SetFillStyle(SolidFill, 18)`, Bar (85, y − 4)–(101, y + 4), neuer Wert bei (85, y).
 
+## 8. Einstellungen (nur Remake, `[APPROX]`)
+
+Spur `einstellungen` (Runde 9, E3; R9-D2 bis R9-D4). Das Original hat weder Knopf noch Bildschirm.
+
+- **Knopf:** Fläche (20,165)–(80,175) mit zwei Pixel Kante, Schrift und Farben wie „Load Game“; Taste S/s oder Klick (öffnet beim
+  Loslassen, 20 < x < 80, 165 < y < 175). Nur im Hauptmenü und unter dessen Fenstern „Game Options“/„Sound Options“ zu sehen; Ladedialog und
+  Spielerauswahl beginnen mit dem Puffer ohne Knöpfe. Bildvergleiche nehmen genau das Rechteck (18,163)–(82,177) heraus (`SettingsButton`).
+- **Bildschirm** (`SettingsScreen`): über dem stehenden Bild des Menüs, DefaultFont, Seiten aus Zeilen (`Row`; eine neue Einstellung ist eine
+  neue Zeile). Auf/ab wählt, links/rechts (linke/rechte Maustaste) ändert, Enter/Leertaste schaltet oder führt aus, Esc geht zurück. Zeilen:
+  Volume, Full Screen, 4:3 Picture, Keys, Remember Game Options, Restore Defaults, Done; Seite „Keys in a Turn“ mit zwölf Tasten.
+- **Außerhalb der Aufzeichnung** (`ProgramRun`, `SettingsPage`): Das Spiel bekommt kein Update, solange er offen ist; beim Schließen gehaltene Tasten und
+  Maustasten wirken erst nach dem Loslassen (`HeldBack`, vor der Aufzeichnung). In der Wiedergabe öffnet er sich nicht.
+- **Lautstärke** wirkt nur am Tongerät (`SpeakerOutput.Volume`); die Werte in `SampleQueue` bleiben, weil der Schuss eines Computers auf den letzten
+  hörbaren wartet.
+- **Tasten** (`KeyBindings`, `HeldKeyTable`): Die neue Taste ersetzt die des Originals samt Ziffernblock in der Tabelle `DS:452A`; getippte Zeichen
+  bleiben. Mit Strg gelten die Originaltasten; ein mit Strg gedrückter Buchstabe (S, P, R, Q, M) wirkt danach erst nach erneutem Drücken. Eine
+  vergebene Taste wird abgelehnt. Wer eine Aktion auf ihre Originaltaste zurücksetzt, bekommt auch die des Ziffernblocks zurück, sofern sie frei ist.
+  „Waffe zurück“ auf der Taste für „Waffe vor“ heißt Umschalt mit dieser Taste.
+- **Spieloptionen merken** (`GameOptions`): Werte aus Game Options, Sound Options und Games, gespeichert beim Verlassen dieser Fenster und der
+  Einstellungen und bei START. Beim Start überlagern sie den Inhalt der `BOMB.CFG`, bevor die Aufzeichnung ihn aufnimmt.
+- **Datei:** `userdata/settings.json` (`RemakeSettings`), geschrieben nur bei Änderungen; fehlt sie oder ist sie beschädigt, gelten die
+  Voreinstellungen. Vollbild und 4:3 stehen weiter in `window.json`.

@@ -111,6 +111,12 @@ public sealed class MenuScreen : IScreen
     /// <summary>[ORIGINAL] O2:2211–222C: markers left and right of the selected entry at y = 20 · selection + 95.</summary>
     public const int MarkerLeftX = 112, MarkerRightX = 208, MarkerTopY = 95, EntryPitch = 20;
 
+    /// <summary>
+    /// [APPROX] Only in the remake (decision R9-D2 = B): face of the button "Settings", like Load Game and 20 below it. With
+    /// its bevel it covers two pixels more on each side.
+    /// </summary>
+    public const int SettingsLeft = 20, SettingsTop = 165, SettingsRight = 80, SettingsBottom = 175;
+
     private static readonly string[] EntryTexts = ["Sound Options", "Game Options", "Players: ", "Games: ", "START"];
 
     private readonly MenuFonts _fonts;
@@ -127,7 +133,7 @@ public sealed class MenuScreen : IScreen
     // [bp-A] Right key, [bp-B] Enter/Space, [bp-C] left button, [bp-D] right button, [bp-E] START chosen.
     private int _previous;
     private int _chosen = -1;
-    private bool _leftKey, _rightKey, _enter, _leftButton, _rightButton, _loadGame;
+    private bool _leftKey, _rightKey, _enter, _leftButton, _rightButton, _loadGame, _openSettings;
     private (int X, int Y)? _waitingForRelease;
     private bool _resumePending;
 
@@ -161,6 +167,12 @@ public sealed class MenuScreen : IScreen
         _paletteSpeed = settings.PaletteSpeed;
         BuildScreen(random);
     }
+
+    /// <summary>
+    /// Called for the button "Settings" or key S. The menu stays as it is and goes on with the next update, so a replay, which
+    /// opens no settings, runs the same.
+    /// </summary>
+    public Action? OpenSettings { get; init; }
 
     /// <summary>Video memory as the original leaves it (palette indices).</summary>
     public Surface Screen { get; } = new();
@@ -226,6 +238,8 @@ public sealed class MenuScreen : IScreen
             var next = AfterMouse(press.X, press.Y);
             if (next is not null)
                 return next.Screen;
+            if (LeftForSettings())
+                return this;
         }
 
         // One pass of the inner loop O2:223C per key typed, at least one pass for the mouse.
@@ -235,6 +249,8 @@ public sealed class MenuScreen : IScreen
             var result = Pass(key, input);
             if (result is not null)
                 return result.Screen;
+            if (LeftForSettings())
+                return this;
             if (_waitingForRelease is not null)
                 return this;
         }
@@ -242,6 +258,20 @@ public sealed class MenuScreen : IScreen
 
         return this;
     }
+
+    /// <summary>Opens the settings if they were chosen; keys typed after that do not reach the menu.</summary>
+    private bool LeftForSettings()
+    {
+        if (!_openSettings)
+            return false;
+        _openSettings = _leftButton = _rightButton = false;
+        _keys.Clear();
+        OpenSettings?.Invoke();
+        return true;
+    }
+
+    private static bool OnSettings(int x, int y) =>
+        x is > SettingsLeft and < SettingsRight && y is > SettingsTop and < SettingsBottom;
 
     /// <summary>
     /// Continues the menu after an options screen: [ORIGINAL] O2:21EF–2208 clears all flags (done when the options were
@@ -275,6 +305,8 @@ public sealed class MenuScreen : IScreen
     {
         if (key is { } word)
             ReadKey(word);
+        if (_openSettings)
+            return null;
 
         // [ORIGINAL] O2:22D8–22F2: mouse only while button 1 or 2 is held (UE11:0077 returns 0 without a mouse driver).
         if (!ButtonHeld(input))
@@ -301,6 +333,12 @@ public sealed class MenuScreen : IScreen
             return null;
         }
 
+        if (OnSettings(x, y))
+        {
+            _waitingForRelease = (x, y);
+            return null;
+        }
+
         return AfterMouse(x, y);
     }
 
@@ -310,6 +348,12 @@ public sealed class MenuScreen : IScreen
         // [ORIGINAL] O2:23B1–23CF: 20 < x < 80 and 145 < y < 155 is the Load Game button.
         if (x > 0x14 && x < 0x50 && y > 0x91 && y < 0x9B)
             _loadGame = true;
+        if (OnSettings(x, y))
+        {
+            _openSettings = true;
+            return null;
+        }
+
         if (_chosen >= 0)
             Selection = _chosen;
         return AfterPass();
@@ -330,6 +374,8 @@ public sealed class MenuScreen : IScreen
 
         if (character is (byte)'L' or (byte)'l')
             _loadGame = true;
+        if (character is (byte)'S' or (byte)'s')
+            _openSettings = true;
         if (character != 0)
             return;
 
@@ -586,6 +632,13 @@ public sealed class MenuScreen : IScreen
         _text.OutTextXY(Screen, 50, 149, "Load Game");
         _text.Color = 12;
         _text.OutTextXY(Screen, 50, 149, "L        ");
+
+        MenuGraphics.Frame(Screen, SettingsLeft, SettingsTop, SettingsRight, SettingsBottom, MenuGraphics.FrameFace, 15,
+            MenuGraphics.FrameDark);
+        _text.Color = 10;
+        _text.OutTextXY(Screen, 50, SettingsTop + 4, "Settings");
+        _text.Color = 12;
+        _text.OutTextXY(Screen, 50, SettingsTop + 4, "S       ");
     }
 
     /// <summary>

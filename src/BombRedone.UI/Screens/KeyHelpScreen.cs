@@ -21,6 +21,9 @@ public sealed class KeyHelpScreen : IScreen
     /// <summary>[ORIGINAL] Colours: title 15, headings ("Keyboard:", "Any Time:") 1, labels 2, keys 4.</summary>
     public const byte TitleColor = 15, HeadingColor = 1, LabelColor = 2, KeyColor = 4;
 
+    /// <summary>Left edge of the changed key for the direction: one blank after "Keyboard:" at x = 11.</summary>
+    private const int DirectionX = 11 + 10 * BitmapFont.CellSize;
+
     // [ORIGINAL] Texts of U431:1745 ff. in drawing order (label, key); "Guidace" as in the original.
     private static readonly (string Label, string Key)[] KeyboardLines =
     [
@@ -29,6 +32,35 @@ public sealed class KeyHelpScreen : IScreen
         ("Turret Right:", "Cursor Right"), ("Change Weapon:", "Tab/Shift-Tab"), ("Activate Guidace System:", "H or V"),
         ("Player Status:", "Press player number"),
     ];
+
+    /// <summary>
+    /// The lines of a keyboard player. [APPROX] Only in the remake (user, 27.12.2026): a line whose key the player has changed
+    /// names the key that counts now, that of the shot also Enter, which always fires. The line of the guidance is shortened
+    /// for longer names. Lines without a change stay as in the original. The key for the direction has no line there; changed
+    /// it stands right of the heading (<see cref="DrawOverview"/>).
+    /// </summary>
+    private static (string Label, string Key)[] KeyboardLinesWith(IReadOnlyDictionary<TurnKey, string> changed)
+    {
+        string Name(TurnKey key) => TurnKeys.Name(key, changed);
+        (string Label, string Key)[] lines = [.. KeyboardLines];
+        if (changed.ContainsKey(TurnKey.Fire))
+            lines[0].Key = Name(TurnKey.Fire) + " or Enter";
+        TurnKey[] single =
+        [
+            TurnKey.PowerUp, TurnKey.PowerDown, TurnKey.FastPowerUp, TurnKey.FastPowerDown, TurnKey.TurretLeft, TurnKey.TurretRight,
+        ];
+        for (var i = 0; i < single.Length; i++)
+        {
+            if (changed.ContainsKey(single[i]))
+                lines[i + 1].Key = Name(single[i]);
+        }
+
+        if (changed.ContainsKey(TurnKey.NextWeapon) || changed.ContainsKey(TurnKey.PreviousWeapon))
+            lines[7].Key = Name(TurnKey.NextWeapon) + "/" + Name(TurnKey.PreviousWeapon);
+        if (changed.ContainsKey(TurnKey.GuidanceH) || changed.ContainsKey(TurnKey.GuidanceV))
+            lines[8] = ("Activate Guidance:", Name(TurnKey.GuidanceH) + " or " + Name(TurnKey.GuidanceV));
+        return lines;
+    }
 
     private static readonly (string Label, string Key)[] MouseLines =
     [
@@ -50,6 +82,7 @@ public sealed class KeyHelpScreen : IScreen
     private readonly GraphText _text;
     private readonly Func<bool[]> _heldKeys;
     private readonly Func<IScreen?> _close;
+    private readonly IReadOnlyDictionary<TurnKey, string> _changedKeys;
     private bool _waitingForRelease;
     private int _x, _y;
 
@@ -62,8 +95,9 @@ public sealed class KeyHelpScreen : IScreen
     /// <param name="control">Control of the player on turn (DS:E5A6 + 2 · DS:47EE).</param>
     /// <param name="heldKeys">The held-key table DS:452A (scan codes, E0 keys + 100h).</param>
     /// <param name="close">Called when the overview closes; returns the next screen.</param>
+    /// <param name="changedKeys">Names of the keys the player has changed (settings of the remake); null: none.</param>
     public KeyHelpScreen(BitmapFont font, Surface screen, PlayerControl control, Func<bool[]> heldKeys,
-        Func<IScreen?> close)
+        Func<IScreen?> close, IReadOnlyDictionary<TurnKey, string>? changedKeys = null)
     {
         ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(screen);
@@ -74,6 +108,7 @@ public sealed class KeyHelpScreen : IScreen
         Control = control;
         _heldKeys = heldKeys;
         _close = close;
+        _changedKeys = changedKeys ?? new Dictionary<TurnKey, string>();
         _text = new GraphText(font);
         screen.Pixels.CopyTo(_saved.Pixels, 0);
         screen.Palette.CopyTo(_saved.Palette, 0);
@@ -142,7 +177,14 @@ public sealed class KeyHelpScreen : IScreen
         switch (Control)
         {
             case PlayerControl.Keyboard:
-                Section("Keyboard:", indent, KeyboardLines);
+                Section("Keyboard:", indent, KeyboardLinesWith(_changedKeys));
+                if (_changedKeys.TryGetValue(TurnKey.Direction, out var direction))
+                {
+                    MoveTo(DirectionX, 21);
+                    Out(LabelColor, TurnKeys.Label(TurnKey.Direction) + ": ");
+                    Out(KeyColor, direction);
+                }
+
                 break;
             case PlayerControl.Mouse:
                 indent = 8;

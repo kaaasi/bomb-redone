@@ -73,6 +73,7 @@ public sealed class KeyHelpKeyScreen : IScreen
     private readonly Action<TimeSpan>? _rotate;
     private readonly Action<AnyTimeKey>? _anyTime;
     private readonly Func<StatusWindowData?>? _status;
+    private readonly Func<IReadOnlyDictionary<TurnKey, string>>? _changedKeys;
     private readonly Surface _capture = new();
     private PlayerControl _control;
     private bool _ctrlQ, _ctrlS, _ctrlP, _ctrlR, _quitting;
@@ -106,9 +107,11 @@ public sealed class KeyHelpKeyScreen : IScreen
     /// Ctrl+P: the values of the status window U431:0F1B; null (or a null answer) opens none. [APPROX] The remake knows
     /// them only within a round; the original also opens the window after F10 and Space outside a round.
     /// </param>
+    /// <param name="changedKeys">Asked when the overview opens: names of the keys the player has changed (null: none).</param>
     public KeyHelpKeyScreen(BossKeyScreen boss, BitmapFont font, Func<bool[]> heldKeys, Func<PlayerControl?> controlOnTurn,
         Action? noSound = null, Func<IScreen?>? quit = null, Func<bool>? queryOpen = null, Action<TimeSpan>? rotate = null,
-        Action<AnyTimeKey>? anyTime = null, Func<StatusWindowData?>? status = null)
+        Action<AnyTimeKey>? anyTime = null, Func<StatusWindowData?>? status = null,
+        Func<IReadOnlyDictionary<TurnKey, string>>? changedKeys = null)
     {
         ArgumentNullException.ThrowIfNull(boss);
         ArgumentNullException.ThrowIfNull(font);
@@ -124,6 +127,7 @@ public sealed class KeyHelpKeyScreen : IScreen
         _rotate = rotate;
         _anyTime = anyTime;
         _status = status;
+        _changedKeys = changedKeys;
     }
 
     /// <summary>
@@ -196,7 +200,7 @@ public sealed class KeyHelpKeyScreen : IScreen
         {
             _noSound?.Invoke();
             _boss.Draw(_capture);
-            Help = new KeyHelpScreen(_font, _capture, _control, _heldKeys, () => null);
+            Help = new KeyHelpScreen(_font, _capture, _control, _heldKeys, () => null, _changedKeys?.Invoke());
             return this;
         }
 

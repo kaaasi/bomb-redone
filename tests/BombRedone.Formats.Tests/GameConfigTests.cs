@@ -256,4 +256,21 @@ public class GameConfigTests
         Assert.True(defaults.PaletteUsesRetrace);
         Assert.Equal(64000, defaults.BossScreenMemoryBytes);
     }
+
+    /// <summary>Every byte value of a file with proper booleans comes back, negative numbers included.</summary>
+    [Fact]
+    public void ToBytesIsTheReverseOfRead()
+    {
+        int[] flags = [5, 6, 13, 14, 17, 22, 23, 24, 25, 26, 27, 30, 41, 42];
+        var random = new Random(1);
+        for (var n = 0; n < 200; n++)
+        {
+            var data = Blank();
+            for (var i = 5; i < data.Length; i++)
+                data[i] = (byte)(flags.Contains(i) ? random.Next(2) : random.Next(256));
+            Assert.Equal(data, GameConfig.Read(data).ToBytes());
+        }
+
+        Assert.Equal(GameConfig.BombCfgDefaults, GameConfig.Read(GameConfig.BombCfgDefaults.ToBytes()));
+    }
 }

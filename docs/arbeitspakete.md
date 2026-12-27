@@ -79,6 +79,9 @@ einzige Ausnahme ist der neue Knopf im Hauptmenü (R9-D2 = B).
   Lautstärke 0 und 100 % hat denselben Ablauf, auch mit Computern. Aufzeichnung mit gemerkten Optionen, ersetzten Tasten und einem Besuch der Einstellungen
   lässt sich ohne `settings.json` wiedergeben; dabei wird nichts gespeichert. Beschädigte, zu große und schreibgeschützte Datei: Spiel läuft.
   Fehlerprotokoll ohne neue persönliche Angaben. `tools/pruefen.sh --schnell`.
+- **Status:** 27.12.2026 alle vier Teile fertig, wartet auf Review (#482). Nachträglich vom Nutzer (27.12.2026): Die Tastenübersicht (F1) zeigt
+  geänderte Tasten so, wie sie eingestellt sind; dafür Aufzeichnungsformat 2 (`tastenhilfe.md` §3.2).
+  Erstreview „ja“ (#487); Fixlauf fertig: P3-1 (gehaltene Tasten ohne Scancode) und „Change Direction“ in der Übersicht, wartet auf die Delta-Prüfung.
 
 ### Spur `gamepad` (E4)
 

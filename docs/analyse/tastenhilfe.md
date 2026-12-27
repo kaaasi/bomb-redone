@@ -108,6 +108,20 @@ Bedeutung nicht geprüft). Zufall wird nicht benutzt.
 - **Palette:** Die Übersicht zeichnet in der Palette des Moments (Spielfeld), die Rotation steht still, solange sie offen ist.
 - **Ton:** `NoSound` beim Öffnen; ein laufender Ton bleibt danach aus, bis das Spiel den nächsten Ton setzt.
 
+### 3.2 Geänderte Tasten (nur Remake, `[APPROX]`)
+
+Vorgabe des Nutzers vom 27.12.2026 (geht R9-D4 vor): Hat der Spieler in den Einstellungen Tasten geändert (`anforderungen/menue.md` §8), nennt die
+Übersicht für Tastaturspieler in den betroffenen Zeilen die geltende Taste.
+
+- Zeile zum Schuss: „F or Enter“ (Enter schießt immer). Waffenwechsel: „B/Shift-B“ bzw. „Tab/Q“. Lenkung: „Activate Guidance:“ mit beiden
+  Tasten; die kürzere Bezeichnung schafft Platz für zwei Namen. Tastennamen haben höchstens fünf Zeichen (`TurnKeys.MaxNameLength`).
+- Unveränderte Zeilen bleiben wie im Original; ohne Änderung ist das Bild bitgleich (Prüfsummen aus §3). Maus- und
+  Computerspieler sehen das Bild des Originals.
+- Die Taste I (Richtung) hat im Original keine Zeile. Nur wenn sie geändert ist, steht rechts neben „Keyboard:“ (y = 21, ab x = 91) „Change
+  Direction: K“: Bezeichnung Farbe 2, Taste Farbe 4 wie in den Zeilen. Mit dem längsten Namen endet der Text bei x = 274.
+- Aufzeichnung: Beim Öffnen fragt die Übersicht die Belegung ab; sie steht als eigener Satz in der Datei (`RecordKind.Bindings`,
+  `RecordingFormat.Version` 2), damit Prüfpunkte auch ohne `settings.json` stimmen.
+
 ## 4. Abfrage Beenden `0431:0C98` und Meldung `0431:0C38`
 
 `0431:0C98` (`BOMB.EXE 0x06648`, Strg+Q): Mauszeiger aus, `NoSound`, Bildschirm nach `DS:E5BC`, Einstellungen sichern; Fenster

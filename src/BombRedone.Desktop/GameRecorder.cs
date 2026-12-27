@@ -159,6 +159,16 @@ internal sealed class GameRecorder : IDisposable
         return table;
     }
 
+    /// <summary>The keys of a turn that the key overview shows.</summary>
+    public KeyBindings Bindings(KeyBindings bindings)
+    {
+        _payload.Clear().Number((ulong)bindings.Changed.Count());
+        foreach (var (action, key) in bindings.Changed)
+            _payload.Byte((byte)action).Number((ulong)key);
+        Append(RecordKind.Bindings);
+        return bindings;
+    }
+
     /// <summary>BOMB.CFG as <paramref name="read"/> gives it.</summary>
     public byte[]? Config(Func<byte[]?> read)
     {

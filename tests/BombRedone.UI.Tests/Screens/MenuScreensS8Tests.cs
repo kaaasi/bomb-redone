@@ -28,6 +28,7 @@ public sealed class MenuScreensS8Tests(ITestOutputHelper output)
         var (pixels, _) = S7Pictures.Read(name);
         var surface = new Surface();
         screen.Draw(surface);
+        SettingsButton.TakeOut(surface, screen);
         var diff = SaveDialogPictureTests.Differences(pixels, surface, pointer);
         output.WriteLine($"{name}: {diff.Count} pixels outside the pointer " +
             string.Join(" ", diff.Take(12).Select(d => $"({d.X},{d.Y}) {d.Picture}/{d.Screen}")));

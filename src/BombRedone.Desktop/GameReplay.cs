@@ -2,6 +2,7 @@ using BombRedone.Core.Save;
 using BombRedone.Core.Sound;
 using BombRedone.Core.Turn;
 using BombRedone.UI.Screens;
+using Microsoft.Xna.Framework.Input;
 
 namespace BombRedone.Desktop;
 
@@ -159,6 +160,15 @@ internal sealed class GameReplay
             table[code] = true;
         return table;
     }
+
+    public KeyBindings Bindings() => Take(RecordKind.Bindings, p =>
+    {
+        var changed = new (TurnKey, Keys)[p.Count()];
+        for (var i = 0; i < changed.Length; i++)
+            changed[i] = ((TurnKey)p.Byte(), (Keys)checked((int)p.Number()));
+        p.End();
+        return KeyBindings.Of(changed);
+    });
 
     public byte[]? Config() => Take(RecordKind.Config, p =>
     {
