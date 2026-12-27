@@ -103,12 +103,19 @@ public sealed class PlayfieldRoundScreen : IScreen
     /// </summary>
     public Func<PlayerControl, TimeSpan>? TurnEnded { get; init; }
 
+    /// <summary>The buttons of the gamepad players in their turns (only in the remake).</summary>
+    public PadBindings PadBindings
+    {
+        get => _driver.PadBindings;
+        init => _driver.PadBindings = value;
+    }
+
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)
     {
         // [ORIGINAL] The rotation is an interrupt: it goes on during turns and between them (docs/analyse/feld.md §10).
         _playfield.RunPaletteRotation(elapsed);
         _sightLines.Restore(_playfield.Screen);    // the screen is Core's buffer (decision R4-B3)
-        if (MassKillQuery())
+        if (MassKillQuery(input.Pad?.Pressed ?? PadButtons.None))
             return this;
         if (PlayingBack)
         {
@@ -185,18 +192,19 @@ public sealed class PlayfieldRoundScreen : IScreen
     /// Ctrl+M becomes held and only during a turn: between two turns Core has already played the loop to the next turn
     /// start, the frames only show it. In menus and the shop (where the original opens it too) it is not offered.
     /// </remarks>
-    private bool MassKillQuery()
+    /// <param name="pad">Buttons of the gamepad that went down: A is Y, B is N (only in the remake).</param>
+    private bool MassKillQuery(PadButtons pad)
     {
         var held = _driver.Held();
         if (_view.MassKillOpen)
         {
             // [ORIGINAL] U431:0BB0–0BCE: Y (DS:453F) → U431:0A04 and close; N (DS:455B) → close.
-            if (held[Scancode.Y])
+            if (held[Scancode.Y] || (pad & PadButtons.A) != 0)
             {
                 _round.MassKill();
                 _view.CloseMassKill();
             }
-            else if (held[Scancode.N])
+            else if (held[Scancode.N] || (pad & PadButtons.B) != 0)
             {
                 _view.CloseMassKill();
             }

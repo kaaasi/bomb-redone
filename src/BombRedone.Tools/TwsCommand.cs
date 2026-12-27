@@ -67,6 +67,7 @@ internal static class TwsCommand
                 1 => "1 (keyboard)",
                 2 => "2 (mouse)",
                 3 => "3 (computer)",
+                4 => "4 (gamepad, Bomb Redone only)",
                 var c => $"{c} (unknown)",
             });
             pos += SavedGamePlayer.ControlSize;

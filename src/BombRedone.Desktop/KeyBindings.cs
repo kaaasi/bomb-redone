@@ -17,23 +17,6 @@ internal sealed class KeyBindings
     /// <summary>The keys of the original.</summary>
     public static readonly KeyBindings Original = new([]);
 
-    /// <summary>Scancodes of each action; those of the same meaning on the keypad are left out.</summary>
-    private static readonly Dictionary<TurnKey, int[]> Codes = new()
-    {
-        [TurnKey.TurretLeft] = [Scancode.Left],
-        [TurnKey.TurretRight] = [Scancode.Right],
-        [TurnKey.PowerUp] = [Scancode.Up],
-        [TurnKey.PowerDown] = [Scancode.Down],
-        [TurnKey.FastPowerUp] = [Scancode.PageUp],
-        [TurnKey.FastPowerDown] = [Scancode.PageDown],
-        [TurnKey.NextWeapon] = [Scancode.Tab],
-        [TurnKey.PreviousWeapon] = [Scancode.LeftShift, Scancode.Tab],
-        [TurnKey.Fire] = [Scancode.Space],
-        [TurnKey.Direction] = [Scancode.I],
-        [TurnKey.GuidanceH] = [Scancode.H],
-        [TurnKey.GuidanceV] = [Scancode.V],
-    };
-
     /// <summary>The keys of the original, the first of an action before that of the keypad. Shift+Tab is none of its own.</summary>
     private static readonly (Keys Key, TurnKey Action)[] OriginalKeys =
     [
@@ -132,7 +115,7 @@ internal sealed class KeyBindings
         foreach (var (action, changed) in _changed)
         {
             if (changed == key)
-                return Codes[action];
+                return TurnKeys.Scancodes(action);
         }
 
         return OriginalActionOf(key) is { } original && _changed.ContainsKey(original) ? [] : null;

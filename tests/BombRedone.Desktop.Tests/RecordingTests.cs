@@ -705,6 +705,12 @@ public sealed class RecordingTests : IDisposable
                     Keys = [.. Enumerable.Range(0, random.Next(4)).Select(_ => (ushort)random.Next(0x10000))],
                     MouseX = random.Next(3) == 0 && i > 0 ? inputs[^1].Input.MouseX : random.Next(-5_000, 5_000),
                     MouseY = random.Next(3) == 0 && i > 0 ? inputs[^1].Input.MouseY : random.Next(-5_000, 5_000),
+                    Pad = random.Next(3) switch
+                    {
+                        0 => null,
+                        1 when i > 0 => inputs[^1].Input.Pad,
+                        _ => new PadInput((PadButtons)random.Next((int)PadButtons.All + 1)),
+                    },
                 };
                 inputs.Add((elapsed, input));
                 recorder.BeginUpdate(elapsed, input);
@@ -719,8 +725,8 @@ public sealed class RecordingTests : IDisposable
             var (time, got) = replay.BeginUpdate(run.Flow!);
             Assert.Equal(elapsed, time);
             Assert.Equal(input.Keys, got.Keys);
-            Assert.Equal((input.KeyPressed, input.BothShiftsDown, input.Mouse, input.MouseX, input.MouseY),
-                (got.KeyPressed, got.BothShiftsDown, got.Mouse, got.MouseX, got.MouseY));
+            Assert.Equal((input.KeyPressed, input.BothShiftsDown, input.Mouse, input.MouseX, input.MouseY, input.Pad),
+                (got.KeyPressed, got.BothShiftsDown, got.Mouse, got.MouseX, got.MouseY, got.Pad));
         }
 
         Assert.False(replay.HasMore);

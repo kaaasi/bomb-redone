@@ -22,6 +22,9 @@ internal sealed record ProgramInputs
     /// <summary>The keys down now, for the choice of a key in the settings; null: none.</summary>
     public Func<IReadOnlyCollection<Keys>>? PressedKeys { get; init; }
 
+    /// <summary>The gamepads now (<see cref="GamepadInput.Read"/>), asked only while the gamepad is switched on; null: there are none.</summary>
+    public Func<PadInput?>? Gamepad { get; init; }
+
     public required char Drive { get; init; }
 
     /// <summary>Creates the tone output with the first main menu.</summary>
@@ -146,6 +149,8 @@ internal sealed class ProgramRun : IDisposable
             return;
         }
 
+        // Before the recording, so its replay needs no gamepad.
+        input = input with { Pad = _settings.Current.Gamepad ? _inputs.Gamepad?.Invoke() : null };
         if (_settingsPage.Shown is not null)
         {
             if (!_settingsPage.Update(elapsed, input))
@@ -252,6 +257,9 @@ internal sealed class ProgramRun : IDisposable
         }
     }
 
+    /// <summary>The buttons of a turn while the gamepad is switched on.</summary>
+    private PadBindings? PadBindingsNow() => _settings.Current.Gamepad ? _settings.Current.PadButtons : null;
+
     private void OpenSettings() => _openSettings = true;
 
     private bool[] KeyboardNow() => _inputs.HeldScancodes(_settings.Current.Keys);
@@ -300,7 +308,7 @@ internal sealed class ProgramRun : IDisposable
             return new GameFlow(() => data, inputs.Clock, CreateOutput, Held,
                 d => new FolderSaveStorage(d.RootDirectory), ReadConfig, inputs.Drive, inputs.Errors)
             {
-                OpenSettings = OpenSettings, Bindings = () => _settings.Current.Keys,
+                OpenSettings = OpenSettings, Bindings = () => _settings.Current.Keys, Gamepad = PadBindingsNow,
             };
         }
 
@@ -309,10 +317,14 @@ internal sealed class ProgramRun : IDisposable
             d => recorder.Config(() => ReadConfig(d)), inputs.Drive, inputs.Errors)
         {
             OpenSettings = OpenSettings, Bindings = () => recorder.Bindings(_settings.Current.Keys),
+            Gamepad = () => recorder.Gamepad(PadBindingsNow()),
         };
     }
 
     private GameFlow ReplayFlow(ProgramInputs inputs, GameData data, GameReplay replay) =>
         new(() => data, replay.Clock, () => replay.Sound(CreateOutput()), replay.Held, _ => replay.Storage(),
-            _ => replay.Config(), replay.Header.Drive, inputs.Errors) { Bindings = replay.Bindings };
+            _ => replay.Config(), replay.Header.Drive, inputs.Errors) 
+        {
+            Bindings = replay.Bindings, Gamepad = replay.Gamepad,
+        };
 }

@@ -6,7 +6,7 @@ namespace BombRedone.UI.Screens;
 /// Dialog "# TO ADD:" of the status screen: O3:5717 (BOMB.OVR 0x0E1A3); docs/analyse/statistik.md ST6–ST9. Like the
 /// original it draws into the video memory of the status screen and restores the window when it closes.
 /// </summary>
-public sealed class StatisticAddDialog : IScreen
+public sealed class StatisticAddDialog : IScreen, IPadTextScreen
 {
     private const byte Face = MenuGraphics.FrameFace, Light = 15, Dark = MenuGraphics.FrameDark;
     private const byte TitleColor = 5, TextColor = 0;
@@ -80,6 +80,9 @@ public sealed class StatisticAddDialog : IScreen
 
     /// <summary>Text of the field (length and characters as the original holds them).</summary>
     public string Text => new(_chars, 1, _length);
+
+    /// <summary>The number for the gamepad (only in the remake).</summary>
+    public PadTextField PadText => new(PadMenu.Digits, _chars[_position], _position, MaxLength);
 
     /// <summary>Position of the cursor (1..3).</summary>
     public int Position => _position;

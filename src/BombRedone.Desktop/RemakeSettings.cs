@@ -85,6 +85,12 @@ internal sealed record RemakeSettings
     /// <summary>The keys of a turn.</summary>
     public KeyBindings Keys { get; init; } = KeyBindings.Original;
 
+    /// <summary>The gamepad is used (E4, decision R9-D6: off at first).</summary>
+    public bool Gamepad { get; init; }
+
+    /// <summary>The buttons of a turn.</summary>
+    public PadBindings PadButtons { get; init; } = PadBindings.Original;
+
     /// <summary>The options of the game are remembered from one run to the next.</summary>
     public bool RememberOptions { get; init; }
 
@@ -102,6 +108,11 @@ internal sealed record RemakeSettings
             json.WriteStartObject("keys");
             foreach (var (action, key) in Keys.Changed)
                 json.WriteString(action.ToString(), key.ToString());
+            json.WriteEndObject();
+            json.WriteBoolean("gamepad", Gamepad);
+            json.WriteStartObject("gamepadButtons");
+            foreach (var (action, button) in PadButtons.Changed)
+                json.WriteString(action.ToString(), button.ToString());
             json.WriteEndObject();
             json.WriteBoolean("rememberOptions", RememberOptions);
             json.WritePropertyName("options");
@@ -133,6 +144,12 @@ internal sealed record RemakeSettings
                 Volume = volume,
                 Keys = KeyBindings.Of(root.GetProperty("keys").EnumerateObject()
                     .Select(p => (Named<TurnKey>(p.Name), Named<Keys>(p.Value.GetString())))),
+                // Files written before there was a gamepad do not have these two.
+                Gamepad = root.TryGetProperty("gamepad", out var gamepad) && gamepad.GetBoolean(),
+                PadButtons = root.TryGetProperty("gamepadButtons", out var buttons)
+                    ? PadBindings.Of(buttons.EnumerateObject()
+                        .Select(p => (Named<PadAction>(p.Name), Named<PadButtons>(p.Value.GetString()))))
+                    : PadBindings.Original,
                 RememberOptions = root.GetProperty("rememberOptions").GetBoolean(),
                 Options = options.ValueKind == JsonValueKind.Null ? null : GameOptions.Read(options),
             };

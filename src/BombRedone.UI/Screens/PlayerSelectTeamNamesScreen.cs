@@ -14,7 +14,7 @@ namespace BombRedone.UI.Screens;
 /// O2:35CF; the screen starts on the buffer. [APPROX] The wipe itself is not animated. Teams of computers are named
 /// without input; for every other team the name entry waits for keys (one key per pass).
 /// </remarks>
-public sealed class PlayerSelectTeamNamesScreen : IScreen
+public sealed class PlayerSelectTeamNamesScreen : IScreen, IPadTextScreen
 {
     /// <summary>[ORIGINAL] O2:2EBD / O2:300A: characters of the team name entry at x = 143 + 6 · (k − 1), y = 104.</summary>
     public const int NameFirstX = 143, NamePitch = 6, NameY = 104;
@@ -85,6 +85,10 @@ public sealed class PlayerSelectTeamNamesScreen : IScreen
 
     /// <summary>Team whose name is being entered, or 0.</summary>
     public int EnteringTeam => _entering ? _team : 0;
+
+    /// <summary>The name entry for the gamepad (only in the remake).</summary>
+    public PadTextField? PadText =>
+        _entering ? new PadTextField(PadMenu.NameCharacters, _chars[_cursor], _cursor, TeamRecord.MaxNameLength) : null;
 
     /// <summary>Name as typed so far, without the cursor space (for tests).</summary>
     public string NameBeingEntered => new(_chars, 1, Math.Max(0, Math.Min(_length, TeamRecord.MaxNameLength)));

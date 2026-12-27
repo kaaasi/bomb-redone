@@ -73,6 +73,13 @@ public sealed class PlayfieldTurnScreen : IScreen
         _driver.Start(_player, Control, Current);
     }
 
+    /// <summary>The buttons of the gamepad players in their turns (only in the remake).</summary>
+    public PadBindings PadBindings
+    {
+        get => _driver.PadBindings;
+        init => _driver.PadBindings = value;
+    }
+
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)
     {
         var held = _driver.Held();

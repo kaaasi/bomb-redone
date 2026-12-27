@@ -74,7 +74,12 @@ public sealed class KeyHelpKeyScreen : IScreen
     private readonly Action<AnyTimeKey>? _anyTime;
     private readonly Func<StatusWindowData?>? _status;
     private readonly Func<IReadOnlyDictionary<TurnKey, string>>? _changedKeys;
+    private readonly Func<PadBindings?>? _padBindings;
+    private readonly PadMenu _pad = new();
     private readonly Surface _capture = new();
+
+    /// <summary>Buttons of the gamepad that went down over the overview or the status window and are still down.</summary>
+    private PadButtons _closing;
     private PlayerControl _control;
     private bool _ctrlQ, _ctrlS, _ctrlP, _ctrlR, _quitting;
 
@@ -108,10 +113,11 @@ public sealed class KeyHelpKeyScreen : IScreen
     /// them only within a round; the original also opens the window after F10 and Space outside a round.
     /// </param>
     /// <param name="changedKeys">Asked when the overview opens: names of the keys the player has changed (null: none).</param>
+    /// <param name="padBindings">The buttons of the gamepad players in their turns (only in the remake); null: those at first.</param>
     public KeyHelpKeyScreen(BossKeyScreen boss, BitmapFont font, Func<bool[]> heldKeys, Func<PlayerControl?> controlOnTurn,
         Action? noSound = null, Func<IScreen?>? quit = null, Func<bool>? queryOpen = null, Action<TimeSpan>? rotate = null,
         Action<AnyTimeKey>? anyTime = null, Func<StatusWindowData?>? status = null,
-        Func<IReadOnlyDictionary<TurnKey, string>>? changedKeys = null)
+        Func<IReadOnlyDictionary<TurnKey, string>>? changedKeys = null, Func<PadBindings?>? padBindings = null)
     {
         ArgumentNullException.ThrowIfNull(boss);
         ArgumentNullException.ThrowIfNull(font);
@@ -128,6 +134,7 @@ public sealed class KeyHelpKeyScreen : IScreen
         _anyTime = anyTime;
         _status = status;
         _changedKeys = changedKeys;
+        _padBindings = padBindings;
     }
 
     /// <summary>
@@ -148,7 +155,27 @@ public sealed class KeyHelpKeyScreen : IScreen
     /// <summary>The boss key with the game inside.</summary>
     public BossKeyScreen BossKey => _boss;
 
+    /// <remarks>
+    /// [APPROX] The gamepad (only in the remake, E4): outside the rounds it types keys (<see cref="PadMenu"/>), within them the
+    /// turn reads it. In the turn of a gamepad player two buttons open the overview and the status window. What is down when a
+    /// screen, a window or a query goes away counts only after it was up.
+    /// </remarks>
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)
+    {
+        _pad.Take(elapsed, input.Pad?.Buttons ?? PadButtons.None);
+        if (input.Pad is not null)
+            input = input with { Pad = new PadInput(_pad.Held) { Pressed = _pad.Pressed } };
+        var (boss, help, status, quit, query, inner) = (_boss.Boss, Help, Status, Quit, _queryOpen(), _boss.Inner);
+        var next = UpdateScreens(elapsed, input);
+        if (inner != _boss.Inner)
+            _pad.Changed(inner, _boss.Inner);
+        else if ((boss is not null && _boss.Boss is null) || (help is not null && Help is null) || (status is not null && Status is null)
+            || (quit is not null && Quit is null) || (query && !_queryOpen()))
+            _pad.HoldBack();
+        return next;
+    }
+
+    private IScreen? UpdateScreens(TimeSpan elapsed, ScreenInput input)
     {
         if (_boss.Boss is null && _controlOnTurn() is { } control)
             _control = control;
@@ -170,7 +197,7 @@ public sealed class KeyHelpKeyScreen : IScreen
 
         if (Help is not null)
         {
-            if (Help.Update(elapsed, input) != Help)
+            if (Help.Update(elapsed, WithClosing(input)) != Help)
                 Help = null;
             return this;
         }
@@ -179,7 +206,7 @@ public sealed class KeyHelpKeyScreen : IScreen
         {
             // [ORIGINAL] U431:0F1B leaves the palette rotation on (no UC79:001E): it runs on, the game stands still.
             _rotate?.Invoke(elapsed);
-            if (Status.Update(elapsed, input) != Status)
+            if (Status.Update(elapsed, WithClosing(input)) != Status)
                 Status = null;
             return this;
         }
@@ -196,11 +223,17 @@ public sealed class KeyHelpKeyScreen : IScreen
         }
 
         var on = Enabled && !_queryOpen();
-        if (on && input.Keys.Contains(F1))
+        _closing = PadButtons.None;
+        var padTurn = _control == PlayerControl.Gamepad && input.Pad is not null;
+        var padPressed = padTurn ? _pad.Pressed : PadButtons.None;
+        var bindings = _padBindings?.Invoke() ?? PadBindings.Original;
+        if (on && (input.Keys.Contains(F1) || (padPressed & bindings[PadAction.KeyList]) != 0))
         {
             _noSound?.Invoke();
             _boss.Draw(_capture);
-            Help = new KeyHelpScreen(_font, _capture, _control, _heldKeys, () => null, _changedKeys?.Invoke());
+            // Without a gamepad the keyboard steers its player, so the overview lists the keys.
+            var listed = _control == PlayerControl.Gamepad && !padTurn ? PlayerControl.Keyboard : _control;
+            Help = new KeyHelpScreen(_font, _capture, listed, _heldKeys, () => null, _changedKeys?.Invoke(), bindings);
             return this;
         }
 
@@ -224,7 +257,7 @@ public sealed class KeyHelpKeyScreen : IScreen
             return this;
         }
 
-        if (on && ctrlPPressed && _status?.Invoke() is { } data)
+        if (on && (ctrlPPressed || (padPressed & bindings[PadAction.Status]) != 0) && _status?.Invoke() is { } data)
         {
             // [ORIGINAL] U431:0F22–0F27: mouse pointer off, NoSound; the window saves the screen and draws over it.
             _noSound?.Invoke();
@@ -237,6 +270,13 @@ public sealed class KeyHelpKeyScreen : IScreen
             return AnyTime(AnyTimeKey.NewColors, elapsed, input);
 
         return BossUpdate(elapsed, input);
+    }
+
+    /// <summary>Any button but the D-pad closes the overview and the status window, down and up again like a mouse button.</summary>
+    private ScreenInput WithClosing(ScreenInput input)
+    {
+        _closing = (_closing | _pad.Pressed & ~PadButtons.Directions) & _pad.Held;
+        return _closing == 0 ? input : input with { Mouse = input.Mouse | MouseButtons.Left };
     }
 
     /// <summary>A DAC for the status window; <see cref="Draw"/> shows it in the DAC of the interrupted screen instead.</summary>
@@ -293,6 +333,10 @@ public sealed class KeyHelpKeyScreen : IScreen
             return this;
         }
 
+        if (wasOpen)
+            input = _pad.Type(input, _boss.Boss!);
+        else if (_boss.Inner is not (PlayfieldRoundScreen or PlayfieldTurnScreen))
+            input = _pad.Type(input, _boss.Inner);
         var next = _boss.Update(elapsed, input);
         if (next is null)
             return null;

@@ -80,9 +80,11 @@ public sealed class KeyHelpQuitScreen : IScreen
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)
     {
         var held = _heldKeys();
-        if (held[Scancode.Y])
+        // Only in the remake: A of the gamepad is Y, B is N.
+        var pad = input.Pad?.Pressed ?? PadButtons.None;
+        if (held[Scancode.Y] || (pad & PadButtons.A) != 0)
             return _quit();
-        if (!held[Scancode.N])
+        if (!held[Scancode.N] && (pad & PadButtons.B) == 0)
             return this;
         _saved.Pixels.CopyTo(Screen.Pixels, 0);
         return _back();

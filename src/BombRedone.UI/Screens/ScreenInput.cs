@@ -43,6 +43,12 @@ public readonly record struct ScreenInput(bool KeyPressed = false, bool BothShif
     /// <inheritdoc cref="MouseX"/>
     public int MouseY { get; init; }
 
+    /// <summary>
+    /// The gamepad (only in the remake, <see cref="PadMenu"/>); null: it is switched off or none is connected. Then the
+    /// keyboard steers a gamepad player.
+    /// </summary>
+    public PadInput? Pad { get; init; }
+
     /// <summary>True if every button in <paramref name="buttons"/> is held; the test of BOMB.EXE 0x0F827 (UE11:0077).</summary>
     public bool MouseHolds(MouseButtons buttons) => (Mouse & buttons) == buttons;
 }

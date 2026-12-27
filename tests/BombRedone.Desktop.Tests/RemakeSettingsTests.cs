@@ -29,6 +29,8 @@ public sealed class RemakeSettingsTests : IDisposable
     {
         Volume = 35,
         Keys = KeyBindings.Of([(TurnKey.Fire, Keys.F), (TurnKey.TurretLeft, Keys.NumPad7)]),
+        Gamepad = true,
+        PadButtons = PadBindings.Original.With(PadAction.Fire, PadButtons.LeftShoulder),
         RememberOptions = true,
         Options = GameOptions.Of(Options),
     };
@@ -70,6 +72,17 @@ public sealed class RemakeSettingsTests : IDisposable
         memory.Save();
 
         Assert.False(Directory.Exists(Own));
+        Assert.Equal("", _errors.ToString());
+    }
+
+    /// <summary>A file of the version before the gamepad keeps its settings.</summary>
+    [Fact]
+    public void A_file_without_the_gamepad_is_read()
+    {
+        Put("""{ "version": 1, "volume": 35, "keys": { "Fire": "F" }, "rememberOptions": false, "options": null }""");
+        var settings = Memory().Current;
+        Assert.Equal((35, false, 1), (settings.Volume, settings.Gamepad, settings.Keys.Changed.Count()));
+        Assert.Empty(settings.PadButtons.Changed);
         Assert.Equal("", _errors.ToString());
     }
 
@@ -125,6 +138,10 @@ public sealed class RemakeSettingsTests : IDisposable
     [InlineData("\"teamPlay\": true", "\"teamPlay\": 1")]
     [InlineData("\"wind\"", "\"storm\"")]
     [InlineData("\"rememberOptions\": true", "\"rememberOptions\": null")]
+    [InlineData("\"gamepad\": true", "\"gamepad\": 1")]
+    [InlineData("\"Fire\": \"LeftShoulder\"", "\"Fire\": \"X\"")] // the button of the direction
+    [InlineData("\"Fire\": \"LeftShoulder\"", "\"Fire\": \"None\"")]
+    [InlineData("\"Fire\": \"LeftShoulder\"", "\"Fire\": \"Directions\"")]
     [InlineData("\"version\": 1", "\"version\": 2")]
     public void Values_without_sense_give_the_default(string from, string to)
     {

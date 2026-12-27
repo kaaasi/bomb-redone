@@ -39,6 +39,20 @@ public sealed class SaveImageTests
         ComputersBuy = true,
     };
 
+    /// <summary>[APPROX] Only in the remake (R9-D5 = C): the control 4 is saved and read; no intelligence follows it.</summary>
+    [Fact]
+    public void A_gamepad_player_is_saved_and_loaded()
+    {
+        var records = new BattleRecords([
+            new BattlePlayer(new PlayerAccount(1, "Anna"), PlayerControl.Gamepad, null, 1),
+            new BattlePlayer(new PlayerAccount(2, "Ben"), PlayerControl.Mouse, null, 2)]);
+        var image = SaveImage.ForBattle(records, Globals, new byte[SaveImage.TeamTableSize]);
+        Assert.Equal(SavedGame.SizeFor(2, 0), image.ToBytes().Length);
+        var loaded = SaveImage.Load(image.ToSavedGame(), new TurboPascalRandom(1));
+        Assert.Equal([PlayerControl.Gamepad, PlayerControl.Mouse], loaded.Records.InOrder.Select(r => r.Control));
+        Assert.Equal(image.ToBytes(), loaded.ToBytes());
+    }
+
     [Fact]
     public void A_new_battle_is_saved_with_the_layout_of_the_original()
     {

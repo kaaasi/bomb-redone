@@ -271,15 +271,17 @@ internal sealed class ReplayRig : IDisposable
 
     /// <summary>A program run; with <paramref name="replay"/> that of a recording.</summary>
     /// <param name="keyboard">The keys down now, instead of the table <paramref name="held"/>.</param>
+    /// <param name="gamepad">The gamepads; asked only while the settings have the gamepad on.</param>
     public ProgramRun Start(ISoundOutput output, Func<bool[]>? held = null, string? replay = null, bool record = true,
         DateTime? clock = null, Func<string, Stream>? create = null,
-        Func<IReadOnlyCollection<Keys>>? keyboard = null) => new(new ProgramInputs
+        Func<IReadOnlyCollection<Keys>>? keyboard = null, Func<PadInput?>? gamepad = null) => new(new ProgramInputs
         {
             Locate = () => new GameData(Game),
             ExpectedSha256 = _expected,
             Clock = () => clock ?? FlowRun.Clock,
             HeldScancodes = keyboard is null ? _ => held?.Invoke() ?? new bool[Scancode.Count] : b => _table.Held(keyboard(), b),
             PressedKeys = keyboard,
+            Gamepad = gamepad,
             Drive = 'C',
             CreateOutput = () => output,
             Speaker = () => output as SpeakerOutput,

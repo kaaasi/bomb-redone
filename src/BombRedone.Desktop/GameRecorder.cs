@@ -23,6 +23,7 @@ internal sealed class GameRecorder : IDisposable
     private bool _heldKnown;
     private long _elapsed;
     private int _mouseX, _mouseY;
+    private PadButtons? _pad;
     private int _updates;
 
     /// <param name="errors">Told once if the recording cannot be written.</param>
@@ -61,11 +62,14 @@ internal sealed class GameRecorder : IDisposable
     /// <summary>Called with time and input of an update before anything uses them.</summary>
     public void BeginUpdate(TimeSpan elapsed, ScreenInput input)
     {
-        // Bit 0: another elapsed time than before, 1: KeyPressed, 2: BothShiftsDown, 3-4: mouse buttons, 5: keys, 6: mouse moved.
+        // Bit 0: another elapsed time than before, 1: KeyPressed, 2: BothShiftsDown, 3-4: mouse buttons, 5: keys, 6: mouse moved,
+        // 7: gamepad changed.
         var newElapsed = elapsed.Ticks != _elapsed;
         var moved = input.MouseX != _mouseX || input.MouseY != _mouseY;
+        var newPad = input.Pad?.Buttons != _pad;
         _payload.Clear().Byte((byte)((newElapsed ? 1 : 0) | (input.KeyPressed ? 2 : 0) | (input.BothShiftsDown ? 4 : 0)
-            | ((int)input.Mouse & 3) << 3 | (input.Keys.Count > 0 ? 0x20 : 0) | (moved ? 0x40 : 0)));
+            | ((int)input.Mouse & 3) << 3 | (input.Keys.Count > 0 ? 0x20 : 0) | (moved ? 0x40 : 0)
+            | (newPad ? 0x80 : 0)));
         if (newElapsed)
             _payload.Signed(elapsed.Ticks);
         if (input.Keys.Count > 0)
@@ -77,7 +81,10 @@ internal sealed class GameRecorder : IDisposable
 
         if (moved)
             _payload.Signed(input.MouseX - _mouseX).Signed(input.MouseY - _mouseY);
-        (_elapsed, _mouseX, _mouseY) = (elapsed.Ticks, input.MouseX, input.MouseY);
+        // 0: none connected or switched off, otherwise the buttons + 1.
+        if (newPad)
+            _payload.Number(input.Pad is { } pad ? (ulong)pad.Buttons + 1 : 0);
+        (_elapsed, _mouseX, _mouseY, _pad) = (elapsed.Ticks, input.MouseX, input.MouseY, input.Pad?.Buttons);
         Append(RecordKind.Update);
     }
 
@@ -166,6 +173,21 @@ internal sealed class GameRecorder : IDisposable
         foreach (var (action, key) in bindings.Changed)
             _payload.Byte((byte)action).Number((ulong)key);
         Append(RecordKind.Bindings);
+        return bindings;
+    }
+
+    /// <summary>The buttons of the gamepad in a turn; null: it is not used.</summary>
+    public PadBindings? Gamepad(PadBindings? bindings)
+    {
+        _payload.Clear().Byte(bindings is null ? (byte)0 : (byte)1);
+        if (bindings is not null)
+        {
+            _payload.Number((ulong)bindings.Changed.Count());
+            foreach (var (action, button) in bindings.Changed)
+                _payload.Byte((byte)action).Number((ulong)button);
+        }
+
+        Append(RecordKind.Gamepad);
         return bindings;
     }
 

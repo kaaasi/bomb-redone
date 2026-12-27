@@ -60,4 +60,12 @@ public sealed class BattleRecordsTests
 
         Assert.Equal([1, 4, 5], records.ShopVisits(ItemCatalog.Original));
     }
+
+    [Theory]
+    [InlineData(PlayerControl.Keyboard, "Human (K)")]
+    [InlineData(PlayerControl.Mouse, "Human (M)")]
+    [InlineData(PlayerControl.Computer, "Computer")]
+    [InlineData(PlayerControl.Gamepad, "Human (G)")]
+    public void The_statistics_name_the_control(PlayerControl control, string type) =>
+        Assert.Equal(type, StatisticValues.ForPlayer(new BattlePlayer(new PlayerAccount(1, "P"), control, null, 1), 1)[0]);
 }

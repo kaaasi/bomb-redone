@@ -24,14 +24,29 @@ public interface ISettingsControl
     /// <summary>Gives the turn the keys of the original back.</summary>
     void RestoreKeys();
 
-    /// <summary>The next key that goes down is the one for <see cref="ChooseKey"/>.</summary>
-    void StartKeyChoice();
+    /// <summary>The gamepad is used.</summary>
+    bool Gamepad { get; set; }
+
+    /// <summary>The buttons of a turn.</summary>
+    PadBindings PadButtons { get; }
+
+    /// <summary>Gives the turn the buttons it had at first.</summary>
+    void RestorePadButtons();
+
+    /// <summary>The next key or button that goes down is the one for <see cref="ChooseKey"/> or <see cref="ChoosePadButton"/>.</summary>
+    void StartChoice();
 
     /// <summary>
-    /// Asked in each update after <see cref="StartKeyChoice"/>: null while no key has gone down; then the choice is over and the
+    /// Asked in each update after <see cref="StartChoice"/>: null while no key has gone down; then the choice is over and the
     /// text says why the key was not taken, empty if it was or the player gave up with Esc.
     /// </summary>
     string? ChooseKey(TurnKey action);
+
+    /// <summary>
+    /// Like <see cref="ChooseKey"/> for a button of the gamepad; the text says which action has got the old button of
+    /// <paramref name="action"/>.
+    /// </summary>
+    string? ChoosePadButton(PadAction action);
 
     void RestoreDefaults();
 }
@@ -52,12 +67,16 @@ public sealed class SettingsScreen : IScreen
     /// <summary>Row n covers the lines from FirstRowTop + n · RowPitch on.</summary>
     public const int FirstRowTop = 32, RowPitch = 10;
 
+    /// <summary>The same on the page of the gamepad buttons, which has more rows.</summary>
+    public const int PadRowPitch = 9;
+
     private const int TitleY = 20, HintY = 183, VolumeStep = 10;
 
     private const byte TitleColor = 1, LabelColor = 0, ValueColor = 14, SelectedColor = 15;
 
     private const string Hint = "Arrows: change  Esc: back", KeysHint = "Enter: new key  Esc: back",
-        ChoiceHint = "Press the new key.  Esc: cancel";
+        KeyChoiceHint = "Press the new key.  Esc: cancel", PadHint = "Enter: new button  Esc: back",
+        PadChoiceHint = "Press the button.  Esc: cancel";
 
     /// <summary>One line of a page.</summary>
     /// <param name="Value">Text at the right edge; null: none.</param>
@@ -65,7 +84,7 @@ public sealed class SettingsScreen : IScreen
     /// <param name="Arrows">Left and Right work too; otherwise only Enter, Space and a click.</param>
     private sealed record Row(string Label, Func<string>? Value, Action<int> Change, bool Arrows = true);
 
-    private sealed record Page(string Title, string Hint, IReadOnlyList<Row> Rows, Action Back)
+    private sealed record Page(string Title, string Hint, IReadOnlyList<Row> Rows, Action Back, int Pitch = RowPitch)
     {
         public int Selection { get; set; }
     }
@@ -75,10 +94,11 @@ public sealed class SettingsScreen : IScreen
     private readonly GraphText _text;
     private readonly Page _main;
     private readonly Page _keys;
+    private readonly Page _padButtons;
     private Page _page;
 
-    /// <summary>The action whose new key is to be pressed.</summary>
-    private TurnKey? _choosing;
+    /// <summary>While a new key or button is to be pressed: asks for it, and the hint.</summary>
+    private (Func<string?> Ask, string Hint)? _choosing;
 
     /// <summary>Shown instead of the hint until the next key or click.</summary>
     private string _message = "";
@@ -104,7 +124,9 @@ public sealed class SettingsScreen : IScreen
             new Row("Volume", () => _control.Volume.ToString(CultureInfo.InvariantCulture) + " %", ChangeVolume),
             Switch("Full Screen (F11)", () => _control.FullScreen, value => _control.FullScreen = value),
             Switch("4:3 Picture (F12)", () => _control.AspectCorrection, value => _control.AspectCorrection = value),
-            Command("Keys", OpenKeys),
+            Command("Keys", () => Open(_keys!)),
+            Switch("Gamepad", () => _control.Gamepad, value => _control.Gamepad = value),
+            Command("Gamepad Buttons", () => Open(_padButtons!)),
             Switch("Remember Game Options", () => _control.RememberOptions, value => _control.RememberOptions = value),
             Command("Restore Defaults", _control.RestoreDefaults),
             Command("Done", Close),
@@ -113,8 +135,15 @@ public sealed class SettingsScreen : IScreen
         [
             .. TurnKeys.All.Select(KeyRow),
             Command("Original Keys", _control.RestoreKeys),
-            Command("Back", CloseKeys),
-        ], CloseKeys);
+            Command("Back", BackToMain),
+        ], BackToMain);
+        _padButtons = new Page("Gamepad in a Turn", PadHint,
+        [
+            .. PadBindings.Actions.Select(a => ChoiceRow(PadBindings.Label(a), () => _control.PadButtons.Name(a),
+                () => _control.ChoosePadButton(a), PadChoiceHint)),
+            Command("Original Buttons", _control.RestorePadButtons),
+            Command("Back", BackToMain),
+        ], BackToMain, PadRowPitch);
     }
 
     /// <summary>Title of the page shown.</summary>
@@ -127,16 +156,16 @@ public sealed class SettingsScreen : IScreen
     public int Selection => _page.Selection;
 
     /// <summary>The line below the rows.</summary>
-    public string BottomLine => _choosing is not null ? ChoiceHint : _message.Length > 0 ? _message : _page.Hint;
+    public string BottomLine => _choosing is { } choice ? choice.Hint : _message.Length > 0 ? _message : _page.Hint;
 
     /// <returns>null once the player leaves the settings.</returns>
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)
     {
         var button = input.Mouse != MouseButtons.None;
-        if (_choosing is { } action)
+        if (_choosing is { } choice)
         {
             // The new key itself moves nothing on this screen; a click gives up.
-            var result = _control.ChooseKey(action);
+            var result = choice.Ask();
             _message = result ?? "";
             if (result is not null || (button && !_buttonDown))
                 _choosing = null;
@@ -171,11 +200,11 @@ public sealed class SettingsScreen : IScreen
         for (var i = 0; i < _page.Rows.Count; i++)
         {
             var row = _page.Rows[i];
-            var top = FirstRowTop + i * RowPitch;
-            var y = top + RowPitch / 2;
+            var top = FirstRowTop + i * _page.Pitch;
+            var y = top + _page.Pitch / 2;
             var selected = i == _page.Selection;
             if (selected)
-                MenuGraphics.Bar(surface, PanelLeft + 4, top, PanelRight - 4, top + RowPitch - 1, MenuGraphics.FrameDark);
+                MenuGraphics.Bar(surface, PanelLeft + 4, top, PanelRight - 4, top + _page.Pitch - 1, MenuGraphics.FrameDark);
             Write(surface, HorizontalJustify.Left, PanelLeft + 8, y, selected ? SelectedColor : LabelColor, row.Label);
             if (row.Value is { } value)
                 Write(surface, HorizontalJustify.Right, PanelRight - 7, y, ValueColor, value());
@@ -219,7 +248,7 @@ public sealed class SettingsScreen : IScreen
     {
         _message = "";
         var x = input.MouseX / 2;
-        var row = (input.MouseY - FirstRowTop) / RowPitch;
+        var row = (input.MouseY - FirstRowTop) / _page.Pitch;
         if (x < PanelLeft || x > PanelRight || input.MouseY < FirstRowTop || row >= _page.Rows.Count)
             return;
         _page.Selection = row;
@@ -228,18 +257,21 @@ public sealed class SettingsScreen : IScreen
 
     private void Change(int direction) => _page.Rows[_page.Selection].Change(direction);
 
-    private void OpenKeys()
+    private void Open(Page page)
     {
-        _page = _keys;
-        _keys.Selection = 0;
+        _page = page;
+        page.Selection = 0;
     }
 
-    private void CloseKeys() => _page = _main;
+    private void BackToMain() => _page = _main;
 
-    private Row KeyRow(TurnKey key) => new(TurnKeys.Label(key), () => KeyText(key), _ =>
+    private Row KeyRow(TurnKey key) =>
+        ChoiceRow(TurnKeys.Label(key), () => KeyText(key), () => _control.ChooseKey(key), KeyChoiceHint);
+
+    private Row ChoiceRow(string label, Func<string> value, Func<string?> ask, string hint) => new(label, value, _ =>
     {
-        _choosing = key;
-        _control.StartKeyChoice();
+        _choosing = (ask, hint);
+        _control.StartChoice();
     }, Arrows: false);
 
     /// <summary>Enter always fires.</summary>

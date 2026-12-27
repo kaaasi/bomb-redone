@@ -43,6 +43,12 @@ internal enum RecordKind : byte
     /// </summary>
     Bindings = 14,
 
+    /// <summary>
+    /// The gamepad is used or not, and the buttons of a turn (<see cref="PadBindings"/>), asked when the player selection or
+    /// the load dialog opens. The buttons down are in <see cref="Update"/>.
+    /// </summary>
+    Gamepad = 15,
+
     /// <summary>The held-key table is the same as in the answer before.</summary>
     HeldSame = 0x80,
 }
@@ -114,8 +120,8 @@ internal static class RecordingFormat
     /// <summary>File extension; blocked in .gitignore and originalschutz_pruefen.py (a recording may hold saved games).</summary>
     public const string Extension = ".bombrec";
 
-    /// <summary>2: <see cref="RecordKind.Bindings"/>.</summary>
-    public const byte Version = 2;
+    /// <summary>2: <see cref="RecordKind.Bindings"/>; 3: the gamepad (<see cref="RecordKind.Gamepad"/>, the buttons in each update).</summary>
+    public const byte Version = 3;
 
     public static ReadOnlySpan<byte> Magic => "BOMBREC"u8;
 

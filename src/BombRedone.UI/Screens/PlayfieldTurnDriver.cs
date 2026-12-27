@@ -36,6 +36,9 @@ internal sealed class PlayfieldTurnDriver
     private double _budgetMs;
     private double _delayMs;
 
+    /// <summary>Buttons down when the MIRV dialog opened, where they mean something else: they count again once they are up.</summary>
+    private PadButtons _padHeldBack;
+
     public PlayfieldTurnDriver(TurnSession session, TurnInput input, Func<bool[]> heldKeys)
     {
         _session = session;
@@ -45,6 +48,9 @@ internal sealed class PlayfieldTurnDriver
 
     /// <summary>Receives the tones of the turn (Crt.Sound / NoSound / Delay of O7:040C, docs/analyse/ton.md), if set.</summary>
     public ISoundOutput? Output { get; init; }
+
+    /// <summary>The buttons of the gamepad players (only in the remake).</summary>
+    public PadBindings PadBindings { get; set; } = PadBindings.Original;
 
     /// <summary>The MIRV choice of the dialog of this turn, if it ran.</summary>
     public (int Pattern, int Detonation)? MirvChoice => _mirvDone ? _session.MirvChoice : null;
@@ -59,6 +65,7 @@ internal sealed class PlayfieldTurnDriver
         _player = player;
         _control = control;
         _mirvDone = false;
+        _padHeldBack = PadButtons.None;
         _release = null;
         _heldBefore = null;
         _presses.Clear();
@@ -73,6 +80,8 @@ internal sealed class PlayfieldTurnDriver
     /// <summary>Runs the turn for one frame; true when it is over (the record has its angle, power and weapon).</summary>
     public bool Update(TimeSpan elapsed, ScreenInput input, bool[] held)
     {
+        if (_control == PlayerControl.Gamepad && input.Pad is { } pad)
+            (held, input) = FromPad(pad);
         // A stalled frame (window moved, debugger) catches up at most MaxFrameMs. The budget itself needs no limit: a frame
         // ends only when it is less than the delay the turn waits for, and what a delay leaves of its last frame counts for
         // the next one (#453; TurretSpeed, BOMB.CFG offset 31, may be longer than several frames). Loops without a delay use
@@ -179,11 +188,46 @@ internal sealed class PlayfieldTurnDriver
         if (_record?.Tank.Weapon == TurnPlayer.Mirv && !_mirvDone)
         {
             _mirvDone = true;
+            _padHeldBack = input.Pad?.Buttons ?? PadButtons.None;
             _turn = _session.MirvSetup(_player, _control).GetEnumerator();
             return false;
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// [APPROX] The turn of a gamepad player reads the gamepad alone (only in the remake, E4): the table has the keys of the
+    /// actions, in the MIRV dialog the arrows, Enter, Esc and Space as in the menus. The typed keys are those of the target
+    /// selection, always the D-pad and A.
+    /// </summary>
+    private (bool[] Held, ScreenInput Input) FromPad(PadInput pad)
+    {
+        _padHeldBack &= pad.Buttons;
+        var buttons = pad.Buttons & ~_padHeldBack;
+        bool[] held;
+        if (_mirvDone)
+        {
+            held = new bool[Scancode.Count];
+            held[Scancode.Up] = (buttons & PadButtons.Up) != 0;
+            held[Scancode.Down] = (buttons & PadButtons.Down) != 0;
+            held[Scancode.Enter] = (buttons & PadButtons.A) != 0;
+            held[Scancode.Esc] = (buttons & PadButtons.B) != 0;
+            held[Scancode.Space] = (buttons & PadButtons.X) != 0;
+        }
+        else
+        {
+            held = PadBindings.Held(buttons);
+        }
+
+        var typed = new List<ushort>();
+        if ((pad.Pressed & PadButtons.Left) != 0)
+            typed.Add(BiosKey.Left);
+        if ((pad.Pressed & PadButtons.Right) != 0)
+            typed.Add(BiosKey.Right);
+        if ((pad.Pressed & PadButtons.A) != 0)
+            typed.Add(BiosKey.Enter);
+        return (held, new ScreenInput(typed.Count > 0) { Keys = typed, Pad = pad });
     }
 
     /// <summary>The held-key table of the window.</summary>
