@@ -156,19 +156,34 @@ internal sealed class ProgramRun : IDisposable
 
         input = _heldBack.Input(input, KeyboardNow);
         _recorder?.BeginUpdate(elapsed, input);
+        var before = Flow?.BossKey.Inner;
         _loop.Update(elapsed, input);
         if (Flow is null)
             return;
         _recorder?.EndUpdate(Flow, _screens);
+        // Left "Game Options" or "Sound Options", or START.
+        if ((before, Flow.BossKey.Inner) is (OptionsScreen or SoundOptionsScreen, MenuScreen) or (MenuScreen, PlayerSelectScreen))
+            SaveSettings();
         if (!_openSettings)
             return;
         _openSettings = false;
         _settingsPage.Open(_screens, Flow.DefaultFont.Font);
     }
 
+    /// <summary>Stores the settings, with the options of the main menu if the player wants them remembered.</summary>
+    private void SaveSettings()
+    {
+        var current = _settings.Current;
+        _settings.Current = current with
+        {
+            Options = current.RememberOptions && Flow?.MenuConfig is { } config ? GameOptions.Of(config) : null,
+        };
+        _settings.Save();
+    }
+
     private void CloseSettings(ScreenInput input)
     {
-        _settings.Save();
+        SaveSettings();
         _heldBack.Start(KeyboardNow(), input);
         _inputs.ResetElapsedTime();
     }
@@ -184,7 +199,7 @@ internal sealed class ProgramRun : IDisposable
     public void WindowClosed()
     {
         if (_settingsPage.Shown is not null)
-            _settings.Save();
+            SaveSettings();
         if (Flow is not null)
             _recorder?.WindowClosed(Flow);
     }
@@ -244,6 +259,25 @@ internal sealed class ProgramRun : IDisposable
 
     private bool[] Held() => _heldBack.Held(KeyboardNow());
 
+    /// <summary>
+    /// BOMB.CFG with the remembered options, as if they stood there: the recording gets them this way and its replay needs no
+    /// settings. A damaged BOMB.CFG goes on as it is, the game deals with it.
+    /// </summary>
+    private byte[]? ReadConfig(GameData data)
+    {
+        var bytes = GameFlow.ReadConfig(data);
+        if (_settings.Current is not { RememberOptions: true, Options: { } options })
+            return bytes;
+        try
+        {
+            return options.Over(bytes is null ? GameConfig.BombCfgDefaults : GameConfig.Read(bytes)).ToBytes();
+        }
+        catch (GameConfigException)
+        {
+            return bytes;
+        }
+    }
+
     private ISoundOutput CreateOutput()
     {
         var output = _inputs.CreateOutput();
@@ -262,13 +296,16 @@ internal sealed class ProgramRun : IDisposable
         var recorder = _recorder = inputs.RecordingFolder is not null && !IsReplay ? new GameRecorder(inputs.Errors) : null;
         if (recorder is null)
         {
-            return new GameFlow(() => data, inputs.Clock, CreateOutput, Held, d => d.RootDirectory,
-                inputs.Drive, inputs.Errors) { OpenSettings = OpenSettings, Bindings = () => _settings.Current.Keys };
+            return new GameFlow(() => data, inputs.Clock, CreateOutput, Held,
+                d => new FolderSaveStorage(d.RootDirectory), ReadConfig, inputs.Drive, inputs.Errors)
+            {
+                OpenSettings = OpenSettings, Bindings = () => _settings.Current.Keys,
+            };
         }
 
         return new GameFlow(() => data, () => recorder.Clock(inputs.Clock()), () => recorder.Sound(CreateOutput()),
             () => recorder.Held(Held()), d => recorder.Storage(new FolderSaveStorage(d.RootDirectory)),
-            d => recorder.Config(() => GameFlow.ReadConfig(d)), inputs.Drive, inputs.Errors)
+            d => recorder.Config(() => ReadConfig(d)), inputs.Drive, inputs.Errors)
         {
             OpenSettings = OpenSettings, Bindings = () => recorder.Bindings(_settings.Current.Keys),
         };

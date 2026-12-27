@@ -1,3 +1,4 @@
+using BombRedone.Formats;
 using BombRedone.UI.Screens;
 using Microsoft.Xna.Framework.Input;
 
@@ -15,11 +16,21 @@ public sealed class RemakeSettingsTests : IDisposable
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
+    /// <summary>Options that all differ from the defaults of BOMBCFG.EXE.</summary>
+    internal static readonly GameConfig Options = new()
+    {
+        SoundEffects = false, FlySound = true, Wind = WindSetting.Gale, CrumblePercent = 45, Wall = WallSetting.Warp,
+        InvisibleShot = true, ShotTrail = false, GamesToPlay = 25, TanksFall = false, Background = 3, PaletteSpeed = 7,
+        ComputersBuy = false, TeamPlay = true,
+    };
+
     /// <summary>Settings of which none is the default.</summary>
     internal static readonly RemakeSettings Changed = new()
     {
         Volume = 35,
         Keys = KeyBindings.Of([(TurnKey.Fire, Keys.F), (TurnKey.TurretLeft, Keys.NumPad7)]),
+        RememberOptions = true,
+        Options = GameOptions.Of(Options),
     };
 
     private SettingsMemory Memory(bool replay = false) => new(Own, replay, _errors);
@@ -109,6 +120,11 @@ public sealed class RemakeSettingsTests : IDisposable
     [InlineData("\"Fire\": \"F\"", "\"Jump\": \"F\"")]
     [InlineData("\"TurretLeft\"", "\"Fire\"")]
     [InlineData("\"keys\"", "\"buttons\"")]
+    [InlineData("\"games\": 25", "\"games\": 40000")]
+    [InlineData("\"games\": 25", "\"games\": 2.5")]
+    [InlineData("\"teamPlay\": true", "\"teamPlay\": 1")]
+    [InlineData("\"wind\"", "\"storm\"")]
+    [InlineData("\"rememberOptions\": true", "\"rememberOptions\": null")]
     [InlineData("\"version\": 1", "\"version\": 2")]
     public void Values_without_sense_give_the_default(string from, string to)
     {
@@ -210,5 +226,29 @@ public sealed class RemakeSettingsTests : IDisposable
         var clean = new PrivateText([]);
         foreach (var line in _errors.ToString().Split(Environment.NewLine))
             Assert.DoesNotContain(Path.GetFileName(_root), clean.CleanLine(line));
+    }
+
+    /// <summary>The thirteen options replace those of BOMB.CFG, everything else stays.</summary>
+    [Fact]
+    public void Options_replace_only_themselves()
+    {
+        var over = GameOptions.Of(Options with { TurretSpeed = 99, MouseEnabled = false }).Over(GameConfig.BombCfgDefaults);
+
+        Assert.Equal(Options with
+        {
+            UserBackgroundMask = 0xFFFF, MouseEnabled = true, DirectVideo = true, ExtendedKeyboard = true, PaletteRotation = true,
+            CrudeVideo = true, TurretSpeed = 8, FallSpeed = 5, ExplosionSpeed = 8, ShotSpeed = 10, LaserSpeed = 5,
+            PaletteUsesRetrace = true, BossScreenMemoryKiB = 63,
+        }, over);
+        Save(Changed);
+        Assert.Equal(over, Memory().Current.Options!.Over(GameConfig.BombCfgDefaults));
+    }
+
+    [Fact]
+    public void Options_not_to_be_remembered_are_not_stored()
+    {
+        Save(Changed with { RememberOptions = false });
+
+        Assert.Null(Memory().Current.Options);
     }
 }

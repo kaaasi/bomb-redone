@@ -3,7 +3,7 @@ using System.Buffers.Binary;
 namespace BombRedone.Formats;
 
 /// <summary>
-/// Contents of <c>BOMB.CFG</c> (release 3.2), read only (decision R1-D3 = A). Layout and field names:
+/// Contents of <c>BOMB.CFG</c> (release 3.2). The file is only read, never written (decisions R1-D3 = A, R9-D3 = B); layout and field names:
 /// <c>docs/formate/konfiguration.md</c>.
 /// </summary>
 /// <remarks>
@@ -237,6 +237,49 @@ public sealed record GameConfig
             BossScreenMemoryKiB = Word(data, 43),
         };
     }
+
+    /// <summary>
+    /// The 45 bytes that <see cref="Read"/> turns into this value; for the options the remake remembers (R9-D3 = B). Nothing
+    /// writes them to <c>BOMB.CFG</c>.
+    /// </summary>
+    public byte[] ToBytes()
+    {
+        var data = new byte[Size];
+        VersionTag.CopyTo(data);
+        Put(data, 5, SoundEffects);
+        Put(data, 6, FlySound);
+        Put(data, 7, (int)Wind);
+        Put(data, 9, CrumblePercent);
+        Put(data, 11, (int)Wall);
+        Put(data, 13, InvisibleShot);
+        Put(data, 14, ShotTrail);
+        Put(data, 15, GamesToPlay);
+        Put(data, 17, TanksFall);
+        Put(data, 18, Background);
+        Put(data, 20, UserBackgroundMask);
+        Put(data, 22, ForceMouse);
+        Put(data, 23, MouseEnabled);
+        Put(data, 24, DirectVideo);
+        Put(data, 25, ExtendedKeyboard);
+        Put(data, 26, PaletteRotation);
+        Put(data, 27, CrudeVideo);
+        Put(data, 28, PaletteSpeed);
+        Put(data, 30, ComputersBuy);
+        Put(data, 31, TurretSpeed);
+        Put(data, 33, FallSpeed);
+        Put(data, 35, ExplosionSpeed);
+        Put(data, 37, ShotSpeed);
+        Put(data, 39, LaserSpeed);
+        Put(data, 41, PaletteUsesRetrace);
+        Put(data, 42, TeamPlay);
+        Put(data, 43, BossScreenMemoryKiB);
+        return data;
+    }
+
+    private static void Put(Span<byte> data, int offset, bool value) => data[offset] = value ? (byte)1 : (byte)0;
+
+    private static void Put(Span<byte> data, int offset, int value) =>
+        BinaryPrimitives.WriteUInt16LittleEndian(data[offset..], unchecked((ushort)value));
 
     // [APPROX] Turbo Pascal Boolean; how BOMB.EXE treats values other than 0 and 1 is not traced.
     private static bool Flag(ReadOnlySpan<byte> data, int offset) => data[offset] != 0;

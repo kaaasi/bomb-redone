@@ -1,9 +1,70 @@
 using System.Security;
 using System.Text.Json;
+using BombRedone.Formats;
 using BombRedone.UI.Screens;
 using Microsoft.Xna.Framework.Input;
 
 namespace BombRedone.Desktop;
+
+/// <summary>
+/// The options of the game the remake remembers if the player wants that (R9-D3 = B): those of "Game Options" ("Cycle Delay" is
+/// the palette speed) and "Sound Options" and the number of games. They are taken from the main menu only, so nothing
+/// changed within a battle is among them.
+/// </summary>
+internal sealed record GameOptions
+{
+    private readonly GameConfig _config;
+
+    private GameOptions(GameConfig config) => _config = config;
+
+    /// <summary>The options of <paramref name="config"/>; its other values do not count.</summary>
+    public static GameOptions Of(GameConfig config) => new(Put(config, new GameConfig()));
+
+    /// <summary><paramref name="config"/> with these options.</summary>
+    public GameConfig Over(GameConfig config) => Put(_config, config);
+
+    private static GameConfig Put(GameConfig options, GameConfig config) => config with
+    {
+        CrumblePercent = options.CrumblePercent, Wall = options.Wall, ShotTrail = options.ShotTrail,
+        InvisibleShot = options.InvisibleShot, TanksFall = options.TanksFall, ComputersBuy = options.ComputersBuy,
+        Background = options.Background, Wind = options.Wind, PaletteSpeed = options.PaletteSpeed, TeamPlay = options.TeamPlay,
+        SoundEffects = options.SoundEffects, FlySound = options.FlySound, GamesToPlay = options.GamesToPlay,
+    };
+
+    public void Write(Utf8JsonWriter json)
+    {
+        json.WriteStartObject();
+        json.WriteNumber("crumblePercent", _config.CrumblePercent);
+        json.WriteNumber("walls", (int)_config.Wall);
+        json.WriteBoolean("trailVisible", _config.ShotTrail);
+        json.WriteBoolean("ballInvisible", _config.InvisibleShot);
+        json.WriteBoolean("tanksFall", _config.TanksFall);
+        json.WriteBoolean("computersBuy", _config.ComputersBuy);
+        json.WriteNumber("background", _config.Background);
+        json.WriteNumber("wind", (int)_config.Wind);
+        json.WriteNumber("cycleDelay", _config.PaletteSpeed);
+        json.WriteBoolean("teamPlay", _config.TeamPlay);
+        json.WriteBoolean("soundEffects", _config.SoundEffects);
+        json.WriteBoolean("flySound", _config.FlySound);
+        json.WriteNumber("games", _config.GamesToPlay);
+        json.WriteEndObject();
+    }
+
+    /// <summary>Numbers may be all that BOMB.CFG can hold (16 bits): the game does not check them there either.</summary>
+    public static GameOptions Read(JsonElement json)
+    {
+        int Number(string name) => json.GetProperty(name).GetInt16();
+        bool Flag(string name) => json.GetProperty(name).GetBoolean();
+        return new GameOptions(new GameConfig
+        {
+            CrumblePercent = Number("crumblePercent"), Wall = (WallSetting)Number("walls"), ShotTrail = Flag("trailVisible"),
+            InvisibleShot = Flag("ballInvisible"), TanksFall = Flag("tanksFall"), ComputersBuy = Flag("computersBuy"),
+            Background = Number("background"), Wind = (WindSetting)Number("wind"), PaletteSpeed = Number("cycleDelay"),
+            TeamPlay = Flag("teamPlay"), SoundEffects = Flag("soundEffects"), FlySound = Flag("flySound"),
+            GamesToPlay = Number("games"),
+        });
+    }
+}
 
 /// <summary>
 /// The settings of the remake (E3, decisions R9-D2 to R9-D4), remembered from one program run to the next. Full screen and
@@ -24,6 +85,12 @@ internal sealed record RemakeSettings
     /// <summary>The keys of a turn.</summary>
     public KeyBindings Keys { get; init; } = KeyBindings.Original;
 
+    /// <summary>The options of the game are remembered from one run to the next.</summary>
+    public bool RememberOptions { get; init; }
+
+    /// <summary>The options to start with; null: none remembered. Without <see cref="RememberOptions"/> they do not count.</summary>
+    public GameOptions? Options { get; init; }
+
     public byte[] ToJson()
     {
         using var stream = new MemoryStream();
@@ -36,6 +103,12 @@ internal sealed record RemakeSettings
             foreach (var (action, key) in Keys.Changed)
                 json.WriteString(action.ToString(), key.ToString());
             json.WriteEndObject();
+            json.WriteBoolean("rememberOptions", RememberOptions);
+            json.WritePropertyName("options");
+            if (RememberOptions && Options is { } options)
+                options.Write(json);
+            else
+                json.WriteNullValue();
             json.WriteEndObject();
         }
 
@@ -54,11 +127,14 @@ internal sealed record RemakeSettings
             var volume = root.GetProperty("volume").GetInt32();
             if (volume is < 0 or > MaxVolume)
                 throw new FormatException("volume out of range");
+            var options = root.GetProperty("options");
             return new RemakeSettings
             {
                 Volume = volume,
                 Keys = KeyBindings.Of(root.GetProperty("keys").EnumerateObject()
                     .Select(p => (Named<TurnKey>(p.Name), Named<Keys>(p.Value.GetString())))),
+                RememberOptions = root.GetProperty("rememberOptions").GetBoolean(),
+                Options = options.ValueKind == JsonValueKind.Null ? null : GameOptions.Read(options),
             };
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException)

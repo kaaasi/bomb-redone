@@ -15,6 +15,9 @@ public interface ISettingsControl
     /// <summary>The picture is stretched to 4:3.</summary>
     bool AspectCorrection { get; set; }
 
+    /// <summary>Game Options, Sound Options and the number of games are remembered for the next start.</summary>
+    bool RememberOptions { get; set; }
+
     /// <summary>Names of the keys of a turn that are not those of the original.</summary>
     IReadOnlyDictionary<TurnKey, string> ChangedKeys { get; }
 
@@ -102,6 +105,7 @@ public sealed class SettingsScreen : IScreen
             Switch("Full Screen (F11)", () => _control.FullScreen, value => _control.FullScreen = value),
             Switch("4:3 Picture (F12)", () => _control.AspectCorrection, value => _control.AspectCorrection = value),
             Command("Keys", OpenKeys),
+            Switch("Remember Game Options", () => _control.RememberOptions, value => _control.RememberOptions = value),
             Command("Restore Defaults", _control.RestoreDefaults),
             Command("Done", Close),
         ], Close);

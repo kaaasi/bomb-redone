@@ -147,6 +147,14 @@ public sealed class GameFlow
     /// </summary>
     internal Func<KeyBindings>? Bindings { get; init; }
 
+    /// <summary>
+    /// The configuration with the options and the number of games as the main menu holds them now; null before the main menu.
+    /// Asked only at the main menu (<see cref="ProgramRun"/>): what F3 and F4 change within a round would be in it.
+    /// </summary>
+    internal GameConfig? MenuConfig => _menuConfig?.Invoke();
+
+    private Func<GameConfig>? _menuConfig;
+
     /// <summary>RandSeed of the run (created with the main menu); for the checkpoints of a recording and tests.</summary>
     internal TurboPascalRandom? Random { get; private set; }
 
@@ -298,6 +306,13 @@ public sealed class GameFlow
         // One palette rotation for the program run (unit 0C79: direction and tick counter stay between the screens).
         var rotation = new PaletteRotation();
         _effect = (() => sound.Effect, value => sound.Effect = value);
+        _menuConfig = () => cfg with
+        {
+            CrumblePercent = options.CrumblePercent, Wall = options.Walls, ShotTrail = options.TrailVisible,
+            InvisibleShot = options.InvisibleShot, TanksFall = options.TanksFall, ComputersBuy = options.ComputersBuy,
+            Background = options.Background, Wind = options.Wind, TeamPlay = options.TeamPlay,
+            PaletteSpeed = _menu!.PaletteSpeed, GamesToPlay = _menu.Games, SoundEffects = sound.Effect, FlySound = sound.Flying,
+        };
         return _menu = new MenuScreen(fonts, settings, random.Next, (choice, menu) =>
         {
             // [ORIGINAL] O2:3DBA–3DD2: every main menu starts with the name QWERTYUI and autosave off.

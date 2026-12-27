@@ -14,6 +14,8 @@ public sealed class SettingsScreenTests
 
         public bool AspectCorrection { get; set; } = true;
 
+        public bool RememberOptions { get; set; }
+
         public int Restored { get; private set; }
 
         public Dictionary<TurnKey, string> Changed { get; } = [];
@@ -105,7 +107,7 @@ public sealed class SettingsScreenTests
     [InlineData(BiosKey.Right)]
     [InlineData(BiosKey.Enter)]
     [InlineData(BiosKey.Space)]
-    public void Full_screen_and_the_4_3_picture_switch_with_each_key(ushort key)
+    public void The_switches_switch_with_each_key(ushort key)
     {
         var screen = Open();
         Choose(screen, "Full Screen");
@@ -118,6 +120,9 @@ public sealed class SettingsScreenTests
         Press(screen, key);
         Assert.False(_control.AspectCorrection);
         Assert.Equal("NO", Value(screen, "4:3 Picture"));
+        Choose(screen, "Remember Game Options");
+        Press(screen, key);
+        Assert.True(_control.RememberOptions);
     }
 
     /// <summary>F11 and F12 act on the window directly; the rows show it.</summary>

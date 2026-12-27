@@ -1,4 +1,5 @@
 using BombRedone.Core.Turn;
+using BombRedone.Formats;
 using BombRedone.Tests.Support;
 using BombRedone.UI.Screens;
 using Microsoft.Xna.Framework.Input;
@@ -314,5 +315,165 @@ public sealed class SettingsRunTests : IDisposable
         using var damaged = _rig.Start(new UnsteadyOutput(2), replay: copy);
         _rig.Replay(damaged, new UnsteadyOutput(2));
         Assert.Contains("damaged", ReplayRig.Message(damaged));
+    }
+
+    private RemakeSettings Stored() => RemakeSettings.Parse(File.ReadAllText(_rig.SettingsFile));
+
+    private GameConfig StoredOver(GameConfig config) => Stored().Options!.Over(config);
+
+    /// <summary>Turns "Remember Game Options" on or off in the settings and leaves them.</summary>
+    private static void SwitchRemember(ProgramRun run)
+    {
+        run.Update(ReplayRig.Frame, Typed(BiosKey.Char('s')));
+        var screen = Assert.IsType<SettingsScreen>(run.Shown.Current);
+        while (screen.Rows[screen.Selection].Label != "Remember Game Options")
+            run.Update(ReplayRig.Frame, Typed(BiosKey.Down));
+        run.Update(ReplayRig.Frame, Typed(BiosKey.Space));
+        run.Update(ReplayRig.Frame, Typed(BiosKey.Escape));
+        Assert.Same(run.Flow!.KeyHelp, run.Shown.Current);
+    }
+
+    private static void Type(ProgramRun run, params ushort[] keys)
+    {
+        foreach (var key in keys)
+            run.Update(ReplayRig.Frame, Typed(key));
+    }
+
+    /// <summary>From one run to the next: stored when each screen is left, applied over BOMB.CFG, which stays as it is.</summary>
+    [GameDataTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Options_come_back_in_the_next_run(bool withConfig)
+    {
+        var file = Path.Combine(_rig.Game, "BOMB.CFG");
+        var config = GameConfig.BombCfgDefaults;
+        if (withConfig)
+        {
+            config = config with { Wind = WindSetting.High, TurretSpeed = 30, GamesToPlay = 40, MouseEnabled = false };
+            File.WriteAllBytes(file, config.ToBytes());
+        }
+
+        using (var run = StartMenu())
+        {
+            Assert.Equal(config.GamesToPlay, Menu(run).Games);
+            SwitchRemember(run);
+            Assert.Equal(config, StoredOver(GameConfig.BombCfgDefaults with { TurretSpeed = config.TurretSpeed, MouseEnabled = config.MouseEnabled }));
+
+            // Sound Options: Flying on.
+            Type(run, BiosKey.Enter, BiosKey.Down, BiosKey.Right);
+            Assert.IsType<SoundOptionsScreen>(run.Flow!.BossKey.Inner);
+            Assert.False(StoredOver(config).FlySound);
+            Type(run, BiosKey.Escape);
+            Assert.True(StoredOver(config).FlySound);
+
+            // Game Options: Crumble Percent up, Cycle Delay is below it.
+            Type(run, BiosKey.Down, BiosKey.Enter, BiosKey.Right);
+            Assert.IsType<OptionsScreen>(run.Flow!.BossKey.Inner);
+            Type(run, BiosKey.Escape);
+            Assert.NotEqual(75, StoredOver(config).CrumblePercent);
+
+            // Games: stored with START.
+            Type(run, BiosKey.Down, BiosKey.Down, BiosKey.Right);
+            Assert.Equal(config.GamesToPlay, StoredOver(config).GamesToPlay);
+            Type(run, BiosKey.Down, BiosKey.Enter);
+            Assert.IsType<PlayerSelectScreen>(run.Flow!.BossKey.Inner);
+            Assert.Equal(config.GamesToPlay + 1, StoredOver(config).GamesToPlay);
+            run.WindowClosed();
+        }
+
+        var stored = StoredOver(config);
+        Directory.Delete(_rig.Recordings, recursive: true);
+        using (var next = StartMenu())
+        {
+            Assert.Equal(stored, next.Flow!.MenuConfig);
+            Assert.Equal(config.GamesToPlay + 1, Menu(next).Games);
+            Assert.Equal(config.MouseEnabled, Menu(next).Settings.MouseAvailable);
+            // Off again: the next run starts with BOMB.CFG.
+            SwitchRemember(next);
+            Assert.Null(Stored().Options);
+            next.WindowClosed();
+        }
+
+        Assert.Equal(withConfig, File.Exists(file));
+        if (withConfig)
+            Assert.Equal(config.ToBytes(), File.ReadAllBytes(file));
+        using var last = StartMenu(record: false);
+        Assert.Equal(config, last.Flow!.MenuConfig);
+    }
+
+    /// <summary>Without the switch nothing about the options is stored.</summary>
+    [GameDataFact]
+    public void Options_are_not_stored_unless_the_player_wants_it()
+    {
+        using var run = StartMenu();
+        Type(run, BiosKey.Enter, BiosKey.Right, BiosKey.Escape, BiosKey.Down, BiosKey.Down, BiosKey.Down, BiosKey.Down, BiosKey.Enter);
+        Assert.IsType<PlayerSelectScreen>(run.Flow!.BossKey.Inner);
+        Assert.False(Directory.Exists(_rig.Settings));
+    }
+
+    /// <summary>
+    /// A battle with remembered options, in which Ctrl+S and F3 change sound and rotation: the file keeps what the menu had,
+    /// and the recording replays without the file.
+    /// </summary>
+    [GameDataFact]
+    public void A_battle_with_remembered_options_stores_nothing_and_replays_without_them()
+    {
+        var options = RemakeSettingsTests.Options with { SoundEffects = true, TeamPlay = false, GamesToPlay = 1, ComputersBuy = true };
+        _rig.PutSettings(new RemakeSettings { RememberOptions = true, Options = GameOptions.Of(options), Keys = AllChanged, Volume = 0 });
+        var before = File.ReadAllBytes(_rig.SettingsFile);
+        var written = File.GetLastWriteTimeUtc(_rig.SettingsFile);
+        var player = new RandomPlayer(3) { Computers = [2, 3], HelpAt = [1500, 2098] };
+        List<UpdateTrace> recorded;
+        using (var run = _rig.Start(_output, () => [.. _held]))
+        {
+            recorded = _rig.Play(run, player, _output, 1_000);
+            Assert.IsType<PlayfieldRoundScreen>(run.Flow!.BossKey.Inner);
+            _held[Scancode.Ctrl] = _held[KeyHelpKeyScreen.ScanS] = true;
+            run.Update(ReplayRig.Frame, Typed(KeyHelpKeyScreen.F3));
+            recorded.Add(_rig.Trace(run, _output));
+            run.Update(ReplayRig.Frame, ScreenInput.None);
+            recorded.Add(_rig.Trace(run, _output));
+            Array.Clear(_held);
+            Assert.Equal(options.PaletteSpeed + 1, run.Flow!.MenuConfig!.PaletteSpeed);
+            recorded.AddRange(_rig.Play(run, player, _output, 3_000, 1_001));
+            run.WindowClosed();
+        }
+
+        Assert.Equal(before, File.ReadAllBytes(_rig.SettingsFile));
+        Assert.Equal(written, File.GetLastWriteTimeUtc(_rig.SettingsFile));
+        Directory.Delete(_rig.Settings, recursive: true);
+        var output = new UnsteadyOutput(2);
+        using var replay = _rig.Start(output, replay: _rig.OnlyRecording);
+        Assert.Equal(recorded.Where(t => t.Running), _rig.Replay(replay, output));
+        Assert.Contains("is over", ReplayRig.Message(replay));
+        Assert.False(Directory.Exists(_rig.Settings));
+    }
+
+    /// <summary>The replay of a visit to the options stores nothing, whatever the settings here say.</summary>
+    [GameDataFact]
+    public void A_replay_stores_no_options()
+    {
+        using (var run = StartMenu())
+        {
+            Type(run, BiosKey.Enter, BiosKey.Left, BiosKey.Escape, BiosKey.Char('s'), BiosKey.Escape);
+            run.WindowClosed();
+        }
+
+        _rig.PutSettings(RemakeSettingsTests.Changed);
+        var before = _rig.Snapshot();
+        using var replay = _rig.Start(new UnsteadyOutput(2), replay: _rig.OnlyRecording);
+        _rig.Replay(replay, new UnsteadyOutput(2));
+
+        Assert.Equal(10, replay.Flow!.MenuConfig!.GamesToPlay);
+        Assert.Equal(before, _rig.Snapshot());
+    }
+
+    /// <summary>A damaged BOMB.CFG is reported as without the settings.</summary>
+    [GameDataFact]
+    public void A_damaged_BOMB_CFG_is_not_covered_up()
+    {
+        File.WriteAllBytes(Path.Combine(_rig.Game, "BOMB.CFG"), new byte[10]);
+        _rig.PutSettings(RemakeSettingsTests.Changed);
+        Assert.Throws<GameConfigException>(() => StartMenu());
     }
 }

@@ -62,6 +62,12 @@ internal sealed class SettingsPage(SettingsMemory memory, IPictureSwitches? pict
         }
     }
 
+    public bool RememberOptions
+    {
+        get => memory.Current.RememberOptions;
+        set => memory.Current = memory.Current with { RememberOptions = value };
+    }
+
     public IReadOnlyDictionary<TurnKey, string> ChangedKeys => memory.Current.Keys.Names;
 
     public void RestoreKeys() => memory.Current = memory.Current with { Keys = KeyBindings.Original };
