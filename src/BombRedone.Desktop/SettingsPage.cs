@@ -127,12 +127,18 @@ internal sealed class SettingsPage(SettingsMemory memory, IPictureSwitches? pict
 internal sealed class HeldBack
 {
     private readonly bool[] _keys = new bool[Scancode.Count];
+
+    /// <summary>All keys held back, also those the held-key table does not know (L): they repeat their character too.</summary>
+    private readonly HashSet<Keys> _down = [];
     private bool _active, _mouse;
 
     /// <param name="held">The held-key table now.</param>
-    public void Start(bool[] held, ScreenInput input)
+    /// <param name="pressed">The keys down now.</param>
+    public void Start(bool[] held, IReadOnlyCollection<Keys> pressed, ScreenInput input)
     {
         held.CopyTo(_keys, 0);
+        _down.Clear();
+        _down.UnionWith(pressed);
         _mouse = input.Mouse != MouseButtons.None;
         _active = true;
     }
@@ -154,17 +160,19 @@ internal sealed class HeldBack
 
     /// <summary>
     /// The input of an update without the mouse buttons held back. While a key is, typed characters are dropped too: they may
-    /// be its repetition.
+    /// be its repetition. That includes the update in which it is let go, the character may have come before.
     /// </summary>
     /// <param name="held">The held-key table now; asked only while something is held back.</param>
-    public ScreenInput Input(ScreenInput input, Func<bool[]> held)
+    /// <param name="pressed">The keys down now; asked like <paramref name="held"/>.</param>
+    public ScreenInput Input(ScreenInput input, Func<bool[]> held, Func<IReadOnlyCollection<Keys>> pressed)
     {
         if (!_active)
             return input;
+        var key = _keys.Contains(true) || _down.Count > 0;
         Held(held());
+        _down.IntersectWith(pressed());
         _mouse &= input.Mouse != MouseButtons.None;
-        var key = _keys.Contains(true);
-        _active = _mouse || key;
+        _active = _mouse || _keys.Contains(true) || _down.Count > 0;
         return input with
         {
             Mouse = _mouse ? MouseButtons.None : input.Mouse,

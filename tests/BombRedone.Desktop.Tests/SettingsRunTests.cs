@@ -95,6 +95,43 @@ public sealed class SettingsRunTests : IDisposable
     }
 
     /// <summary>
+    /// A letter held while the settings close repeats its character, also in the update in which it is let go; the menu gets
+    /// none of them, whether the game reads the key as a scancode (S) or not (L).
+    /// </summary>
+    [GameDataTheory]
+    [InlineData(Keys.L, 'l', typeof(LoadDialog))]
+    [InlineData(Keys.S, 's', typeof(SettingsScreen))]
+    public void A_letter_held_while_the_settings_close_does_not_reach_the_menu(Keys key, char character, Type opens)
+    {
+        List<Keys> keyboard = [];
+        using var run = _rig.Start(_output, keyboard: () => keyboard);
+        for (var i = 0; i < 1000 && run.Flow!.BossKey.Inner is not MenuScreen; i++)
+            run.Update(ReplayRig.Frame, new ScreenInput(KeyPressed: true));
+        run.Update(ReplayRig.Frame, Typed(BiosKey.Char('s')));
+        Assert.IsType<SettingsScreen>(run.Shown.Current);
+        keyboard.Add(key);
+        run.Update(ReplayRig.Frame, Typed(BiosKey.Char(character)));
+        run.Update(ReplayRig.Frame, Typed(BiosKey.Escape));
+
+        for (var i = 0; i < 5; i++)
+        {
+            run.Update(ReplayRig.Frame, Typed(BiosKey.Char(character)));
+            Assert.IsType<MenuScreen>(run.Flow!.BossKey.Inner);
+            Assert.Same(run.Flow.KeyHelp, run.Shown.Current);
+        }
+
+        keyboard.Clear();
+        run.Update(ReplayRig.Frame, Typed(BiosKey.Char(character)));
+        Assert.IsType<MenuScreen>(run.Flow!.BossKey.Inner);
+        Assert.Same(run.Flow.KeyHelp, run.Shown.Current);
+
+        // Pressed again it counts.
+        keyboard.Add(key);
+        run.Update(ReplayRig.Frame, Typed(BiosKey.Char(character)));
+        Assert.IsType(opens, opens == typeof(SettingsScreen) ? run.Shown.Current : run.Flow.BossKey.Inner);
+    }
+
+    /// <summary>
     /// A battle after a visit to the settings replays without them, without a file and without the time they were open; nothing
     /// is stored.
     /// </summary>

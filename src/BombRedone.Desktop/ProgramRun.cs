@@ -83,8 +83,7 @@ internal sealed class ProgramRun : IDisposable
         _errors = inputs.Errors;
         IsReplay = inputs.Replay is not null;
         _settings = new SettingsMemory(inputs.SettingsFolder, IsReplay, inputs.Errors);
-        _settingsPage = new SettingsPage(_settings, inputs.Picture, ApplyVolume,
-            inputs.PressedKeys ?? (() => []));
+        _settingsPage = new SettingsPage(_settings, inputs.Picture, ApplyVolume, PressedNow);
         string? refused = null;
         if (inputs.Replay is { } path)
             refused = Open(path);
@@ -154,7 +153,7 @@ internal sealed class ProgramRun : IDisposable
             return;
         }
 
-        input = _heldBack.Input(input, KeyboardNow);
+        input = _heldBack.Input(input, KeyboardNow, PressedNow);
         _recorder?.BeginUpdate(elapsed, input);
         var before = Flow?.BossKey.Inner;
         _loop.Update(elapsed, input);
@@ -184,7 +183,7 @@ internal sealed class ProgramRun : IDisposable
     private void CloseSettings(ScreenInput input)
     {
         SaveSettings();
-        _heldBack.Start(KeyboardNow(), input);
+        _heldBack.Start(KeyboardNow(), PressedNow(), input);
         _inputs.ResetElapsedTime();
     }
 
@@ -256,6 +255,8 @@ internal sealed class ProgramRun : IDisposable
     private void OpenSettings() => _openSettings = true;
 
     private bool[] KeyboardNow() => _inputs.HeldScancodes(_settings.Current.Keys);
+
+    private IReadOnlyCollection<Keys> PressedNow() => _inputs.PressedKeys?.Invoke() ?? [];
 
     private bool[] Held() => _heldBack.Held(KeyboardNow());
 
