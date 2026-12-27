@@ -36,7 +36,7 @@ einzige Ausnahme ist der neue Knopf im Hauptmenü (R9-D2 = B).
   `docs/analyse/restliste-v1.md` und `restliste-v1-klassen.csv` (neuer Eintrag, Klasse E).
 - **Abnahme:** rote Tests mit Zeitgrenze vor dem Fix: Bestand leer; nur Laser 1, 99 und 100. Gegenproben: Laser 101 und jede andere einzelne
   Waffe bleiben unverändert; Computer aller sieben Arten schießen danach. Vorhandene Proben und Zufallspartien bitgleich. `tools/pruefen.sh --schnell`.
-- **Status:** 27.12.2026 in Arbeit (Claude Code).
+- **Status:** 27.12.2026 fertig, wartet auf Erstreview (#481). A089 und ein weiterer Hänger mit Laserrest bei Computern: Optionen in der Übergabe.
 
 ### Spur `einstellungen` (E3)
 
