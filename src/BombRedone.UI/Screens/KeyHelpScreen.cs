@@ -21,6 +21,9 @@ public sealed class KeyHelpScreen : IScreen
     /// <summary>[ORIGINAL] Colours: title 15, headings ("Keyboard:", "Any Time:") 1, labels 2, keys 4.</summary>
     public const byte TitleColor = 15, HeadingColor = 1, LabelColor = 2, KeyColor = 4;
 
+    /// <summary>Left edge of the changed key for the direction: one blank after "Keyboard:" at x = 11.</summary>
+    private const int DirectionX = 11 + 10 * BitmapFont.CellSize;
+
     // [ORIGINAL] Texts of U431:1745 ff. in drawing order (label, key); "Guidace" as in the original.
     private static readonly (string Label, string Key)[] KeyboardLines =
     [
@@ -33,7 +36,8 @@ public sealed class KeyHelpScreen : IScreen
     /// <summary>
     /// The lines of a keyboard player. [APPROX] Only in the remake (user, 27.12.2026): a line whose key the player has changed
     /// names the key that counts now, that of the shot also Enter, which always fires. The line of the guidance is shortened
-    /// for longer names. Lines without a change stay as in the original.
+    /// for longer names. Lines without a change stay as in the original. The key for the direction has no line there; changed
+    /// it stands right of the heading (<see cref="DrawOverview"/>).
     /// </summary>
     private static (string Label, string Key)[] KeyboardLinesWith(IReadOnlyDictionary<TurnKey, string> changed)
     {
@@ -174,6 +178,13 @@ public sealed class KeyHelpScreen : IScreen
         {
             case PlayerControl.Keyboard:
                 Section("Keyboard:", indent, KeyboardLinesWith(_changedKeys));
+                if (_changedKeys.TryGetValue(TurnKey.Direction, out var direction))
+                {
+                    MoveTo(DirectionX, 21);
+                    Out(LabelColor, TurnKeys.Label(TurnKey.Direction) + ": ");
+                    Out(KeyColor, direction);
+                }
+
                 break;
             case PlayerControl.Mouse:
                 indent = 8;

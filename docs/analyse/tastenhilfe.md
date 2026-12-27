@@ -115,8 +115,10 @@ Vorgabe des Nutzers vom 27.12.2026 (geht R9-D4 vor): Hat der Spieler in den Eins
 
 - Zeile zum Schuss: „F or Enter“ (Enter schießt immer). Waffenwechsel: „B/Shift-B“ bzw. „Tab/Q“. Lenkung: „Activate Guidance:“ mit beiden
   Tasten; die kürzere Bezeichnung schafft Platz für zwei Namen. Tastennamen haben höchstens fünf Zeichen (`TurnKeys.MaxNameLength`).
-- Unveränderte Zeilen bleiben wie im Original; ohne Änderung ist das Bild bitgleich (Prüfsummen aus §3). Die Taste I (Richtung) hat im
-  Original keine Zeile und bekommt auch hier keine. Maus- und Computerspieler sehen das Bild des Originals.
+- Unveränderte Zeilen bleiben wie im Original; ohne Änderung ist das Bild bitgleich (Prüfsummen aus §3). Maus- und
+  Computerspieler sehen das Bild des Originals.
+- Die Taste I (Richtung) hat im Original keine Zeile. Nur wenn sie geändert ist, steht rechts neben „Keyboard:“ (y = 21, ab x = 91) „Change
+  Direction: K“: Bezeichnung Farbe 2, Taste Farbe 4 wie in den Zeilen. Mit dem längsten Namen endet der Text bei x = 274.
 - Aufzeichnung: Beim Öffnen fragt die Übersicht die Belegung ab; sie steht als eigener Satz in der Datei (`RecordKind.Bindings`,
   `RecordingFormat.Version` 2), damit Prüfpunkte auch ohne `settings.json` stimmen.
 

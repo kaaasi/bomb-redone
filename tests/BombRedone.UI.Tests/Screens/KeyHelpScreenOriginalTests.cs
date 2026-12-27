@@ -58,6 +58,21 @@ public class KeyHelpScreenOriginalTests
         Assert.Equal(sha256, Convert.ToHexStringLower(SHA256.HashData(help.Screen.Pixels)));
     }
 
+    /// <summary>With only the direction changed the picture is that of the original but for the text right of "Keyboard:".</summary>
+    [GameDataFact]
+    public void A_changed_direction_adds_only_its_text()
+    {
+        _ = TestGameData.Load();
+        var help = new KeyHelpScreen(ReferenceFont(), StartScreen(), PlayerControl.Keyboard, () => new bool[0x200], () => null,
+            new Dictionary<TurnKey, string> { [TurnKey.Direction] = "Num 0" });
+        var original = (string)Pictures.Single(p => (PlayerControl)((object[])p)[0] == PlayerControl.Keyboard)[1];
+        Assert.NotEqual(original, Convert.ToHexStringLower(SHA256.HashData(help.Screen.Pixels)));
+        for (var y = 17; y < 25; y++)
+            for (var x = 91; x < 91 + 23 * 8; x++)
+                help.Screen[x, y] = 0;
+        Assert.Equal(original, Convert.ToHexStringLower(SHA256.HashData(help.Screen.Pixels)));
+    }
+
     /// <summary>The keys of a keyboard player do not show in the overview of anybody else.</summary>
     [GameDataTheory]
     [MemberData(nameof(Pictures))]

@@ -1,6 +1,8 @@
+using BombRedone.Core.Setup;
 using BombRedone.Core.Turn;
 using BombRedone.Formats;
 using BombRedone.Tests.Support;
+using BombRedone.UI;
 using BombRedone.UI.Screens;
 using Microsoft.Xna.Framework.Input;
 
@@ -329,6 +331,69 @@ public sealed class SettingsRunTests : IDisposable
         using var damaged = _rig.Start(new UnsteadyOutput(2), replay: copy);
         _rig.Replay(damaged, new UnsteadyOutput(2));
         Assert.Contains("damaged", ReplayRig.Message(damaged));
+    }
+
+    public static TheoryData<string> OverviewKeys => ["direction", "some", "all"];
+
+    /// <summary>
+    /// The overview stays open for longer than the distance of the checkpoints, with only the direction, some and all keys
+    /// changed: the recording replays without the settings, but not without the keys in it.
+    /// </summary>
+    [GameDataTheory]
+    [MemberData(nameof(OverviewKeys))]
+    public void An_overview_open_for_long_replays_with_the_keys_of_the_recording(string which)
+    {
+        var bindings = which switch
+        {
+            "direction" => KeyBindings.Of([(TurnKey.Direction, Keys.K)]),
+            "some" => KeyBindings.Of([(TurnKey.Direction, Keys.K), (TurnKey.Fire, Keys.F), (TurnKey.TurretLeft, Keys.A)]),
+            _ => AllChanged,
+        };
+        _rig.PutSettings(new RemakeSettings { Keys = bindings });
+        var player = new RandomPlayer(5);
+        var hands = Keyboard(player, bindings);
+        var away = false;
+        List<UpdateTrace> recorded;
+        using (var run = _rig.Start(_output, keyboard: () => away ? [] : hands()))
+        {
+            void Step(ScreenInput input)
+            {
+                run.Update(ReplayRig.Frame, input);
+                run.Picture();
+                recorded.Add(_rig.Trace(run, _output));
+            }
+
+            recorded = _rig.Play(run, player, _output, 1_500);
+            Assert.IsType<PlayfieldRoundScreen>(run.Flow!.BossKey.Inner);
+            away = true;
+            for (var i = 0; i < 10; i++)
+                Step(ScreenInput.None);
+            Step(Typed(KeyHelpKeyScreen.F1));
+            for (var i = 0; i < CheckpointTaker.Interval + 20; i++)
+            {
+                Assert.Equal(PlayerControl.Keyboard, Assert.IsType<KeyHelpScreen>(run.Flow.KeyHelp.Help).Control);
+                Step(ScreenInput.None);
+            }
+
+            Step(new ScreenInput(Mouse: MouseButtons.Left));
+            Step(ScreenInput.None);
+            Assert.Null(run.Flow.KeyHelp.Help);
+            away = false;
+            recorded.AddRange(_rig.Play(run, player, _output, 700, recorded.Count + 1));
+            run.WindowClosed();
+        }
+
+        Directory.Delete(_rig.Settings, recursive: true);
+        var output = new UnsteadyOutput(2);
+        using var replay = _rig.Start(output, replay: _rig.OnlyRecording);
+        Assert.Equal(recorded, _rig.Replay(replay, output));
+        Assert.Contains("window was closed", ReplayRig.Message(replay));
+
+        var copy = Path.Combine(_rig.Game, "copy.bombrec");
+        RecordingCopy.Write(_rig.OnlyRecording, copy, (kind, payload) => kind == RecordKind.Bindings ? [0] : payload);
+        using var without = _rig.Start(new UnsteadyOutput(2), replay: copy);
+        _rig.Replay(without, new UnsteadyOutput(2));
+        Assert.Contains("another picture", ReplayRig.Message(without));
     }
 
     private RemakeSettings Stored() => RemakeSettings.Parse(File.ReadAllText(_rig.SettingsFile));

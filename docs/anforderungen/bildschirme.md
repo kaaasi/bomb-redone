@@ -209,6 +209,9 @@ mit Cursor-Unterstrich. Länge der Namen unbekannt.
   Farbe 2, Taste Farbe 4; Inhalt nach Steuerart des Spielers am Zug (Tastatur, Maus, Computer, sonst nur „Any Time:“), Zeile
   und Spalte 0 bleiben, Palette unverändert. Zeichen, deren 8×8-Zelle aus dem Bild ragt, fehlen (letzte Zeile „Mass Kill“,
   „#“ der Maus-Zeile „Increase Power“).
+- **Geänderte Tasten** (nur Remake, `[APPROX]`, A174): Für Tastaturspieler nennen die betroffenen Zeilen die geltende Taste; eine geänderte
+  Richtungstaste steht als „Change Direction: K“ rechts neben „Keyboard:“ (y = 21). Ohne Änderung bitgleich zum Original
+  ([analyse/tastenhilfe.md](../analyse/tastenhilfe.md) §3.2).
 - **Schließen:** Esc, Enter, Leertaste, linke oder rechte Maustaste, dann Loslassen; das Bild darunter kommt unverändert zurück.
 - **Umsetzung:** `UI/Screens/KeyHelpScreen` (Bild, Schließen), `KeyHelpKeyScreen` (F1, Freigabe, Boss-Taste darin), angebunden
   in `Desktop/GameFlow` (Freigabe bei Rundenbeginn/-ende). Tests: `KeyHelpScreenOriginalTests` (bitgleich zur Probe für alle
