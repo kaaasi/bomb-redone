@@ -270,6 +270,8 @@ stehen in `TurnTiming` (UI) als `[APPROX]` A168. `PlayfieldTurnDriver` zieht sie
 - **Kurze Tastendrücke** (`[APPROX]` A167): Ein Schritt mit Ton dauert länger als ein Bild von 1/60 s. Eine Taste, die dazwischen gedrückt und losgelassen wird, bekommt die nächste Abfrage und wirkt einmal.
   Das gilt auch, wenn sie im selben Bild gedrückt wird, in dem die Taste losgelassen wird, auf die der Zug wartet (Tab, I, H, V, Pfeile mit Alt): Der Rest der Routine sieht sie noch nicht, erst die nächste
   Abfrage. Vorher zählte sie doppelt und verdrängte den ersten Befehl (#453). War sie schon während des Wartens gedrückt, sieht sie der Rest der Routine wie im Original.
+  Dieselbe Taste (oder Maustaste) ein zweites Mal gedrückt, bevor die Verzögerung vor dem ersten Druck vorbei ist: Sie war dazwischen oben, also wartet der Zug nicht auf den zweiten Druck, und was
+  dazwischen gedrückt wurde, geht nicht verloren (#466).
 - **Lange Verzögerungen:** Was eine Verzögerung vom letzten Bild übrig lässt, zählt für die nächste. Bis #453 war das Guthaben auf 100 ms begrenzt; ab etwa TS 85 ging je Schritt Zeit verloren (TS 101 ohne Ton
   bei 60 Hz 117,7 statt 106,2 ms). Ein hängendes Bild zählt weiter höchstens 100 ms.
 

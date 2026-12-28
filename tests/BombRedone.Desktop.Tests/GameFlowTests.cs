@@ -442,4 +442,59 @@ public sealed class GameFlowTests : IDisposable
         run.Until<MenuScreen>();
         Assert.StartsWith("Save File is not valid! ", run.Errors.ToString());
     }
+
+    /// <summary>
+    /// #478: after a file that cannot be read the main menu stays and works; the load dialog comes only when asked for again.
+    /// With the mouse the button is still held on "OK" (y 117 to 125), below which the menu has its entry "Game Options".
+    /// </summary>
+    [GameDataTheory]
+    [InlineData(0)]
+    [InlineData(117)]
+    [InlineData(124)]
+    public void After_a_failed_load_the_menu_stays_open(int mouseY)
+    {
+        Put("s5-1-grundfall", "GAME");
+        File.WriteAllBytes(FileIn("GAME.TWS"), File.ReadAllBytes(FileIn("GAME.TWS"))[..^1]);
+        var run = new FlowRun(_folder, withData: true);
+        var menu = run.Until<MenuScreen>(pressing: true);
+        var before = menu.Screen.Pixels.ToArray();
+        if (mouseY > 0)
+        {
+            Click(50, 150, 1);
+            run.Until<LoadDialog>();
+            Click(160, mouseY, 5);
+        }
+        else
+        {
+            run.Press(BiosKey.Char('l'));
+            run.Until<LoadDialog>();
+            run.Press(BiosKey.Enter);
+        }
+
+        run.Wait();
+        Assert.Same(menu, run.Inner);
+        Assert.Equal(before, menu.Screen.Pixels);
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.Same(menu, run.Inner);
+            run.Wait();
+        }
+
+        var selection = menu.Selection;
+        run.Press(BiosKey.Down);
+        Assert.Same(menu, run.Inner);
+        Assert.Equal(selection + 1, menu.Selection);
+        Assert.Single(run.Errors.ToString().Split("Save File is not valid! ", StringSplitOptions.RemoveEmptyEntries));
+
+        // The mouse works again, and so does Load Game.
+        Click(50, 150, 1);
+        run.Until<LoadDialog>();
+
+        void Click(int x, int y, int frames)
+        {
+            for (var i = 0; i < frames; i++)
+                run.Host.Update(FlowRun.Frame, new ScreenInput(Mouse: MouseButtons.Left) { MouseX = 2 * x, MouseY = y });
+            run.Wait();
+        }
+    }
 }

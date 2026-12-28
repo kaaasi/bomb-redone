@@ -53,6 +53,72 @@ public sealed class UserDataTests : IDisposable
         Assert.Equal("", _errors.ToString().Replace(_shown[0] + Environment.NewLine, ""));
     }
 
+    /// <summary>
+    /// #466: the start of the run as the window makes it (<see cref="DesktopGame"/>), in the real folder next to the program:
+    /// recording, settings and window settings are there, and the report names the recording.
+    /// </summary>
+    [Fact]
+    public void The_window_starts_its_run_with_the_files_in_the_folder()
+    {
+        // Only a run of the tests that was stopped can have left it.
+        if (Directory.Exists(UserData.Folder))
+            Directory.Delete(UserData.Folder, recursive: true);
+        try
+        {
+            Directory.CreateDirectory(UserData.Folder);
+            File.WriteAllBytes(Path.Combine(UserData.Folder, SettingsMemory.FileName), (RemakeSettings.Default with { Gamepad = true }).ToJson());
+            using var rig = new ReplayRig(withData: false);
+            var report = new ErrorReport(UserData.Folder, new ProgramOptions(), _errors, new PrivateText([]), () => Now,
+                (text, _) => _shown.Add(text));
+            var gamepadAsked = false;
+            var (run, memory) = UserData.StartRun(rig.Inputs(new UnsteadyOutput(1), clock: Now, gamepad: () =>
+            {
+                gamepadAsked = true;
+                return null;
+            }), report);
+            using (run)
+            {
+                run.Update(ReplayRig.Frame, ScreenInput.None);
+                Assert.True(gamepadAsked, "The settings of the folder were not read.");
+                memory.Load([], 0);
+                memory.Save();
+                report.Crashed(new InvalidOperationException("Simulated defect."));
+            }
+
+            Assert.Equal("2026-12-25_120000.bombrec", run.RecordingName);
+            string[] expected = ["2026-12-25_120000.bombrec", "report-2026-12-25_120000.txt", SettingsMemory.FileName, WindowMemory.FileName];
+            Assert.Equal(expected.Order(StringComparer.Ordinal),
+                Directory.GetFiles(UserData.Folder).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal));
+            Assert.Contains("Aufzeichnung:   2026-12-25_120000.bombrec" + Environment.NewLine,
+                File.ReadAllText(Path.Combine(UserData.Folder, "report-2026-12-25_120000.txt")));
+            Assert.Contains("Zum Nachstellen im selben Ordner: 2026-12-25_120000.bombrec", Assert.Single(_shown));
+            Assert.False(Directory.Exists(rig.Recordings) || Directory.Exists(rig.Settings));
+        }
+        finally
+        {
+            Directory.Delete(UserData.Folder, recursive: true);
+        }
+    }
+
+    /// <summary>#466 P3-2: a file that cannot be deleted (in use, protected) does not count as deleted; the next one goes.</summary>
+    [Fact]
+    public void A_file_that_cannot_be_deleted_stays_and_the_next_one_goes()
+    {
+        var files = new NumberedFiles("n-", ".txt", 3);
+        string[] all = [.. Enumerable.Range(0, 6).Select(i => Path.Combine(_root, $"n-2026-12-01_12000{i}.txt"))];
+        foreach (var path in all)
+            File.WriteAllText(path, "");
+
+        files.DeleteOld(_root, all[5], path => path != all[0] && path != all[2] && NumberedFiles.TryDelete(path));
+
+        Assert.Equal([all[0], all[2], all[5]], files.In(_root));
+
+        // The system refuses to delete a folder as a file.
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "folder")).FullName;
+        Assert.False(NumberedFiles.TryDelete(folder));
+        Assert.True(NumberedFiles.TryDelete(all[0]));
+    }
+
     /// <summary>The folder of the game is protected (like C:\Program Files): the run goes on, only without these files.</summary>
     [ReadOnlyFolderFact]
     [UnsupportedOSPlatform("windows")]

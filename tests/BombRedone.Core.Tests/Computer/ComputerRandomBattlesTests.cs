@@ -24,6 +24,22 @@ public sealed class ComputerRandomBattlesTests
             Assert.NotEmpty(Play(battle));
     }
 
+    /// <summary>
+    /// The battles of <c>Play(0..4999)</c> that ended in runtime error 200 before R8-D2 (review of #470): each has a planning
+    /// with a divisor of 0.
+    /// </summary>
+    [Theory]
+    [InlineData(166)]
+    [InlineData(580)]
+    [InlineData(1666)]
+    [InlineData(2434)]
+    [InlineData(2714)]
+    [InlineData(3661)]
+    [InlineData(4024)]
+    [InlineData(4197)]
+    [InlineData(4947)]
+    public void Battles_with_a_zero_divisor_come_to_their_end(uint battle) => Assert.NotEmpty(Play(battle));
+
     /// <summary>One battle of two games; the trace holds the plan, the record and the generator after every turn.</summary>
     internal static string Play(uint number)
     {

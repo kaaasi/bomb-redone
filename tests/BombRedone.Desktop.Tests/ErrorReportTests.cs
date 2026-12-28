@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
@@ -696,6 +697,54 @@ public sealed class ErrorReportTests : IDisposable
             Assert.DoesNotContain(part, text);
         Assert.Contains("BOMB.EXE   missing", text);
         Assert.Contains("BOMB2.RAW  missing", text);
+    }
+
+    /// <summary>
+    /// #466: a line break in the name of a folder (possible on Linux) does not end the path. The missing recording gets there
+    /// the way of <see cref="ProgramRun"/>, with the message of the real exception.
+    /// </summary>
+    [Theory]
+    [InlineData("Umbruch\nFiktiver Privat")]
+    [InlineData("Umbruch\r\nFiktiver Privat")]
+    [InlineData("Fiktiver\nUmbruch\nPrivat")]
+    [InlineData("\nFiktiver Privat\n")]
+    [InlineData("Umbruch's\n'Fiktiver Privat")]
+    public void A_line_break_in_the_folder_of_a_replay_does_not_end_it(string name)
+    {
+        var path = Path.Combine(_root, name, "Fiktiver\nUnterordner", "fehlend.bombrec");
+        var options = ProgramOptions.Parse(["--replay", path, "--report"]);
+        var report = new ErrorReport(Own, options, _console, PrivateText.OfThisComputer(options.Replay), () => Now, (_, _) => { });
+        var missing = Assert.ThrowsAny<IOException>(() => Recording.Load(path));
+        report.Errors.WriteLine("This recording cannot be replayed. " + missing.Message);
+
+        report.Crashed(missing);
+
+        var text = OnlyReport();
+        foreach (var part in new[] { "Umbruch", "Fiktiver", "Privat", "Unterordner" })
+            Assert.DoesNotContain(part, text);
+        Assert.Contains("This recording cannot be replayed. ", text);
+        Assert.Contains("fehlend.bombrec'", text);
+        Assert.Contains("Wiedergabe von: fehlend.bombrec" + Environment.NewLine, text);
+    }
+
+    /// <summary>The same for the folder of the program or the current one, in the messages of the remake without quotes.</summary>
+    [Theory]
+    [InlineData("Original data folder not found: {0}", "Original data folder not found: …")]
+    [InlineData("Original file missing in {0}/gamedata: BOMB.EXE", "Original file missing in …: BOMB.EXE")]
+    [InlineData("First line.\nNot in {0}/gamedata\n{0}/libSDL2.so: cannot open shared object file\nSDL2: not found",
+        "First line.\nNot in …\n…/libSDL2.so: cannot open shared object file\nSDL2: not found")]
+    [InlineData("   at A.B() in {0}/src/C.cs:line 3\n   at A.C()", "   at A.B() in C.cs:line 3\n   at A.C()")]
+    public void A_line_break_in_a_known_folder_does_not_end_it(string message, string expected)
+    {
+        const string folder = "/srv/Umbruch\nFiktiver Name";
+        foreach (var known in new[] { folder, folder + "/", folder + "/bin/x\ny", "/srv/Umbruch\nFiktiver Name/a.bombrec" })
+        {
+            var text = new PrivateText([], [known]);
+            var lines = text.WithoutBreaks(string.Format(CultureInfo.InvariantCulture, message, folder)).Split('\n');
+            Assert.Equal(expected, string.Join('\n', lines.Select(text.CleanFrame)));
+        }
+
+        Assert.Equal("a\nb/c", new PrivateText([], ["/srv/x", "", "/"]).WithoutBreaks("a\nb/c"));
     }
 
     [Theory]

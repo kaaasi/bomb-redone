@@ -15,4 +15,16 @@ internal static class UserData
     /// (IncludeAllContentForSelfExtract, not used here); <c>gamedata</c> is found the same way.
     /// </summary>
     public static string Folder { get; } = Path.Combine(AppContext.BaseDirectory, FolderName);
+
+    /// <summary>
+    /// Starts the run of the program with all its files in <see cref="Folder"/>, and tells <paramref name="report"/> the name
+    /// of the recording. Apart from the window, so that it can be tested without one.
+    /// </summary>
+    /// <param name="inputs">Everything but the folders.</param>
+    public static (ProgramRun Run, WindowMemory Memory) StartRun(ProgramInputs inputs, ErrorReport report)
+    {
+        var run = new ProgramRun(inputs with { RecordingFolder = Folder, SettingsFolder = Folder });
+        report.Recording(run.RecordingName);
+        return (run, new WindowMemory(Folder, run.IsReplay, inputs.Errors));
+    }
 }

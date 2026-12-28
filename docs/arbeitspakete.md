@@ -147,6 +147,8 @@ R9-D5 = C (eigene Steuerart), R9-D6 = B + C + D (anfangs aus, Belegung wählbar,
   Übergabe von #481) mit Rifleman, Twanger, Lobber und Lob & Shoot; vorhandene Proben und Zufallspartien bitgleich.
 - **Für den ganzen Lauf:** Dateien: die genannten samt Tests, `docs/analyse/zug.md`. Abnahme: `tools/pruefen.sh --schnell`.
 - Die Doku-Berichtigung in `archiv/runde-8.md` (Nachtrag aus #475) ist mit diesem Plan erledigt.
+- **Status:** 28.12.2026 alle fünf Teile fertig (#491, Claude Opus 5.6), Erstreview „ja“ (#492). #478 hat sich bestätigt und ist behoben.
+  Fixlauf fertig: P3-1 behoben, wartet auf die Delta-Prüfung; P3-2 (überlappende kurze Drücke, Vorbestand) wartet auf die Entscheidung des Nutzers.
 
 ### Probe des Nutzers unter Windows (Rundenende)
 

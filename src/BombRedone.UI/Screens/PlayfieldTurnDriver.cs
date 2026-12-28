@@ -15,8 +15,10 @@ internal sealed class PlayfieldTurnDriver
     /// <summary>[APPROX] Most time one frame adds to the budget (the original has no frames; Crt.Delay waits on).</summary>
     private const double MaxFrameMs = 100;
 
-    /// <summary>The input of a frame in which <paramref name="Keys"/> or a mouse button went down.</summary>
-    private sealed record Press(bool[] Held, ScreenInput Input, IReadOnlyList<int> Keys);
+    /// <summary>
+    /// The input of a frame in which <paramref name="Keys"/> or a mouse button went down, and what was down in the frame before.
+    /// </summary>
+    private sealed record Press(bool[] Held, ScreenInput Input, IReadOnlyList<int> Keys, bool[] HeldBefore, MouseButtons ButtonsBefore);
 
     private readonly TurnSession _session;
     private readonly TurnInput _input;
@@ -249,9 +251,15 @@ internal sealed class PlayfieldTurnDriver
         return keys;
     }
 
-    /// <summary>The player has let go of what a wait-for-release loop of Core waits for.</summary>
-    private static bool Released(TurnWait wait, bool[] held, ScreenInput input) =>
-        wait.Kind == TurnWaitKind.ReleaseButtons ? input.Mouse == MouseButtons.None : !wait.Keys!.Any(k => held[k]);
+    /// <summary>
+    /// The player has let go of what a wait-for-release loop of Core waits for: now, or before a press no poll has seen yet.
+    /// The same key may be down again by now; that is the next press (#466).
+    /// </summary>
+    private bool Released(TurnWait wait, bool[] held, ScreenInput input) =>
+        IsUp(wait, held, input.Mouse) || _presses.Any(p => IsUp(wait, p.HeldBefore, p.ButtonsBefore));
+
+    private static bool IsUp(TurnWait wait, bool[] held, MouseButtons buttons) =>
+        wait.Kind == TurnWaitKind.ReleaseButtons ? buttons == MouseButtons.None : !wait.Keys!.Any(k => held[k]);
 
     /// <summary>
     /// A key the turn cleared without waiting (MIRV dialog, cheat loop) stays up until the player lets go of it: the
@@ -279,7 +287,7 @@ internal sealed class PlayfieldTurnDriver
         {
             var keys = Enumerable.Range(0, Scancode.Count).Where(i => held[i] && !before[i]).ToList();
             if (keys.Count > 0 || (input.Mouse & ~_buttonsBefore) != 0)
-                _presses.Enqueue(new Press([.. held], input, keys));
+                _presses.Enqueue(new Press([.. held], input, keys, before, _buttonsBefore));
         }
 
         _heldBefore = [.. held];

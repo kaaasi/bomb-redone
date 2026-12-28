@@ -122,12 +122,14 @@ public abstract class Intelligence
     /// power is cut to 10 · energy, for the laser to its stock, and to at least 0. The command is 5 (fire), then angle
     /// (1/2 by direction), power (3/4), direction (6), weapon (8) – the last one wins. Power steps of 100 and 10 are made
     /// here on the record (± 90, ± 9) before the turn adds its ± 1. Fire clears the plan.
+    /// [APPROX] R9-D7: the search passes over a laser with at most 100. The original takes it; the turn does not (O7:0EF7), so
+    /// it never ends (#484). Only a laser that is the weapon of the record already stays, as in the original.
     /// </summary>
     public TurnCommand Execute(PlayfieldTank tank)
     {
         ArgumentNullException.ThrowIfNull(tank);
         var guard = 0;
-        while (tank.Stock[PlanWeapon] < 1)
+        while (!IsUsable(tank, PlanWeapon) && !(tank.Stock[PlanWeapon] > 0 && tank.Weapon == PlanWeapon))
         {
             PlanWeapon--;
             if (PlanWeapon < 0)
@@ -172,6 +174,13 @@ public abstract class Intelligence
         if (command == TurnCommand.Fire)
             Planned = false;
         return command;
+    }
+
+    /// <summary>The turn can shoot the weapon: stock, the laser from 101 (O7:0EF7, <see cref="TurnSession"/>).</summary>
+    protected static bool IsUsable(PlayfieldTank tank, int weapon)
+    {
+        ArgumentNullException.ThrowIfNull(tank);
+        return tank.Stock[weapon] > (weapon == TurnPlayer.Laser ? 100 : 0);
     }
 
     /// <summary>

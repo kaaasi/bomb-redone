@@ -351,6 +351,116 @@ public sealed class PlayfieldTurnTempoTests
         Assert.Equal(500, rig.Tank.Power);
     }
 
+    /// <summary>
+    /// #466 P3-1: the same key a second time while the delay before its first press still runs: it was up in between, so the
+    /// turn does not wait for the second one, and what was pressed between them is not lost.
+    /// </summary>
+    [Theory]
+    [InlineData(20, 1000.0 / 144, Scancode.H, 2, 12)]
+    [InlineData(101, At60Hz, Scancode.H, 2, 12)]
+    [InlineData(101, At60Hz, Scancode.V, 2, 12)]
+    [InlineData(101, At60Hz, Scancode.I, 2, 12)]
+    [InlineData(101, At60Hz, Scancode.Tab, 2, 12)]
+    public void The_same_key_twice_within_a_delay_swallows_nothing(int turretSpeed, double frameMs, int key, int first, int second)
+    {
+        var rig = new Rig(new TurnSettings(true, turretSpeed), frameMs: frameMs);
+        rig.Tank.Aim(45, 500);
+        rig.Player.Tank.Herbs = rig.Player.Tank.Vicks = 1;
+        rig.Frames(100);
+        rig.Hold(Scancode.PageUp);
+        for (var i = 0; i < first; i++)
+            rig.Hold(key);
+        rig.Hold(Scancode.PageDown);
+        for (var i = 0; i < second; i++)
+            rig.Hold(key);
+        rig.Hold();
+        rig.Frames(200);
+
+        Assert.Equal(500, rig.Tank.Power);
+        // Twice the same: switched on and off, turned and back; the weapon goes on by two.
+        Assert.Equal(0, rig.Tank.Guidance);
+        Assert.Equal(Direction(0), rig.Tank.Direction);
+        Assert.Equal(WeaponAfter(key == Scancode.Tab ? 2 : 0), rig.Tank.Weapon);
+    }
+
+    private static int Direction(int turns) => new Rig(new TurnSettings()).Tank.Direction * (turns % 2 == 0 ? 1 : -1);
+
+    /// <summary>The weapon after <paramref name="count"/> single Tab presses.</summary>
+    private static int WeaponAfter(int count)
+    {
+        var rig = new Rig(new TurnSettings(false));
+        for (var i = 0; i < count; i++)
+        {
+            rig.Tap(Scancode.Tab);
+            rig.Frames(20);
+        }
+
+        return rig.Tank.Weapon;
+    }
+
+    /// <summary>
+    /// Chains of 2 to 4 short presses without a pause as in the review of #464, the same key also twice: each counts once.
+    /// </summary>
+    [Theory]
+    [InlineData(8, At60Hz)]
+    [InlineData(8, 1000.0 / 144)]
+    [InlineData(20, 1000.0 / 144)]
+    [InlineData(101, At60Hz)]
+    [InlineData(200, 1000.0 / 144)]
+    public void Chains_of_short_presses_count_once_each(int turretSpeed, double frameMs)
+    {
+        int[] keys = [Scancode.Tab, Scancode.H, Scancode.V, Scancode.I, Scancode.PageUp, Scancode.PageDown];
+        var weapons = Enumerable.Range(0, 5).Select(WeaponAfter).ToArray();
+        var random = new Random(466);
+        for (var chain = 0; chain < 200; chain++)
+        {
+            var rig = new Rig(new TurnSettings(true, turretSpeed), frameMs: frameMs);
+            rig.Tank.Aim(45, 500);
+            rig.Player.Tank.Herbs = rig.Player.Tank.Vicks = 1;
+            rig.Frames(20);
+            List<int> pressed = [];
+            for (var n = random.Next(2, 5); n > 0; n--)
+            {
+                // The same key twice in a row without a pause would be one press.
+                var key = keys[random.Next(keys.Length)];
+                if (pressed is [.., var last] && last == key)
+                    rig.Frame();
+                pressed.Add(key);
+                // PageUp and PageDown repeat while they are held.
+                for (var frames = key is Scancode.PageUp or Scancode.PageDown ? 1 : random.Next(1, 10); frames > 0; frames--)
+                    rig.Hold(key);
+                Array.Clear(rig.Held);
+            }
+
+            rig.Frames(300);
+            int Count(int key) => pressed.Count(k => k == key);
+            var expected = (Power: 500 + 100 * (Count(Scancode.PageUp) - Count(Scancode.PageDown)),
+                Guidance: Count(Scancode.H) % 2 + 2 * (Count(Scancode.V) % 2), Direction: Direction(Count(Scancode.I)),
+                Weapon: weapons[Count(Scancode.Tab)]);
+            Assert.True(expected == (rig.Tank.Power, rig.Tank.Guidance, rig.Tank.Direction, rig.Tank.Weapon),
+                $"chain {chain}, scancodes {string.Join(", ", pressed)}: {expected}, but {(rig.Tank.Power, rig.Tank.Guidance, rig.Tank.Direction, rig.Tank.Weapon)}");
+        }
+    }
+
+    /// <summary>The same for two clicks of the mouse on the arrow of the direction, during a long delay.</summary>
+    [Fact]
+    public void Two_clicks_within_a_delay_count_twice()
+    {
+        var rig = new Rig(new TurnSettings(false, 200), PlayerControl.Mouse);
+        rig.Tank.Aim(45, 300);
+        var direction = rig.Tank.Direction;
+        var arrow = new ScreenInput(Mouse: MouseButtons.Left) { MouseX = 2 * 299, MouseY = 4 };
+        rig.Frame();
+        rig.Frame(new ScreenInput(Mouse: MouseButtons.Left) { MouseX = 120, MouseY = 4 });
+        rig.Frame(arrow with { Mouse = MouseButtons.None });
+        rig.Frame(arrow);
+        rig.Frame(arrow with { Mouse = MouseButtons.None });
+        rig.Frames(12, arrow);
+        rig.Frames(60, arrow with { Mouse = MouseButtons.None });
+        Assert.Equal(direction, rig.Tank.Direction);
+        Assert.Equal(46, rig.Tank.Angle);
+    }
+
     /// <summary>A key pressed while the turn waits for another one, and still held then, is seen like in the original.</summary>
     [Fact]
     public void A_key_held_since_the_wait_is_seen_at_the_release()

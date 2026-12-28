@@ -177,12 +177,27 @@ public sealed class Lobber : Intelligence
                 2 => 1,
                 3 => 2,
                 4 => 3,
-                _ => throw new InvalidOperationException(
+                _ => AnyWeapon(self) ?? throw new InvalidOperationException(
                     $"[APPROX] U129:0DD9 loops forever for weapon {PlanWeapon} without stock."),
             };
         }
 
         drawings.Add(ComputerDrawing.RestoreScreen());
+    }
+
+    /// <summary>
+    /// [APPROX] R9-D7: the first usable weapon of 12, 11, …, 2, null if there is none. The original goes on searching at 0
+    /// forever (#484).
+    /// </summary>
+    private static int? AnyWeapon(PlayfieldTank self)
+    {
+        for (var weapon = 12; weapon >= 2; weapon--)
+        {
+            if (IsUsable(self, weapon))
+                return weapon;
+        }
+
+        return null;
     }
 
     private bool IsOpponent(ComputerContext context, PlayfieldTank self, int number)

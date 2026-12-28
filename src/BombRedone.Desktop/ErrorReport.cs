@@ -59,8 +59,11 @@ internal sealed class ErrorReport
     }
 
     /// <summary>The report of this program run.</summary>
-    public static ErrorReport ForProgram(ProgramOptions options) => new(UserData.Folder, options, Console.Error,
-        PrivateText.OfThisComputer(), () => DateTime.Now, ReportBox.Show);
+    /// <param name="folder">For tests: another folder than <see cref="UserData.Folder"/>.</param>
+    /// <param name="show">For tests: replaces <see cref="ReportBox.Show"/>.</param>
+    public static ErrorReport ForProgram(ProgramOptions options, string? folder = null, Action<string, bool>? show = null) =>
+        new(folder ?? UserData.Folder, options, Console.Error, PrivateText.OfThisComputer(options.Replay),
+            () => DateTime.Now, show ?? ReportBox.Show);
 
     /// <summary>The console for messages; the report repeats them, because a Windows program has no console.</summary>
     public TextWriter Errors => _errors;
@@ -200,7 +203,7 @@ internal sealed class ErrorReport
         }
 
         text.Append(": ").AppendLine(Cut(MessageOf(e), MaxMessage));
-        var frames = (Try(() => e.StackTrace) ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var frames = _private.WithoutBreaks(Try(() => e.StackTrace) ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries);
         for (var i = 0; i < frames.Length; i++)
         {
             // An endless recursion: the first and the last calls tell enough.
@@ -351,7 +354,11 @@ internal static class ReportFiles
 /// text around it. Then rather too much goes than too little. A line of a stack trace is not in doubt (<see cref="CleanFrame"/>).
 /// </remarks>
 /// <param name="names">Names of user and computer.</param>
-internal sealed partial class PrivateText(IEnumerable<string> names)
+/// <param name="folders">
+/// Folders and files the paths in the messages begin with. A line break in a name (not on Windows) looks like the end of the
+/// path; only who knows the folder can tell (#466).
+/// </param>
+internal sealed partial class PrivateText(IEnumerable<string> names, IEnumerable<string>? folders = null)
 {
     private const int TimeoutMs = 1_000;
 
@@ -366,7 +373,12 @@ internal sealed partial class PrivateText(IEnumerable<string> names)
         .Select(n => new Regex($@"(?<![\p{{L}}\p{{N}}]){Regex.Escape(n)}(?![\p{{L}}\p{{N}}])",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(TimeoutMs)))];
 
-    public static PrivateText OfThisComputer()
+    /// <summary>The known folders up to their last line break, the longest first.</summary>
+    private readonly IReadOnlyList<string> _broken = [.. (folders ?? []).SelectMany(UpToBreaks)
+        .Distinct(StringComparer.Ordinal).OrderByDescending(f => f.Length)];
+
+    /// <param name="replay">The file of a replay as given to the program, null without one.</param>
+    public static PrivateText OfThisComputer(string? replay = null)
     {
         var names = new List<string>();
         foreach (var name in new Func<string?>[]
@@ -386,14 +398,49 @@ internal sealed partial class PrivateText(IEnumerable<string> names)
             }
         }
 
-        return new PrivateText(names);
+        var folders = new List<string>();
+        foreach (var folder in new Func<string>[]
+                 {
+                     () => AppContext.BaseDirectory, Directory.GetCurrentDirectory,
+                     () => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                     () => string.IsNullOrEmpty(replay) ? "" : Path.GetFullPath(replay),
+                 })
+        {
+            try
+            {
+                folders.Add(folder());
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                // The folder is gone, or this is no path; then no message can hold it.
+            }
+        }
+
+        return new PrivateText(names, folders);
     }
+
+    /// <summary>The text with the line breaks within the known folders as blanks, so that a path is one line.</summary>
+    public string WithoutBreaks(string text) => _broken.Aggregate(text, (t, folder) => t.Replace(folder, OneLine(folder), StringComparison.Ordinal));
+
+    /// <summary>The path up to the end of each name with a line break.</summary>
+    private static IEnumerable<string> UpToBreaks(string path)
+    {
+        for (var end = 0; end < path.Length; end++)
+        {
+            var start = end;
+            end = path.IndexOfAny(['/', '\\'], start) is >= 0 and var separator ? separator : path.Length;
+            if (OneLine(path[start..end]) != path[start..end])
+                yield return path[..end];
+        }
+    }
+
+    private static string OneLine(string text) => text.ReplaceLineEndings(" ");
 
     public string Clean(string text)
     {
         try
         {
-            text = WithoutFolders(WrappedFolder().Replace(Shortened(text), " " + Omitted + "\n"));
+            text = WithoutFolders(WrappedFolder().Replace(Shortened(WithoutBreaks(text)), " " + Omitted + "\n"));
             text = SavedGame().Replace(text, "…");
             text = SavedGameFile().Replace(text, "$1…");
             text = Contents().Replace(text, "…");
@@ -421,7 +468,7 @@ internal sealed partial class PrivateText(IEnumerable<string> names)
             return Clean(e is IOException or UnauthorizedAccessException or TypeLoadException or TypeInitializationException
                 or MissingMemberException or BadImageFormatException
                 ? message
-                : Values().Replace(WithoutFolders(Shortened(message)), "…"));
+                : Values().Replace(WithoutFolders(Shortened(WithoutBreaks(message))), "…"));
         }
         catch (RegexMatchTimeoutException)
         {
