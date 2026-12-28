@@ -16,7 +16,7 @@ namespace BombRedone.UI.Tests.Screens;
 /// tones of 10 ms. The probe agrees with the recordings of the original: s7_01 (keyboard, sound), s7_113–s9_49 (computer,
 /// sound) and s10_13 (computer, no sound).
 /// </summary>
-public sealed class PlayfieldTurnTempoTests
+public sealed partial class PlayfieldTurnTempoTests
 {
     private static readonly MenuFonts Fonts = new(
         BgiFont.Parse(SyntheticFont.Build("EURO", 32, [new SyntheticFont.Glyph(4)])),
@@ -461,19 +461,23 @@ public sealed class PlayfieldTurnTempoTests
         Assert.Equal(46, rig.Tank.Angle);
     }
 
-    /// <summary>A key pressed while the turn waits for another one, and still held then, is seen like in the original.</summary>
+    /// <summary>
+    /// A key pressed while the turn waits for another one, and still held then, counts once and leaves the command of the first
+    /// one (#493; the original keeps only the last command).
+    /// </summary>
     [Fact]
     public void A_key_held_since_the_wait_is_seen_at_the_release()
     {
         var rig = new Rig(new TurnSettings(false, 101));
         rig.Tank.Aim(45, 300);
+        rig.Tank.Herbs = 1;
         rig.Frames(10);
         rig.Hold(Scancode.H);
         rig.Frames(6);
         rig.Hold(Scancode.H, Scancode.PageUp);
         rig.Tap(Scancode.PageUp);
         rig.Frames(60);
-        Assert.Equal(400, rig.Tank.Power);
+        Assert.Equal((400, 1), (rig.Tank.Power, rig.Tank.Guidance));
     }
 
     /// <summary>No time is saved up while the turn waits for a key to be let go (#444, zug.md section 9).</summary>
