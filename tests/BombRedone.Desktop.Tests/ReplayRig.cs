@@ -274,7 +274,13 @@ internal sealed class ReplayRig : IDisposable
     /// <param name="gamepad">The gamepads; asked only while the settings have the gamepad on.</param>
     public ProgramRun Start(ISoundOutput output, Func<bool[]>? held = null, string? replay = null, bool record = true,
         DateTime? clock = null, Func<string, Stream>? create = null,
-        Func<IReadOnlyCollection<Keys>>? keyboard = null, Func<PadInput?>? gamepad = null) => new(new ProgramInputs
+        Func<IReadOnlyCollection<Keys>>? keyboard = null, Func<PadInput?>? gamepad = null) =>
+        new(Inputs(output, held, replay, record, clock, create, keyboard, gamepad));
+
+    /// <summary>What <see cref="Start"/> gives the program run.</summary>
+    public ProgramInputs Inputs(ISoundOutput output, Func<bool[]>? held = null, string? replay = null, bool record = true,
+        DateTime? clock = null, Func<string, Stream>? create = null,
+        Func<IReadOnlyCollection<Keys>>? keyboard = null, Func<PadInput?>? gamepad = null) => new()
         {
             Locate = () => new GameData(Game),
             ExpectedSha256 = _expected,
@@ -291,7 +297,7 @@ internal sealed class ReplayRig : IDisposable
             SettingsFolder = Settings,
             CreateRecording = create,
             Replay = replay,
-        });
+        };
 
     public UpdateTrace Trace(ProgramRun run, UnsteadyOutput output)
     {

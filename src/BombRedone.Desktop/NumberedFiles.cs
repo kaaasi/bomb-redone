@@ -50,7 +50,8 @@ internal sealed class NumberedFiles(string prefix, string extension, int kept)
     /// Deletes the oldest files over the limit, never <paramref name="written"/>. One that is in use or protected stays, and
     /// the next one goes instead.
     /// </summary>
-    public void DeleteOld(string folder, string written)
+    /// <param name="delete">Deletes a file, false if it stays; null for the disk (tests pass their own).</param>
+    public void DeleteOld(string folder, string written, Func<string, bool>? delete = null)
     {
         IReadOnlyList<string> files;
         try
@@ -67,7 +68,7 @@ internal sealed class NumberedFiles(string prefix, string extension, int kept)
         {
             if (tooMany <= 0)
                 return;
-            if (path != written && TryDelete(path))
+            if (path != written && (delete ?? TryDelete)(path))
                 tooMany--;
         }
     }

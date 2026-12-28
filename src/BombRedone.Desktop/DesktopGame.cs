@@ -82,7 +82,7 @@ internal sealed class DesktopGame : Game, IPictureSwitches
         Window.AllowUserResizing = true;
         // Start check of the original files (R7-D3 = A): without matching files a message replaces the game.
         // The saved games lie in the folder of the original files (GameFlow.CreateMenu, docs/analyse/speichern.md SP13).
-        _run = new ProgramRun(new ProgramInputs
+        (_run, _memory) = UserData.StartRun(new ProgramInputs
         {
             Locate = () => GameData.Locate(),
             Clock = () => DateTime.Now,
@@ -94,13 +94,9 @@ internal sealed class DesktopGame : Game, IPictureSwitches
             Speaker = () => _speaker,
             ResetElapsedTime = ResetElapsedTime,
             Errors = report.Errors,
-            RecordingFolder = UserData.Folder,
-            SettingsFolder = UserData.Folder,
             Picture = this,
             Replay = options.Replay,
-        });
-        report.Recording(_run.RecordingName);
-        _memory = new WindowMemory(UserData.Folder, _run.IsReplay, report.Errors);
+        }, report);
         _window = new WindowControl(_memory, new MonoGameWindow(_graphics, Window), DefaultWidth, DefaultHeight);
         Window.Title = _run.IsReplay
             ? $"{StartCheck.WindowTitle} - REPLAY {Path.GetFileName(options.Replay)}"

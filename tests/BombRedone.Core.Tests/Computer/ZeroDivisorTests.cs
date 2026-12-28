@@ -54,6 +54,25 @@ public sealed class ZeroDivisorTests
         Assert.Equal(60, wit.PlanAngle);
     }
 
+    /// <summary>
+    /// [ORIGINAL] The limit 32767 belongs to the replaced denominator only: a small one that is not 0 keeps the low word like
+    /// U129:19DE, here 0, which passes the check of the energy (#466, review of #470).
+    /// </summary>
+    [Fact]
+    public void The_power_of_a_small_denominator_is_still_cut_to_a_word()
+    {
+        var tanks = Tanks((281, 180), (100, 29));
+        ComputerProbeTests.SetInternal(tanks[0], nameof(PlayfieldTank.Energy), 19);
+        var seed = SeedFor(40, 70);
+        var random = new TurboPascalRandom(seed);
+        var wit = new WindlessWit(1, new TurboPascalRandom(0));
+
+        wit.NextCommand(new ComputerContext(tanks, WallKind.None, random));
+
+        Assert.Equal(Steps(seed, 2), random.Seed);      // target and one try
+        Assert.Equal((40, 0), (wit.PlanAngle, wit.PlanPower));
+    }
+
     [Theory]
     [InlineData(100)]
     [InlineData(196)]

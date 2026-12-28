@@ -113,6 +113,30 @@ public sealed class TurnWithoutWeaponTests
         Assert.Equal(Stocks((BabyMissile, 1), (TurnPlayer.Laser, laser)), player.Tank.Stock);
     });
 
+    /// <summary>
+    /// A stock below 0 is no weapon either, and the missile is one, not one more (#466, review of #481). The other negative
+    /// stocks stay.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_negative_stock_is_no_weapon(bool all) => WithTimeLimit(() =>
+    {
+        (int Weapon, int Stock)[] stocks = all
+            ? [.. Enumerable.Range(0, TurnPlayer.Weapons).Select(w => (w, -3))]
+            : [(BabyMissile, -5)];
+        var (session, input, player) = Create(BabyMissile, stocks);
+        var expected = Stocks(stocks);
+        expected[BabyMissile] = 1;
+        session.Begin(1);
+        Assert.Equal(BabyMissile, player.Tank.Weapon);
+        Assert.Equal(expected, player.Tank.Stock);
+
+        FireWithTheKeyboard(session, input);
+        Assert.Equal([TurnCommand.Fire], session.Commands);
+        Assert.Equal(expected, player.Tank.Stock);
+    });
+
     /// <summary>The laser counts from 101 (O7:0EF7 passes it over up to 100): nothing is given.</summary>
     [Theory]
     [InlineData(101)]
