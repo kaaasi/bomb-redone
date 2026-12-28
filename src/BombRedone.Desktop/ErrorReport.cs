@@ -59,8 +59,11 @@ internal sealed class ErrorReport
     }
 
     /// <summary>The report of this program run.</summary>
-    public static ErrorReport ForProgram(ProgramOptions options) => new(UserData.Folder, options, Console.Error,
-        PrivateText.OfThisComputer(options.Replay), () => DateTime.Now, ReportBox.Show);
+    /// <param name="folder">For tests: another folder than <see cref="UserData.Folder"/>.</param>
+    /// <param name="show">For tests: replaces <see cref="ReportBox.Show"/>.</param>
+    public static ErrorReport ForProgram(ProgramOptions options, string? folder = null, Action<string, bool>? show = null) =>
+        new(folder ?? UserData.Folder, options, Console.Error, PrivateText.OfThisComputer(options.Replay),
+            () => DateTime.Now, show ?? ReportBox.Show);
 
     /// <summary>The console for messages; the report repeats them, because a Windows program has no console.</summary>
     public TextWriter Errors => _errors;
