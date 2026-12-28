@@ -238,6 +238,8 @@ P = eigener Spieler (+10h), S = +5Eh von P (Z1 zählt es vor dem Zug hoch, §5.9
    - Bild aus `DS:E5BC` zurück (`Move`). Das Bild ist danach wie vorher, der Puffer enthält das Bild (Fälle 21–43).
 5. `0129:01D0` (Befehl).
 
+**Abweichung im Nachbau** (`[APPROX]`, R9-D7, #484): siehe §9.11.
+
 Zufall: S = 1: `Random:Real` und `Random(100)`; S = 2: `Random(200)`; sonst keiner. Belege `plan` 0–44, z. B. Fall 0
 (`RandSeed` 12345678h, 4 Spieler, P = 1): Ziel 2, Kraft 131; Fall 11 (S = 2, Richtung −1): Ziel 4 zyklisch, +5Eh → 1, Kraft
 `Random(100)` + 100 = 159; Fall 21 (S = 3, Einschläge (150, 100), (300, 200)): Ziel 4 (x 220), Kraft 150 + 120 · 150 / 100 = 330,
@@ -393,6 +395,20 @@ es), ein Ziel darüber ist „zu flach“; als 41. Versuch bleibt es ein Schuss 
 niedrige Wort und betrifft nur die Sichtlinie. Die Kraft kommt aus `Random` und hängt nicht am Teiler.
 
 Tests: `ZeroDivisorTests` (Ersatzfälle, dazu 23500 Planungen bitgleich zum Stand davor), `ComputerRandomBattlesTests`.
+
+### 9.11 Waffenwahl ohne brauchbares Ergebnis (R9-D7, #484)
+
+Stand 28.12.2026 (`p3-runde-9`, Claude Opus 5.6). In zwei Fällen endet die Waffenwahl des Originals nicht; der Nachbau nimmt dort eine
+Waffe, die der Computer noch hat (`[APPROX]`). Dass das Original hängt, folgt aus dem Code und ist nicht in DOSBox nachgestellt.
+
+| Stelle | Original | Nachbau |
+|---|---|---|
+| `01D0`, Abwärtssuche | nimmt auch einen Laser mit 1 bis 100; der Zug lehnt ihn ab (`O7:0EF7`, erst ab 101) und schaltet endlos weiter | überspringt ihn, außer er ist schon die gewählte Waffe (Probe `befehl`, Fall 28) |
+| Lobber, `0DD9`: 4 → 3 → 2 → 1 → 11 → 0 | sucht bei 0 endlos weiter, auch wenn noch 2 bis 4 da sind | danach einmal 12, 11, …, 2 (Laser erst ab 101) |
+
+Betroffen sind Rifleman und Twanger (nur sie kaufen Laser) sowie Lobber und Lob & Shoot, wenn 0, 1 und 11 aufgebraucht sind. Hat ein
+Computer nur noch Waffen aus 13 bis 17, die er nicht kauft, bleibt es bei der Ausnahme (A087, A089). Sonst ändert sich nichts:
+Proben gleich, `ComputerRandomBattlesTests.Play(0..2999)` vor und nach der Änderung bitgleich. Tests: `ComputerWeaponChoiceTests`.
 
 ## 10. Rifleman, Lob & Shoot, Twanger, Wind Master (Spur `computer-sicht`)
 

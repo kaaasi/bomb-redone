@@ -21,7 +21,7 @@ public sealed class TurnWithoutWeaponTests
     /// Runs the action on a thread of its own: the endless loops of #472 never yield, so only a limit from outside turns
     /// them into a failed test.
     /// </summary>
-    private static void WithTimeLimit(Action action)
+    internal static void WithTimeLimit(Action action)
     {
         Exception? error = null;
         var thread = new Thread(() =>
