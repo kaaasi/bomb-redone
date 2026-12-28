@@ -262,21 +262,23 @@ public sealed partial class PlayfieldTurnTempoTests
     }
 
     /// <summary>
-    /// A key that is still down at the poll acts as in the original: the routine keeps the last command, so an arrow hides a
-    /// Tab pressed with it.
+    /// A key that is still down at the poll acts as in the original: the routine keeps the last command, so the arrow for more
+    /// power hides a Tab or an arrow for the angle pressed with it.
     /// </summary>
     [Theory]
-    [InlineData(8)]
-    [InlineData(101)]
-    public void A_held_arrow_hides_a_tap_as_in_the_original(int turretSpeed)
+    [InlineData(8, Scancode.Tab)]
+    [InlineData(101, Scancode.Tab)]
+    [InlineData(8, Scancode.Left)]
+    [InlineData(101, Scancode.Left)]
+    public void A_held_arrow_hides_a_tap_as_in_the_original(int turretSpeed, int tap)
     {
         var rig = new Rig(new TurnSettings(true, turretSpeed));
         rig.Tank.Aim(20, 300);
         var weapon = rig.Tank.Weapon;
         for (var i = 0; i < 60; i++)
-            rig.Hold(i is 30 or 31 ? [Scancode.Left, Scancode.Tab] : [Scancode.Left]);
-        Assert.Equal(weapon, rig.Tank.Weapon);
-        Assert.True(rig.Tank.Angle > 25);
+            rig.Hold(i is 30 or 31 ? [Scancode.Up, tap] : [Scancode.Up]);
+        Assert.Equal((weapon, 20), (rig.Tank.Weapon, rig.Tank.Angle));
+        Assert.True(rig.Tank.Power > 305);
     }
 
     private static ScreenInput Click(MouseButtons buttons) => new(Mouse: buttons) { MouseX = 2 * 299, MouseY = 4 };
