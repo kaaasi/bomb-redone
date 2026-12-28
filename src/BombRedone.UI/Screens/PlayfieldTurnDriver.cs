@@ -16,9 +16,22 @@ internal sealed class PlayfieldTurnDriver
     private const double MaxFrameMs = 100;
 
     /// <summary>
-    /// The input of a frame in which <paramref name="Keys"/> or a mouse button went down, and what was down in the frame before.
+    /// Keys of which the routine keeps one command per poll, or that add 100 at once, in the order it tests them. Each gets a
+    /// poll of its own, also when several go down in the same frame.
     /// </summary>
-    private sealed record Press(bool[] Held, ScreenInput Input, IReadOnlyList<int> Keys, bool[] HeldBefore, MouseButtons ButtonsBefore);
+    private static readonly int[] SingleKeys =
+        [Scancode.I, Scancode.H, Scancode.V, Scancode.Tab, Scancode.PadPageUp, Scancode.PageUp, Scancode.PadPageDown, Scancode.PageDown];
+
+    /// <summary>Keys that only count together with another one: they are seen as they were when that one went down.</summary>
+    private static readonly int[] Modifiers =
+        [Scancode.LeftShift, Scancode.RightShift, Scancode.Alt, Scancode.RightAlt, Scancode.PadInsert, Scancode.PadDelete];
+
+    /// <summary>
+    /// <paramref name="Keys"/> or <paramref name="Buttons"/> of the mouse went down: the input of that frame and what was down
+    /// before it.
+    /// </summary>
+    private sealed record Press(bool[] Held, ScreenInput Input, IReadOnlyList<int> Keys, MouseButtons Buttons, bool[] HeldBefore,
+        MouseButtons ButtonsBefore);
 
     private readonly TurnSession _session;
     private readonly TurnInput _input;
@@ -114,7 +127,6 @@ internal sealed class PlayfieldTurnDriver
                 if (!Released(release, held, input))
                 {
                     _budgetMs = 0;
-                    _presses.Clear();            // the loop waits for the table as it is
                     break;
                 }
 
@@ -278,23 +290,67 @@ internal sealed class PlayfieldTurnDriver
     /// <summary>
     /// [APPROX] Notes a key or button pressed in this frame together with the whole table of that moment. A step with sound
     /// takes longer than a frame of 1/60 s, so a key pressed and let go again within its delays would miss the polls before
-    /// and after it; the polls get these tables first, one each, then the table as it is. The original has no frames, but
+    /// and after it; the polls get these presses first, one each, then the table as it is. The original has no frames, but
     /// misses such a key as well (it reads DS:452A only at its polls).
     /// </summary>
     private void NotePress(bool[] held, ScreenInput input)
     {
-        if (_heldBefore is { } before)
+        // [ORIGINAL] O7:13EB ff.: a loop that waits for the mouse ends once both buttons are up, whatever goes down meanwhile.
+        if (_heldBefore is { } before && _release?.Kind != TurnWaitKind.ReleaseButtons)
         {
             var keys = Enumerable.Range(0, Scancode.Count).Where(i => held[i] && !before[i]).ToList();
-            if (keys.Count > 0 || (input.Mouse & ~_buttonsBefore) != 0)
-                _presses.Enqueue(new Press([.. held], input, keys, before, _buttonsBefore));
+            var weapons = WeaponButtons(input);
+            var singles = SingleKeys.Where(k => keys.Contains(k) && (k != Scancode.Tab || weapons.Count == 0)).ToList();
+            var modifiers = keys.Where(Modifiers.Contains).ToList();
+            var others = keys.Except(SingleKeys).ToList();
+            var alone = singles.Count + weapons.Count > 0;
+            bool[] down = [.. before];
+            foreach (var key in singles)
+            {
+                _presses.Enqueue(new Press([.. held], input, [key, .. modifiers], MouseButtons.None, [.. down], _buttonsBefore));
+                down[key] = true;
+            }
+
+            foreach (var previous in weapons)
+            {
+                bool[] table = [.. held];
+                table[Scancode.LeftShift] = previous;
+                down[Scancode.Tab] = false;      // up as far as the button before is concerned
+                _presses.Enqueue(new Press(table, input, [Scancode.Tab, .. modifiers], MouseButtons.None, [.. down], _buttonsBefore));
+                down[Scancode.Tab] = true;
+            }
+
+            if (alone)
+                others = [.. others.Except(modifiers)];
+            var buttons = input.Mouse & ~_buttonsBefore;
+            if (others.Count > 0 || buttons != MouseButtons.None)
+                _presses.Enqueue(new Press([.. held], input, others, buttons, down, _buttonsBefore));
         }
 
         _heldBefore = [.. held];
         _buttonsBefore = input.Mouse;
     }
 
-    /// <summary>The input for a poll: the oldest press no poll has seen yet, otherwise that of the frame.</summary>
+    /// <summary>
+    /// The gamepad buttons for the weapons that went down in this frame, true for the previous one. Both hold Tab in the table,
+    /// which does not show the second one while the first is down.
+    /// </summary>
+    private List<bool> WeaponButtons(ScreenInput input)
+    {
+        if (_control != PlayerControl.Gamepad || _mirvDone || input.Pad is not { } pad)
+            return [];
+        List<bool> weapons = [];
+        if ((pad.Pressed & PadBindings[PadAction.PreviousWeapon]) != 0)
+            weapons.Add(true);
+        if ((pad.Pressed & PadBindings[PadAction.NextWeapon]) != 0)
+            weapons.Add(false);
+        return weapons;
+    }
+
+    /// <summary>
+    /// The input for a poll: the oldest press no poll has seen yet, otherwise that of the frame. With the press go the keys and
+    /// buttons that are down since before it; one let go by now has had its own poll and would count twice (#493).
+    /// </summary>
     private void Poll(bool[] held, ScreenInput input)
     {
         if (!_presses.TryDequeue(out var press))
@@ -304,13 +360,26 @@ internal sealed class PlayfieldTurnDriver
         }
 
         _blocked.ExceptWith(press.Keys);         // they were up in between
-        Sample(press.Held, press.Input);
+        var still = WithoutPresses(held);
+        var table = new bool[Scancode.Count];
+        for (var i = 0; i < table.Length; i++)
+            table[i] = press.Held[i] && press.HeldBefore[i] && still[i];
+        foreach (var key in press.Keys)
+            table[key] = true;
+        foreach (var key in Modifiers)
+            table[key] = press.Held[key];
+
+        // Both buttons of the mouse together are a command of their own (fire).
+        var buttons = press.Input.Mouse;
+        if (press.Buttons == MouseButtons.None)
+            buttons &= _presses.Aggregate(input.Mouse, (now, p) => now & ~p.Buttons);
+        Sample(table, press.Input with { Mouse = buttons });
     }
 
     /// <summary>
     /// The held keys as the rest of the routine sees them after a wait for a release: without those whose press the next
     /// polls still get (<see cref="NotePress"/>), which would count twice (#453). A key that went down in the frame of the
-    /// release is taken as pressed after it; one pressed earlier in the wait and still held is seen as in the original.
+    /// release or during the wait is taken as pressed after it (#493); the original sees it only if it is still held then.
     /// </summary>
     private bool[] WithoutPresses(bool[] held)
     {
