@@ -180,3 +180,8 @@ A182,E,Bedienung/Plattform,Tastenübersicht: Gamepad,"Eigene Liste mit den gelte
 A183,E,Bedienung/Plattform,Gamepad in Menüs und Namensfeldern,"Knöpfe werden je Bildschirm in Tasten übersetzt; gehaltene Richtungen wiederholen nach 400 ms alle 80 ms.","Remake-Erweiterung: R9-D6 = B und D (spielerauswahl.md §3.1)",,
 A184,E,Bedienung/Pixel,Spielerauswahl: viertes Wort,"Nur bei eingeschaltetem Gamepad: viertes Wort, die Zeilen enger; gewählt per Klick oder LB/RB.","Remake-Erweiterung: R9-D5 = C, R9-D8 = B (spielerauswahl.md §3.1)",,
 A185,E,Bedienung/Plattform,Gamepad im Zug,"Tastentabelle und Zielwahl kommen aus den Knöpfen, im MIRV-Dialog mit der Belegung der Menüs.","Remake-Erweiterung: R9-D5 = C, R9-D6 (spielen.md)",,
+A186,E,Computergegner,Ersatzteiler 0.001,"Wert, der einen Teiler 0 ersetzt.","R8-D2 (#467), computer.md §9.10; korrigierter Fehler des Originals (Randfall)",,
+A187,E,Computergegner,Teiler 0 in der Planung,"Ein Teiler von genau 0 wird 0.001; das Original endet mit Laufzeitfehler 200.","R8-D2 (#467), computer.md §9.10; korrigierter Fehler des Originals (Randfall)",,
+A188,E,Computergegner,Twanger: Ziel in derselben Spalte,"Steigung mit Ersatzteiler, der Schuss geht mit 89 Grad nach oben.","R8-D2 (#467), computer.md §9.10; korrigierter Fehler des Originals (Randfall)",,
+A189,E,Computergegner,Twanger: waagerechte Sichtlinie,"Weite mit Ersatzteiler, gekürzt auf das untere Wort.","R8-D2 (#467), computer.md §9.10; korrigierter Fehler des Originals (Randfall)",,
+A190,E,Computergegner,Windless Wit: Kraftgrenze,"Mit ersetztem Nenner ist die Kraft auf 32767 begrenzt.","R8-D2 (#467), computer.md §9.10; korrigierter Fehler des Originals (Randfall)",,
