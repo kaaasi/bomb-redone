@@ -137,6 +137,9 @@ public sealed class MenuScreen : IScreen
     private (int X, int Y)? _waitingForRelease;
     private bool _resumePending;
 
+    /// <summary>The menu came back from the load dialog: a mouse button held since then belongs to its "OK".</summary>
+    private bool _buttonOfDialog;
+
     /// <param name="fonts">Fonts for header, entries and caption.</param>
     /// <param name="settings">Start values and palette rotation.</param>
     /// <param name="random">Turbo Pascal Random(n) of the game (called once, with n = 2, for the background).</param>
@@ -226,6 +229,9 @@ public sealed class MenuScreen : IScreen
             throw new ArgumentOutOfRangeException(nameof(elapsed), "Time cannot run backwards.");
         RunPaletteRotation(elapsed);
         Resume();
+        _buttonOfDialog &= ButtonHeld(input);
+        if (_buttonOfDialog)
+            input = input with { Mouse = MouseButtons.None };
         foreach (var key in input.Keys)
             _keys.Enqueue(key);
 
@@ -429,7 +435,14 @@ public sealed class MenuScreen : IScreen
     {
         _text.Color = 14;
         if (_loadGame)
+        {
+            // The original never comes back from here. The remake does after a file that cannot be read (decision R4-B4,
+            // GameFlow.Load), and then the menu must not load again by itself (#478).
+            _loadGame = false;
+            _leftKey = _rightKey = _enter = _leftButton = _rightButton = false;
+            _resumePending = _buttonOfDialog = true;
             return new Leave(_choose(MenuChoice.LoadGame, this));
+        }
 
         switch (_chosen)
         {
