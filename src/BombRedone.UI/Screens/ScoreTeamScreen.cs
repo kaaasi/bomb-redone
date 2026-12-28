@@ -85,6 +85,9 @@ public sealed class ScoreTeamScreen : IScreen
     /// <summary>6-bit DAC of the screen.</summary>
     public ReadOnlySpan<byte> Dac => _dac;
 
+    /// <summary>Lines whose statistics the gamepad opens (only in the remake); 0 without input.</summary>
+    internal int PadLines => _buttons ? _ranking.CountedTeams : 0;
+
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)
     {
         if (!_buttons)

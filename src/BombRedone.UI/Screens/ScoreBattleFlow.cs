@@ -116,8 +116,10 @@ public sealed class ScoreBattleFlow
                     !_allComputersFlag, ChooseTeam);
             case BattleStepKind.Shop:
                 var record = records[step.Record];
+                // A gamepad player shops like one of the keyboard: the gamepad types its keys (PadMenu).
                 return new ShopScreen(_fonts, Rating.Background, Rating.Dac, new Shop(record.Account, _catalog),
-                    (ShopControl)record.Control, _color(record), Next, step.Record);
+                    record.Control == Core.Setup.PlayerControl.Gamepad ? ShopControl.Keyboard : (ShopControl)record.Control,
+                    _color(record), Next, step.Record);
             case BattleStepKind.Wipe:
                 return Next();
             case BattleStepKind.SaveDialog:

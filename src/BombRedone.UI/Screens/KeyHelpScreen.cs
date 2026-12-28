@@ -24,6 +24,9 @@ public sealed class KeyHelpScreen : IScreen
     /// <summary>Left edge of the changed key for the direction: one blank after "Keyboard:" at x = 11.</summary>
     private const int DirectionX = 11 + 10 * BitmapFont.CellSize;
 
+    /// <summary>One blank after "Gamepad:" at x = 11.</summary>
+    private const int PadWindowsX = 11 + 9 * BitmapFont.CellSize;
+
     // [ORIGINAL] Texts of U431:1745 ff. in drawing order (label, key); "Guidace" as in the original.
     private static readonly (string Label, string Key)[] KeyboardLines =
     [
@@ -62,6 +65,21 @@ public sealed class KeyHelpScreen : IScreen
         return lines;
     }
 
+    /// <summary>
+    /// The lines of a gamepad player. [APPROX] Only in the remake (user, 27.12.2026): the buttons that count now, in the style and
+    /// order of the keyboard. The buttons for this overview and the status window stand right of the heading.
+    /// </summary>
+    private static (string Label, string Key)[] PadLines(PadBindings pad) =>
+    [
+        ("Fire:", pad.Name(PadAction.Fire)), ("Increase Power:", pad.Name(PadAction.PowerUp)),
+        ("Decrease Power:", pad.Name(PadAction.PowerDown)), ("Fast Increase Power:", pad.Name(PadAction.FastPowerUp)),
+        ("Fast Decrease Power:", pad.Name(PadAction.FastPowerDown)), ("Turret Left:", pad.Name(PadAction.TurretLeft)),
+        ("Turret Right:", pad.Name(PadAction.TurretRight)),
+        ("Change Weapon:", pad.Name(PadAction.NextWeapon) + "/" + pad.Name(PadAction.PreviousWeapon)),
+        ("Activate Guidance:", pad.Name(PadAction.GuidanceH) + " or " + pad.Name(PadAction.GuidanceV)),
+        ("Change Direction:", pad.Name(PadAction.Direction)),
+    ];
+
     private static readonly (string Label, string Key)[] MouseLines =
     [
         ("Fire:", "Both Buttons"), ("Increase Power:", "Right Button on Power #"),
@@ -83,6 +101,7 @@ public sealed class KeyHelpScreen : IScreen
     private readonly Func<bool[]> _heldKeys;
     private readonly Func<IScreen?> _close;
     private readonly IReadOnlyDictionary<TurnKey, string> _changedKeys;
+    private readonly PadBindings _padBindings;
     private bool _waitingForRelease;
     private int _x, _y;
 
@@ -96,8 +115,9 @@ public sealed class KeyHelpScreen : IScreen
     /// <param name="heldKeys">The held-key table DS:452A (scan codes, E0 keys + 100h).</param>
     /// <param name="close">Called when the overview closes; returns the next screen.</param>
     /// <param name="changedKeys">Names of the keys the player has changed (settings of the remake); null: none.</param>
+    /// <param name="padBindings">The buttons of a gamepad player (only in the remake); null: those at first.</param>
     public KeyHelpScreen(BitmapFont font, Surface screen, PlayerControl control, Func<bool[]> heldKeys,
-        Func<IScreen?> close, IReadOnlyDictionary<TurnKey, string>? changedKeys = null)
+        Func<IScreen?> close, IReadOnlyDictionary<TurnKey, string>? changedKeys = null, PadBindings? padBindings = null)
     {
         ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(screen);
@@ -109,6 +129,7 @@ public sealed class KeyHelpScreen : IScreen
         _heldKeys = heldKeys;
         _close = close;
         _changedKeys = changedKeys ?? new Dictionary<TurnKey, string>();
+        _padBindings = padBindings ?? PadBindings.Original;
         _text = new GraphText(font);
         screen.Pixels.CopyTo(_saved.Pixels, 0);
         screen.Palette.CopyTo(_saved.Palette, 0);
@@ -189,6 +210,14 @@ public sealed class KeyHelpScreen : IScreen
             case PlayerControl.Mouse:
                 indent = 8;
                 Section("Mouse:", indent, MouseLines);
+                break;
+            case PlayerControl.Gamepad:
+                Section("Gamepad:", indent, PadLines(_padBindings));
+                MoveTo(PadWindowsX, 21);
+                Out(LabelColor, "Help: ");
+                Out(KeyColor, _padBindings.Name(PadAction.KeyList));
+                Out(LabelColor, " Status: ");
+                Out(KeyColor, _padBindings.Name(PadAction.Status));
                 break;
             case PlayerControl.Computer:
                 MoveTo(11, 21);

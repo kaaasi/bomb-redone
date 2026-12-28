@@ -26,7 +26,8 @@ public sealed class SavedGamePlayer
     public SavedGamePlayerRecord Record { get; }
 
     /// <summary>
-    /// Control DS:E5A6 + 2i: 1 keyboard, 2 mouse, 3 computer (as <c>Core/Setup/PlayerControl</c>; spielerauswahl.md).
+    /// Control DS:E5A6 + 2i: 1 keyboard, 2 mouse, 3 computer (as <c>Core/Setup/PlayerControl</c>; spielerauswahl.md); only
+    /// the remake writes 4, gamepad (decision R9-D5 = C).
     /// Other values are kept as read.
     /// </summary>
     public short Control => SavedGame.Int16(_control, 0);

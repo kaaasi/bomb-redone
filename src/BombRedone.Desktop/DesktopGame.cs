@@ -39,6 +39,8 @@ internal sealed class DesktopGame : Game, IPictureSwitches
     /// <summary>The held-key table DS:452A from the keys down now.</summary>
     private readonly HeldKeyTable _heldKeys = new();
 
+    private readonly GamepadInput _gamepad = new();
+
     /// <summary>Size, position, full screen and 4:3 correction from one run to the next (E1); no input of the game.</summary>
     private readonly WindowMemory _memory;
 
@@ -86,6 +88,7 @@ internal sealed class DesktopGame : Game, IPictureSwitches
             Clock = () => DateTime.Now,
             HeldScancodes = bindings => _heldKeys.Held(PressedKeys(), bindings),
             PressedKeys = PressedKeys,
+            Gamepad = () => _gamepad.Read(GamepadInput.Poll(), IsActive),
             Drive = GameFlow.CurrentDrive(),
             CreateOutput = CreateOutput,
             Speaker = () => _speaker,

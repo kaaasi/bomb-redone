@@ -212,7 +212,9 @@ mit Cursor-Unterstrich. Länge der Namen unbekannt.
 - **Geänderte Tasten** (nur Remake, `[APPROX]`, A174): Für Tastaturspieler nennen die betroffenen Zeilen die geltende Taste; eine geänderte
   Richtungstaste steht als „Change Direction: K“ rechts neben „Keyboard:“ (y = 21). Ohne Änderung bitgleich zum Original
   ([analyse/tastenhilfe.md](../analyse/tastenhilfe.md) §3.2).
-- **Schließen:** Esc, Enter, Leertaste, linke oder rechte Maustaste, dann Loslassen; das Bild darunter kommt unverändert zurück.
+- **Gamepad-Spieler** (nur Remake, `[APPROX]`, A182): eigene Liste „Gamepad:“ mit den geltenden Knöpfen; steuert ersatzweise die Tastatur, deren Liste
+  (`tastenhilfe.md` §3.3).
+- **Schließen:** Esc, Enter, Leertaste, linke oder rechte Maustaste (nur Remake: ein Knopf des Gamepads außer dem Steuerkreuz), dann Loslassen; das Bild darunter kommt unverändert zurück.
 - **Umsetzung:** `UI/Screens/KeyHelpScreen` (Bild, Schließen), `KeyHelpKeyScreen` (F1, Freigabe, Boss-Taste darin), angebunden
   in `Desktop/GameFlow` (Freigabe bei Rundenbeginn/-ende). Tests: `KeyHelpScreenOriginalTests` (bitgleich zur Probe für alle
   vier Steuerarten, Referenzschrift), `KeyHelpScreenTests`, `KeyHelpKeyScreenTests`, `GameFlowKeyHelpTests`. Bildvergleich mit

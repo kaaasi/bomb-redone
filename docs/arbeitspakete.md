@@ -127,6 +127,8 @@ R9-D5 = C (eigene Steuerart), R9-D6 = B + C + D (anfangs aus, Belegung wählbar,
 - **Abnahme:** Übersetzung mit Werten statt Gerät getestet (jeder Knopf, Totzone, Fokus, Abziehen, Rückfall auf die Tastatur). Eine Partie vom Titel bis zum
   Spielende nur mit Gamepad-Werten samt Namen, Einkauf, Speichern und Laden, aufgezeichnet und ohne Gamepad wiedergegeben. Ausgeschaltet: Bilder, Spielstände und
   Ablauf bitgleich zur Base. Im Zug reagieren Tastaturspieler nicht auf das Gamepad und umgekehrt (außer dem Rückfall auf die Tastatur). `tools/pruefen.sh --schnell`.
+- **Status:** 28.12.2026 Erstreview „nein“ (P2-1, P3-1, P3-2); Fixlauf fertig samt R9-D8 (Taste G) und R9-D9, wartet auf die Delta-Prüfung (#489). Mit einem
+  echten Gamepad noch nicht geprüft: Prüfschritte in der Übergabe.
 
 ### P3-Lauf `p3-runde-9` (#466)
 

@@ -81,7 +81,7 @@ T7d: Die Variablen ab `DS:E8A4` sind genau die, die der Leser von `BOMB.CFG` (`O
 | Byte | Variable | Inhalt | Beleg |
 |---:|---|---|---|
 | 116 | `DS:402E + 74h·i` | Spielersatz i (unten) | T2b, T2c |
-| 2 | `DS:E5A6 + 2i` | Steuerart: 1 Tastatur, 2 Maus, 3 Computer (`Core/Setup/PlayerControl`) | T2c, `spielerauswahl.md` |
+| 2 | `DS:E5A6 + 2i` | Steuerart: 1 Tastatur, 2 Maus, 3 Computer (`Core/Setup/PlayerControl`); nur das Remake schreibt 4 = Gamepad (R9-D5 = C), solche Stände passen nicht zum Original | T2c, `spielerauswahl.md` |
 | 7 | Intelligenz | **nur bei Steuerart 3**: Objekt der Tabelle `DS:3BE8 + 4i` (unten) | T2c, T5a |
 
 Satz 0 (Tauschpuffer der Wertung) und die Sätze über der Spielerzahl werden nicht gespeichert. Höchstens 10 Spieler: Laden leert

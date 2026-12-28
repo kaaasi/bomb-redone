@@ -1,4 +1,5 @@
 using BombRedone.Formats;
+using BombRedone.UI;
 using BombRedone.UI.Screens;
 using Microsoft.Xna.Framework.Input;
 
@@ -29,6 +30,8 @@ public sealed class RemakeSettingsTests : IDisposable
     {
         Volume = 35,
         Keys = KeyBindings.Of([(TurnKey.Fire, Keys.F), (TurnKey.TurretLeft, Keys.NumPad7)]),
+        Gamepad = true,
+        PadButtons = PadBindings.Original.With(PadAction.Fire, PadButtons.LeftShoulder),
         RememberOptions = true,
         Options = GameOptions.Of(Options),
     };
@@ -70,6 +73,17 @@ public sealed class RemakeSettingsTests : IDisposable
         memory.Save();
 
         Assert.False(Directory.Exists(Own));
+        Assert.Equal("", _errors.ToString());
+    }
+
+    /// <summary>A file of the version before the gamepad keeps its settings.</summary>
+    [Fact]
+    public void A_file_without_the_gamepad_is_read()
+    {
+        Put("""{ "version": 1, "volume": 35, "keys": { "Fire": "F" }, "rememberOptions": false, "options": null }""");
+        var settings = Memory().Current;
+        Assert.Equal((35, false, 1), (settings.Volume, settings.Gamepad, settings.Keys.Changed.Count()));
+        Assert.Empty(settings.PadButtons.Changed);
         Assert.Equal("", _errors.ToString());
     }
 
@@ -125,6 +139,10 @@ public sealed class RemakeSettingsTests : IDisposable
     [InlineData("\"teamPlay\": true", "\"teamPlay\": 1")]
     [InlineData("\"wind\"", "\"storm\"")]
     [InlineData("\"rememberOptions\": true", "\"rememberOptions\": null")]
+    [InlineData("\"gamepad\": true", "\"gamepad\": 1")]
+    [InlineData("\"Fire\": \"LeftShoulder\"", "\"Fire\": \"X\"")] // the button of the direction
+    [InlineData("\"Fire\": \"LeftShoulder\"", "\"Fire\": \"None\"")]
+    [InlineData("\"Fire\": \"LeftShoulder\"", "\"Fire\": \"Directions\"")]
     [InlineData("\"version\": 1", "\"version\": 2")]
     public void Values_without_sense_give_the_default(string from, string to)
     {
@@ -250,5 +268,30 @@ public sealed class RemakeSettingsTests : IDisposable
         Save(Changed with { RememberOptions = false });
 
         Assert.Null(Memory().Current.Options);
+    }
+
+    /// <summary>Switched off no gamepad is asked, so the choice of a button would wait for ever (review P3-1 of #489).</summary>
+    [Fact]
+    public void Without_the_gamepad_switched_on_no_button_can_be_chosen()
+    {
+        var memory = new SettingsMemory(null, false, _errors);
+        var page = new SettingsPage(memory, null, () => { }, () => []);
+        var screen = new SettingsScreen(BitmapFontSubstitute.Create(), new Surface(), page);
+        void Type(params ushort[] keys) => screen.Update(ReplayRig.Frame, new ScreenInput(keys.Length > 0) { Keys = keys });
+        Type();
+        Type([.. Enumerable.Repeat(BiosKey.Down, 5), BiosKey.Enter]);
+        Assert.Equal("Gamepad in a Turn", screen.Title);
+        Type(BiosKey.Enter);
+        Type();
+        Assert.Equal("Switch the gamepad on first.", screen.BottomLine);
+        // The choice is over: the next key moves on the page.
+        Type(BiosKey.Down);
+        Assert.Equal(1, screen.Selection);
+        Assert.Empty(memory.Current.PadButtons.Changed);
+
+        memory.Current = memory.Current with { Gamepad = true };
+        Type(BiosKey.Enter);
+        Type();
+        Assert.Contains("Press the button", screen.BottomLine);
     }
 }

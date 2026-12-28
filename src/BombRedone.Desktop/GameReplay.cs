@@ -32,6 +32,7 @@ internal sealed class GameReplay
     private int _next;
     private long _elapsed;
     private int _mouseX, _mouseY;
+    private PadInput? _pad;
 
     public GameReplay(Recording recording)
     {
@@ -91,10 +92,20 @@ internal sealed class GameReplay
                 _mouseY = checked(_mouseY + (int)p.Signed());
             }
 
+            if ((flags & 0x80) != 0)
+            {
+                _pad = p.Number() switch
+                {
+                    0 => null,
+                    var n and <= (ulong)PadButtons.All + 1 => new PadInput((PadButtons)(n - 1)),
+                    _ => throw new FormatException("Wrong buttons of the gamepad."),
+                };
+            }
+
             p.End();
             return (new TimeSpan(_elapsed), new ScreenInput((flags & 2) != 0, (flags & 4) != 0, (MouseButtons)(flags >> 3 & 3))
             {
-                Keys = keys, MouseX = _mouseX, MouseY = _mouseY,
+                Keys = keys, MouseX = _mouseX, MouseY = _mouseY, Pad = _pad,
             });
         });
     }
@@ -168,6 +179,21 @@ internal sealed class GameReplay
             changed[i] = ((TurnKey)p.Byte(), (Keys)checked((int)p.Number()));
         p.End();
         return KeyBindings.Of(changed);
+    });
+
+    public PadBindings? Gamepad() => Take(RecordKind.Gamepad, p =>
+    {
+        PadBindings? bindings = null;
+        if (p.Byte() != 0)
+        {
+            var changed = new (PadAction, PadButtons)[p.Count()];
+            for (var i = 0; i < changed.Length; i++)
+                changed[i] = ((PadAction)p.Byte(), (PadButtons)checked((int)p.Number()));
+            bindings = PadBindings.Of(changed);
+        }
+
+        p.End();
+        return bindings;
     });
 
     public byte[]? Config() => Take(RecordKind.Config, p =>

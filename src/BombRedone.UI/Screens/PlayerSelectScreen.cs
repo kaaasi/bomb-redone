@@ -15,7 +15,7 @@ namespace BombRedone.UI.Screens;
 /// running. Busy waits become states; one update runs one pass of the active loop per key typed, at least one for the
 /// mouse. The name entry and the opponent list are modes of this screen (they are nested loops in the original).
 /// </remarks>
-public sealed class PlayerSelectScreen : IScreen
+public sealed class PlayerSelectScreen : IScreen, IPadTextScreen
 {
     /// <summary>[ORIGINAL] O2:52E7–537F: box n has its upper left corner at x = 10 + 61 · ((n − 1) mod 5), y = 50 or 111.</summary>
     public const int BoxLeft = 10, BoxPitch = 61, BoxTopRow1 = 50, BoxTopRow2 = 111, BoxSize = 55;
@@ -56,6 +56,15 @@ public sealed class PlayerSelectScreen : IScreen
 
     /// <summary>First DAC entry of the player colours: player n uses 19 + n (O2:4FB6).</summary>
     public const int PlayerColorBase = 19;
+
+    /// <summary>[ORIGINAL] O2:509C: centres of the control words below the top of the box.</summary>
+    private static readonly int[] ControlRows = [19, 29, 39];
+
+    /// <summary>
+    /// Only in the remake: the same with "GAMEPAD" as the fourth word, closer together so that all four stand between
+    /// the name and the marker.
+    /// </summary>
+    private static readonly int[] ControlRowsWithGamepad = [17, 26, 35, 44];
 
     // [ORIGINAL] Texts of O2:481B with their O2 offsets (BOMB.OVR 0x005E8 + offset): each entry is drawn in parts on
     // top of each other at the same point (OutText with centred text does not move the current point); the key letter
@@ -112,6 +121,10 @@ public sealed class PlayerSelectScreen : IScreen
     private int _previous;
     private int _chosen = -1;
     private bool _keyboard, _mouse, _name;
+
+    /// <summary>Only in the remake: "GAMEPAD" is offered, and it was chosen.</summary>
+    private readonly bool _gamepadOffered;
+    private bool _gamepad;
     private bool _done;
     private int _actionPlayer;
     private PlayerControl _oldControl;
@@ -136,8 +149,13 @@ public sealed class PlayerSelectScreen : IScreen
     /// Team play: with "Team Play" on when START is chosen, the team setup O2:2749 and the team names O2:35CF follow
     /// before <paramref name="start"/>; null = never.
     /// </param>
+    /// <param name="gamepad">
+    /// [APPROX] The gamepad is on (decision R9-D5 = C): "GAMEPAD" stands below "COMPUTER"; a click on it or the shoulder
+    /// buttons choose it. No key does: G is one of the keys for START as in the original (R9-D8 = B). False: the screen of the
+    /// original.
+    /// </param>
     public PlayerSelectScreen(MenuScreen menu, PlayerRoster roster, Func<int, int> random, Func<GameSetup, IScreen?> start,
-        PlayerSelectTeams? teams = null)
+        PlayerSelectTeams? teams = null, bool gamepad = false)
     {
         ArgumentNullException.ThrowIfNull(menu);
         ArgumentNullException.ThrowIfNull(roster);
@@ -148,6 +166,7 @@ public sealed class PlayerSelectScreen : IScreen
         _random = random;
         _start = start;
         _teams = teams;
+        _gamepadOffered = gamepad;
         _roster.Players = menu.Players;
         _text = new GraphText(menu.Fonts.Default);
 
@@ -167,6 +186,32 @@ public sealed class PlayerSelectScreen : IScreen
 
     /// <summary>True while the name entry O2:42E8 is open.</summary>
     public bool EnteringName => _mode == Mode.Name;
+
+    /// <summary>The name entry for the gamepad (only in the remake).</summary>
+    public PadTextField? PadText => _mode == Mode.Name
+        ? new PadTextField(PadMenu.NameCharacters, _nameChars[_cursor], _cursor, PlayerSlot.MaxNameLength)
+        : null;
+
+    /// <summary>
+    /// What <see cref="ControlKey"/> gives for "GAMEPAD": an extended key word (character 0) with a scan code no keyboard has.
+    /// </summary>
+    private const ushort GamepadWord = 0xFF00;
+
+    /// <summary>
+    /// The key that gives the selected player the next (<paramref name="step"/> 1) or the previous (−1) control in the order of
+    /// the box; the gamepad has no letters.
+    /// </summary>
+    public ushort ControlKey(int step)
+    {
+        (PlayerControl Control, ushort Key)[] keys =
+        [
+            (PlayerControl.Keyboard, BiosKey.Char('K')), (PlayerControl.Mouse, BiosKey.Char('M')),
+            (PlayerControl.Computer, BiosKey.Char('C')), (PlayerControl.Gamepad, GamepadWord),
+        ];
+        var count = _gamepadOffered ? keys.Length : keys.Length - 1;
+        var now = Array.FindIndex(keys, k => k.Control == _roster[Selection + 1].Control);
+        return keys[(now + step + count) % count].Key;
+    }
 
     /// <summary>True while the list of computer opponents O2:481B is open.</summary>
     public bool ChoosingOpponent => _mode == Mode.List;
@@ -305,6 +350,13 @@ public sealed class PlayerSelectScreen : IScreen
                 // The regions only set their flags (the keys K/M/C also clear the other one).
                 if (x1 + 3 < x && y1 + 3 < y && x2 - 3 > x && y1 + 12 > y)
                     Choose(n - 1, name: true);
+                if (_gamepadOffered)
+                {
+                    if (inColumn && y > y1 + 13 && y < y2)
+                        ClickControl(n, y - y1);
+                    continue;
+                }
+
                 if (inColumn && y1 + 15 < y && y1 + 25 > y)
                     _keyboard = Choose(n - 1);
                 if (inColumn && y1 + 25 < y && y1 + 35 > y)
@@ -352,11 +404,23 @@ public sealed class PlayerSelectScreen : IScreen
         return true;
     }
 
-    private void ChooseControl(bool keyboard, bool mouse)
+    /// <summary>
+    /// A click on the four control words (only in the remake): a row reaches to that of the next word, the last one to the
+    /// edge of the box.
+    /// </summary>
+    private void ClickControl(int number, int y)
+    {
+        Selection = number - 1;
+        var row = Math.Min((y - 14) / (ControlRowsWithGamepad[1] - ControlRowsWithGamepad[0]), 3);
+        ChooseControl(keyboard: row is 0 or 2, mouse: row is 1 or 2, gamepad: row == 3);
+    }
+
+    private void ChooseControl(bool keyboard, bool mouse, bool gamepad = false)
     {
         Choose(Selection);
         _keyboard = keyboard;
         _mouse = mouse;
+        _gamepad = gamepad;
     }
 
     /// <summary>
@@ -375,6 +439,8 @@ public sealed class PlayerSelectScreen : IScreen
             ChooseControl(keyboard: false, mouse: true);
         if (character == (byte)'C')
             ChooseControl(keyboard: true, mouse: true);
+        if (_gamepadOffered && word == GamepadWord)
+            ChooseControl(keyboard: false, mouse: false, gamepad: true);
         if (character is 27 or (byte)'G' or (byte)'P' or (byte)'S')
             _chosen = StartEntry;
         if (character != 0)
@@ -429,7 +495,7 @@ public sealed class PlayerSelectScreen : IScreen
             {
                 case 0:
                     // O2:58DB: name with a human control → name entry.
-                    if (_name && slot.Control is PlayerControl.Keyboard or PlayerControl.Mouse)
+                    if (_name && slot.Control is PlayerControl.Keyboard or PlayerControl.Mouse or PlayerControl.Gamepad)
                     {
                         OpenName(p);
                         return;
@@ -473,6 +539,21 @@ public sealed class PlayerSelectScreen : IScreen
                     }
 
                     break;
+                case 5:
+                    // Only in the remake; like the keyboard and the mouse.
+                    if (_gamepad)
+                    {
+                        _oldControl = slot.Control;
+                        slot.Control = PlayerControl.Gamepad;
+                        DrawControls(p);
+                        if (_oldControl == PlayerControl.Computer)
+                        {
+                            OpenName(p);
+                            return;
+                        }
+                    }
+
+                    break;
                 default:
                     FinishAction();
                     return;
@@ -498,7 +579,7 @@ public sealed class PlayerSelectScreen : IScreen
             return;
         }
 
-        _keyboard = _mouse = _name = false;
+        _keyboard = _mouse = _name = _gamepad = false;
         DrawMarker();
     }
 
@@ -620,17 +701,22 @@ public sealed class PlayerSelectScreen : IScreen
         _text.SetTextJustify(HorizontalJustify.Center, VerticalJustify.Center);
         var (x1, y1, x2, _) = Box(number);
         var x = (x1 + x2) / 2;
+        var rows = _gamepadOffered ? ControlRowsWithGamepad : ControlRows;
         _text.Color = slot.Control == PlayerControl.Keyboard ? (byte)9 : (byte)0;
-        _text.OutTextXY(Screen, x, y1 + 19, "KEYBOARD");
+        _text.OutTextXY(Screen, x, y1 + rows[0], "KEYBOARD");
         _text.Color = slot.Control == PlayerControl.Mouse ? (byte)9 : (byte)0;
 
         // [APPROX] DS:E8B6 (mouse found, O2:04F7) and DS:E94E (mouse used) are one setting here.
         if (!_menu.Settings.MouseAvailable)
             _text.SetUserCharSize(1, 1, 1, 3);
-        _text.OutTextXY(Screen, x, y1 + 29, "MOUSE");
+        _text.OutTextXY(Screen, x, y1 + rows[1], "MOUSE");
         _text.SetUserCharSize(1, 1, 1, 1);
         _text.Color = slot.Control == PlayerControl.Computer ? (byte)9 : (byte)0;
-        _text.OutTextXY(Screen, x, y1 + 39, "COMPUTER");
+        _text.OutTextXY(Screen, x, y1 + rows[2], "COMPUTER");
+        if (!_gamepadOffered)
+            return;
+        _text.Color = slot.Control == PlayerControl.Gamepad ? (byte)9 : (byte)0;
+        _text.OutTextXY(Screen, x, y1 + rows[3], "GAMEPAD");
     }
 
     // ---------------------------------------------------------------- O2:42E8 name entry

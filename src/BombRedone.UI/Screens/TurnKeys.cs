@@ -1,3 +1,5 @@
+using BombRedone.Core.Turn;
+
 namespace BombRedone.UI.Screens;
 
 /// <summary>What the player does in a turn with a key that the settings can change (E3, decision R9-D4 = B).</summary>
@@ -41,6 +43,24 @@ public static class TurnKeys
         TurnKey.Direction => "Change Direction",
         TurnKey.GuidanceH => "Guidance H",
         TurnKey.GuidanceV => "Guidance V",
+        _ => throw new ArgumentOutOfRangeException(nameof(key)),
+    };
+
+    /// <summary>Scancodes of each action; those of the same meaning on the keypad are left out.</summary>
+    public static IReadOnlyList<int> Scancodes(TurnKey key) => key switch
+    {
+        TurnKey.TurretLeft => [Scancode.Left],
+        TurnKey.TurretRight => [Scancode.Right],
+        TurnKey.PowerUp => [Scancode.Up],
+        TurnKey.PowerDown => [Scancode.Down],
+        TurnKey.FastPowerUp => [Scancode.PageUp],
+        TurnKey.FastPowerDown => [Scancode.PageDown],
+        TurnKey.NextWeapon => [Scancode.Tab],
+        TurnKey.PreviousWeapon => [Scancode.LeftShift, Scancode.Tab],
+        TurnKey.Fire => [Scancode.Space],
+        TurnKey.Direction => [Scancode.I],
+        TurnKey.GuidanceH => [Scancode.H],
+        TurnKey.GuidanceV => [Scancode.V],
         _ => throw new ArgumentOutOfRangeException(nameof(key)),
     };
 

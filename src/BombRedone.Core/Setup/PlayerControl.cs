@@ -18,4 +18,10 @@ public enum PlayerControl
 
     /// <summary>"COMPUTER".</summary>
     Computer = 3,
+
+    /// <summary>
+    /// [APPROX] "GAMEPAD", only in the remake (decision R9-D5 = C). The turn runs like that of the keyboard; without a gamepad the
+    /// keyboard steers. A saved game with such a player does not suit the original, which knows no value 4.
+    /// </summary>
+    Gamepad = 4,
 }

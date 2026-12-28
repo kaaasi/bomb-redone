@@ -32,6 +32,21 @@ public sealed class HeldBackTests
         Assert.Same(held, back.Held(held));
     }
 
+    [Fact]
+    public void A_button_of_the_gamepad_counts_again_once_it_is_up()
+    {
+        var back = new HeldBack();
+        back.Start(new bool[Scancode.Count], [], new ScreenInput { Pad = new PadInput(PadButtons.A | PadButtons.Up) });
+        PadButtons? Down(PadButtons? buttons) => back.Input(new ScreenInput { Pad = buttons is { } b ? new PadInput(b) : null },
+            () => new bool[Scancode.Count], () => []).Pad?.Buttons;
+
+        Assert.Equal(PadButtons.B, Down(PadButtons.A | PadButtons.Up | PadButtons.B));
+        Assert.Equal(PadButtons.None, Down(PadButtons.A));
+        Assert.Equal(PadButtons.Up, Down(PadButtons.A | PadButtons.Up));
+        Assert.Null(Down(null));
+        Assert.Equal(PadButtons.A, Down(PadButtons.A));
+    }
+
     /// <summary>A key without a scancode in the held-key table repeats its character like the others.</summary>
     [Fact]
     public void Keys_the_table_does_not_know_are_held_back_too()

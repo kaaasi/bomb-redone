@@ -154,7 +154,8 @@ Spur `einstellungen` (Runde 9, E3; R9-D2 bis R9-D4). Das Original hat weder Knop
   Spielerauswahl beginnen mit dem Puffer ohne Knöpfe. Bildvergleiche nehmen genau das Rechteck (18,163)–(82,177) heraus (`SettingsButton`).
 - **Bildschirm** (`SettingsScreen`): über dem stehenden Bild des Menüs, DefaultFont, Seiten aus Zeilen (`Row`; eine neue Einstellung ist eine
   neue Zeile). Auf/ab wählt, links/rechts (linke/rechte Maustaste) ändert, Enter/Leertaste schaltet oder führt aus, Esc geht zurück. Zeilen:
-  Volume, Full Screen, 4:3 Picture, Keys, Remember Game Options, Restore Defaults, Done; Seite „Keys in a Turn“ mit zwölf Tasten.
+  Volume, Full Screen, 4:3 Picture, Keys, Gamepad, Gamepad Buttons, Remember Game Options, Restore Defaults, Done; Seite „Keys in a Turn“ mit zwölf Tasten,
+  Seite „Gamepad in a Turn“ mit 14 Knöpfen (Zeilenabstand 9 statt 10).
 - **Außerhalb der Aufzeichnung** (`ProgramRun`, `SettingsPage`): Das Spiel bekommt kein Update, solange er offen ist; beim Schließen gehaltene Tasten und
   Maustasten wirken erst nach dem Loslassen (`HeldBack`, vor der Aufzeichnung). In der Wiedergabe öffnet er sich nicht.
 - **Lautstärke** wirkt nur am Tongerät (`SpeakerOutput.Volume`); die Werte in `SampleQueue` bleiben, weil der Schuss eines Computers auf den letzten
@@ -163,6 +164,9 @@ Spur `einstellungen` (Runde 9, E3; R9-D2 bis R9-D4). Das Original hat weder Knop
   bleiben. Mit Strg gelten die Originaltasten; ein mit Strg gedrückter Buchstabe (S, P, R, Q, M) wirkt danach erst nach erneutem Drücken. Eine
   vergebene Taste wird abgelehnt. Wer eine Aktion auf ihre Originaltaste zurücksetzt, bekommt auch die des Ziffernblocks zurück, sofern sie frei ist.
   „Waffe zurück“ auf der Taste für „Waffe vor“ heißt Umschalt mit dieser Taste.
+- **Gamepad** (`PadBindings`, `GamepadInput`; R9-D5, R9-D6): Schalter, anfangs aus; ausgeschaltet wird kein Gerät abgefragt. 14 Aktionen und 14 Knöpfe:
+  Ein vergebener Knopf wird getauscht. Stick und Schultertasten drücken ab 0,5 und lassen unter 0,35 los. Im Hauptmenü öffnet LB „Load Game“, RB die
+  Einstellungen; ein beim Schließen gehaltener Knopf wirkt erst nach dem Loslassen. Tasten je Bildschirm: `PadMenu`.
 - **Spieloptionen merken** (`GameOptions`): Werte aus Game Options, Sound Options und Games, gespeichert beim Verlassen dieser Fenster und der
   Einstellungen und bei START. Beim Start überlagern sie den Inhalt der `BOMB.CFG`, bevor die Aufzeichnung ihn aufnimmt.
 - **Datei:** `userdata/settings.json` (`RemakeSettings`), geschrieben nur bei Änderungen; fehlt sie oder ist sie beschädigt, gelten die

@@ -85,7 +85,7 @@ public sealed class GameFlow
         KeyHelp = new KeyHelpKeyScreen(BossKey, font, heldScancodes, () => _controlOnTurn?.Invoke(),
             () => _speaker?.Play(SoundCommand.NoSound), Abort, () => _massKillOpen?.Invoke() == true,
             elapsed => _rotateRound?.Invoke(elapsed), AnyTime, () => _statusData?.Invoke(),
-            () => (Bindings?.Invoke() ?? KeyBindings.Original).Names);
+            () => (Bindings?.Invoke() ?? KeyBindings.Original).Names, () => _padBindings);
     }
 
     private static Func<GameData, ISaveStorage> FolderStorage(Func<GameData, string> saveFolder)
@@ -146,6 +146,14 @@ public sealed class GameFlow
     /// <c>heldScancodes</c> has them already.
     /// </summary>
     internal Func<KeyBindings>? Bindings { get; init; }
+
+    /// <summary>
+    /// The buttons of the gamepad in a turn, null while it is switched off; asked when the player selection or the load dialog
+    /// opens (the settings are out of reach from then on). Not set: off.
+    /// </summary>
+    internal Func<PadBindings?>? Gamepad { get; init; }
+
+    private PadBindings? _padBindings;
 
     /// <summary>
     /// The configuration with the options and the number of games as the main menu holds them now; null before the main menu.
@@ -317,12 +325,15 @@ public sealed class GameFlow
         {
             // [ORIGINAL] O2:3DBA–3DD2: every main menu starts with the name QWERTYUI and autosave off.
             saving.Reset();
+            if (choice is MenuChoice.Start or MenuChoice.LoadGame)
+                _padBindings = Gamepad?.Invoke();
             return choice switch
             {
                 MenuChoice.GameOptions => new OptionsScreen(menu, options),
                 MenuChoice.SoundOptions => new SoundOptionsScreen(menu, sound),
                 MenuChoice.Start => new PlayerSelectScreen(menu, roster, random.Next,
-                    setup => Battle(fonts, shopFonts, cfg, options, sound, random, setup, menu, saving), teams),
+                    setup => Battle(fonts, shopFonts, cfg, options, sound, random, setup, menu, saving), teams,
+                    gamepad: _padBindings is not null),
                 MenuChoice.LoadGame => new LoadDialog(menu, saving,
                     name => Load(fonts, shopFonts, cfg, random, name, menu, saving)),
                 _ => new PlaceholderScreen(),
@@ -451,6 +462,7 @@ public sealed class GameFlow
                 })
             {
                 TurnEnded = control => (_speaker as IPlaybackSoundOutput)?.TurnEnded(control) ?? TimeSpan.Zero,
+                PadBindings = _padBindings ?? PadBindings.Original,
             };
             // [ORIGINAL] O4:44AE: U431:0006 at the round start, the any-time keys (F1) are on; DS:47EE is the shooter while
             // Core's shot or deaths are played back (Core is already at the next turn then).

@@ -27,7 +27,7 @@ public enum SaveDialogResult
 /// released. An extended key gives ReadKey 0 and then its scan code, so e.g. Del (53h = "S") saves like S. At the end
 /// O3:4CE8–4D41 the screen is wiped back to the background column by column. [APPROX] The wipe is not animated.
 /// </remarks>
-public sealed class SaveDialog : IScreen
+public sealed class SaveDialog : IScreen, IPadTextScreen
 {
     /// <summary>[ORIGINAL] O3:37FF: characters of the name editor at x = 133 + 6 · (k − 1), y = 104.</summary>
     public const int NameFirstX = 133, NamePitch = 6, NameY = 104;
@@ -103,6 +103,10 @@ public sealed class SaveDialog : IScreen
 
     /// <summary>Whether the name editor is open.</summary>
     public bool EditingName => _editing;
+
+    /// <summary>The name editor for the gamepad (only in the remake).</summary>
+    public PadTextField? PadText =>
+        _editing ? new PadTextField(PadMenu.FileCharacters, _chars[_cursor], _cursor, SaveSession.MaxNameLength) : null;
 
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)
     {

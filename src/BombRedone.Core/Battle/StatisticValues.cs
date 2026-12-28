@@ -50,6 +50,8 @@ public static class StatisticValues
                 PlayerControl.Keyboard => "Human (K)",
                 PlayerControl.Mouse => "Human (M)",
                 PlayerControl.Computer => "Computer",
+                // [APPROX] Only in the remake (decision R9-D5 = C).
+                PlayerControl.Gamepad => "Human (G)",
                 // [APPROX] O3:2816–2865 leaves the buffer as it is for other control words; they do not occur.
                 _ => "",
             },

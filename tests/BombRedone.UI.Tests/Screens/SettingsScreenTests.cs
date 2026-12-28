@@ -30,7 +30,21 @@ public sealed class SettingsScreenTests
 
         public void RestoreKeys() => Changed.Clear();
 
-        public void StartKeyChoice() => Log.Add("start");
+        public void StartChoice() => Log.Add("start");
+
+        public bool Gamepad { get; set; }
+
+        public PadBindings PadButtons { get; set; } = PadBindings.Original;
+
+        public void RestorePadButtons() => PadButtons = PadBindings.Original;
+
+        public string? ChoosePadButton(PadAction action)
+        {
+            Log.Add(action.ToString());
+            if (Answer is not null)
+                PadButtons = PadButtons.With(action, UI.Screens.PadButtons.LeftTrigger);
+            return Answer;
+        }
 
         public string? ChooseKey(TurnKey action)
         {
@@ -60,7 +74,10 @@ public sealed class SettingsScreenTests
 
     private static int RowOf(SettingsScreen screen, string label)
     {
-        var row = screen.Rows.ToList().FindIndex(r => r.Label.StartsWith(label, StringComparison.Ordinal));
+        var rows = screen.Rows.ToList();
+        var row = rows.FindIndex(r => r.Label == label);
+        if (row < 0)
+            row = rows.FindIndex(r => r.Label.StartsWith(label, StringComparison.Ordinal));
         Assert.True(row >= 0, label);
         return row;
     }
@@ -80,6 +97,49 @@ public sealed class SettingsScreenTests
     {
         screen.Update(TimeSpan.Zero, new ScreenInput(Mouse: button) { MouseX = 2 * x, MouseY = y });
         return screen.Update(TimeSpan.Zero, new ScreenInput { MouseX = 2 * x, MouseY = y });
+    }
+
+    [Fact]
+    public void The_gamepad_is_switched_and_its_buttons_are_chosen_on_a_page_of_their_own()
+    {
+        var screen = Open();
+        Choose(screen, "Gamepad");
+        Press(screen, BiosKey.Enter);
+        Assert.True(_control.Gamepad);
+        Assert.Equal("YES", Value(screen, "Gamepad"));
+        Choose(screen, "Gamepad Buttons");
+        Press(screen, BiosKey.Enter);
+        Assert.Equal("Gamepad in a Turn", screen.Title);
+        Assert.Equal(["Left", "Right", "Up", "Down", "RT", "LT", "RB", "LB", "A", "X", "Y", "B", "Back", "Start", "", ""],
+            screen.Rows.Select(r => r.Value));
+
+        Choose(screen, "Fire");
+        Press(screen, BiosKey.Enter);
+        Assert.Contains("Press the button", screen.BottomLine);
+        _control.Answer = "Exchanged: Fast Decrease Power";
+        Press(screen, BiosKey.Down);
+        Assert.Equal(("LT", "A"), (Value(screen, "Fire"), Value(screen, "Fast Decrease")));
+        Assert.Equal((_control.Answer, RowOf(screen, "Fire")), (screen.BottomLine, screen.Selection));
+        Assert.Equal(["start", "Fire"], _control.Log);
+
+        // The rows are nearer to each other than on the other pages.
+        Click(screen, MouseButtons.Left, 100, SettingsScreen.FirstRowTop + 14 * SettingsScreen.PadRowPitch + 4);
+        Assert.Equal("A", Value(screen, "Fire"));
+        Press(screen, BiosKey.Escape);
+        Assert.Equal(("Settings", RowOf(screen, "Gamepad Buttons")), (screen.Title, screen.Selection));
+    }
+
+    [Fact]
+    public void The_page_of_the_gamepad_fits_into_the_panel()
+    {
+        var screen = Open();
+        Choose(screen, "Gamepad Buttons");
+        Press(screen, BiosKey.Enter);
+        const int columns = (SettingsScreen.PanelRight - SettingsScreen.PanelLeft - 15) / 8;
+        Assert.All(screen.Rows, r => Assert.True(r.Label.Length + 6 <= columns, r.Label));
+        Assert.True(SettingsScreen.FirstRowTop + screen.Rows.Count * SettingsScreen.PadRowPitch <= 178);
+        Assert.True(screen.BottomLine.Length <= columns);
+        Assert.All(PadBindings.Actions, a => Assert.True(("Exchanged: " + PadBindings.Label(a)).Length <= columns));
     }
 
     private static int YOf(SettingsScreen screen, string label) =>

@@ -150,6 +150,7 @@ public sealed class TurnSession
     /// </summary>
     public IEnumerable<TurnWait> Play(int number, PlayerControl control)
     {
+        control = AsOriginal(control);
         var p = Player(number);
         WeaponBar.SetColors(Palette, p);
         _field.RedrawFrame();
@@ -180,6 +181,13 @@ public sealed class TurnSession
                 yield return w;
         }
     }
+
+    /// <summary>
+    /// [APPROX] A gamepad player (only in the remake, decision R9-D5 = C) plays the turn of the keyboard; the host puts the
+    /// gamepad into the key table and the keyboard buffer.
+    /// </summary>
+    private static PlayerControl AsOriginal(PlayerControl control) =>
+        control == PlayerControl.Gamepad ? PlayerControl.Keyboard : control;
 
     private IEnumerable<TurnWait> Execute(TurnPlayer p, TurnCommand command)
     {
@@ -816,6 +824,7 @@ public sealed class TurnSession
     /// </summary>
     public IEnumerable<TurnWait> MirvSetup(int number, PlayerControl control)
     {
+        control = AsOriginal(control);
         _ = Player(number);
         int pattern;
         int detonation;

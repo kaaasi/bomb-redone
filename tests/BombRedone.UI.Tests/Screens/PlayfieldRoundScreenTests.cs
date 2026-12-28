@@ -174,6 +174,30 @@ public sealed class PlayfieldRoundScreenTests
         Assert.All(game.Players, p => Assert.False(p.Tank.Active));
     }
 
+    /// <summary>Only in the remake: B of the gamepad is N, A is Y; A alone does nothing.</summary>
+    [Fact]
+    public void The_Mass_Kill_query_takes_A_and_B_of_the_gamepad()
+    {
+        var random = new TurboPascalRandom(0x12345678);
+        var game = Game(random);
+        var held = new bool[Scancode.Count];
+        var screen = RoundScreen(game, random, held, out var view);
+        for (var i = 0; i < 2000 && screen.PlayingBack; i++)
+            screen.Update(Frame, default);
+        foreach (var (button, alive) in new[] { (PadButtons.B, true), (PadButtons.A, false) })
+        {
+            held[Scancode.Ctrl] = held[Scancode.M] = true;
+            screen.Update(TimeSpan.Zero, default);
+            Array.Clear(held);
+            screen.Update(TimeSpan.Zero, new ScreenInput { Pad = new PadInput(button) });
+            Assert.True(view.MassKillOpen);
+            screen.Update(TimeSpan.Zero, new ScreenInput { Pad = new PadInput(button) { Pressed = button } });
+            Assert.False(view.MassKillOpen);
+            Assert.All(game.Players, p => Assert.Equal(alive, p.Tank.Active));
+            screen.Update(TimeSpan.Zero, default);
+        }
+    }
+
     /// <summary>
     /// Review ton-uhr P2-1: after a turn the shot waits as long as <see cref="PlayfieldRoundScreen.TurnEnded"/> says; the
     /// turn is not played again meanwhile and Core does not go on.

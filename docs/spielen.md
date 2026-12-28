@@ -34,7 +34,7 @@ steht im Fenstertitel.
 
 ## Steuerung
 
-- Bedienung wie im Original (Tastatur und Maus), beschrieben in `BOMB.DOC` des Originalpakets.
+- Bedienung wie im Original (Tastatur und Maus), beschrieben in `BOMB.DOC` des Originalpakets. Nur im Remake: Gamepad (siehe „Gamepad“).
 - **F1** in einer Runde: Tastenübersicht „Control List“ des Originals (alle Tasten der Runde und die „Any Time“-Tasten). Geänderte Tasten
   (siehe „Einstellungen“) stehen dort so, wie sie eingestellt sind.
 - **F10:** Boss-Taste wie im Original (Esc auf dem Boss-Bildschirm speichert als `BOSS` und beendet).
@@ -60,12 +60,44 @@ Pfeiltasten oder linke/rechte Maustaste ändern einen Wert, Enter wählt, Esc ge
   - Menüs, Namenseingabe und die Zielwahl der Lenkung (←/→, Leertaste, Enter) behalten ihre Tasten. Solange Strg gehalten wird, gelten die
     Originaltasten.
   - „Original Keys“ stellt alle Tasten des Originals wieder her.
+- **Gamepad, Gamepad Buttons:** siehe „Gamepad“.
 - **Remember Game Options:** merkt sich „Game Options“, „Sound Options“ und „Games“ für den nächsten Start (Voreinstellung aus). Die gemerkten
   Werte gehen denen der `BOMB.CFG` vor; die Datei selbst ändert das Spiel nie. Was während einer Partie umgeschaltet wird (Strg+S, F3, F4), zählt nicht.
 - **Restore Defaults:** alles auf dieser Seite auf die Voreinstellung.
 
-Lautstärke, Tasten und Spieloptionen stehen in `userdata\settings.json`. Fehlt die Datei oder ist sie beschädigt, gelten die Voreinstellungen;
+Lautstärke, Tasten, Gamepad und Spieloptionen stehen in `userdata\settings.json`. Fehlt die Datei oder ist sie beschädigt, gelten die Voreinstellungen;
 lässt sie sich nicht schreiben, gelten Änderungen bis zum Beenden.
+
+## Gamepad
+
+Nur im Remake, anfangs **aus**: in den Einstellungen „Gamepad“ auf YES stellen (Taste S im Hauptmenü). Gedacht für Xbox-Controller; andere gehen, soweit
+MonoGame sie kennt. Alle angeschlossenen Gamepads gelten gleich, eines reicht zum Weitergeben. Der linke Stick wirkt wie das Steuerkreuz.
+
+**Spieler:** Ist das Gamepad eingeschaltet, steht in der Spielerauswahl unter „COMPUTER“ zusätzlich **„GAMEPAD“** (LB/RB oder Mausklick; eine Taste gibt
+es dafür nicht, G startet wie im Original das Spiel). Im Zug steuert nur das Gamepad diesen Spieler, Tastatur- und Mausspieler reagieren nicht darauf. Ist keines angeschlossen oder ist es
+ausgeschaltet, steuert ihn die Tastatur; das wechselt auch mitten im Zug. Strg+Q, F1, F10 und die anderen Jederzeit-Tasten der Tastatur gelten immer.
+
+| Gamepad | im Zug (wählbar) | in Menüs (fest) |
+|---|---|---|
+| Steuerkreuz, linker Stick | Winkel, Kraft | Pfeiltasten; gehalten wiederholen sie |
+| A / B | Schuss / Lenkung V | Enter / Esc; in Abfragen Y / N |
+| X / Y | Richtung wechseln / Lenkung H | Leertaste („+“ im Einkauf) / „-“ |
+| LB / RB | Waffe zurück / vor | siehe unten |
+| LT / RT | Kraft schnell − / + | – |
+| Back / Start | Tastenübersicht / Status und Pause (jeder Knopf außer dem Steuerkreuz schließt sie) | siehe unten |
+
+- **Hauptmenü:** LB „Load Game“, RB „Settings“. **Spielerauswahl:** LB/RB wechselt die Steuerart, A öffnet den Namen, Start (oder B) startet.
+- **Wertung:** A weiter, LB „Save“, RB „Add“, auf/ab öffnet die Statistik der nächsten Zeile. **„SAVE GAME“:** A speichert, X neuer Name, Y Autosave, B
+  Abbruch, Back speichert und beendet.
+- **Zielwahl der Lenkung:** immer Steuerkreuz links/rechts und A. **MIRV-Dialog:** auf/ab, A oder X bestätigt, B zurück. Liegen Tastenübersicht oder Status
+  auf einem dieser Knöpfe (Steuerkreuz, A, im MIRV-Dialog auch B und X), öffnet er dort kein Fenster.
+- **Namen und Zahlen:** auf/ab wechselt das Zeichen an der Schreibmarke, links/rechts bewegt sie, X löscht (hinter dem Namen das letzte Zeichen), A bestätigt.
+- **Eigene Belegung:** Einstellungen, „Gamepad Buttons“: Zeile wählen, A, dann den neuen Knopf drücken. War er vergeben, tauschen beide Aktionen den Knopf. Dazu
+  muss das Gamepad eingeschaltet sein. „Original Buttons“ stellt die Tabelle wieder her. F1 bzw. Back zeigt im Zug die geltende Belegung.
+- **Fenster ohne Fokus:** Das Gamepad wirkt nicht. Ein Knopf, der beim Anstecken, beim Wechsel ins Fenster oder beim Wechsel des Bildschirms schon gedrückt
+  ist, zählt erst nach dem Loslassen.
+- **Grenzen:** Der Einkauf eines Mausspielers geht wie im Original nur mit der Maus. Die Panzerdaten (Zifferntasten im Zug) gibt es mit dem Gamepad nicht.
+- **Spielstände** mit einem Gamepad-Spieler passen nicht zum Original; alle anderen bleiben, wie sie sind.
 
 ## Eigene Dateien des Spiels
 
@@ -107,7 +139,7 @@ Ging die Uhr einmal vor, zählen neue Dateien ab der neuesten vorhandenen weiter
 bleiben. Die Zeit im Namen stimmt dann nicht, bis die Uhr sie überholt oder die Dateien mit der falschen Zeit gelöscht oder umbenannt
 sind. Für die Fehlerprotokolle gilt dasselbe; der richtige Zeitpunkt steht im Protokoll.
 
-Eine Aufzeichnung enthält alle Eingaben im Spiel, geänderte Tasten, `BOMB.CFG` (mit gemerkten Spieloptionen), die Namen der Spielstände und geladene Spielstände, aber keine
+Eine Aufzeichnung enthält alle Eingaben im Spiel, geänderte Tasten und Knöpfe, `BOMB.CFG` (mit gemerkten Spieloptionen), die Namen der Spielstände und geladene Spielstände, aber keine
 Originaldateien und keine Ordnernamen. Sie bleibt auf dem Rechner; das Spiel überträgt nichts. Etwa 3 MB je Spielstunde.
 
 **Wiedergeben:** in der Eingabeaufforderung im Ordner des Spiels
