@@ -440,7 +440,8 @@ internal sealed partial class PrivateText(IEnumerable<string> names, IEnumerable
     {
         try
         {
-            text = WithoutFolders(WrappedFolder().Replace(Shortened(WithoutBreaks(text)), " " + Omitted + "\n"));
+            text = WrappedFolder().Replace(Shortened(WithoutBreaks(text)), " " + Omitted + "\n");
+            text = WithoutFolders(WrappedExpectedFolder().Replace(text, " " + Omitted + "\n"));
             text = SavedGame().Replace(text, "…");
             text = SavedGameFile().Replace(text, "$1…");
             text = Contents().Replace(text, "…");
@@ -544,6 +545,10 @@ internal sealed partial class PrivateText(IEnumerable<string> names, IEnumerable
     [GeneratedRegex(@"(?<=^Folder:\r?\n)(?: .*\n)+?(?= [A-Z0-9.]+ +(?:missing|not Tank Wars 3\.2|cannot be read|not found)\r?$)",
         RegexOptions.Multiline | RegexOptions.CultureInvariant, TimeoutMs)]
     private static partial Regex WrappedFolder();
+
+    /// <summary>The same where no folder was found: all lines up to the empty one.</summary>
+    [GeneratedRegex(@"(?<=^was found\. Expected folder:\r?\n)(?: .*\n)+", RegexOptions.Multiline | RegexOptions.CultureInvariant, TimeoutMs)]
+    private static partial Regex WrappedExpectedFolder();
 
     /// <summary>
     /// A path from its root on: a drive, a server or \\?\ up to a character that Windows does not allow in a name or the next

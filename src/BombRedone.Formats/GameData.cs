@@ -11,6 +11,9 @@ public sealed class GameData
     /// <summary>File whose presence identifies the folder.</summary>
     public const string MarkerFile = "BOMB.EXE";
 
+    /// <summary>Where the player is told to put the files: next to the program (docs/spielen.md).</summary>
+    public static string ExpectedFolder => Path.Combine(AppContext.BaseDirectory, FolderName);
+
     /// <summary>
     /// Files of the original package. [ORIGINAL] BOMB.TXT, section "FILES" (13 entries).
     /// </summary>

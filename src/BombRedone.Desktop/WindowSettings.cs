@@ -298,8 +298,14 @@ internal interface IGameWindow
     /// <summary>Size of the window before it is shown.</summary>
     void Prepare(int width, int height);
 
-    /// <summary>Full screen on or off, with the size of the picture asked for in the new state.</summary>
+    /// <summary>
+    /// Full screen on or off, with the size of the window without full screen. The picture has this size too until
+    /// <see cref="Picture"/> is set.
+    /// </summary>
     void ToggleFullScreen(int width, int height);
+
+    /// <summary>Size of the picture the game draws; it must be that of the client area.</summary>
+    (int Width, int Height) Picture { get; set; }
 
     void MoveTo(int x, int y);
 
@@ -312,8 +318,8 @@ internal interface IGameWindow
 }
 
 /// <summary>Puts the window back as remembered, follows it during the run and switches full screen.</summary>
-/// <param name="width">Width of the window without settings and in full screen.</param>
-/// <param name="height">Height of the window without settings and in full screen.</param>
+/// <param name="width">Width of the window without settings.</param>
+/// <param name="height">Height of the window without settings.</param>
 internal sealed class WindowControl(WindowMemory memory, IGameWindow window, int width, int height)
 {
     /// <summary>Updates until a window just placed is taken as settled (<see cref="Follow"/>).</summary>
@@ -359,19 +365,42 @@ internal sealed class WindowControl(WindowMemory memory, IGameWindow window, int
         if (!_starting)
         {
             Follow();
+            FitPicture();
             return;
         }
 
         // Full screen or maximized as remembered, in the first update and so the same way as with the keyboard.
         _starting = false;
         if (memory.Current.FullScreen)
-            ToggleFullScreen();
+            Switch();
         else if (memory.Current.Maximized)
             window.Maximize();
+        FitPicture();
     }
 
     /// <summary>Full screen on or off; off brings back the window from before, also that of an earlier run.</summary>
     public void ToggleFullScreen()
+    {
+        Switch();
+        FitPicture();
+    }
+
+    /// <summary>
+    /// The picture gets the size the window has now (#500). MonoGame gives it the size asked for with each switch and after
+    /// that the size in the last event of the window. If there is none (the window had the size of the display before) or an
+    /// old one comes last, the picture would stay too small or be cut off.
+    /// </summary>
+    private void FitPicture()
+    {
+        if (_blind)
+            return;
+        var (area, _, minimized) = window.State();
+        var size = (area.Width, area.Height);
+        if (!minimized && area is { Width: > 0, Height: > 0 } && window.Picture != size)
+            window.Picture = size;
+    }
+
+    private void Switch()
     {
         if (!window.FullScreen)
         {

@@ -22,7 +22,9 @@ Anleitung für die **Testversion 0.9** (Windows). Bomb Redone ist die originalge
 
 **Startprüfung:** Beim Start vergleicht das Spiel die vier Dateien mit den SHA-256-Prüfsummen von Release 3.2 (Entscheidung
 R7-D5 = C). Fehlt eine oder stammt sie aus einer anderen Version, zeigt es eine Meldung (englisch) mit dem Namen der Datei und dem
-gefundenen Ordner; eine Taste beendet das Programm. `BOMB.CFG`, Spielstände und die übrigen Paketdateien werden nicht geprüft.
+gefundenen Ordner; eine Taste beendet das Programm. Fehlt `BOMB.EXE` oder der ganze Ordner `gamedata`, nennt sie den Ordner, in dem die Dateien
+erwartet werden (`gamedata` neben `BombRedone.exe`). Ein sehr langer Pfad ist am Anfang mit „...“ gekürzt.
+`BOMB.CFG`, Spielstände und die übrigen Paketdateien werden nicht geprüft.
 
 **Suchorte:** Das Spiel sucht einen Ordner `gamedata`, der `BOMB.EXE` enthält, nacheinander im aktuellen Arbeitsordner und
 dessen übergeordneten Ordnern, dann im Ordner von `BombRedone.exe` und dessen übergeordneten Ordnern. Der erste Treffer gilt.
@@ -118,6 +120,8 @@ Beim Beenden speichert das Spiel Größe und Lage des Fensters, ob es maximiert 
 `userdata\window.json`; der nächste Start stellt sie wieder her. Aus dem Vollbild kehrt F11 zum Fenster von vorher
 zurück, auch nach einem Neustart.
 
+- Das Vollbild ist ein randloses Fenster über den ganzen Bildschirm, auf dem das Fenster liegt. Die Auflösung des Bildschirms bleibt, wie sie ist
+  (Entscheidung R9-D12 = A); das Bild wird ganzzahlig vergrößert, der Rest ist schwarz.
 - Die Grundeinstellung (Fenster 960 × 720 in der Mitte, 4:3 an) gilt, wenn die Datei fehlt oder beschädigt ist, wenn der Bildschirm des
   Fensters nicht mehr da ist oder wenn das Fenster auf einen kleineren nicht mehr passt. Von Hand zurücksetzen: Datei löschen.
 - Nach einem Absturz gelten die Einstellungen vom letzten ordentlichen Beenden. Laufen zwei Spiele, zählt das zuletzt beendete.

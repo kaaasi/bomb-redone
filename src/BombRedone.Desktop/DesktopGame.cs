@@ -18,7 +18,7 @@ internal sealed class DesktopGame : Game, IPictureSwitches
 {
     private const int DefaultScale = 3;
 
-    /// <summary>Size of the window without settings; also the size asked for in full screen.</summary>
+    /// <summary>Size of the window without settings.</summary>
     private const int DefaultWidth = Surface.OriginalWidth * DefaultScale;
 
     private const int DefaultHeight = Surface.OriginalHeight * DefaultScale * Presentation.AspectNumerator
