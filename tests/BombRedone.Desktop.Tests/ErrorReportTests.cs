@@ -699,6 +699,32 @@ public sealed class ErrorReportTests : IDisposable
         Assert.Contains("BOMB2.RAW  missing", text);
     }
 
+    /// <summary>#500: the message without a folder found names the expected one; the report does not, however long it is.</summary>
+    [Theory]
+    [InlineData("Jan")]
+    [InlineData("Jan Kasper mit einem sehr langen Namen")]
+    [InlineData("Jan Kasper mit einem Namen/Fiktiver Unterordner mit noch einem sehr langen Namen/und einem dritten/Vierter Privat")]
+    [InlineData("Jan missing/BOMB.EXE   missing")]
+    public void The_expected_folder_of_the_start_check_does_not_get_into_the_report(string name)
+    {
+        foreach (var folder in new[] { $"/home/{name}/gamedata", $"C:\\Users\\{name.Replace('/', '\\')}\\gamedata", $"D:\\{name}\\gamedata" })
+        {
+            var report = Report(null, "--report");
+            var (flow, _) = StartCheck.Create(() => throw new DirectoryNotFoundException("none"),
+                _ => throw new UnreachableException(), report.Errors, expectedFolder: folder);
+            Assert.Null(flow);
+            report.Finished();
+
+            Assert.Contains("Expected folder:", _console.ToString());
+            var text = OnlyReport();
+            foreach (var part in new[] { "Jan", "Kasper", "Namen", "Unterordner", "dritten", "Privat", "home", "Users", "C:", "D:", "BOMB.EXE   missing" })
+                Assert.DoesNotContain(part, text);
+            Assert.Contains("No folder \"gamedata\" with BOMB.EXE", text);
+            Assert.Contains("Copy BOMB.EXE, BOMB.OVR, BOMB1.RAW and", text);
+            Directory.Delete(Own, recursive: true);
+        }
+    }
+
     /// <summary>
     /// #466: a line break in the name of a folder (possible on Linux) does not end the path. The missing recording gets there
     /// the way of <see cref="ProgramRun"/>, with the message of the real exception.

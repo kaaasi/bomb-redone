@@ -27,20 +27,23 @@ public sealed class MissingOriginalsScreen : IScreen
     /// <param name="font">8 x 8 font (without the original files the substitute).</param>
     /// <param name="version">Version of the remake shown in the first line, e.g. "0.9.0".</param>
     /// <param name="result">Result of the start check; must hold at least one problem.</param>
+    /// <param name="expectedFolder">Folder the files are expected in; shown if the start check found none.</param>
     /// <param name="waitForRelease">
     /// Ignore keys that are already held when the screen appears until no key is pressed in one update, so a key held at
     /// program start does not close the message at once.
     /// </param>
-    public MissingOriginalsScreen(BitmapFont font, string version, GameDataCheckResult result, bool waitForRelease = false)
+    public MissingOriginalsScreen(BitmapFont font, string version, GameDataCheckResult result, string expectedFolder,
+        bool waitForRelease = false)
     {
         ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(version);
         ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(expectedFolder);
         if (result.Problems.Count == 0)
             throw new ArgumentException("The start check found no problem.", nameof(result));
         _text = new GraphText(font);
         _waitForRelease = waitForRelease;
-        Lines = BuildLines(version, result);
+        Lines = BuildLines(version, result, expectedFolder);
     }
 
     /// <summary>The lines of the message (ASCII, at most <see cref="Columns"/> characters) with their colours.</summary>
@@ -82,7 +85,7 @@ public sealed class MissingOriginalsScreen : IScreen
     private static uint Rgb(int r, int g, int b) =>
         0xFF000000u | ((uint)Formats.Palette.Widen(b) << 16) | ((uint)Formats.Palette.Widen(g) << 8) | Formats.Palette.Widen(r);
 
-    private static IReadOnlyList<(string, byte)> BuildLines(string version, GameDataCheckResult result)
+    private static IReadOnlyList<(string, byte)> BuildLines(string version, GameDataCheckResult result, string expectedFolder)
     {
         var lines = new List<(string, byte)>
         {
@@ -96,13 +99,14 @@ public sealed class MissingOriginalsScreen : IScreen
         if (result.Data is null)
         {
             lines.Add(("No folder \"gamedata\" with BOMB.EXE", TextColor));
-            lines.Add(("was found.", TextColor));
+            // The error report knows this line and takes out the folder below it (PrivateText.WrappedExpectedFolder).
+            lines.Add(("was found. Expected folder:", TextColor));
+            AddFolder(lines, expectedFolder);
         }
         else
         {
             lines.Add(("Folder:", TextColor));
-            foreach (var part in Wrap(Shorten(Ascii(result.Data.RootDirectory), MaxPathLines * (Columns - 1)), Columns - 1))
-                lines.Add((" " + part, FileColor));
+            AddFolder(lines, result.Data.RootDirectory);
             foreach (var problem in result.Problems)
             {
                 var what = problem.Kind switch
@@ -127,6 +131,12 @@ public sealed class MissingOriginalsScreen : IScreen
 
     /// <summary>Lines the folder may take; a longer path keeps its end after "...".</summary>
     private const int MaxPathLines = 4;
+
+    private static void AddFolder(List<(string, byte)> lines, string folder)
+    {
+        foreach (var part in Wrap(Shorten(Ascii(folder), MaxPathLines * (Columns - 1)), Columns - 1))
+            lines.Add((" " + part, FileColor));
+    }
 
     private static string Shorten(string text, int length) =>
         text.Length <= length ? text : "..." + text[^(length - 3)..];

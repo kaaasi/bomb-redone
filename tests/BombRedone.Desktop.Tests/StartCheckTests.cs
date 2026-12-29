@@ -52,6 +52,38 @@ public sealed class StartCheckTests : IDisposable
         Assert.False(host.IsRunning);
     }
 
+    /// <summary>#500: the message names the folder, although the search has found none.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Without_the_folder_or_BOMB_EXE_the_message_names_the_expected_folder(bool folderExists)
+    {
+        var expected = Path.Combine(_folder, GameData.FolderName);
+        if (folderExists)
+            File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(expected).FullName, "BOMB.OVR"), [1]);
+
+        var (flow, first) = StartCheck.Create(() => throw new DirectoryNotFoundException("none"), CreateFlow, _errors,
+            expectedFolder: expected);
+
+        Assert.Null(flow);
+        var lines = Assert.IsType<MissingOriginalsScreen>(first).Lines.Select(l => l.Text).ToList();
+        var start = lines.IndexOf("was found. Expected folder:") + 1;
+        Assert.NotEqual(0, start);
+        Assert.Equal(expected, string.Concat(lines.Skip(start).TakeWhile(l => l.Length > 0).Select(l => l[1..])));
+    }
+
+    /// <summary>The place docs/spielen.md names: next to the program.</summary>
+    [Fact]
+    public void The_expected_folder_is_next_to_the_program()
+    {
+        Assert.Equal(Path.Combine(AppContext.BaseDirectory, "gamedata"), GameData.ExpectedFolder);
+
+        StartCheck.Create(() => throw new DirectoryNotFoundException("none"), CreateFlow, _errors);
+
+        Assert.EndsWith("gamedata", _errors.ToString().ReplaceLineEndings("\n").Split("Expected folder:\n")[1].Split("\n\n")[0]
+            .Replace("\n ", "", StringComparison.Ordinal), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Synthetic_files_with_wrong_checksums_show_the_message_without_starting_the_game()
     {

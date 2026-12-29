@@ -16,7 +16,7 @@ public sealed class MissingOriginalsScreenTests : IDisposable
     private GameDataCheckResult WithProblems(params GameDataProblem[] problems) => new(new GameData(_dir.FullName), problems);
 
     private static MissingOriginalsScreen Create(GameDataCheckResult result, bool waitForRelease = false) =>
-        new(BitmapFontSubstitute.Create(), "0.9.0", result, waitForRelease);
+        new(BitmapFontSubstitute.Create(), "0.9.0", result, "/games/bomb/gamedata", waitForRelease);
 
     [Fact]
     public void Without_a_folder_the_message_names_the_folder_and_the_files()
@@ -26,6 +26,7 @@ public sealed class MissingOriginalsScreenTests : IDisposable
         Assert.StartsWith("Bomb Redone 0.9.0", text);
         Assert.Contains("Tank Wars 3.2", text);
         Assert.Contains("No folder \"gamedata\" with BOMB.EXE", text);
+        Assert.Contains("Expected folder:" + Environment.NewLine + " /games/bomb/gamedata" + Environment.NewLine, text);
         Assert.Contains("BOMB.EXE, BOMB.OVR, BOMB1.RAW and", text);
         Assert.Contains("Press any key to quit.", text);
     }
@@ -62,6 +63,31 @@ public sealed class MissingOriginalsScreenTests : IDisposable
         Assert.Contains(screen.Lines, l => l.Text.EndsWith("xxxx", StringComparison.Ordinal));
     }
 
+    /// <summary>#500: a long path keeps its end, and the whole message fits the screen.</summary>
+    [Theory]
+    [InlineData(39)]
+    [InlineData(40)]
+    [InlineData(156)]
+    [InlineData(157)]
+    [InlineData(400)]
+    public void The_expected_folder_fits_the_screen_whatever_its_length(int length)
+    {
+        const string end = "\\Tänk Wärs\\gamedata";
+        var folder = "C:\\" + new string('x', length - 3 - end.Length) + end;
+
+        var screen = new MissingOriginalsScreen(BitmapFontSubstitute.Create(), "0.9.0", NoFolder, folder);
+
+        Assert.All(screen.Lines, l =>
+        {
+            Assert.True(l.Text.Length <= MissingOriginalsScreen.Columns, l.Text);
+            Assert.All(l.Text, c => Assert.InRange(c, ' ', '~'));
+        });
+        Assert.True(screen.Lines.Count * BitmapFont.CellSize <= Surface.OriginalHeight);
+        var shown = string.Concat(screen.Lines.Where(l => l.Color == MissingOriginalsScreen.FileColor).Select(l => l.Text[1..]));
+        Assert.EndsWith("\\T?nk W?rs\\gamedata", shown);
+        Assert.StartsWith(length <= 156 ? "C:\\xx" : "...x", shown);
+    }
+
     [Fact]
     public void Draw_shows_the_text_and_changes_nothing()
     {
@@ -75,7 +101,7 @@ public sealed class MissingOriginalsScreenTests : IDisposable
         Assert.Equal(first.Pixels, second.Pixels);
         Assert.Equal(first.Palette, second.Palette);
         var used = first.Pixels.Distinct().Order().ToArray();
-        Assert.Equal([0, MissingOriginalsScreen.TitleColor, MissingOriginalsScreen.TextColor], used);
+        Assert.Equal([0, MissingOriginalsScreen.TitleColor, MissingOriginalsScreen.TextColor, MissingOriginalsScreen.FileColor], used);
         Assert.Equal(0xFF000000u, first.Palette[0]);
         Assert.Equal(0xFFFFFFFFu, first.Palette[MissingOriginalsScreen.TitleColor]);
         Assert.True(first.Pixels.Count(p => p != 0) > 1000);
