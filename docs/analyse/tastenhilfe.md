@@ -130,8 +130,11 @@ Zeilen im Stil der Tastatur (x = 43, ab y = 31) und den Namen der geltenden Knö
 
 - Ohne angeschlossenes oder eingeschaltetes Gamepad steuert die Tastatur, dann zeigt die Übersicht deren Tasten (§3 bzw. §3.2).
 - Im Zug eines Gamepad-Spielers öffnen zwei Knöpfe (anfangs Back und Start) Übersicht und Statusfenster; jeder Knopf außer dem Steuerkreuz schließt sie nach dem
-  Loslassen. In den Abfragen mit Y/N gilt A als Y und B als N. Zielwahl und MIRV-Dialog haben feste Knöpfe (`IPadTurnScreen.DialogButtons`: Steuerkreuz, A,
+  Loslassen. In den Abfragen mit Y/N gilt A als Y und B als N. Zielwahl und MIRV-Dialog haben feste Knöpfe (`PadDialogs.Buttons`: Steuerkreuz, A,
   im MIRV-Dialog auch B und X); liegt ein Fenster auf einem davon, öffnet es sich dort nicht, sonst ließe sich der Dialog nicht beenden.
+- **In diesen beiden Dialogen** zeigt die Übersicht deren Knöpfe statt der Belegung des Zugs (#496), Tafel, Überschrift und „Any Time:“ bleiben. Zielwahl: „Previous Target: Left“,
+  „Next Target: Right“, „Select Target: A“. MIRV-Dialog: „Previous Line: Up“, „Next Line: Down“, „Select Line: A or X“, auf der zweiten Seite auch „Go Back: B“. „Help“ und „Status“
+  stehen neben der Überschrift nur, wenn ihr Knopf das Fenster dort öffnet.
 - Aufzeichnung: Belegung und Schalter als eigener Satz (`RecordKind.Gamepad`, beim Öffnen von Spielerauswahl und Ladedialog), die gedrückten Knöpfe in jedem
   Update (`RecordingFormat.Version` 3). Die Wiedergabe braucht weder Gamepad noch `settings.json`.
 

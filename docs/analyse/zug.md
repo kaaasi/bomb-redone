@@ -274,12 +274,17 @@ stehen in `TurnTiming` (UI) als `[APPROX]` A168. `PlayfieldTurnDriver` zieht sie
   dazwischen gedrückt wurde, geht nicht verloren (#466).
 - **Überlappende kurze Drücke** (`[APPROX]` A167, #493, R9-D10 = A): Jeder Druck zählt genau einmal, in der Reihenfolge des Drückens. Bis #493 bekam die Abfrage die ganze Tabelle vom Augenblick des Drückens;
   eine schon losgelassene Taste zählte so doppelt, und die neue ging verloren. Jetzt bekommt sie die neue Taste und dazu nur, was noch gehalten wird. Umschalt, Alt sowie Einfg und Entf des Ziffernblocks
-  gelten so, wie sie beim Drücken waren. I, H, V, Tab, BildAuf und BildAb bekommen je eine eigene Abfrage, auch wenn sie im selben Bild gedrückt werden (Reihenfolge der Routine). Was während des Wartens
+  gelten so, wie sie beim Drücken waren. I, H, V, Tab, die Pfeile, BildAuf und BildAb bekommen je eine eigene Abfrage, auch wenn sie im selben Bild gedrückt werden (Reihenfolge der Routine), der Schuss
+  kommt danach, weil er den Zug beendet. Bis #496 teilten sich Pfeile und Schuss eine Abfrage, und nur der letzte Befehl zählte. Was während des Wartens
   aufs Loslassen einer Taste gedrückt wird, kommt danach an die Reihe, auch wenn es schon wieder oben ist; das Original übersieht es dann.
   - **Gehaltene Tasten** wirken wie bisher und wie im Original: Die Routine behält nur den letzten Befehl, ein gehaltener Pfeil verdeckt also ein dazu getipptes Tab.
+    Zwei im selben Bild gedrückte Pfeile (auch schräg auf dem Steuerkreuz) wirken erst je einmal, dann gilt wieder nur der letzte. Den Schuss aus demselben Bild verdeckt ein Pfeil oder BildAuf/BildAb nicht.
   - **Gamepad:** Die Knöpfe für nächste und vorige Waffe halten beide Tab; der zweite zählt auch, wenn der erste noch gedrückt ist oder im selben Bild hochgeht.
   - **Maus:** Beide Tasten zusammen feuern wie im Original. Kommt die zweite während einer Verzögerung dazu, zählt erst die erste einmal, dann der Schuss; wartet der Zug schon aufs Loslassen, bewirkt sie nichts.
   - **Grenze:** Liegt „Previous Weapon“ auf einer eigenen Taste der Tastatur, hält sie Umschalt und Tab. Überlappt sie sich mit der Taste für die nächste Waffe, zeigt die Tabelle keinen zweiten Druck von Tab.
+- **MIRV-Dialog** (`[APPROX]` A194, #496, R9-D11 = A): Beim Öffnen verfallen alle Drücke, die noch keine Abfrage bekommen haben, mit Tastatur, Gamepad und Maus. Der Schuss zählt, Muster und Zündung wählt
+  der Spieler selbst. Was davon noch gehalten wird, zählt erst nach dem Loslassen (bei der Maus wartet das Original dort ebenso, `O4:13D4`). Drücke, die nach dem Öffnen beginnen, zählen normal.
+  Die Zielwahl der Lenkung ist davon nicht betroffen.
 - **Lange Verzögerungen:** Was eine Verzögerung vom letzten Bild übrig lässt, zählt für die nächste. Bis #453 war das Guthaben auf 100 ms begrenzt; ab etwa TS 85 ging je Schritt Zeit verloren (TS 101 ohne Ton
   bei 60 Hz 117,7 statt 106,2 ms). Ein hängendes Bild zählt weiter höchstens 100 ms.
 
@@ -287,7 +292,7 @@ stehen in `TurnTiming` (UI) als `[APPROX]` A168. `PlayfieldTurnDriver` zieht sie
 
 **Offen:** Vor dem ersten Befehl plant ein Computer außer Mr. Stupid und Lobber 0,11–0,64 s lang (Probe); das Remake zeigt stattdessen die Sichtlinien ein Bild lang (A121). Hier nicht geändert.
 
-**Tests:** `PlayfieldTurnTempoTests` (Tempo höchstens 2 % neben der Probe bei 60 und 144 Hz, TS 0 bis 255; einzelne Befehle, Tastenwechsel, Guthaben; überlappende Drücke in `PlayfieldTurnOverlapTests.cs`), `TurnWorkTests`, `TurnSoundTests` (Abstand und Samples der Töne am Gerät).
+**Tests:** `PlayfieldTurnTempoTests` (Tempo höchstens 2 % neben der Probe bei 60 und 144 Hz, TS 0 bis 255; einzelne Befehle, Tastenwechsel, Guthaben; überlappende Drücke in `PlayfieldTurnOverlapTests.cs`, Drücke im selben Bild und vor dem MIRV-Dialog in `PlayfieldTurnSameFrameTests.cs`), `TurnWorkTests`, `TurnSoundTests` (Abstand und Samples der Töne am Gerät).
 
 ## 10. Zugbeginn ohne brauchbare Waffe (Spur `keine-waffe`, #472, R8-D3 = C, R9-D1 = A)
 

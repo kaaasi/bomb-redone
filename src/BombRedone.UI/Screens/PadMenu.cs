@@ -14,14 +14,41 @@ public interface IPadTextScreen
     PadTextField? PadText { get; }
 }
 
+/// <summary>A dialog in the turn of a gamepad player that has buttons of its own (<see cref="PadDialogs.Buttons"/>).</summary>
+public enum PadDialog
+{
+    None,
+
+    /// <summary>The target selection of the guidance.</summary>
+    Target,
+
+    /// <summary>The first page of the MIRV dialog.</summary>
+    MirvPattern,
+
+    /// <summary>The second page of the MIRV dialog, from which B goes back.</summary>
+    MirvDetonation,
+}
+
+/// <summary>The buttons of the dialogs.</summary>
+public static class PadDialogs
+{
+    /// <summary>
+    /// The buttons a dialog has for itself. They are fixed, so a window the player has put on one of them must not open there:
+    /// the dialog could not be ended.
+    /// </summary>
+    public static PadButtons Buttons(this PadDialog dialog) => dialog switch
+    {
+        PadDialog.None => PadButtons.None,
+        PadDialog.Target => PadButtons.Directions | PadButtons.A,
+        _ => PadButtons.Directions | PadButtons.A | PadButtons.B | PadButtons.X,
+    };
+}
+
 /// <summary>A screen with the turn of a player.</summary>
 public interface IPadTurnScreen
 {
-    /// <summary>
-    /// The buttons the target selection or the MIRV dialog has for itself while it is open, otherwise none. They are fixed, so
-    /// a window the player has put on one of them must not open there: the dialog could not be ended.
-    /// </summary>
-    PadButtons DialogButtons { get; }
+    /// <summary>The dialog of the turn that is open.</summary>
+    PadDialog Dialog { get; }
 }
 
 /// <summary>
