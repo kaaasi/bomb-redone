@@ -5,8 +5,8 @@ using BombRedone.UI.Screens;
 namespace BombRedone.UI.Tests.Screens;
 
 /// <summary>
-/// Presses that go down in the same frame, keys of a mouse player, and presses still open when the MIRV dialog opens (#496,
-/// decision R9-D11 = A).
+/// Presses that go down in the same frame, keys of a mouse player, and presses still open when the MIRV dialog or the target
+/// selection of the guidance opens (#496, decisions R9-D11 = A and R9-D13 = A).
 /// </summary>
 public sealed partial class PlayfieldTurnTempoTests
 {
@@ -160,6 +160,10 @@ public sealed partial class PlayfieldTurnTempoTests
     private sealed class Trigger(Rig rig, FireInput input)
     {
         private PadButtons _button;
+        private bool _down;
+
+        /// <summary>Where the mouse is, in the coordinates of its driver.</summary>
+        public (int X, int Y) Mouse { get; set; } = (20, 60);
 
         /// <summary>One frame with it down or up, and with these keys; true when the turn is over.</summary>
         public bool Frame(bool down, params int[] keys)
@@ -172,21 +176,25 @@ public sealed partial class PlayfieldTurnTempoTests
             if (!down)
                 _button = PadButtons.None;
             else if (before == PadButtons.None)
-                _button = input == FireInput.GamepadTrigger && !rig.DialogOpen ? PadButtons.RightTrigger : PadButtons.A;
+                _button = input == FireInput.GamepadTrigger && !rig.DialogOpen && !rig.TargetOpen ? PadButtons.RightTrigger : PadButtons.A;
             ScreenInput frame = default;
             switch (input)
             {
                 case FireInput.Mouse:
-                    frame = Click(down ? MouseButtons.Left | MouseButtons.Right : MouseButtons.None) with { MouseX = 20, MouseY = 60 };
+                    frame = Click(down ? MouseButtons.Left | MouseButtons.Right : MouseButtons.None) with { MouseX = Mouse.X, MouseY = Mouse.Y };
                     break;
                 case FireInput.Gamepad or FireInput.GamepadTrigger:
                     frame = new ScreenInput { Pad = new PadInput(_button) { Pressed = _button & ~before } };
                     break;
                 default:
                     rig.Held[input == FireInput.Space ? Scancode.Space : input == FireInput.Enter ? Scancode.Enter : Scancode.PadEnter] |= down;
+                    // The window types a key once, when it goes down.
+                    if (down && !_down)
+                        frame = new ScreenInput(true) { Keys = [input == FireInput.Space ? BiosKey.Space : BiosKey.Enter] };
                     break;
             }
 
+            _down = down;
             return rig.Screen.Update(TimeSpan.FromMilliseconds(At60Hz), frame) != rig.Screen;
         }
     }
@@ -293,5 +301,167 @@ public sealed partial class PlayfieldTurnTempoTests
             Assert.Equal(0, rig.DialogLine);
             Assert.True(trigger.Frame(true));
         }
+    }
+
+    // ---------------------------------------------------------------- the target selection
+
+    private static Rig TargetRig(FireInput input, TurnSettings turn, bool mirv)
+    {
+        var rig = MirvRig(input, turn);
+        rig.Tank.Herbs = 1;
+        rig.Tank.Guidance = 1;
+        if (!mirv)
+            rig.Tank.Weapon = 1;
+        return rig;
+    }
+
+    /// <summary>
+    /// The same for the target selection, alone and with the MIRV dialog after it: a press before the bar shows is gone, also
+    /// while it lasts; after that it chooses the target. The mouse is on a tank from the second press on.
+    /// </summary>
+    [Theory]
+    [InlineData(FireInput.Space, false)]
+    [InlineData(FireInput.Space, true)]
+    [InlineData(FireInput.Enter, false)]
+    [InlineData(FireInput.Enter, true)]
+    [InlineData(FireInput.PadEnter, false)]
+    [InlineData(FireInput.PadEnter, true)]
+    [InlineData(FireInput.Gamepad, false)]
+    [InlineData(FireInput.Gamepad, true)]
+    [InlineData(FireInput.GamepadTrigger, false)]
+    [InlineData(FireInput.GamepadTrigger, true)]
+    [InlineData(FireInput.Mouse, false)]
+    [InlineData(FireInput.Mouse, true)]
+    public void A_press_before_the_target_selection_does_not_choose(FireInput input, bool mirv)
+    {
+        List<string> wrong = [];
+        foreach (var turretSpeed in Speeds)
+        {
+            foreach (var length in (int[])[1, 2, 30])
+            {
+                for (var second = 13; second < 40; second++)
+                {
+                    var rig = TargetRig(input, new TurnSettings(true, turretSpeed), mirv);
+                    var trigger = new Trigger(rig, input);
+                    var opened = int.MaxValue;
+                    var over = false;
+                    Assert.False(rig.TargetOpen);
+                    for (var i = 0; i < 90 && !over; i++)
+                    {
+                        if (i == 12)
+                            trigger.Mouse = rig.PointOf(rig.SecondTank);
+                        over = trigger.Frame(i is 10 or 11 || (i >= second && i < second + length));
+                        if (rig.TargetOpen)
+                            opened = Math.Min(opened, i);
+                    }
+
+                    var presses = 0;
+                    for (; !over; presses++)
+                    {
+                        over = trigger.Frame(true);
+                        for (var i = 0; i < 5 && !over; i++)
+                            over = trigger.Frame(false);
+                    }
+
+                    if (opened == int.MaxValue || presses != (mirv ? 3 : 1) - (second > opened ? 1 : 0) || rig.Tank.GuidanceTarget != 2)
+                        wrong.Add($"TS {turretSpeed}, press {second} for {length}, bar {opened}: {presses} presses left");
+                }
+            }
+        }
+
+        Assert.True(wrong.Count == 0, $"{wrong.Count} wrong: {string.Join("; ", wrong.Take(5))}");
+    }
+
+    /// <summary>
+    /// An arrow before the bar shows does not change the target, one after it does. That is also the second press of a shot the
+    /// player has put on an arrow: it holds Space in the table, but the selection reads the key itself.
+    /// </summary>
+    [Theory]
+    [InlineData(false, Scancode.Right)]
+    [InlineData(false, Scancode.Space)]
+    [InlineData(true, Scancode.Right)]
+    public void An_arrow_before_the_target_selection_does_not_change_the_target(bool pad, int code)
+    {
+        foreach (var turretSpeed in (int[])[20, 101, 200])
+        {
+            var rig = new Rig(new TurnSettings(true, turretSpeed), pad ? PlayerControl.Gamepad : PlayerControl.Keyboard, tanks: 3);
+            rig.Tank.Herbs = rig.Tank.Guidance = 1;
+            var before = PadButtons.None;
+            void Frame(PadButtons button, int? held, ushort? typed)
+            {
+                Array.Clear(rig.Held);
+                if (!pad && held is { } key)
+                    rig.Held[key] = true;
+                rig.Frame(pad ? new ScreenInput { Pad = new PadInput(button) { Pressed = button & ~before } }
+                    : typed is { } word ? new ScreenInput(true) { Keys = [word] } : default);
+                before = button;
+            }
+
+            void Arrow()
+            {
+                Frame(PadButtons.Right, code, BiosKey.Right);
+                Frame(PadButtons.None, null, null);
+            }
+
+            for (var i = 0; i < 10; i++)
+                Frame(PadButtons.None, null, null);
+            // Until the shot has had its poll; from then on the turn waits for the delay after it.
+            Frame(PadButtons.A, Scancode.Space, code == Scancode.Space ? BiosKey.Right : BiosKey.Space);
+            Frame(PadButtons.None, null, null);
+            Assert.False(rig.TargetOpen);
+            Arrow();
+            while (!rig.TargetOpen)
+                Frame(PadButtons.None, null, null);
+            for (var i = 0; i < 5; i++)
+                Frame(PadButtons.None, null, null);
+            Assert.Equal(2, rig.Tank.GuidanceTarget);
+            Arrow();
+            Assert.Equal(3, rig.Tank.GuidanceTarget);
+        }
+    }
+
+    /// <summary>
+    /// A mouse button down since before the bar shows does not choose the tank it is moved over; the other button does, and it
+    /// does itself once it has been up.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_mouse_button_held_into_the_target_selection_counts_after_it_was_up(bool other)
+    {
+        var rig = TargetRig(FireInput.Mouse, new TurnSettings(true, 101), false);
+        var (x, y) = rig.PointOf(rig.SecondTank);
+        ScreenInput At(MouseButtons buttons, bool tank) => Click(buttons) with { MouseX = tank ? x : 20, MouseY = tank ? y : 60 };
+        rig.Frames(10, At(MouseButtons.None, false));
+        rig.Frames(2, At(MouseButtons.Left | MouseButtons.Right, false));
+        rig.Frame(At(MouseButtons.None, false));
+        Assert.False(rig.TargetOpen);
+        rig.Frames(30, At(MouseButtons.Left, false));
+        Assert.True(rig.TargetOpen);
+        rig.Frames(10, At(MouseButtons.Left, true));
+        if (!other)
+            rig.Frame(At(MouseButtons.None, true));
+        Assert.NotSame(rig.Screen, rig.Screen.Update(TimeSpan.FromMilliseconds(At60Hz),
+            At(other ? MouseButtons.Left | MouseButtons.Right : MouseButtons.Left, true)));
+        Assert.Equal(2, rig.Tank.GuidanceTarget);
+    }
+
+    /// <summary>A key down since before the target selection does not move the line of the MIRV dialog after it either.</summary>
+    [Fact]
+    public void A_key_held_through_the_target_selection_leaves_the_MIRV_dialog_alone()
+    {
+        var rig = TargetRig(FireInput.Space, new TurnSettings(true, 101), true);
+        var trigger = new Trigger(rig, FireInput.Space);
+        for (var i = 0; i < 40; i++)
+            Assert.False(trigger.Frame(i is 10 or 11, i >= 14 ? [Scancode.Down] : []));
+        Assert.True(rig.TargetOpen);
+        Assert.False(trigger.Frame(true, Scancode.Down));
+        for (var i = 0; i < 10; i++)
+            Assert.False(trigger.Frame(false, Scancode.Down));
+        Assert.Equal((true, 0), (rig.DialogOpen, rig.DialogLine));
+        trigger.Frame(false);
+        trigger.Frame(false, Scancode.Down);
+        trigger.Frame(false);
+        Assert.Equal(1, rig.DialogLine);
     }
 }

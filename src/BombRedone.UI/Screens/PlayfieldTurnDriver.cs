@@ -61,6 +61,12 @@ internal sealed class PlayfieldTurnDriver
     /// <summary>The MIRV dialog opens in the next frame.</summary>
     private bool _mirvOpens;
 
+    /// <summary>The target selection of this turn has opened.</summary>
+    private bool _targetOpened;
+
+    /// <summary>Mouse buttons down when the target selection opened: they count again once they are up.</summary>
+    private MouseButtons _mouseHeldBack;
+
     public PlayfieldTurnDriver(TurnSession session, TurnInput input, Func<bool[]> heldKeys)
     {
         _session = session;
@@ -94,6 +100,8 @@ internal sealed class PlayfieldTurnDriver
         _player = player;
         _control = control;
         _mirvDone = _mirvOpens = false;
+        _targetOpened = false;
+        _mouseHeldBack = MouseButtons.None;
         _padHeldBack = PadButtons.None;
         _release = null;
         _heldBefore = null;
@@ -111,6 +119,8 @@ internal sealed class PlayfieldTurnDriver
     {
         if (_control == PlayerControl.Gamepad && input.Pad is { } pad)
             (held, input) = FromPad(pad);
+        _mouseHeldBack &= input.Mouse;
+        input = input with { Mouse = input.Mouse & ~_mouseHeldBack };
         // A stalled frame (window moved, debugger) catches up at most MaxFrameMs. The budget itself needs no limit: a frame
         // ends only when it is less than the delay the turn waits for, and what a delay leaves of its last frame counts for
         // the next one (#453; TurretSpeed, BOMB.CFG offset 31, may be longer than several frames). Loops without a delay use
@@ -197,6 +207,9 @@ internal sealed class PlayfieldTurnDriver
 
             if (w.Kind != TurnWaitKind.Poll)
                 continue;
+
+            if (!_targetOpened && w.Site is (TurnPollSite.TargetKey or TurnPollSite.TargetMouse))
+                input = OpenTarget(input);
 
             // A poll without a delay since the previous one in this frame waits for the next frame (busy loops).
             if (polled && !delayed)
@@ -355,10 +368,31 @@ internal sealed class PlayfieldTurnDriver
     private void DropPresses(ScreenInput input)
     {
         _mirvOpens = false;
-        _blocked.UnionWith(_presses.SelectMany(p => p.Keys));
-        _presses.Clear();
+        DropPresses();
         if (_control == PlayerControl.Mouse)
             _input.MouseButtons |= (int)input.Mouse;     // Core waits for the release before the first page
+    }
+
+    /// <summary>
+    /// [APPROX] The same for the target selection of the guidance (decision R9-D13 = A), which reads typed keys or the mouse. It
+    /// shows from this frame on, so the input of the frame came before it. The original empties its keyboard buffer here too
+    /// (O9:0935), but takes a mouse button that is down. Returns the input of the frame without the buttons.
+    /// </summary>
+    private ScreenInput OpenTarget(ScreenInput input)
+    {
+        _targetOpened = true;
+        DropPresses();
+        _typed.Clear();
+        if (_control != PlayerControl.Mouse)
+            return input;
+        _mouseHeldBack = input.Mouse;
+        return input with { Mouse = MouseButtons.None };
+    }
+
+    private void DropPresses()
+    {
+        _blocked.UnionWith(_presses.SelectMany(p => p.Keys));
+        _presses.Clear();
     }
 
     /// <summary>

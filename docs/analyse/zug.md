@@ -284,7 +284,10 @@ stehen in `TurnTiming` (UI) als `[APPROX]` A168. `PlayfieldTurnDriver` zieht sie
   - **Grenze:** Liegt „Previous Weapon“ auf einer eigenen Taste der Tastatur, hält sie Umschalt und Tab. Überlappt sie sich mit der Taste für die nächste Waffe, zeigt die Tabelle keinen zweiten Druck von Tab.
 - **MIRV-Dialog** (`[APPROX]` A194, #496, R9-D11 = A): Beim Öffnen verfallen alle Drücke, die noch keine Abfrage bekommen haben, mit Tastatur, Gamepad und Maus. Der Schuss zählt, Muster und Zündung wählt
   der Spieler selbst. Was davon noch gehalten wird, zählt erst nach dem Loslassen (bei der Maus wartet das Original dort ebenso, `O4:13D4`). Drücke, die nach dem Öffnen beginnen, zählen normal.
-  Die Zielwahl der Lenkung ist davon nicht betroffen.
+- **Zielwahl der Lenkung** (`[APPROX]` A195, #498, R9-D13 = A): Ebenso verfällt beim Öffnen jeder Druck, der vorher kam, mit Tastatur, Gamepad und Maus. Bis dahin bestätigte ein zweiter Druck der
+  Leertaste während der Verzögerung nach dem Schuss das vorgeschlagene Ziel (TS 101 mit Ton), ein Pfeil wechselte es. Das gilt auch für eine geänderte Taste, die selbst Leertaste, → oder ← ist: Die Zielwahl
+  liest die getippte Taste, nicht den Befehl. Eine schon gehaltene Maustaste wählt erst nach dem Loslassen; das Original wartet hier nur aufs Loslassen nach dem Schuss (`O7:0E97`) und nimmt sie sonst an.
+  Folgt im selben Zug der MIRV-Dialog, gilt beides nacheinander. Als „vorher“ zählt auch das Bild, in dem die Leiste erscheint.
 - **Lange Verzögerungen:** Was eine Verzögerung vom letzten Bild übrig lässt, zählt für die nächste. Bis #453 war das Guthaben auf 100 ms begrenzt; ab etwa TS 85 ging je Schritt Zeit verloren (TS 101 ohne Ton
   bei 60 Hz 117,7 statt 106,2 ms). Ein hängendes Bild zählt weiter höchstens 100 ms.
 
@@ -292,7 +295,7 @@ stehen in `TurnTiming` (UI) als `[APPROX]` A168. `PlayfieldTurnDriver` zieht sie
 
 **Offen:** Vor dem ersten Befehl plant ein Computer außer Mr. Stupid und Lobber 0,11–0,64 s lang (Probe); das Remake zeigt stattdessen die Sichtlinien ein Bild lang (A121). Hier nicht geändert.
 
-**Tests:** `PlayfieldTurnTempoTests` (Tempo höchstens 2 % neben der Probe bei 60 und 144 Hz, TS 0 bis 255; einzelne Befehle, Tastenwechsel, Guthaben; überlappende Drücke in `PlayfieldTurnOverlapTests.cs`, Drücke im selben Bild und vor dem MIRV-Dialog in `PlayfieldTurnSameFrameTests.cs`), `TurnWorkTests`, `TurnSoundTests` (Abstand und Samples der Töne am Gerät).
+**Tests:** `PlayfieldTurnTempoTests` (Tempo höchstens 2 % neben der Probe bei 60 und 144 Hz, TS 0 bis 255; einzelne Befehle, Tastenwechsel, Guthaben; überlappende Drücke in `PlayfieldTurnOverlapTests.cs`, Drücke im selben Bild und vor MIRV-Dialog oder Zielwahl in `PlayfieldTurnSameFrameTests.cs`), `TurnWorkTests`, `TurnSoundTests` (Abstand und Samples der Töne am Gerät).
 
 ## 10. Zugbeginn ohne brauchbare Waffe (Spur `keine-waffe`, #472, R8-D3 = C, R9-D1 = A)
 

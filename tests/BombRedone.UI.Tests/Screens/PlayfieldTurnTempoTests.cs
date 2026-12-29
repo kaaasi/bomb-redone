@@ -37,13 +37,13 @@ public sealed partial class PlayfieldTurnTempoTests
         private readonly Playfield _field;
 
         public Rig(TurnSettings turn, PlayerControl control = PlayerControl.Keyboard, double frameMs = At60Hz,
-            Intelligence? computer = null, Intelligence? second = null, PadBindings? pad = null)
+            Intelligence? computer = null, Intelligence? second = null, PadBindings? pad = null, int tanks = 2)
         {
             _frameMs = frameMs;
             var random = new TurboPascalRandom(0x12345678);
-            var field = _field = Playfield.Build(new PlayfieldOptions(2, 0, 0, 0xFFFF, 2, false), random);
+            var field = _field = Playfield.Build(new PlayfieldOptions(tanks, 0, 0, 0xFFFF, 2, false), random);
             var wind = Wind.Choose(2, random);
-            var playfield = new PlayfieldScreen(Fonts, field, wind, ["Player 1", "Player 2"]);
+            var playfield = new PlayfieldScreen(Fonts, field, wind, [.. Enumerable.Range(1, tanks).Select(n => "Player " + n)]);
             var view = _view = new PlayfieldTurnView(playfield, Fonts, wind);
             var players = field.Tanks.Select(t => new TurnPlayer(t)).ToList();
             foreach (var p in players)
@@ -63,6 +63,16 @@ public sealed partial class PlayfieldTurnTempoTests
 
         /// <summary>The MIRV dialog shows (no other window opens in these tests).</summary>
         public bool DialogOpen => _view.WindowOpen;
+
+        /// <summary>The bar of the target selection shows: its colour 13 fills the top of the screen, which is black in the turn.</summary>
+        public bool TargetOpen => _field.Screen[319, 1] == 13;
+
+        /// <summary>A point of <paramref name="tank"/> for the mouse.</summary>
+        public (int X, int Y) PointOf(PlayfieldTank tank)
+        {
+            var at = Enumerable.Range(28 * 320, 172 * 320).First(i => _field.Screen[i % 320, i / 320] == tank.Color);
+            return (2 * (at % 320), at / 320);
+        }
 
         /// <summary>The line chosen in the MIRV dialog: its colour is red.</summary>
         public int DialogLine => Enumerable.Range(0, 5).Single(i =>
