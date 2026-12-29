@@ -1,6 +1,8 @@
+using System.Runtime.CompilerServices;
 using BombRedone.Tests.Support;
 using BombRedone.UI;
 using BombRedone.UI.Screens;
+using Microsoft.Xna.Framework;
 
 namespace BombRedone.Desktop.Tests;
 
@@ -495,6 +497,112 @@ public sealed class WindowSettingsTests : IDisposable
         Assert.Equal((OnMain, false), (memory.Current.Window!.Value, memory.Current.Maximized));
     }
 
+    /// <summary>
+    /// #500: whatever the window was at the start and however the player switches, the picture has the size the window really
+    /// has. MonoGame alone gives it the size asked for and then follows the last event about the size, which may be missing
+    /// or old.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false, SizeEvents.Late)]
+    [InlineData(false, true, SizeEvents.Late)]
+    [InlineData(true, false, SizeEvents.Late)]
+    [InlineData(true, true, SizeEvents.Late)]
+    [InlineData(false, false, SizeEvents.Missing)]
+    [InlineData(false, true, SizeEvents.Missing)]
+    [InlineData(true, false, SizeEvents.Missing)]
+    [InlineData(true, true, SizeEvents.Missing)]
+    [InlineData(false, false, SizeEvents.Old)]
+    [InlineData(false, true, SizeEvents.Old)]
+    [InlineData(true, false, SizeEvents.Old)]
+    [InlineData(true, true, SizeEvents.Old)]
+    public void The_picture_always_has_the_size_of_the_window(bool fullScreen, bool maximized, SizeEvents events)
+    {
+        // The last window is as large as its display: full screen does not change its size.
+        foreach (var (display, placed) in new[] { (Main, OnMain), (Second, OnSecond), (Main, Main.Bounds with { Y = TitleBar }) })
+        {
+            Run(placed, maximized, fullScreen, displays: [Main, Second]);
+            for (var run = 0; run < 2; run++)
+            {
+                var memory = Memory();
+                var window = new FakeWindow(new DesktopArea(480, 180, 960, 720), [display]) { Events = events };
+                var control = Control(memory, window);
+                control.Start();
+                CheckedUpdates(control, window);
+                Assert.Equal(fullScreen, window.FullScreen);
+                for (var i = 0; i < 5; i++)
+                {
+                    // The key switches after the update of the window, the settings later still; then the picture is drawn.
+                    control.ToggleFullScreen();
+                    AssertPicture(window);
+                    Assert.True(!window.FullScreen || window.Area == display.Bounds);
+                    CheckedUpdates(control, window);
+                }
+
+                // An odd number of switches; one more leaves the state of the start for the next run.
+                control.ToggleFullScreen();
+                CheckedUpdates(control, window);
+                memory.Switch(window.FullScreen, aspectCorrection: true);
+                memory.Save();
+            }
+        }
+    }
+
+    /// <summary>The player drags the border; a minimized window has no size to follow.</summary>
+    [Fact]
+    public void The_picture_follows_a_window_resized_by_hand_and_ignores_a_minimized_one()
+    {
+        var window = new FakeWindow(OnMain, [Main]) { Events = SizeEvents.Missing };
+        var control = Control(Memory(), window);
+        control.Start();
+        CheckedUpdates(control, window);
+        window.Resize(700, 500);
+        CheckedUpdates(control, window);
+
+        window.Minimize();
+        Updates(control);
+
+        Assert.Equal((700, 500), window.Picture);
+    }
+
+    /// <summary>R9-D12 = A: full screen is a window without border, the resolution of the display never changes.</summary>
+    [Fact]
+    public void Full_screen_does_not_switch_the_resolution()
+    {
+        // Without its constructor, which needs a Game with a real window.
+        var graphics = (GraphicsDeviceManager)RuntimeHelpers.GetUninitializedObject(typeof(GraphicsDeviceManager));
+        graphics.HardwareModeSwitch = true;
+
+        _ = new MonoGameWindow(graphics, null!);
+
+        Assert.False(graphics.HardwareModeSwitch);
+    }
+
+    private static void CheckedUpdates(WindowControl control, FakeWindow window)
+    {
+        for (var i = 0; i < 2 * WindowControl.SettleUpdates; i++)
+        {
+            window.PumpEvents();
+            control.Update();
+            AssertPicture(window);
+        }
+    }
+
+    private static void AssertPicture(FakeWindow window) =>
+        Assert.Equal((window.Area.Width, window.Area.Height), window.Picture);
+
+    /// <summary>What the events of the window library tell about the size after a change.</summary>
+    public enum SizeEvents
+    {
+        /// <summary>The right size, before the next update.</summary>
+        Late,
+
+        /// <summary>Nothing, as when the window already has the size of the display.</summary>
+        Missing,
+
+        /// <summary>The right size and after it the one from before.</summary>
+        Old,
+    }
+
     /// <summary>The game goes on without settings and leaves those of the last run alone (P3-1).</summary>
     [Theory]
     [InlineData(false)]
@@ -530,17 +638,38 @@ public sealed class WindowSettingsTests : IDisposable
     /// <summary>
     /// A window as SDL 2.32 shows it on Windows (measured with its SDL2.dll under Wine): leaving full screen brings the
     /// maximized state back by itself, size and position then change a window that still counts as maximized, and
-    /// maximizing it once more does nothing.
+    /// maximizing it once more does nothing. The picture is that of MonoGame 3.8.6: a switch gives it the size asked for, later
+    /// the events of the window change it.
     /// </summary>
     private sealed class FakeWindow(DesktopArea area, IReadOnlyList<DisplayArea> displays) : IGameWindow
     {
+        private readonly Queue<(int, int)> _events = [];
         private DesktopArea _normal = area;
+        private DesktopArea _area = area;
         private bool _maximized;
+        private bool _minimized;
+
+        public SizeEvents Events { get; init; }
+
+        public (int Width, int Height) Picture { get; set; } = (area.Width, area.Height);
 
         /// <summary>What the calls into the library throw.</summary>
         public TypeLoadException? Missing { get; init; }
 
-        public DesktopArea Area { get; private set; } = area;
+        public DesktopArea Area
+        {
+            get => _area;
+            private set
+            {
+                var before = (_area.Width, _area.Height);
+                _area = value;
+                if (before == (value.Width, value.Height) || Events == SizeEvents.Missing)
+                    return;
+                _events.Enqueue((value.Width, value.Height));
+                if (Events == SizeEvents.Old)
+                    _events.Enqueue(before);
+            }
+        }
 
         public bool FullScreen { get; private set; }
 
@@ -566,13 +695,27 @@ public sealed class WindowSettingsTests : IDisposable
         public (DesktopArea Area, bool Maximized, bool Minimized) State()
         {
             Library();
-            return (Area, _maximized && !FullScreen, false);
+            return (_minimized ? new DesktopArea(-32000, -32000, 0, 0) : Area, _maximized && !FullScreen, _minimized);
         }
 
-        public void Prepare(int width, int height) => Set(Area with { Width = width, Height = height });
+        public void Minimize() => _minimized = true;
+
+        /// <summary>MonoGame does this before each update of the game.</summary>
+        public void PumpEvents()
+        {
+            while (_events.TryDequeue(out var size))
+                Picture = size;
+        }
+
+        public void Prepare(int width, int height)
+        {
+            Picture = (width, height);
+            Set(Area with { Width = width, Height = height });
+        }
 
         public void ToggleFullScreen(int width, int height)
         {
+            Picture = (width, height);
             FullScreen = !FullScreen;
             if (FullScreen)
             {

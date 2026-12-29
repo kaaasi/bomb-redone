@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace BombRedone.Desktop;
 
@@ -104,41 +105,79 @@ internal static class SdlWindow
 }
 
 /// <summary>The window of MonoGame, with SDL for what MonoGame does not offer.</summary>
-internal sealed class MonoGameWindow(GraphicsDeviceManager graphics, GameWindow window) : IGameWindow
+internal sealed class MonoGameWindow : IGameWindow
 {
-    public bool FullScreen => graphics.IsFullScreen;
+    private readonly GraphicsDeviceManager _graphics;
+    private readonly GameWindow _window;
+
+    /// <summary>
+    /// Decision R9-D12 = A of the user (29.12.2026): full screen is a window without border over the whole display. With the
+    /// default of MonoGame the display would switch to the resolution next to the size asked for.
+    /// </summary>
+    public MonoGameWindow(GraphicsDeviceManager graphics, GameWindow window)
+    {
+        _graphics = graphics;
+        _window = window;
+        graphics.HardwareModeSwitch = false;
+    }
+
+    public bool FullScreen => _graphics.IsFullScreen;
 
     public void Link() => SdlWindow.Link();
 
     public IReadOnlyList<DisplayArea> Displays() => SdlWindow.Displays();
 
-    public int TitleBar() => SdlWindow.TitleBar(window.Handle);
+    public int TitleBar() => SdlWindow.TitleBar(_window.Handle);
 
-    public (DesktopArea Area, bool Maximized, bool Minimized) State() => SdlWindow.State(window.Handle);
+    public (DesktopArea Area, bool Maximized, bool Minimized) State() => SdlWindow.State(_window.Handle);
 
     public void Prepare(int width, int height)
     {
         Prefer(width, height);
-        graphics.ApplyChanges();
+        _graphics.ApplyChanges();
     }
 
     public void ToggleFullScreen(int width, int height)
     {
         Prefer(width, height);
-        graphics.ToggleFullScreen();
+        _graphics.ToggleFullScreen();
     }
 
-    public void MoveTo(int x, int y) => window.Position = new Point(x, y);
+    /// <summary>
+    /// Back buffer, viewport and scissor rectangle, all three as MonoGame's SdlGameWindow.ClientResize sets them. (0, 0) if
+    /// the first two differ.
+    /// </summary>
+    public (int Width, int Height) Picture
+    {
+        get
+        {
+            var device = _graphics.GraphicsDevice;
+            var size = (device.PresentationParameters.BackBufferWidth, device.PresentationParameters.BackBufferHeight);
+            return size == (device.Viewport.Width, device.Viewport.Height) ? size : (0, 0);
+        }
 
-    public void Resize(int width, int height) => SdlWindow.Resize(window.Handle, width, height);
+        set
+        {
+            // The back buffer first: OpenGL counts the rows of the viewport from its lower edge.
+            var device = _graphics.GraphicsDevice;
+            device.PresentationParameters.BackBufferWidth = value.Width;
+            device.PresentationParameters.BackBufferHeight = value.Height;
+            device.Viewport = new Viewport(0, 0, value.Width, value.Height);
+            device.ScissorRectangle = new Rectangle(0, 0, value.Width, value.Height);
+        }
+    }
 
-    public void Restore() => SdlWindow.Restore(window.Handle);
+    public void MoveTo(int x, int y) => _window.Position = new Point(x, y);
 
-    public void Maximize() => SdlWindow.Maximize(window.Handle);
+    public void Resize(int width, int height) => SdlWindow.Resize(_window.Handle, width, height);
+
+    public void Restore() => SdlWindow.Restore(_window.Handle);
+
+    public void Maximize() => SdlWindow.Maximize(_window.Handle);
 
     private void Prefer(int width, int height)
     {
-        graphics.PreferredBackBufferWidth = width;
-        graphics.PreferredBackBufferHeight = height;
+        _graphics.PreferredBackBufferWidth = width;
+        _graphics.PreferredBackBufferHeight = height;
     }
 }
