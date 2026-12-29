@@ -9,8 +9,8 @@ Darstellung außerhalb des 320 × 200-Bilds (E1, E2); Ausnahmen: E12, die Aufzei
 | **Darstellung und Bedienung** | | | | |
 | E1 | **Erledigt (Runde 8).** Fenster/Vollbild, ganzzahlige Skalierung, 4:3 umschaltbar, Fenstergröße merken | Komfort | S | `Presentation` vorhanden (E6) |
 | E2 | Optionale Bildfilter (scharf, CRT-Anmutung) | Anmutung | S | nur Desktop |
-| E3 | Einstellungen im Remake (Ton, Lautstärke, Tastenbelegung) ohne `BOMBCFG.EXE` | Bedienung | M | eigene Konfigurationsdatei neben `BOMB.CFG` |
-| E4 | Gamepad-Steuerung | Bedienung | M | MonoGame-Eingabe; Zuordnung zu den Tastenwörtern |
+| E3 | **Erledigt (Runde 9).** Einstellungen im Remake (Ton, Lautstärke, Tastenbelegung) ohne `BOMBCFG.EXE` | Bedienung | M | `userdata\settings.json`, `BOMB.CFG` bleibt unverändert |
+| E4 | **Erledigt (Runde 9), anfangs aus.** Gamepad-Steuerung | Bedienung | M | MonoGame-Eingabe; Zuordnung zu den Tastenwörtern |
 | E5 | Moderne Tonausgabe: Lautstärke, Klangfarbe statt Rechteck (abschaltbar) | Anmutung | S–M | A084 bleibt Standard |
 | **Spiel** | | | | |
 | E6 | Rückgängig für den letzten Zielvorgang / Zielhilfe (Flugbahnvorschau, abschaltbar) | Einstieg | M | verändert Spielbalance → nur als Option |
@@ -27,5 +27,5 @@ Darstellung außerhalb des 320 × 200-Bilds (E1, E2); Ausnahmen: E12, die Aufzei
 | E15 | **Erledigt (Runde 8).** Absturzbericht / Protokoll für Tester | schnellere Fehlersuche | S | Datenschutz: nur lokal |
 | E16 | Automatischer Bildvergleich gegen alle Referenzbilder als ein Befehl (`bombtool vergleich`) | Pflege | S–M | nur mit Originaldaten |
 
-**Reihenfolge (R7-D11 = A, Nutzer 23.12.2026):** Runde 8: E1, E12, E15 (erledigt, `archiv/runde-8.md`). Danach E3 und
-E4, dann eine große Erweiterung (E11 oder E7/E8) nach Wahl des Nutzers.
+**Reihenfolge (R7-D11 = A, Nutzer 23.12.2026):** Runde 8: E1, E12, E15 (erledigt, `archiv/runde-8.md`). Runde 9: E3 und
+E4 (erledigt, `archiv/runde-9.md`). Als Nächstes eine große Erweiterung (E11 oder E7/E8) nach Wahl des Nutzers.
