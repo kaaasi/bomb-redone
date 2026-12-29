@@ -155,6 +155,9 @@ R9-D5 = C (eigene Steuerart), R9-D6 = B + C + D (anfangs aus, Belegung wählbar,
 - Neuer Ablageort aus Runde 8 (#474): Ordner `userdata` neben `BombRedone.exe`, Meldungsfenster, Start unter `C:\Program Files`; F11 aus dem maximierten Fenster.
 - Einstellungen aus dem Hauptmenü, Lautstärke, ersetzte Taste, gemerkte Spieloptionen nach Neustart.
 - Xbox-Controller: Zug, Menüs, Namen, eigene Belegung, Abziehen und Wiederanstecken.
+- **Wiedervorlage Leitstelle ab 05.01.2027, offen:** Punkt J der Windows-Probe vom 29.12.2026 (Kommentar in #489), vom Nutzer um eine Woche verschoben:
+  Spiel samt `gamedata`, ohne `userdata`, nach `C:\Program Files\BombRedoneProbe` kopieren und ohne Administratorrechte starten. Erwartet: Es läuft normal,
+  legt dort kein `userdata` an und schreibt nichts nach `%LOCALAPPDATA%\VirtualStore`. Die Administratorabfrage bestätigt der Nutzer; Kopieren und späteres Löschen nur nach seiner Zustimmung.
 
 ### Status
 
