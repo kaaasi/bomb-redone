@@ -158,7 +158,7 @@ public sealed class KeyHelpKeyScreen : IScreen
     /// <remarks>
     /// [APPROX] The gamepad (only in the remake, E4): outside the rounds it types keys (<see cref="PadMenu"/>), within them the
     /// turn reads it. In the turn of a gamepad player two buttons open the overview and the status window, but not
-    /// where a dialog has them (<see cref="IPadTurnScreen.DialogButtons"/>). What is down when a
+    /// where a dialog has them (<see cref="PadDialogs.Buttons"/>). What is down when a
     /// screen, a window or a query goes away counts only after it was up.
     /// </remarks>
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)
@@ -226,8 +226,8 @@ public sealed class KeyHelpKeyScreen : IScreen
         var on = Enabled && !_queryOpen();
         _closing = PadButtons.None;
         var padTurn = _control == PlayerControl.Gamepad && input.Pad is not null;
-        var dialog = (_boss.Inner as IPadTurnScreen)?.DialogButtons ?? PadButtons.None;
-        var padPressed = padTurn ? _pad.Pressed & ~dialog : PadButtons.None;
+        var dialog = (_boss.Inner as IPadTurnScreen)?.Dialog ?? PadDialog.None;
+        var padPressed = padTurn ? _pad.Pressed & ~dialog.Buttons() : PadButtons.None;
         var bindings = _padBindings?.Invoke() ?? PadBindings.Original;
         if (on && (input.Keys.Contains(F1) || (padPressed & bindings[PadAction.KeyList]) != 0))
         {
@@ -235,7 +235,7 @@ public sealed class KeyHelpKeyScreen : IScreen
             _boss.Draw(_capture);
             // Without a gamepad the keyboard steers its player, so the overview lists the keys.
             var listed = _control == PlayerControl.Gamepad && !padTurn ? PlayerControl.Keyboard : _control;
-            Help = new KeyHelpScreen(_font, _capture, listed, _heldKeys, () => null, _changedKeys?.Invoke(), bindings);
+            Help = new KeyHelpScreen(_font, _capture, listed, _heldKeys, () => null, _changedKeys?.Invoke(), bindings, dialog);
             return this;
         }
 

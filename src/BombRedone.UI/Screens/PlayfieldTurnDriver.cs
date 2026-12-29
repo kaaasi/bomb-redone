@@ -17,10 +17,14 @@ internal sealed class PlayfieldTurnDriver
 
     /// <summary>
     /// Keys of which the routine keeps one command per poll, or that add 100 at once, in the order it tests them. Each gets a
-    /// poll of its own, also when several go down in the same frame.
+    /// poll of its own, also when several go down in the same frame. The shot comes after them: it ends the turn.
     /// </summary>
     private static readonly int[] SingleKeys =
-        [Scancode.I, Scancode.H, Scancode.V, Scancode.Tab, Scancode.PadPageUp, Scancode.PageUp, Scancode.PadPageDown, Scancode.PageDown];
+    [
+        Scancode.I, Scancode.H, Scancode.V, Scancode.Tab, Scancode.PadLeft, Scancode.Left, Scancode.PadRight, Scancode.Right,
+        Scancode.PadDown, Scancode.Down, Scancode.PadUp, Scancode.Up, Scancode.PadPageUp, Scancode.PageUp, Scancode.PadPageDown,
+        Scancode.PageDown,
+    ];
 
     /// <summary>Keys that only count together with another one: they are seen as they were when that one went down.</summary>
     private static readonly int[] Modifiers =
@@ -54,6 +58,15 @@ internal sealed class PlayfieldTurnDriver
     /// <summary>Buttons down when the MIRV dialog opened, where they mean something else: they count again once they are up.</summary>
     private PadButtons _padHeldBack;
 
+    /// <summary>The MIRV dialog opens in the next frame.</summary>
+    private bool _mirvOpens;
+
+    /// <summary>The target selection of this turn has opened.</summary>
+    private bool _targetOpened;
+
+    /// <summary>Mouse buttons down when the target selection opened: they count again once they are up.</summary>
+    private MouseButtons _mouseHeldBack;
+
     public PlayfieldTurnDriver(TurnSession session, TurnInput input, Func<bool[]> heldKeys)
     {
         _session = session;
@@ -67,12 +80,12 @@ internal sealed class PlayfieldTurnDriver
     /// <summary>The buttons of the gamepad players (only in the remake).</summary>
     public PadBindings PadBindings { get; set; } = PadBindings.Original;
 
-    /// <inheritdoc cref="IPadTurnScreen.DialogButtons"/>
-    public PadButtons DialogButtons =>
-        _turn is null ? PadButtons.None
-        : _mirvDone ? PadButtons.Directions | PadButtons.A | PadButtons.B | PadButtons.X
-        : _turn.Current is { Kind: TurnWaitKind.Poll, Site: TurnPollSite.TargetKey } ? PadButtons.Directions | PadButtons.A
-        : PadButtons.None;
+    /// <inheritdoc cref="IPadTurnScreen.Dialog"/>
+    public PadDialog Dialog =>
+        _turn is null ? PadDialog.None
+        : _mirvDone ? _turn.Current is { Kind: TurnWaitKind.Poll, Site: TurnPollSite.MirvKey2 } ? PadDialog.MirvDetonation : PadDialog.MirvPattern
+        : _turn.Current is { Kind: TurnWaitKind.Poll, Site: TurnPollSite.TargetKey } ? PadDialog.Target
+        : PadDialog.None;
 
     /// <summary>The MIRV choice of the dialog of this turn, if it ran.</summary>
     public (int Pattern, int Detonation)? MirvChoice => _mirvDone ? _session.MirvChoice : null;
@@ -86,7 +99,9 @@ internal sealed class PlayfieldTurnDriver
     {
         _player = player;
         _control = control;
-        _mirvDone = false;
+        _mirvDone = _mirvOpens = false;
+        _targetOpened = false;
+        _mouseHeldBack = MouseButtons.None;
         _padHeldBack = PadButtons.None;
         _release = null;
         _heldBefore = null;
@@ -104,6 +119,8 @@ internal sealed class PlayfieldTurnDriver
     {
         if (_control == PlayerControl.Gamepad && input.Pad is { } pad)
             (held, input) = FromPad(pad);
+        _mouseHeldBack &= input.Mouse;
+        input = input with { Mouse = input.Mouse & ~_mouseHeldBack };
         // A stalled frame (window moved, debugger) catches up at most MaxFrameMs. The budget itself needs no limit: a frame
         // ends only when it is less than the delay the turn waits for, and what a delay leaves of its last frame counts for
         // the next one (#453; TurretSpeed, BOMB.CFG offset 31, may be longer than several frames). Loops without a delay use
@@ -111,6 +128,8 @@ internal sealed class PlayfieldTurnDriver
         _budgetMs += Math.Min(elapsed.TotalMilliseconds, MaxFrameMs);
         _typed.AddRange(input.Keys);
         NotePress(held, input);
+        if (_mirvOpens)
+            DropPresses(input);
         var polled = false;
         var delayed = false;
         if (_atPoll)
@@ -189,6 +208,9 @@ internal sealed class PlayfieldTurnDriver
             if (w.Kind != TurnWaitKind.Poll)
                 continue;
 
+            if (!_targetOpened && w.Site is (TurnPollSite.TargetKey or TurnPollSite.TargetMouse))
+                input = OpenTarget(input);
+
             // A poll without a delay since the previous one in this frame waits for the next frame (busy loops).
             if (polled && !delayed)
             {
@@ -208,7 +230,7 @@ internal sealed class PlayfieldTurnDriver
         // [ORIGINAL] O4:13D4: for a computer the dialog skips its loops (O4:15B4, O4:18DE): pattern 0, detonation 0.
         if (_record?.Tank.Weapon == TurnPlayer.Mirv && !_mirvDone)
         {
-            _mirvDone = true;
+            _mirvDone = _mirvOpens = true;
             _padHeldBack = input.Pad?.Buttons ?? PadButtons.None;
             _turn = _session.MirvSetup(_player, _control).GetEnumerator();
             return false;
@@ -300,9 +322,11 @@ internal sealed class PlayfieldTurnDriver
         {
             var keys = Enumerable.Range(0, Scancode.Count).Where(i => held[i] && !before[i]).ToList();
             var weapons = WeaponButtons(input);
-            var singles = SingleKeys.Where(k => keys.Contains(k) && (k != Scancode.Tab || weapons.Count == 0)).ToList();
+            // The MIRV dialog reads all its keys in one poll.
+            int[] single = _mirvDone ? [] : SingleKeys;
+            var singles = single.Where(k => keys.Contains(k) && (k != Scancode.Tab || weapons.Count == 0)).ToList();
             var modifiers = keys.Where(Modifiers.Contains).ToList();
-            var others = keys.Except(SingleKeys).ToList();
+            var others = keys.Except(single).ToList();
             var alone = singles.Count + weapons.Count > 0;
             bool[] down = [.. before];
             foreach (var key in singles)
@@ -324,11 +348,51 @@ internal sealed class PlayfieldTurnDriver
                 others = [.. others.Except(modifiers)];
             var buttons = input.Mouse & ~_buttonsBefore;
             if (others.Count > 0 || buttons != MouseButtons.None)
-                _presses.Enqueue(new Press([.. held], input, others, buttons, down, _buttonsBefore));
+            {
+                // An arrow that stays down would hide the shot of the same frame.
+                bool[] table = [.. held];
+                foreach (var key in singles)
+                    table[key] = false;
+                _presses.Enqueue(new Press(table, input, others, buttons, down, _buttonsBefore));
+            }
         }
 
         _heldBefore = [.. held];
         _buttonsBefore = input.Mouse;
+    }
+
+    /// <summary>
+    /// [APPROX] The MIRV dialog opens now (decision R9-D11 = A, #496): the presses no poll has seen yet were meant for the turn
+    /// and are gone. What is still down of them counts again once it is up, as in the original a mouse button does (O4:13D4).
+    /// </summary>
+    private void DropPresses(ScreenInput input)
+    {
+        _mirvOpens = false;
+        DropPresses();
+        if (_control == PlayerControl.Mouse)
+            _input.MouseButtons |= (int)input.Mouse;     // Core waits for the release before the first page
+    }
+
+    /// <summary>
+    /// [APPROX] The same for the target selection of the guidance (decision R9-D13 = A), which reads typed keys or the mouse. It
+    /// shows from this frame on, so the input of the frame came before it. The original empties its keyboard buffer here too
+    /// (O9:0935), but takes a mouse button that is down. Returns the input of the frame without the buttons.
+    /// </summary>
+    private ScreenInput OpenTarget(ScreenInput input)
+    {
+        _targetOpened = true;
+        DropPresses();
+        _typed.Clear();
+        if (_control != PlayerControl.Mouse)
+            return input;
+        _mouseHeldBack = input.Mouse;
+        return input with { Mouse = MouseButtons.None };
+    }
+
+    private void DropPresses()
+    {
+        _blocked.UnionWith(_presses.SelectMany(p => p.Keys));
+        _presses.Clear();
     }
 
     /// <summary>

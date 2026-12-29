@@ -111,7 +111,7 @@ public sealed class PlayfieldRoundScreen : IScreen, IPadTurnScreen
     }
 
     /// <inheritdoc/>
-    public PadButtons DialogButtons => _driver.DialogButtons;
+    public PadDialog Dialog => _driver.Dialog;
 
     public IScreen? Update(TimeSpan elapsed, ScreenInput input)
     {

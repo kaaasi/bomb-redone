@@ -5,6 +5,7 @@ using BombRedone.Core.Shot;
 using BombRedone.Core.Turn;
 using BombRedone.Formats;
 using BombRedone.UI.Screens;
+using BombRedone.UI.Text;
 using BombRedone.UI.Tests.Text;
 
 namespace BombRedone.UI.Tests.Screens;
@@ -85,6 +86,10 @@ public sealed class PadTurnTests
             else if (!Over)
                 Over = _screen.Update(TimeSpan.FromMilliseconds(16), new ScreenInput(Mouse: mouse) { Pad = input }) != _screen;
         }
+
+        /// <summary>F1 on the keyboard, behind the any-time keys.</summary>
+        public void F1(bool pad = true) =>
+            Host!.Update(TimeSpan.FromMilliseconds(16), new ScreenInput(true) { Keys = [KeyHelpKeyScreen.F1], Pad = pad ? new PadInput() : null });
 
         /// <summary>Down for some frames and up for some.</summary>
         public void Press(params PadButtons[] buttons)
@@ -336,5 +341,125 @@ public sealed class PadTurnTests
         Assert.Equal((false, 0), (rig.WindowOpen, rig.MirvLine));
         rig.Press(PadButtons.X, PadButtons.X);
         Assert.True(rig.Over);
+    }
+
+    /// <summary>Two keys of the dialog in one frame: it reads both in one poll, Up first.</summary>
+    [Fact]
+    public void Up_and_Down_together_in_the_MIRV_dialog_act_in_one_poll()
+    {
+        var rig = new Rig(PlayerControl.Gamepad);
+        rig.Tank.Stock[TurnPlayer.Mirv] = 1;
+        rig.Tank.Weapon = TurnPlayer.Mirv;
+        rig.Press(PadButtons.A);
+        rig.Frame(PadButtons.Up | PadButtons.Down);
+        for (var i = 0; i < 4; i++)
+            rig.Frame();
+        Assert.Equal(1, rig.MirvLine);
+    }
+
+    // ---------------------------------------------------------------- the overview in the dialogs (#496)
+
+    /// <summary>The overview F1 opens now, closed again with Y, which no dialog has.</summary>
+    private static byte[] Overview(Rig rig)
+    {
+        rig.F1();
+        Assert.Equal(PlayerControl.Gamepad, rig.Host!.Help!.Control);
+        var pixels = rig.Host.Help.Screen.Pixels.ToArray();
+        rig.Press(PadButtons.Y);
+        Assert.False(rig.WindowOpen);
+        return pixels;
+    }
+
+    /// <summary>The text drawn like the overview at <paramref name="x"/> and the line <paramref name="y"/> stands there, and nothing after it.</summary>
+    private static void AssertLine(byte[] pixels, int x, int y, params string[] labelsAndKeys)
+    {
+        var expected = new Surface();
+        var text = new GraphText(BitmapFontSubstitute.Create());
+        text.SetTextJustify(HorizontalJustify.Left, VerticalJustify.Center);
+        var at = x;
+        for (var i = 0; i < labelsAndKeys.Length; i++)
+        {
+            text.Color = i % 2 == 0 ? KeyHelpScreen.LabelColor : KeyHelpScreen.KeyColor;
+            text.OutTextXY(expected, at, y, labelsAndKeys[i]);
+            at += 8 * labelsAndKeys[i].Length;
+        }
+
+        for (var row = y - 4; row < y + 4; row++)
+            Assert.Equal(expected.Pixels.AsSpan(row * 320 + x, 314 - x).ToArray(), pixels.AsSpan(row * 320 + x, 314 - x).ToArray());
+    }
+
+    /// <summary>
+    /// The example of the review: "Control List" on A, the shot on Back. In the target selection A ends it, Back does nothing,
+    /// and A opens no window.
+    /// </summary>
+    [Fact]
+    public void The_overview_shows_the_buttons_of_the_target_selection()
+    {
+        var bindings = PadBindings.Original.With(PadAction.KeyList, PadButtons.A);
+        var rig = new Rig(PlayerControl.Gamepad, bindings, anyTime: true);
+        rig.Tank.Herbs = 1;
+        var turn = Overview(rig);
+        AssertLine(turn, 83, 21, "Help: ", "A ", "Status: ", "Start");
+        AssertLine(turn, 43, 31, "Fire:", "Back");
+
+        rig.Press(PadButtons.Y, PadButtons.Back);
+        Assert.Equal(2, rig.Tank.GuidanceTarget);
+        var target = Overview(rig);
+        AssertLine(target, 83, 21, "Status: ", "Start");
+        AssertLine(target, 43, 31, "Previous Target:", "Left");
+        AssertLine(target, 43, 41, "Next Target:", "Right");
+        AssertLine(target, 43, 51, "Select Target:", "A");
+        for (var y = 61; y <= 121; y += 10)
+            AssertLine(target, 43, y);
+        // Title, frame and "Any Time:" stay.
+        foreach (var y in Enumerable.Range(1, 16).Concat(Enumerable.Range(126, 74)))
+            Assert.Equal(turn.AsSpan(y * 320 + 1, 319).ToArray(), target.AsSpan(y * 320 + 1, 319).ToArray());
+
+        // What it says holds.
+        rig.Press(PadButtons.Right);
+        Assert.Equal(3, rig.Tank.GuidanceTarget);
+        rig.Press(PadButtons.Left, PadButtons.Back);
+        Assert.Equal((2, false), (rig.Tank.GuidanceTarget, rig.Over));
+        rig.Press(PadButtons.A);
+        Assert.True(rig.Over);
+    }
+
+    /// <summary>Both pages of the MIRV dialog; B goes back from the second one only.</summary>
+    [Fact]
+    public void The_overview_shows_the_buttons_of_the_MIRV_dialog()
+    {
+        var bindings = PadBindings.Original.With(PadAction.Fire, PadButtons.RightTrigger).With(PadAction.Status, PadButtons.B);
+        var rig = new Rig(PlayerControl.Gamepad, bindings, anyTime: true);
+        rig.Tank.Stock[TurnPlayer.Mirv] = 1;
+        rig.Tank.Weapon = TurnPlayer.Mirv;
+        rig.Press(PadButtons.RightTrigger);
+        for (var page = 1; page <= 2; page++)
+        {
+            var pixels = Overview(rig);
+            AssertLine(pixels, 83, 21, "Help: ", "Back");
+            AssertLine(pixels, 43, 31, "Previous Line:", "Up");
+            AssertLine(pixels, 43, 41, "Next Line:", "Down");
+            AssertLine(pixels, 43, 51, "Select Line:", "A or X");
+            AssertLine(pixels, 43, 61, page == 1 ? [] : ["Go Back:", "B"]);
+            for (var y = 71; y <= 121; y += 10)
+                AssertLine(pixels, 43, y);
+            Assert.Equal((0, false), (rig.MirvLine, rig.Over));
+            rig.Press(PadButtons.A);
+        }
+
+        Assert.True(rig.Over);
+    }
+
+    /// <summary>Without a gamepad the keyboard steers the player in the dialogs too: the overview lists the keys as before.</summary>
+    [Fact]
+    public void Without_a_gamepad_the_overview_in_a_dialog_lists_the_keys()
+    {
+        var rig = new Rig(PlayerControl.Gamepad, anyTime: true);
+        rig.Tank.Herbs = 1;
+        rig.Press(PadButtons.Y, PadButtons.A);
+        rig.F1(pad: false);
+        Assert.Equal(PlayerControl.Keyboard, rig.Host!.Help!.Control);
+        var expected = new KeyHelpScreen(BitmapFontSubstitute.Create(), rig.Host.Help.Saved, PlayerControl.Keyboard, () => [], () => null);
+        Assert.Equal(expected.Screen.Pixels, rig.Host.Help.Screen.Pixels);
     }
 }

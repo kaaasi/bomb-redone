@@ -80,6 +80,31 @@ public sealed class KeyHelpScreen : IScreen
         ("Change Direction:", pad.Name(PadAction.Direction)),
     ];
 
+    /// <summary>
+    /// The lines of a gamepad player in a dialog of the turn, whose buttons are fixed. [APPROX] Only in the remake (user,
+    /// 27.12.2026; #496): the buttons that count there, in place of those of the turn.
+    /// </summary>
+    private static (string Label, string Key)[] PadDialogLines(PadDialog dialog)
+    {
+        static string Name(PadButtons button) => PadBindings.Name(button);
+        if (dialog == PadDialog.Target)
+        {
+            return
+            [
+                ("Previous Target:", Name(PadButtons.Left)), ("Next Target:", Name(PadButtons.Right)), ("Select Target:", Name(PadButtons.A)),
+            ];
+        }
+
+        List<(string, string)> lines =
+        [
+            ("Previous Line:", Name(PadButtons.Up)), ("Next Line:", Name(PadButtons.Down)),
+            ("Select Line:", Name(PadButtons.A) + " or " + Name(PadButtons.X)),
+        ];
+        if (dialog == PadDialog.MirvDetonation)
+            lines.Add(("Go Back:", Name(PadButtons.B)));
+        return [.. lines];
+    }
+
     private static readonly (string Label, string Key)[] MouseLines =
     [
         ("Fire:", "Both Buttons"), ("Increase Power:", "Right Button on Power #"),
@@ -102,6 +127,7 @@ public sealed class KeyHelpScreen : IScreen
     private readonly Func<IScreen?> _close;
     private readonly IReadOnlyDictionary<TurnKey, string> _changedKeys;
     private readonly PadBindings _padBindings;
+    private readonly PadDialog _dialog;
     private bool _waitingForRelease;
     private int _x, _y;
 
@@ -116,8 +142,10 @@ public sealed class KeyHelpScreen : IScreen
     /// <param name="close">Called when the overview closes; returns the next screen.</param>
     /// <param name="changedKeys">Names of the keys the player has changed (settings of the remake); null: none.</param>
     /// <param name="padBindings">The buttons of a gamepad player (only in the remake); null: those at first.</param>
+    /// <param name="dialog">The dialog in the turn of a gamepad player that is open.</param>
     public KeyHelpScreen(BitmapFont font, Surface screen, PlayerControl control, Func<bool[]> heldKeys,
-        Func<IScreen?> close, IReadOnlyDictionary<TurnKey, string>? changedKeys = null, PadBindings? padBindings = null)
+        Func<IScreen?> close, IReadOnlyDictionary<TurnKey, string>? changedKeys = null, PadBindings? padBindings = null,
+        PadDialog dialog = PadDialog.None)
     {
         ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(screen);
@@ -130,6 +158,7 @@ public sealed class KeyHelpScreen : IScreen
         _close = close;
         _changedKeys = changedKeys ?? new Dictionary<TurnKey, string>();
         _padBindings = padBindings ?? PadBindings.Original;
+        _dialog = dialog;
         _text = new GraphText(font);
         screen.Pixels.CopyTo(_saved.Pixels, 0);
         screen.Palette.CopyTo(_saved.Palette, 0);
@@ -212,12 +241,17 @@ public sealed class KeyHelpScreen : IScreen
                 Section("Mouse:", indent, MouseLines);
                 break;
             case PlayerControl.Gamepad:
-                Section("Gamepad:", indent, PadLines(_padBindings));
+                Section("Gamepad:", indent, _dialog == PadDialog.None ? PadLines(_padBindings) : PadDialogLines(_dialog));
                 MoveTo(PadWindowsX, 21);
-                Out(LabelColor, "Help: ");
-                Out(KeyColor, _padBindings.Name(PadAction.KeyList));
-                Out(LabelColor, " Status: ");
-                Out(KeyColor, _padBindings.Name(PadAction.Status));
+                foreach (var (label, window) in ((string, PadAction)[])[("Help: ", PadAction.KeyList), ("Status: ", PadAction.Status)])
+                {
+                    // On a button of the dialog the window does not open there.
+                    if ((_padBindings[window] & _dialog.Buttons()) != 0)
+                        continue;
+                    Out(LabelColor, label);
+                    Out(KeyColor, _padBindings.Name(window) + " ");
+                }
+
                 break;
             case PlayerControl.Computer:
                 MoveTo(11, 21);
