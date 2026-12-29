@@ -20,8 +20,13 @@ Aus Runde 9 zu übernehmen:
 
 ### Offene Proben des Nutzers unter Windows
 
-- **Vollbild (#503):** Prüfschritte in der Übergabe von #503, ergänzt um Mausklick im Vollbild, Alt+Tab und Minimieren
+Nötig ist eine Testversion mit #498 und #503 (Stand `c643d6d` oder neuer).
+
+- **Vollbild (#503):** Prüfschritte in der
+  [Übergabe von #503](https://github.com/kaaasi/bomb-redone/pull/503#issuecomment-8198321103), ergänzt um Mausklick im Vollbild, Alt+Tab und Minimieren
   (`reviews/2026-12-29-vollbild.md`, P3-2). Dazu die Meldung bei fehlender `BOMB.EXE`.
+- **Schnelles Tippen** (Punkt E, R9-D10, R9-D11, R9-D13): mit zwei Fingern überlappend I und Tab, mit gekaufter Lenkung H und Bild auf: Jeder Druck
+  zählt einmal. Mit MIRV und mit Lenkung mehrmals schnell feuern: Dialog und Zielwahl bleiben offen.
 - **Wiedervorlage Leitstelle ab 05.01.2027:** Punkt J der Windows-Probe vom 29.12.2026 (Kommentar in #489), vom Nutzer um eine Woche verschoben:
   Spiel samt `gamedata`, ohne `userdata`, nach `C:\Program Files\BombRedoneProbe` kopieren und ohne Administratorrechte starten. Erwartet: Es
   läuft normal, legt dort kein `userdata` an und schreibt nichts nach `%LOCALAPPDATA%\VirtualStore`. Die Administratorabfrage bestätigt der

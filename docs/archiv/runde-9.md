@@ -7,7 +7,7 @@ Vollbild (R9-D12) und die unten genannten Korrekturen. Entscheidungen R9-D1 bis 
 | Ergebnis | Stand |
 |---|---|
 | `keine-waffe` | #481 (Erstreview #488); erledigt #472 |
-| `einstellungen` (E3) | #482 (Erstreview #487) |
+| `einstellungen` (E3) | #482 (Erstreview #487, Fixlauf, Delta-Prüfung der Leitstelle) |
 | `gamepad` (E4) | #489 (Erstreview #490 „nein“ wegen P2-1, Fixlauf, Delta-Prüfung der Leitstelle) |
 | `p3-runde-9` | #491 (Erstreview #492, Fixlauf, Delta-Prüfung der Leitstelle); erledigt #466, #478, #484 |
 | `tasten-ueberlappung` (R9-D10) | #494 (Erstreview #495); erledigt #493 |
@@ -24,9 +24,11 @@ seinen Regeln, nimmt er eine vorhandene (R9-D7).
 **Probe unter Windows** (29.12.2026, Stand `4d290a8`, [Bericht](https://github.com/kaaasi/bomb-redone/pull/489#issuecomment-8193116577), bedient
 von Claude per Computer use): Ablageort, Einstellungen, Neustart, Partie, Wiedergabe und Protokoll bestanden. Zwei Fehler (abgeschnittenes
 Vollbild, Startmeldung ohne Ordner) stehen in #500 und sind mit #503 behoben, unter Windows aber noch nicht bestätigt: Das abgeschnittene Bild
-trat unter Linux und Wine nicht auf, seine genaue Ursache ist nicht belegt.
+trat unter Linux und Wine nicht auf, seine genaue Ursache ist nicht belegt. Eine einmalig falsche Fensterlage (899,241) blieb ungeklärt; #503 fand
+im Code keinen Weg dorthin. Schnelles Tippen (Punkt E) war nur ohne Überlappung prüfbar.
 
-**Offen** (Einzelheiten in `arbeitspakete.md`, „Offene Proben des Nutzers“): Nachprüfung des Vollbilds, Start unter `C:\Program Files` (Punkt J,
+**Offen** (Einzelheiten in `arbeitspakete.md`, „Offene Proben des Nutzers“): Nachprüfung des Vollbilds, schnelles
+Tippen mit Überlappung, Start unter `C:\Program Files` (Punkt J,
 ab 05.01.2027), Xbox-Controller, Urteil zum Ton.
 
 **Bekannte Folgen:** Spielstände mit Gamepad-Spieler passen nicht zum Original (R9-D5). Aufzeichnungen haben Format 3 und laufen weiterhin nur mit
